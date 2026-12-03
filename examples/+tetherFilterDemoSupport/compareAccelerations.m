@@ -23,6 +23,8 @@ function comparison = compareAccelerations(config, time, truth)
     total_gm = force.earthGm + force.moonGm;
     mu = force.moonGm / total_gm;
     kepler_rate = zeros(1, sample_count);
+    to_pulsating = @tetherFilterDemoSupport.rotatingToPulsatingState;
+    to_rotating_accel = @tetherFilterDemoSupport.pulsatingToRotatingAcceleration;
     for k = 1:sample_count
         state = truth(:, k);
         relative = config.ephemeris_parameters.ephemeris.moon(time(k));
@@ -35,13 +37,12 @@ function comparison = compareAccelerations(config, time, truth)
             derivative = emframe.embRotatingDerivative(time(k), body_state, ...
                                                        config.ephemeris_parameters);
             ephemeris_free(:, body, k) = derivative(4:6);
-            rho = body_state(1:3) / separation;
-            rho_dot = (body_state(4:6) - separation_rate * rho) / separation;
-            rho_prime = rho_dot / rate;
-            rho_double_prime = coa.orbit.cr3bp([rho; rho_prime], mu);
-            cr3bp_free(:, body, k) = ...
-                separation * (rate^2 * rho_double_prime + rate_dot * rho_prime) + ...
-                2 * separation_rate * rho_dot + separation_accel * rho;
+            pulsating = to_pulsating(body_state, separation, separation_rate, rate);
+            pulsating_accel = coa.orbit.cr3bp(pulsating, mu);
+            cr3bp_free(:, body, k) = to_rotating_accel(pulsating_accel, pulsating, ...
+                                                       separation, separation_rate, ...
+                                                       separation_accel, rate, ...
+                                                       rate_dot);
         end
     end
 
