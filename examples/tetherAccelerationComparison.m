@@ -1,0 +1,104 @@
+% Copyright (c) 2026 Andrew Binder
+
+% tetherAccelerationComparison
+%   Propagate the filter demo's ephemeris truth and compare the ephemeris
+%   and CR3BP accelerations at the same states and times. CR3BP is evaluated
+%   in instantaneous Earth-Moon pulsating coordinates with DE440 mass ratio
+%   and instantaneous Kepler time scaling, then converted to dimensional
+%   rotating-coordinate acceleration. The comparison includes frame-motion
+%   terms; it is not a comparison of gravitational forces alone.
+%
+%   Free-body accelerations are shown for each body, their mass-weighted
+%   tether center of mass, and body 2 relative to body 1. The truth trajectory
+%   itself still includes tether coupling.
+%   Differences are ephemeris minus CR3BP, in m/s^2. The script does not
+%   propagate the filter or run Monte Carlo trials. It requires the same local
+%   DE440 configuration as tetherFilterDemo.
+
+%% Setup and ephemeris truth propagation
+clear;
+clc;
+close('all');
+example_folder = fileparts(mfilename('fullpath'));
+addpath(example_folder);
+addpath(fullfile(example_folder, '..', 'toolbox'));
+addpath(fullfile(example_folder, '..', 'external', 'ephem_integrator', 'toolbox'));
+import tetherFilterDemoSupport.*
+
+config = scenarioConfig();
+config.truth_model = "ephemeris";
+local_config = fullfile(example_folder, 'ephemeris-truth-config.json');
+config.ephemeris_parameters = Ephemeris.loadParameters(config, local_config);
+initial_state = Scenario.makeInitialEstimate(config);
+scenario = Scenario.propagateScenario(initial_state, config);
+
+%% Evaluate both models along the same truth trajectory
+% Every other fine-grid sample forms the approximately one-minute grid.
+intervals = ceil(config.duration_s / 60);
+time = linspace(0, config.duration, 2 * intervals + 1);
+truth = deval(scenario.truth_solution, time);
+sample_count = numel(time);
+comparison = compareAccelerations(config, time, truth);
+fprintf('DE440 mass ratio: %.12g; initial Kepler rate: %.12g rad/s\n', ...
+        comparison.mu, comparison.kepler_rate(1));
+
+%% Summarize and plot acceleration differences
+coarse = 1:2:sample_count;
+reportComparison('Free-body', comparison.ephemeris_free, ...
+                 comparison.cr3bp_free, comparison, coarse);
+plotComparison('Free-body', comparison.ephemeris_free, ...
+               comparison.cr3bp_free, comparison, coarse, config);
+
+function reportComparison(name, ephemeris, cr3bp, comparison, coarse)
+    delta = ephemeris - cr3bp;
+    time = comparison.time_seconds;
+    fprintf('\n%s acceleration mismatch (ephemeris - CR3BP) [m/s^2]\n', name);
+    fprintf('%-25s %12s %12s %12s %12s\n', ...
+            'Group', 'Peak 60 s', 'Peak 30 s', 'RMS 60 s', 'RMS 30 s');
+    for group = 1:numel(comparison.labels)
+        magnitude = vecnorm(reshape(delta(:, group, :), 3, []));
+        rms_coarse = sqrt(trapz(time(coarse), magnitude(coarse).^2) / ...
+                          (time(end) - time(1)));
+        rms_fine = sqrt(trapz(time, magnitude.^2) / (time(end) - time(1)));
+        fprintf('%-25s %12.4g %12.4g %12.4g %12.4g\n', ...
+                comparison.labels(group), max(magnitude(coarse)), ...
+                max(magnitude), rms_coarse, rms_fine);
+    end
+end
+
+function plotComparison(name, ephemeris, cr3bp, comparison, coarse, config)
+    time = comparison.time_seconds(coarse) / 60;
+    updates = config.measurement_times * config.time_scale / 60;
+    fig = figure('Name', name + " acceleration comparison", 'Color', 'w', ...
+                 'Position', [50, 50, 1300, 900]);
+    layout = tiledlayout(fig, numel(comparison.labels), 2, ...
+                         'TileSpacing', 'compact', 'Padding', 'compact');
+    for group = 1:numel(comparison.labels)
+        eph = reshape(ephemeris(:, group, coarse), 3, []);
+        cr = reshape(cr3bp(:, group, coarse), 3, []);
+        delta = eph - cr;
+        ax = nexttile(layout);
+        plot(ax, time, delta');
+        hold(ax, 'on');
+        xline(ax, updates, ':', 'HandleVisibility', 'off');
+        grid(ax, 'on');
+        title(ax, comparison.labels(group) + " signed mismatch");
+        ylabel(ax, 'Acceleration [m/s^2]');
+        if group == 1
+            legend(ax, {'x', 'y', 'z'}, 'Location', 'best');
+        end
+
+        ax = nexttile(layout);
+        plot(ax, time, vecnorm(eph), time, vecnorm(cr), time, vecnorm(delta));
+        hold(ax, 'on');
+        xline(ax, updates, ':', 'HandleVisibility', 'off');
+        grid(ax, 'on');
+        title(ax, comparison.labels(group) + " magnitudes");
+        ylabel(ax, 'Acceleration [m/s^2]');
+        if group == 1
+            legend(ax, {'Ephemeris', 'CR3BP', 'Difference'}, 'Location', 'best');
+        end
+    end
+    xlabel(layout, 'Time [min]');
+    title(layout, name + " rotating-coordinate accelerations");
+end

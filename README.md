@@ -34,8 +34,8 @@ To run all unit tests directly, use
 The filter demo defaults to ephemeris truth using the `emframe` library tracked
 as a Git submodule at `external/ephem_integrator`. This repository pins the
 exact library commit; initialize the submodule before using ephemeris truth.
-Set `config.truth_model` in `examples/tetherFilterDemo.m` to `"cr3bp"` to use
-CR3BP truth instead.
+Set `config.truth_model` in `examples/+tetherFilterDemoSupport/scenarioConfig.m`
+to `"cr3bp"` to use CR3BP truth instead.
 
 ### Truth and filter frame
 
@@ -56,14 +56,15 @@ revolution per 55 minutes about the initial rotating-frame +z axis, converted
 using the fixed time scale, and adjusted for the actual initial frame rate.
 The spin is an initial condition, not a prescribed rate throughout propagation.
 
-The default 24-hour truth window starts at ET 850243598.7593319 seconds
+The configured truth window starts at ET 850243598.7593319 seconds
 (2026-12-11 06:45:29.576 UTC). The ephemeris force model uses all 11 supported
 attractors and solar 1PN. The filter remains CR3BP; neither measurements nor
 error calculations transform the shared rotating-frame coordinates.
 
-With the default fixed process noise and 100 Monte Carlo runs, the ephemeris
-truth case was strongly inconsistent: whole-state ANEES rose from 55.6 at the
-first update to 2.62e11 at the sixth (95% region approximately 16.8--19.2).
+In a 24-hour comparison with the fixed process noise and 100 Monte Carlo runs,
+the ephemeris truth case was strongly inconsistent: whole-state ANEES rose
+from 55.6 at the first update to 2.62e11 at the sixth (95% region approximately
+16.8--19.2).
 This is a specific comparison, not a validated performance guarantee. A
 switch to a pulsating rotating frame may reduce the inconsistency, but this
 requires explicit investigation after that change.
@@ -119,6 +120,18 @@ From the repository root, run:
 ```powershell
 matlab -batch "run(fullfile('examples', 'tetherFilterDemo.m'))"
 ```
+
+For a standalone comparison of free-body ephemeris and CR3BP accelerations
+along the same ephemeris truth trajectory, run
+`examples/tetherAccelerationComparison.m`. The truth propagation retains tether
+coupling, but the comparison excludes tether forces. It uses the shared scenario
+configuration and DE440 setup, without running the filter or Monte Carlo trials.
+CR3BP is evaluated using the DE440 Earth--Moon mass ratio, instantaneous
+Earth--Moon separation, and Kepler rate `sqrt((GM_Earth + GM_Moon) / separation^3)`.
+The inverse transformation includes separation and Kepler-rate derivatives.
+Differences are rotating-coordinate accelerations, including frame-motion
+terms, rather than gravity alone. This comparison does not change the filter's
+fixed-scale CR3BP model.
 
 ## Test and coverage report
 
