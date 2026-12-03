@@ -26,13 +26,8 @@ function comparison = compareAccelerations(config, time, truth)
     for k = 1:sample_count
         state = truth(:, k);
         relative = config.ephemeris_parameters.ephemeris.moon(time(k));
-        separation = norm(relative(:, 1));
-        separation_rate = dot(relative(:, 1), relative(:, 2)) / separation;
-        separation_accel = (dot(relative(:, 2), relative(:, 2)) + ...
-                            dot(relative(:, 1), relative(:, 3)) - ...
-                            separation_rate^2) / separation;
-        rate = sqrt(total_gm / separation^3);
-        rate_dot = -1.5 * rate * separation_rate / separation;
+        [separation, separation_rate, separation_accel, rate, rate_dot] = ...
+            tetherFilterDemoSupport.pulsatingFrameScales(relative(:, 1:3), total_gm);
         kepler_rate(k) = rate / config.time_scale;
         for body = 1:3
             rows = 3 * (body - 1) + (1:3);
