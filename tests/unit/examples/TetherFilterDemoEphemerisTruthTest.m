@@ -127,6 +127,70 @@ classdef TetherFilterDemoEphemerisTruthTest < matlab.unittest.TestCase
                            'AbsTol', 0);
         end
 
+        function pulsatingAccelerationMatchesRotatingDerivative(tc)
+            import tetherFilterDemoSupport.*
+            [parameters, ~, ~] = inputs();
+            force = parameters.force;
+            total_gm = force.earthGm + force.moonGm;
+            pulsating = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
+            to_rotating = @pulsatingToRotatingState;
+            to_pulsating_accel = @rotatingToPulsatingAcceleration;
+            fixture = refinementPointwiseInputs();
+            physical_force = emframe.internal.makeForceModel(fixture.constants, ...
+                                                             [10, 399, 301], true);
+            unit_scales = struct('length', 1, 'time', 1);
+            physical_parameters = emframe.prepareScaledDynamics(fixture.ephemeris, ...
+                                                                [0, 172800], ...
+                                                                physical_force, ...
+                                                                unit_scales);
+
+            for time = [0, 0.12, 0.3]
+                relative = parameters.ephemeris.moon(time);
+                [length, length_rate, length_accel, rate, rate_dot] = ...
+                    pulsatingFrameScales(relative(:, 1:3), total_gm);
+                rotating = to_rotating(pulsating, length, length_rate, rate);
+                derivative = emframe.embRotatingDerivative(time, rotating, parameters);
+                expected = to_pulsating_accel(derivative(4:6), pulsating, length, ...
+                                              length_rate, length_accel, rate, ...
+                                              rate_dot);
+                actual = ephemerisPulsatingAcceleration(time, pulsating, parameters);
+                physical_time = time * parameters.force.scales.time;
+                physical = ephemerisPulsatingAcceleration(physical_time, pulsating, ...
+                                                          physical_parameters);
+
+                tc.verifyGreaterThan(abs(length_rate), 1e-8);
+                tc.verifyGreaterThan(abs(rate_dot), 1e-8);
+                tc.verifyEqual(actual, expected, 'RelTol', 1e-12, 'AbsTol', 1e-12);
+                tc.verifyEqual(physical, actual, 'RelTol', 1e-12, 'AbsTol', 1e-12);
+            end
+        end
+
+        function circularEphemerisAccelerationMatchesCr3bp(tc)
+            import tetherFilterDemoSupport.*
+            fixture = refinementPointwiseInputs();
+            force = emframe.internal.makeForceModel(fixture.constants, ...
+                                                    [399, 301], false);
+            total_gm = force.earthGm + force.moonGm;
+            mu = force.moonGm / total_gm;
+            radius = 384400;
+            rate = sqrt(total_gm / radius^3);
+            ephemeris = struct('moon', @(t) circularMoon(t, radius, rate), ...
+                               'emb', @(~) zeros(3, 3), ...
+                               'bodyState', @(id, t) circularBody(id, t, radius, ...
+                                                                  rate, mu));
+            parameters = struct('force', force, 'ephemeris', ephemeris);
+            states = [0.6, 0.8; 0.1, -0.2; 0.12, 0.05; ...
+                      0.02, -0.03; 0.24, 0.1; 0.01, -0.04];
+            for time = [0, 50000, 100000]
+                for k = 1:size(states, 2)
+                    actual = ephemerisPulsatingAcceleration(time, states(:, k), ...
+                                                            parameters);
+                    expected = coa.orbit.cr3bp(states(:, k), mu);
+                    tc.verifyEqual(actual, expected, 'RelTol', 1e-12, 'AbsTol', 1e-12);
+                end
+            end
+        end
+
         function comparesAccelerationsAtTruthStates(tc)
             import tetherFilterDemoSupport.*
             [parameters, config, state] = inputs();
@@ -374,4 +438,24 @@ function derivative = freeDerivatives(tau, state, parameters)
         derivative(position_indices) = body_derivative(1:3);
         derivative(velocity_indices) = body_derivative(4:6);
     end
+end
+
+function relative = circularMoon(time, radius, rate)
+    radial = [cos(rate * time); sin(rate * time); 0];
+    transverse = [-sin(rate * time); cos(rate * time); 0];
+    relative = radius * [radial, rate * transverse, -rate^2 * radial, ...
+                         -rate^3 * transverse];
+end
+
+function state = circularBody(id, time, radius, rate, mu)
+    relative = circularMoon(time, radius, rate);
+    if id == 399
+        weight = -mu;
+    elseif id == 301
+        weight = 1 - mu;
+    else
+        error('tetherFilterDemoEphemerisTruthTest:UnknownBody', ...
+              'Unexpected body ID: %d.', id);
+    end
+    state = reshape(weight * relative(:, 1:2), 6, 1);
 end
