@@ -4,7 +4,7 @@ function pulsating = ...
         rotatingToPulsatingState(rotating, separation, separation_rate, rate)
     % ROTATINGTOPULSATINGSTATE Convert a rotating-coordinate state to [rho; u].
     % The rotating velocity and separation rate are derivatives in the same
-    % time units as the Kepler rate; u is d(rho)/d(lambda).
+    % time units as the Kepler rate; u is d(rho)/d(lambda), with d(lambda)/dt = rate.
     arguments
         rotating (6, 1) double {mustBeReal, mustBeFinite}
         separation (1, 1) double {mustBeReal, mustBeFinite, mustBePositive}

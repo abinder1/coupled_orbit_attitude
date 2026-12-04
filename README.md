@@ -6,7 +6,7 @@ Simulation code and derivations for coupled orbit-attitude dynamics.
 
 | Folder | Contents |
 |---|---|
-| `toolbox/+coa/` | Production code, in the `coa` namespace (`coa.orbit.*`, `coa.meas.*`, `coa.filter.*`, `coa.util.*`) |
+| `toolbox/+coa/` | Production code, in the `coa` namespace (`coa.frame.*`, `coa.orbit.*`, `coa.meas.*`, `coa.filter.*`, `coa.util.*`) |
 | `tests/unit/` | Unit tests grouped by toolbox package and examples |
 | `tests/regression/` | Short fixed-seed runs compared against references in `tests/data/` |
 | `derivations/` | LaTeX derivations; equation labels (`eq:...`) are referenced in code comments |
@@ -28,6 +28,27 @@ Test results and coverage are written to `test_results/`
 The build task recursively discovers unit and regression tests in `tests/`.
 To run all unit tests directly, use
 `runtests('tests/unit', 'IncludeSubfolders', true)`.
+
+### Pulsating-frame utilities
+
+Add `toolbox/` to the MATLAB path to use `coa.frame.pulsatingFrameScales`
+and the `coa.frame` rotating-to-pulsating and pulsating-to-rotating state and
+acceleration maps. Their pulsating state is `[rho; u]`, where
+`u = d(rho)/d(lambda)` and `d(lambda)/dt` is the instantaneous Kepler rate.
+The rotating velocity and acceleration are coordinate derivatives. Frame
+quantities must use consistent physical or fixed-scaled length and time units.
+
+`coa.orbit.pulsatingTetherRadialTarget` and `coa.orbit.pulsatingTetherAccel`
+provide the radial prescription and two-endpoint tether correction. The latter
+accepts a free-body acceleration callback and can return fixed-time Jacobians.
+`coa.orbit.ephemerisPulsatingAcceleration` adapts the `emframe` ephemeris
+derivative to the same Kepler-scaled pulsating state; it additionally requires
+`external/ephem_integrator/toolbox/` on the MATLAB path. Unlike these maps,
+the public `emframe` pulsating state uses a velocity per physical or
+fixed-scaled solver time, not per `lambda`.
+
+These utilities do not by themselves change the filter demo's fixed-scale
+truth and filter propagation described below.
 
 ## Ephemeris-truth integration and setup
 

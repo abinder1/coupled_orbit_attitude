@@ -3,10 +3,10 @@
 classdef PulsatingFrameTransformsTest < matlab.unittest.TestCase
     methods (TestMethodSetup)
 
-        function addExamplePath(tc)
+        function addToolboxPath(tc)
             root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
             original_path = path;
-            addpath(fullfile(root, 'examples'));
+            addpath(fullfile(root, 'toolbox'));
             tc.addTeardown(@path, original_path);
         end
 
@@ -15,7 +15,7 @@ classdef PulsatingFrameTransformsTest < matlab.unittest.TestCase
     methods (Test)
 
         function stateAndAccelerationRoundTrip(tc)
-            import tetherFilterDemoSupport.*
+            import coa.frame.*
             to_puls_accel = @rotatingToPulsatingAcceleration;
             to_rot_accel = @pulsatingToRotatingAcceleration;
             L = 1.4;
@@ -37,7 +37,7 @@ classdef PulsatingFrameTransformsTest < matlab.unittest.TestCase
         end
 
         function mapsMatchIndependentTimeDerivatives(tc)
-            import tetherFilterDemoSupport.*
+            import coa.frame.*
             to_puls_accel = @rotatingToPulsatingAcceleration;
             to_rot_accel = @pulsatingToRotatingAcceleration;
             step = 1e-3;
@@ -66,7 +66,7 @@ classdef PulsatingFrameTransformsTest < matlab.unittest.TestCase
         end
 
         function fixedAndPhysicalUnitsAgree(tc)
-            import tetherFilterDemoSupport.*
+            import coa.frame.*
             to_puls_accel = @rotatingToPulsatingAcceleration;
             to_rot_accel = @pulsatingToRotatingAcceleration;
             [pulsating, pulsating_accel, L, L_dot, L_ddot, n, n_dot] = trajectory(0.7);
@@ -102,7 +102,7 @@ classdef PulsatingFrameTransformsTest < matlab.unittest.TestCase
         end
 
         function rejectsInvalidScales(tc)
-            import tetherFilterDemoSupport.*
+            import coa.frame.*
             to_puls_accel = @rotatingToPulsatingAcceleration;
             to_rot_accel = @pulsatingToRotatingAcceleration;
             tc.verifyError(@() rotatingToPulsatingState(zeros(6, 1), 0, 0, 1), ...

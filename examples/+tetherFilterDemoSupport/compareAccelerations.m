@@ -23,13 +23,13 @@ function comparison = compareAccelerations(config, time, truth)
     total_gm = force.earthGm + force.moonGm;
     mu = force.moonGm / total_gm;
     kepler_rate = zeros(1, sample_count);
-    to_pulsating = @tetherFilterDemoSupport.rotatingToPulsatingState;
-    to_rotating_accel = @tetherFilterDemoSupport.pulsatingToRotatingAcceleration;
+    to_pulsating = @coa.frame.rotatingToPulsatingState;
+    to_rotating_accel = @coa.frame.pulsatingToRotatingAcceleration;
     for k = 1:sample_count
         state = truth(:, k);
         relative = config.ephemeris_parameters.ephemeris.moon(time(k));
         [separation, separation_rate, separation_accel, rate, rate_dot] = ...
-            tetherFilterDemoSupport.pulsatingFrameScales(relative(:, 1:3), total_gm);
+            coa.frame.pulsatingFrameScales(relative(:, 1:3), total_gm);
         kepler_rate(k) = rate / config.time_scale;
         for body = 1:3
             rows = 3 * (body - 1) + (1:3);

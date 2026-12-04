@@ -129,6 +129,8 @@ classdef TetherFilterDemoEphemerisTruthTest < matlab.unittest.TestCase
 
         function pulsatingAccelerationMatchesRotatingDerivative(tc)
             import tetherFilterDemoSupport.*
+            import coa.frame.*
+            import coa.orbit.ephemerisPulsatingAcceleration
             [parameters, ~, ~] = inputs();
             force = parameters.force;
             total_gm = force.earthGm + force.moonGm;
@@ -167,6 +169,7 @@ classdef TetherFilterDemoEphemerisTruthTest < matlab.unittest.TestCase
 
         function circularEphemerisAccelerationMatchesCr3bp(tc)
             import tetherFilterDemoSupport.*
+            import coa.orbit.ephemerisPulsatingAcceleration
             fixture = refinementPointwiseInputs();
             force = emframe.internal.makeForceModel(fixture.constants, ...
                                                     [399, 301], false);
@@ -193,6 +196,9 @@ classdef TetherFilterDemoEphemerisTruthTest < matlab.unittest.TestCase
 
         function pulsatingTetherMatchesEphemerisTruth(tc)
             import tetherFilterDemoSupport.*
+            import coa.frame.*
+            import coa.orbit.ephemerisPulsatingAcceleration
+            import coa.orbit.pulsatingTetherAccel
             [parameters, config, state] = inputs();
             config.tether_length_rate = 0.01;
             force = parameters.force;

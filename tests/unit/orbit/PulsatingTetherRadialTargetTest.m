@@ -6,7 +6,6 @@ classdef PulsatingTetherRadialTargetTest < matlab.unittest.TestCase
         function addPaths(tc)
             root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
             original_path = path;
-            addpath(fullfile(root, 'examples'));
             addpath(fullfile(root, 'toolbox'));
             tc.addTeardown(@path, original_path);
         end
@@ -16,7 +15,7 @@ classdef PulsatingTetherRadialTargetTest < matlab.unittest.TestCase
     methods (Test)
 
         function fixedPhysicalLengthUsesChangingPulsatingLength(tc)
-            target = @tetherFilterDemoSupport.pulsatingTetherRadialTarget;
+            target = @coa.orbit.pulsatingTetherRadialTarget;
             direction = [1; 2; 2] / 3;
             length = 200;
             separation_rate = 0.1;
@@ -40,7 +39,7 @@ classdef PulsatingTetherRadialTargetTest < matlab.unittest.TestCase
         end
 
         function preservesDimensionalReferenceAndRate(tc)
-            target = @tetherFilterDemoSupport.pulsatingTetherRadialTarget;
+            target = @coa.orbit.pulsatingTetherRadialTarget;
             separation = 400000;
             separation_rate = 0.1;
             rate = 2.5e-6;
@@ -72,7 +71,7 @@ classdef PulsatingTetherRadialTargetTest < matlab.unittest.TestCase
         end
 
         function fixedAndPhysicalUnitsAgree(tc)
-            target = @tetherFilterDemoSupport.pulsatingTetherRadialTarget;
+            target = @coa.orbit.pulsatingTetherRadialTarget;
             relative = [0.0005; 0.0001; -0.0002; 0.01; -0.02; 0.03];
             separation = 400000;
             separation_rate = 0.1;
@@ -106,7 +105,7 @@ classdef PulsatingTetherRadialTargetTest < matlab.unittest.TestCase
         end
 
         function matchesExistingRotatingSpringDamper(tc)
-            target = @tetherFilterDemoSupport.pulsatingTetherRadialTarget;
+            target = @coa.orbit.pulsatingTetherRadialTarget;
             relative = [0.0005; 0.0001; -0.0002; 0.01; -0.02; 0.03];
             separation = 400000;
             separation_rate = 0.1;
@@ -137,10 +136,10 @@ classdef PulsatingTetherRadialTargetTest < matlab.unittest.TestCase
         end
 
         function rejectsInvalidInputs(tc)
-            target = @tetherFilterDemoSupport.pulsatingTetherRadialTarget;
+            target = @coa.orbit.pulsatingTetherRadialTarget;
             coincident = [zeros(3, 1); ones(3, 1)];
             identifier = ...
-                'tetherFilterDemoSupport:pulsatingTetherRadialTarget:Coincident';
+                'coa:orbit:pulsatingTetherRadialTarget:Coincident';
             tc.verifyError(@() target(coincident, 1, 0, 1, 1, 0, 0, 1, 1), identifier);
             relative = [1; 0; 0; 0; 0; 0];
             tc.verifyError(@() target(relative, 1, 0, 0, 1, 0, 0, 1, 1), ...

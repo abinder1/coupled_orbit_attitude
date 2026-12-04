@@ -3,10 +3,10 @@
 classdef PulsatingFrameScalesTest < matlab.unittest.TestCase
     methods (TestMethodSetup)
 
-        function addExamplePath(tc)
+        function addToolboxPath(tc)
             root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
             original_path = path;
-            addpath(fullfile(root, 'examples'));
+            addpath(fullfile(root, 'toolbox'));
             tc.addTeardown(@path, original_path);
         end
 
@@ -17,7 +17,7 @@ classdef PulsatingFrameScalesTest < matlab.unittest.TestCase
         function derivativesMatchVaryingSeparation(tc)
             total_gm = 3.2;
             step = 1e-3;
-            scales = @tetherFilterDemoSupport.pulsatingFrameScales;
+            scales = @coa.frame.pulsatingFrameScales;
             for time = [-0.4, 0, 0.7]
                 [length, length_rate, length_accel, rate, rate_dot] = ...
                     scales(relativeState(time), total_gm);
@@ -48,11 +48,10 @@ classdef PulsatingFrameScalesTest < matlab.unittest.TestCase
                  length_scale / time_scale^2];
             physical_gm = total_gm * length_scale^3 / time_scale^2;
             [length, length_rate, length_accel, rate, rate_dot] = ...
-                tetherFilterDemoSupport.pulsatingFrameScales(relative, total_gm);
+                coa.frame.pulsatingFrameScales(relative, total_gm);
             [physical_length, physical_length_rate, physical_length_accel, ...
              physical_rate, physical_rate_dot] = ...
-                tetherFilterDemoSupport.pulsatingFrameScales(physical_relative, ...
-                                                             physical_gm);
+                coa.frame.pulsatingFrameScales(physical_relative, physical_gm);
 
             tc.verifyEqual(physical_length, length_scale * length, 'RelTol', 1e-14);
             tc.verifyEqual(physical_length_rate, length_scale / time_scale * ...
@@ -67,13 +66,13 @@ classdef PulsatingFrameScalesTest < matlab.unittest.TestCase
         function rejectsCoincidentPrimaries(tc)
             relative = relativeState(0);
             relative(:, 1) = 0;
-            scales = @tetherFilterDemoSupport.pulsatingFrameScales;
-            identifier = 'tetherFilterDemoSupport:pulsatingFrameScales:ZeroSeparation';
+            scales = @coa.frame.pulsatingFrameScales;
+            identifier = 'coa:frame:pulsatingFrameScales:ZeroSeparation';
             tc.verifyError(@() scales(relative, 3.2), identifier);
         end
 
         function rejectsNonpositiveGravity(tc)
-            scales = @tetherFilterDemoSupport.pulsatingFrameScales;
+            scales = @coa.frame.pulsatingFrameScales;
             tc.verifyError(@() scales(relativeState(0), 0), ...
                            'MATLAB:validators:mustBePositive');
         end
