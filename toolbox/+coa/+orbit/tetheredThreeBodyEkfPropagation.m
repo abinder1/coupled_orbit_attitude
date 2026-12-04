@@ -51,17 +51,16 @@ function packed_derivative = tetheredThreeBodyEkfPropagation(normalized_time, ..
     %   and bodies 1-2.
     %
     %   Inputs:
-    %     normalized_time     Nondimensional time. Unused for the rigid tether
-    %                         (accel_fn and the process-noise PSDs are assumed
-    %                         time-invariant); sets L(t) for the spring-damper.
+    %     normalized_time     Nondimensional time passed to accel_fn; also
+    %                         sets L(t) for the spring-damper.
     %     packed_state        18x1 or 342x1 column vector, described above.
     %     mass_2_fraction     eta = m2 / (m1 + m2); body 1 has mass fraction
     %                         1 - eta.
     %     tether_length_rate  Prescribed rate of change of |p2 - p1|, in
     %                         nondimensional units.
     %     accel_fn            Single-body acceleration following the
-    %                         coa.orbit.cr3bp convention,
-    %                         [a, da_dp, da_dv] = accel_fn(state), with state
+    %                         convention [a, da_dp, da_dv] =
+    %                         accel_fn(normalized_time, state), with state
     %                         6x1 [position; velocity]. The Jacobians are
     %                         requested only when propagating covariance.
     %     process_noise       Scalar struct of constant spectral densities
@@ -75,6 +74,9 @@ function packed_derivative = tetheredThreeBodyEkfPropagation(normalized_time, ..
     %                                                    noise on body 3 (an
     %                                                    extension beyond
     %                                                    ekf_equations.tex)
+    %                           common_acceleration_psd  optional equal white
+    %                                                    acceleration noise on
+    %                                                    both tether endpoints
     %
     %   Output:
     %     packed_derivative   Column vector the same size as packed_state.
@@ -107,7 +109,7 @@ function packed_derivative = tetheredThreeBodyEkfPropagation(normalized_time, ..
     state_2 = [position_2; velocity_2];  % Catch mechanism
     state_3 = [position_3; velocity_3];  % External payload
 
-    %% State propagation: x_dot = f(x)
+    %% State propagation: x_dot = f(t, x)
     % Acceleration Jacobians are only evaluated when covariance is propagated.
     if propagate_covariance
         if use_spring_damper
@@ -121,12 +123,12 @@ function packed_derivative = tetheredThreeBodyEkfPropagation(normalized_time, ..
             [tether_acceleration, ...
              tether_acceleration_position_jacobian, ...
              tether_acceleration_velocity_jacobian] = ...
-                coa.orbit.tetherAccel(state_1, state_2, mass_2_fraction, ...
-                                      tether_length_rate, accel_fn);
+                coa.orbit.tetherAccel(normalized_time, state_1, state_2, ...
+                                      mass_2_fraction, tether_length_rate, accel_fn);
         end
         [acceleration_3, ...
          body_3_acceleration_position_jacobian, ...
-         body_3_acceleration_velocity_jacobian] = accel_fn(state_3);
+         body_3_acceleration_velocity_jacobian] = accel_fn(normalized_time, state_3);
     else
         if use_spring_damper
             tether_acceleration = ...
@@ -134,12 +136,11 @@ function packed_derivative = tetheredThreeBodyEkfPropagation(normalized_time, ..
                                                   state_2, mass_2_fraction, ...
                                                   spring_args{:}, accel_fn);
         else
-            tether_acceleration = coa.orbit.tetherAccel(state_1, state_2, ...
-                                                        mass_2_fraction, ...
-                                                        tether_length_rate, ...
-                                                        accel_fn);
+            tether_acceleration = ...
+                coa.orbit.tetherAccel(normalized_time, state_1, state_2, ...
+                                      mass_2_fraction, tether_length_rate, accel_fn);
         end
-        acceleration_3 = accel_fn(state_3);
+        acceleration_3 = accel_fn(normalized_time, state_3);
     end
 
     state_derivative = [velocity_1; velocity_2; velocity_3; ...
@@ -150,7 +151,7 @@ function packed_derivative = tetheredThreeBodyEkfPropagation(normalized_time, ..
         return
     end
 
-    %% Linearized dynamics: F = df/dx
+    %% Linearized dynamics: F = df/dx at fixed time
     % With x = [positions; velocities], F = [0, I; da/dp, da/dv]. Bodies 1-2
     % are coupled through the tether; body 3 is decoupled from them.
     acceleration_position_jacobian = ...
@@ -165,40 +166,9 @@ function packed_derivative = tetheredThreeBodyEkfPropagation(normalized_time, ..
                          acceleration_velocity_jacobian];
 
     %% Process noise: G*Q*G'
-    tension_psd = process_noise.tension_psd;
-    transverse_psd = process_noise.transverse_psd;
-    body_3_acceleration_psd = process_noise.body_3_acceleration_psd;
-
-    separation = position_2 - position_1;
-    tether_direction = separation / norm(separation);
-    transverse_projector = eye(3) - tether_direction * tether_direction';
-
-    mass_1_fraction = 1 - mass_2_fraction;
-
-    % Radial tether-tension noise, Eq. 20. Acceleration noise enters only the
-    % velocity-derivative rows: body 1 gets e/(1-eta), body 2 gets -e/eta.
-    tension_shape = [zeros(9, 1); ...
-                     tether_direction / mass_1_fraction; ...
-                     -tether_direction / mass_2_fraction; ...
-                     zeros(3, 1)];
-    radial_noise_covariance = tension_psd * (tension_shape * tension_shape');
-
-    % Transverse tether-force noise, Eq. 26, with P_perp = I - e*e'.
-    transverse_shape = [zeros(9, 3); ...
-                        transverse_projector / mass_1_fraction; ...
-                        -transverse_projector / mass_2_fraction; ...
-                        zeros(3, 3)];
-    transverse_noise_covariance = ...
-        transverse_psd * (transverse_shape * transverse_shape');
-
-    % White acceleration noise on body 3 (extension, not in ekf_equations.tex).
-    body_3_shape = [zeros(15, 3); eye(3)];
-    body_3_noise_covariance = ...
-        body_3_acceleration_psd * (body_3_shape * body_3_shape');
-
-    process_noise_covariance = radial_noise_covariance + ...
-                               transverse_noise_covariance + ...
-                               body_3_noise_covariance;
+    noise_fn = @coa.orbit.tetheredThreeBodyProcessNoise;
+    process_noise_covariance = noise_fn(packed_state(1:18), mass_2_fraction, ...
+                                        process_noise);
 
     %% Covariance propagation: P_dot = F*P + P*F' + G*Q*G' (Eq. 5)
     covariance = reshape(packed_state(19:end), [18, 18]);

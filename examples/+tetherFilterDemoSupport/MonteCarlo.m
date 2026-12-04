@@ -9,10 +9,10 @@ classdef MonteCarlo
                                              initial_factor, filter_run, config)
             % Repeat the full EKF against the fixed truth, with a fresh initial estimate
             % sample and measurement noise per run. Every run integrates its
-            % own covariance and computes its own gains, so ANEES and NIS test the
+            % own covariance and computes its own gains, so ANEES tests the
             % filter as implemented.
             import tetherFilterDemoSupport.*
-            filter_rhs = Scenario.dynamicsFunction(config, config.process_noise);
+            filter_rhs = Scenario.filterDynamicsFunction(config, config.process_noise);
             abs_tolerance = [1e-10 * ones(18, 1); 1e-24 * ones(324, 1)];
             filter_options = odeset('RelTol', 1e-9, 'AbsTol', abs_tolerance);
             velocity_scale = config.length_scale / config.time_scale;
@@ -28,7 +28,6 @@ classdef MonteCarlo
             innovations = zeros(run_count, step_count, measurement_count);
             residuals = zeros(size(innovations));
             run_covariances = zeros(18, 18, step_count, run_count);
-            nis = zeros(run_count, step_count);
             final_errors = zeros(run_count, 18);
 
             timer = tic;
@@ -41,30 +40,32 @@ classdef MonteCarlo
 
                 for k = 1:step_count
                     time = config.measurement_times(k);
-                    solution = ode113(filter_rhs, [previous_time, time], ...
-                                      packed_state, ...
-                                      filter_options);
+                    solution = Filter.propagate(filter_rhs, [previous_time, time], ...
+                                                packed_state, filter_options);
                     truth_state = deval(truth_solution, time);
                     prior_covariance = Filter.unpackCovariance(solution.y(19:end, end));
-                    update = Filter.measurementUpdate(solution.y(1:18, end), ...
-                                                      prior_covariance, truth_state, ...
-                                                      measurement_covariances, config);
+                    prior = solution.y(1:18, end);
+                    update_fn = @Filter.measurementUpdate;
+                    update = update_fn(prior, prior_covariance, truth_state, ...
+                                       measurement_covariances, config, time);
                     packed_state = [update.posterior_state; ...
                                     update.posterior_covariance(:)];
                     previous_time = time;
 
-                    errors(run, k, :) = truth_state - update.posterior_state;
+                    reported = Coordinates.reportingUpdate(update, time, config);
+                    errors(run, k, :) = reported.truth_state - reported.posterior_state;
                     innovations(run, k, :) = update.innovation;
                     residuals(run, k, :) = update.residual;
-                    run_covariances(:, :, k, run) = update.posterior_covariance;
-                    nis(run, k) = update.innovation' * ...
-                        (update.innovation_covariance \ update.innovation);
+                    run_covariances(:, :, k, run) = reported.posterior_covariance;
                 end
 
                 % Coast (no update) to the end of the scenario.
-                solution = ode113(filter_rhs, [previous_time, config.duration], ...
-                                  packed_state, filter_options);
-                final_errors(run, :) = truth_solution.y(:, end) - solution.y(1:18, end);
+                time_span = [previous_time, config.duration];
+                solution = Filter.propagate(filter_rhs, time_span, packed_state, ...
+                                            filter_options);
+                J = Coordinates.reportingJacobian(config.duration, config);
+                final_errors(run, :) = J * (truth_solution.y(:, end) - ...
+                                            solution.y(1:18, end));
 
                 if run == run_count || floor(10 * run / run_count) > ...
                         floor(10 * (run - 1) / run_count)
@@ -86,9 +87,6 @@ classdef MonteCarlo
             monte_carlo.blocks = blocks;
             monte_carlo.nees = coa.filter.computeNees(errors, run_covariances, blocks);
             monte_carlo.anees = squeeze(mean(monte_carlo.nees, 1));
-            monte_carlo.nis = nis;                        % [run, update]
-            monte_carlo.anis = mean(nis, 1)';
-            monte_carlo.nis_dof = measurement_count;
             monte_carlo.time_minutes = ...
                 config.measurement_times * config.time_scale / 60;
             monte_carlo.run_count = run_count;

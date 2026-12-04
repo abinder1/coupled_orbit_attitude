@@ -80,6 +80,31 @@ classdef MeasurementModelsTest < matlab.unittest.TestCase
                            "AbsTol", 2e-6, "RelTol", 2e-6);
         end
 
+        function pulsatingMeasurementsMatchRotatingModelsAndJacobians(tc, state)
+            J = coa.frame.pulsatingThreeBodyJacobian(1.3, 0.08, 1.1);
+            covariances = coa.meas.measurementCovariances(1, 1);
+            adapter = @coa.meas.pulsatingMeasurementModels;
+            rotating_model = @coa.meas.measurementModels;
+            for mask = [0, 2.^(0:7), 255]
+                [actual, H, R] = adapter(state, J, mask, covariances);
+                [expected, H_rot, R_rot] = rotating_model(J * state, mask, covariances);
+                tc.verifyEqual(actual, expected, 'AbsTol', 1e-14);
+                tc.verifyEqual(H, H_rot * J, 'AbsTol', 1e-14);
+                tc.verifyEqual(R, R_rot, 'AbsTol', 0);
+                tc.verifyEqual(adapter(state, J, mask), expected, 'AbsTol', 1e-14);
+            end
+            model = @(x) adapter(x, J, 255);
+            [~, H] = adapter(state, J, 255);
+            numeric = centralDifferenceJacobian(model, state);
+            tc.verifyEqual(H, numeric, 'AbsTol', 3e-6, 'RelTol', 3e-6);
+
+            J_without_rate = coa.frame.pulsatingThreeBodyJacobian(1.3, 0, 1.1);
+            with_rate = adapter(state, J, 2^4);
+            without_rate = adapter(state, J_without_rate, 2^4);
+            radii = vecnorm(reshape(state(1:9), 3, 3))';
+            tc.verifyEqual(with_rate - without_rate, 0.08 * radii, 'AbsTol', 1e-14);
+        end
+
         function nominalMeasurementCovariancesUseConfiguredSensorAccuracies(tc)
             length_scale = 384400;
             speed_scale = 2;

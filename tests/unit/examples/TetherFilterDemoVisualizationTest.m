@@ -137,6 +137,45 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
             tc.verifyEqual(numel(findall(range_ax, 'Type', 'line')), 1);
         end
 
+        function pulsatingTrajectoryPlotUsesRotatingPositionsAndVelocities(tc)
+            import tetherFilterDemoSupport.*
+            root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
+            addpath(fullfile(root, 'toolbox'));
+            state = (1:18)' / 10;
+            scenario.truth_solution = ode113(@(~, x) ones(size(x)), [0, 2], state);
+            config.truth_model = "ephemeris";
+            config.ephemeris_frame = "pulsating";
+            config.ephemeris_parameters.ephemeris.moon = @varyingMoon;
+            config.ephemeris_parameters.force = struct('earthGm', 0.9, 'moonGm', 0.1);
+            config.plot_modes.trajectory = "show";
+            config.duration = 2;
+            config.measurement_count = 2;
+            config.measurement_times = [0.5, 1.5];
+            config.plot_samples_per_interval = 3;
+            config.time_scale = 120;
+            config.length_scale = 2;
+            existing = findall(groot, 'Type', 'figure');
+            tc.addTeardown(@closeNewFigures, existing);
+            Visualization.plotTruthTrajectory(scenario, config);
+            fig = setdiff(findall(groot, 'Type', 'figure'), existing);
+            tc.assertNumElements(fig, 1);
+            axes_list = findall(fig, 'Type', 'axes');
+            range_ax = axes_list(arrayfun(@(ax) ax.Layout.Tile == 2, axes_list));
+            speed_ax = axes_list(arrayfun(@(ax) ax.Layout.Tile == 4, axes_list));
+            times = linspace(0, config.duration, 7);
+            samples = deval(scenario.truth_solution, times);
+            truth = Coordinates.reportingStates(times, samples, config);
+            relative_position = (truth(7:9, :) - truth(4:6, :)) * config.length_scale;
+            velocity_scale = config.length_scale / config.time_scale;
+            relative_velocity = (truth(16:18, :) - truth(13:15, :)) * velocity_scale;
+            range = vecnorm(relative_position);
+            speed = -sum(relative_position .* relative_velocity, 1) ./ range * 1000;
+            range_line = findall(range_ax, 'Type', 'line');
+            speed_line = findall(speed_ax, 'Type', 'line');
+            tc.verifyEqual(range_line.YData, range, 'AbsTol', 1e-12);
+            tc.verifyEqual(speed_line.YData, speed, 'AbsTol', 1e-12);
+        end
+
         function rmseUsesLogarithmicYAxes(tc)
             import tetherFilterDemoSupport.*
             monte_carlo.errors = reshape(1:108, [2, 3, 18]) / 100;
@@ -224,4 +263,8 @@ end
 
 function closeNewFigures(existing)
     close(setdiff(findall(groot, 'Type', 'figure'), existing));
+end
+
+function moon = varyingMoon(time)
+    moon = [[1 + 0.1 * time; 0; 0], [0.1; 0; 0], zeros(3, 1)];
 end

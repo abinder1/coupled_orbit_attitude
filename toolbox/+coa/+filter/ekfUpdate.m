@@ -69,10 +69,7 @@ function [state, covariance, info] = ekfUpdate(prior_state, prior_covariance, ..
     %     info        Scalar struct:
     %       innovation              m-by-1 pre-fit innovation nu (wrapped), from
     %                               the first iteration, i.e. about the prior.
-    %       innovation_covariance   m-by-m S of the first iteration. The
-    %                               normalized innovation squared nu'*(S\nu)
-    %                               is chi-square with m degrees of freedom
-    %                               for a consistent filter.
+    %       innovation_covariance   m-by-m S of the first iteration.
     %       gain                    n-by-m Kalman gain K (final iteration).
     %       residual                m-by-1 post-fit residual z - h(x^+)
     %                               (wrapped).
@@ -91,7 +88,6 @@ function [state, covariance, info] = ekfUpdate(prior_state, prior_covariance, ..
     %       model = @(x) coa.meas.measurementModels(x, mask, covs);
     %       [x_post, P_post, info] = coa.filter.ekfUpdate(x_prior, P_prior, ...
     %                                                     z, model, 1:6);
-    %       nis = info.innovation' * (info.innovation_covariance \ info.innovation);
     arguments
         prior_state (:, 1) double {mustBeFinite}
         prior_covariance (:, :) double {mustBeFinite}

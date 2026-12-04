@@ -1,6 +1,32 @@
 # Changelog
 
 ## [Unreleased]
+- `tetherFilterDemoSupport.Ephemeris.prepareParameters` takes the DE header
+  GMs from `emframe.interp.de440Constants` (submodule bumped to that
+  commit). A missing header constant now raises
+  `emframe:validation:MissingDeConstant`.
+- `tetherFilterDemoSupport.Ephemeris.prepareParameters` pads the prepared
+  window end by one ulp. Before, a run length that is not exact at ET
+  magnitude (for example 3600.1 s) left the final solver time just outside
+  the window and the demo stopped with `PreparedOutOfCoverage`.
+- `derivations/paper_motivation.tex`: the study-model paragraph now follows the
+  2026-11-24 code plan (ephemeris gravity in the pulsating rotating frame, ballistic
+  L1 quasi-halo for the tether center of mass, sensors with realistic sampling, raw
+  measurement types and time-correlated noise) instead of the CR3BP halo setup.
+- `derivations/ekf_health_diagnostics.tex`: new subsection on uncertainty-weighted
+  LinCov fidelity checks (Kulik, Hastings & LeGrand 2025) and how to apply them to
+  measurement gaps, measurement models and observability-vs-nonlinearity failures.
+- `tetherFilterDemo` defaults to fixed-scale ephemeris truth in instantaneous
+  Earth-Moon rotating axes, with a CR3BP filter in the same axes. CR3BP truth
+  remains selectable. The ephemeris model uses the default 11 attractors and
+  solar 1PN, configured from local DE440 ASCII files. The initial tether spin
+  accounts for the instantaneous frame rate.
+- Documented the ephemeris truth and CR3BP filter frame contract, initial spin,
+  and observed consistency limitations in the demo and EKF derivation.
+- `coa.orbit.tetherAccel`, `tetherSpringDamperAccel`, and
+  `tetheredThreeBodyEkfPropagation` now use acceleration callbacks with
+  signature `accel_fn(time, state)`. `tetherAccel` now takes time as its
+  first argument; covariance propagation still requires state Jacobians.
 - `derivations/ekf_equations.tex`: the sensor table now follows
   `coa.meas.measurementModels`. Sensors are grouped and ordered by mask bit,
   with each group's bit, mask value and row count, and each sensor's stacked
