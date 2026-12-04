@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Unreleased]
+- Removed `examples/tetherCovarianceDemo.m` and `examples/earthOrbitWithSTM.m`.
+  Both remain available at Git tag `pre-reorganization`.
 - `tetherFilterDemoSupport.Ephemeris.loadParameters` falls back to the
   `EMFRAME_DE440_HEADER` and `EMFRAME_DE440_ASCII` environment variables when
   the local JSON configuration file does not exist. The file still wins when
