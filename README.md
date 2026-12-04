@@ -128,8 +128,8 @@ Set-Location coupled_orbit_attitude
 git submodule status --recursive
 ```
 
-The submodule status should show commit
-`a650b1e04dbee4eba23e2386b9fe9c97d3cb9953`.
+The submodule status should show the commit recorded in this repository,
+which `git ls-tree HEAD external/ephem_integrator` prints.
 
 ### Existing checkout
 
@@ -142,10 +142,25 @@ git submodule status --recursive
 ```
 
 Do not run `git pull` inside `external/ephem_integrator` to change the
-dependency version. To intentionally update the pin, fetch and check out the
-desired `ephem_integrator` commit in the submodule, then stage
-`external/ephem_integrator` in the parent repository and commit that gitlink
-change.
+dependency version.
+
+### Update ephem_integrator
+
+To move the pin to a newer `ephem_integrator` commit, check it out in the
+submodule, run the tests, and commit the new gitlink:
+
+```powershell
+git -C external/ephem_integrator fetch origin
+git -C external/ephem_integrator checkout <commit>
+matlab -batch "buildtool clean test"
+git add external/ephem_integrator
+git commit -m "Bump ephem_integrator to <short commit>"
+```
+
+Pin only commits that are reachable from a branch or tag on the
+`ephem_integrator` remote, so that other clones can fetch them. If the new
+commit changes an `emframe` function this repository calls, update the
+callers, tests and `CHANGELOG.md` in the same commit.
 
 ### Configure local DE440 data
 
