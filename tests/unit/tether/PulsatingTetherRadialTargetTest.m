@@ -15,7 +15,7 @@ classdef PulsatingTetherRadialTargetTest < matlab.unittest.TestCase
     methods (Test)
 
         function fixedPhysicalLengthUsesChangingPulsatingLength(tc)
-            target = @coa.orbit.pulsatingTetherRadialTarget;
+            target = @coa.tether.pulsatingTetherRadialTarget;
             direction = [1; 2; 2] / 3;
             length = 200;
             separation_rate = 0.1;
@@ -39,7 +39,7 @@ classdef PulsatingTetherRadialTargetTest < matlab.unittest.TestCase
         end
 
         function preservesDimensionalReferenceAndRate(tc)
-            target = @coa.orbit.pulsatingTetherRadialTarget;
+            target = @coa.tether.pulsatingTetherRadialTarget;
             separation = 400000;
             separation_rate = 0.1;
             rate = 2.5e-6;
@@ -71,7 +71,7 @@ classdef PulsatingTetherRadialTargetTest < matlab.unittest.TestCase
         end
 
         function fixedAndPhysicalUnitsAgree(tc)
-            target = @coa.orbit.pulsatingTetherRadialTarget;
+            target = @coa.tether.pulsatingTetherRadialTarget;
             relative = [0.0005; 0.0001; -0.0002; 0.01; -0.02; 0.03];
             separation = 400000;
             separation_rate = 0.1;
@@ -105,7 +105,7 @@ classdef PulsatingTetherRadialTargetTest < matlab.unittest.TestCase
         end
 
         function matchesExistingRotatingSpringDamper(tc)
-            target = @coa.orbit.pulsatingTetherRadialTarget;
+            target = @coa.tether.pulsatingTetherRadialTarget;
             relative = [0.0005; 0.0001; -0.0002; 0.01; -0.02; 0.03];
             separation = 400000;
             separation_rate = 0.1;
@@ -125,7 +125,7 @@ classdef PulsatingTetherRadialTargetTest < matlab.unittest.TestCase
             state_1 = [position_1; velocity_1];
             state_2 = [position_1 + delta_position; velocity_1 + delta_velocity];
             free_accel = @(~, ~) zeros(3, 1);
-            tether_accel = @coa.orbit.tetherSpringDamperAccel;
+            tether_accel = @coa.tether.tetherSpringDamperAccel;
             acceleration = tether_accel(0, state_1, state_2, 0.3, ...
                                         reference, reference_rate, stiffness, ...
                                         damping, free_accel);
@@ -136,10 +136,10 @@ classdef PulsatingTetherRadialTargetTest < matlab.unittest.TestCase
         end
 
         function rejectsInvalidInputs(tc)
-            target = @coa.orbit.pulsatingTetherRadialTarget;
+            target = @coa.tether.pulsatingTetherRadialTarget;
             coincident = [zeros(3, 1); ones(3, 1)];
             identifier = ...
-                'coa:orbit:pulsatingTetherRadialTarget:Coincident';
+                'coa:tether:pulsatingTetherRadialTarget:Coincident';
             tc.verifyError(@() target(coincident, 1, 0, 1, 1, 0, 0, 1, 1), identifier);
             relative = [1; 0; 0; 0; 0; 0];
             tc.verifyError(@() target(relative, 1, 0, 0, 1, 0, 0, 1, 1), ...

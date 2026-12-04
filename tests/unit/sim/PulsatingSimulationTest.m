@@ -88,7 +88,7 @@ classdef PulsatingSimulationTest < matlab.unittest.TestCase
             import coa.sim.*
             import coa.frame.*
             import coa.orbit.ephemerisPulsatingAcceleration
-            import coa.orbit.pulsatingTetherAccel
+            import coa.tether.pulsatingTetherAccel
             [parameters, config, state] = inputs();
             config.tether_length_rate = 0.01;
             force = parameters.force;
@@ -560,7 +560,7 @@ function derivative = fixedFrameTruth(time, state, config, parameters)
     % Fixed-scale rotating ephemeris truth, the former demo option, kept as a
     % reference for the pulsating truth.
     accel_fn = @(t, body_state) rotatingAcceleration(t, body_state, parameters);
-    propagate = @coa.orbit.tetheredThreeBodyEkfPropagation;
+    propagate = @coa.filter.tetheredThreeBodyEkfPropagation;
     derivative = propagate(time, state, config.mass_2_fraction, ...
                            config.tether_length_rate, accel_fn, struct(), ...
                            config.spring_damper);

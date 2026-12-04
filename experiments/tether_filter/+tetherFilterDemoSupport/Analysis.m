@@ -378,8 +378,8 @@ classdef Analysis
             % d is linear in the state, so errors and covariance map exactly:
             % e_d = M e, P_d = M P M'. No new samples are needed.
             state = endpoint.reference_state;
-            frame = coa.orbit.tetherFrame(state(4:6) - state(1:3), ...
-                                          state(13:15) - state(10:12));
+            frame = coa.tether.tetherFrame(state(4:6) - state(1:3), ...
+                                           state(13:15) - state(10:12));
 
             difference = zeros(6, 18);
             difference(1:3, 4:6) = -eye(3);

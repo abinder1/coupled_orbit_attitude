@@ -21,9 +21,9 @@ function derivative = ...
                        {'scalar', 'real', 'finite', 'nonnegative'}, ...
                        mfilename, 'common_acceleration_psd');
     state = packed(1:18);
-    rhs = @coa.orbit.pulsatingTetheredThreeBodyRhs;
+    rhs = @coa.tether.pulsatingTetheredThreeBodyRhs;
     [state_dot, F] = rhs(time, state, eta, frame, reference, accel_fn);
-    W = coa.orbit.tetheredThreeBodyProcessNoise(state, eta, process_noise);
+    W = coa.filter.tetheredThreeBodyProcessNoise(state, eta, process_noise);
     J = coa.frame.pulsatingThreeBodyJacobian(frame.separation, ...
                                              frame.separation_rate, frame.rate);
     W = (J \ W) / J';

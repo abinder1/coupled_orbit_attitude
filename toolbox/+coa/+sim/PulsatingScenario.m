@@ -89,7 +89,7 @@ classdef PulsatingScenario
             frame = PulsatingScenario.frameScales(time, parameters);
             reference = PulsatingScenario.reference(time, config);
             free = @(t, x) coa.orbit.ephemerisPulsatingAcceleration(t, x, parameters);
-            propagate = @coa.orbit.pulsatingTetheredThreeBodyRhs;
+            propagate = @coa.tether.pulsatingTetheredThreeBodyRhs;
             derivative = propagate(time, state, config.mass_2_fraction, frame, ...
                                    reference, free);
         end
@@ -101,7 +101,7 @@ classdef PulsatingScenario
             force = parameters.force;
             mu = force.moonGm / (force.earthGm + force.moonGm);
             free = @(~, x) coa.orbit.cr3bp(x, mu);
-            propagate = @coa.orbit.pulsatingTetheredThreeBodyEkfPropagation;
+            propagate = @coa.filter.pulsatingTetheredThreeBodyEkfPropagation;
             derivative = propagate(time, packed, config.mass_2_fraction, frame, ...
                                    PulsatingScenario.reference(time, config), ...
                                    free, process_noise);

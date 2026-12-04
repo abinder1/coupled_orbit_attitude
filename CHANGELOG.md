@@ -1,6 +1,14 @@
 # Changelog
 
 ## [Unreleased]
+- Split `coa.orbit`: the tether functions (`tetherAccel`,
+  `tetherSpringDamperAccel`, `tetherFrame`, `tetherInitialState`,
+  `pulsatingTetherAccel`, `pulsatingTetherRadialTarget`,
+  `pulsatingTetheredThreeBodyRhs`) move to `coa.tether`, and the filter
+  propagation functions (`tetheredThreeBodyEkfPropagation`,
+  `tetheredThreeBodyProcessNoise`, `pulsatingTetheredThreeBodyEkfPropagation`)
+  move to `coa.filter`. Their error IDs follow the new package names.
+  `coa.orbit` keeps `cr3bp` and `ephemerisPulsatingAcceleration`.
 - Moved the demo's `Scenario`, `PulsatingScenario`, `Filter`, `MonteCarlo`,
   `Coordinates` and `Ephemeris` classes from `tetherFilterDemoSupport` into the
   toolbox as `coa.sim.*`; their error IDs now start with `coa:sim:`. Moved

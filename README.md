@@ -6,7 +6,7 @@ Simulation code and derivations for coupled orbit-attitude dynamics.
 
 | Folder | Contents |
 |---|---|
-| `toolbox/+coa/` | Production code, in the `coa` namespace (`coa.frame.*`, `coa.orbit.*`, `coa.meas.*`, `coa.filter.*`, `coa.sim.*`, `coa.util.*`) |
+| `toolbox/+coa/` | Production code, in the `coa` namespace (`coa.frame.*`, `coa.orbit.*` free-body accelerations, `coa.tether.*` tether models, `coa.meas.*`, `coa.filter.*` filter propagation and updates, `coa.sim.*`, `coa.util.*`) |
 | `tests/unit/` | Unit tests grouped by toolbox package, plus `experiments/` |
 | `derivations/` | LaTeX derivations; equation labels (`eq:...`) are referenced in code comments |
 | `examples/` | Short runnable demos |
@@ -37,10 +37,10 @@ acceleration maps. Their pulsating state is `[rho; u]`, where
 The rotating velocity and acceleration are coordinate derivatives. Frame
 quantities must use consistent physical or fixed-scaled length and time units.
 
-`coa.orbit.pulsatingTetherRadialTarget` and `coa.orbit.pulsatingTetherAccel`
+`coa.tether.pulsatingTetherRadialTarget` and `coa.tether.pulsatingTetherAccel`
 provide the radial prescription and two-endpoint tether correction. The latter
 accepts a free-body acceleration callback and can return fixed-time Jacobians.
-`coa.orbit.pulsatingTetheredThreeBodyRhs` provides the corresponding
+`coa.tether.pulsatingTetheredThreeBodyRhs` provides the corresponding
 state-only three-body RHS in the supplied time units, with body 3 free.
 `coa.orbit.ephemerisPulsatingAcceleration` adapts the `emframe` ephemeris
 derivative to the same Kepler-scaled pulsating state; it additionally requires
@@ -263,14 +263,14 @@ report files remain until the next run of the script overwrites them.
 
 ## Tether initial state
 
-`coa.orbit.tetherInitialState(com_state, length_nd, mass_2_fraction, ...
+`coa.tether.tetherInitialState(com_state, length_nd, mass_2_fraction, ...
 spin_rate_nd, length_dot, direction)` constructs the rotating-frame state
 `[p1; p2; v1; v2]` from a center-of-mass state. The direction is a unit vector
 from the center of mass toward body 1 and is used without normalization. The
 spin is inertial about +z; the nondimensional frame rotates about +z at rate 1.
 See the function help for the input conventions.
 
-`coa.orbit.tetherFrame(relative_position, relative_velocity)` constructs a
+`coa.tether.tetherFrame(relative_position, relative_velocity)` constructs a
 right-handed tether-aligned orientation using relative vectors in the same
 coordinate frame. Its rows are the frame axes; it does not transform velocities
 or covariances or add rotating-frame transport terms.

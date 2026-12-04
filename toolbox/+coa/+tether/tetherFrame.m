@@ -2,7 +2,7 @@
 
 function frame = tetherFrame(relative_position, relative_velocity)
     % TETHERFRAME Construct a tether-aligned orthonormal frame.
-    %   frame = coa.orbit.tetherFrame(relative_position, relative_velocity)
+    %   frame = coa.tether.tetherFrame(relative_position, relative_velocity)
     %   returns a 3x3 matrix whose rows are frame axes in the input coordinates.
     %   The first axis points along relative_position, the third along
     %   cross(relative_position, relative_velocity), and the second completes
@@ -12,7 +12,7 @@ function frame = tetherFrame(relative_position, relative_velocity)
     %   velocities or covariances or add rotating-frame transport terms.
     %
     %   Zero separation and a zero cross product raise
-    %   coa:orbit:tetherFrame:Singular.
+    %   coa:tether:tetherFrame:Singular.
     arguments
         relative_position (3, 1) double {mustBeFinite}
         relative_velocity (3, 1) double {mustBeFinite}
@@ -20,7 +20,7 @@ function frame = tetherFrame(relative_position, relative_velocity)
 
     normal = cross(relative_position, relative_velocity);
     if ~any(relative_position) || ~any(normal)
-        error('coa:orbit:tetherFrame:Singular', ...
+        error('coa:tether:tetherFrame:Singular', ...
               'Tether separation and its cross product with velocity must be nonzero.');
     end
     e1 = relative_position / norm(relative_position);

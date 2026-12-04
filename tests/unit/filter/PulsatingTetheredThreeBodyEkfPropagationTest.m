@@ -16,7 +16,7 @@ classdef PulsatingTetheredThreeBodyEkfPropagationTest < matlab.unittest.TestCase
 
         function fullJacobianMatchesFiniteDifferences(tc)
             [state, eta, frame, reference, free] = inputs();
-            rhs = @coa.orbit.pulsatingTetheredThreeBodyRhs;
+            rhs = @coa.tether.pulsatingTetheredThreeBodyRhs;
             [~, jacobian] = rhs(0.3, state, eta, frame, reference, free);
             numeric = zeros(18);
             step = 1e-6;
@@ -56,10 +56,10 @@ classdef PulsatingTetheredThreeBodyEkfPropagationTest < matlab.unittest.TestCase
             J = jacobian(frame.separation, frame.separation_rate, frame.rate);
             rotating = J * state;
             P = zeros(18);
-            old_fn = @coa.orbit.tetheredThreeBodyEkfPropagation;
+            old_fn = @coa.filter.tetheredThreeBodyEkfPropagation;
             old = old_fn(0.3, [rotating; P(:)], eta, 0, free, noise);
             fixed_noise = reshape(old(19:end), 18, 18);
-            new_fn = @coa.orbit.pulsatingTetheredThreeBodyEkfPropagation;
+            new_fn = @coa.filter.pulsatingTetheredThreeBodyEkfPropagation;
             new = new_fn(0.3, [state; P(:)], eta, frame, reference, free, noise);
             actual = reshape(new(19:end), 18, 18);
             tc.verifyEqual(J * actual * J', fixed_noise, 'AbsTol', 1e-12);
@@ -72,11 +72,11 @@ classdef PulsatingTetheredThreeBodyEkfPropagationTest < matlab.unittest.TestCase
             [state, eta, frame, reference, free, noise] = inputs();
             A = reshape(sin(1:324), 18, 18);
             P = A * A';
-            rhs = @coa.orbit.pulsatingTetheredThreeBodyEkfPropagation;
+            rhs = @coa.filter.pulsatingTetheredThreeBodyEkfPropagation;
             packed = [state; P(:)];
             derivative = rhs(0.3, packed, eta, frame, reference, free, noise);
-            [~, F] = coa.orbit.pulsatingTetheredThreeBodyRhs(0.3, state, eta, ...
-                                                             frame, reference, free);
+            [~, F] = coa.tether.pulsatingTetheredThreeBodyRhs(0.3, state, eta, ...
+                                                              frame, reference, free);
             zero = zeros(18);
             noise_only = rhs(0.3, [state; zero(:)], eta, frame, reference, free, noise);
             expected = F * P + P * F' + reshape(noise_only(19:end), 18, 18);
@@ -96,7 +96,7 @@ classdef PulsatingTetheredThreeBodyEkfPropagationTest < matlab.unittest.TestCase
                             'stiffness', reference.stiffness, ...
                             'damping', reference.damping);
             P = 1e-5 * eye(18);
-            old_fn = @coa.orbit.tetheredThreeBodyEkfPropagation;
+            old_fn = @coa.filter.tetheredThreeBodyEkfPropagation;
             old_rhs = @(t, x) old_fn(t, x, eta, reference.rate, free, noise, spring);
             new_rhs = @(t, x) matchedRhs(t, x, eta, frame, reference, free, noise);
             old = ode113(old_rhs, [0, time], [state; P(:)], ...
@@ -118,7 +118,7 @@ classdef PulsatingTetheredThreeBodyEkfPropagationTest < matlab.unittest.TestCase
             [state, eta, frame, reference, free, noise] = inputs();
             P = eye(18);
             noise.common_acceleration_psd = -1;
-            rhs = @coa.orbit.pulsatingTetheredThreeBodyEkfPropagation;
+            rhs = @coa.filter.pulsatingTetheredThreeBodyEkfPropagation;
             tc.verifyError(@() rhs(0, [state; P(:)], eta, frame, reference, ...
                                    free, noise), ?MException);
             noise.common_acceleration_psd = 0;
@@ -127,9 +127,9 @@ classdef PulsatingTetheredThreeBodyEkfPropagationTest < matlab.unittest.TestCase
                                    free, noise), ?MException);
             noise.tension_psd = 0;
             state(4:6) = state(1:3);
-            process_noise = @coa.orbit.tetheredThreeBodyProcessNoise;
+            process_noise = @coa.filter.tetheredThreeBodyProcessNoise;
             tc.verifyError(@() process_noise(state, eta, noise), ...
-                           'coa:orbit:tetheredThreeBodyProcessNoise:Coincident');
+                           'coa:filter:tetheredThreeBodyProcessNoise:Coincident');
         end
 
     end
@@ -152,7 +152,7 @@ end
 
 function derivative = matchedRhs(time, packed, eta, frame, reference, free, noise)
     reference.length = reference.length + time * reference.rate;
-    rhs = @coa.orbit.pulsatingTetheredThreeBodyEkfPropagation;
+    rhs = @coa.filter.pulsatingTetheredThreeBodyEkfPropagation;
     derivative = rhs(time, packed, eta, frame, reference, free, noise);
 end
 

@@ -44,8 +44,8 @@ The relevant code is organized as follows:
 |---|---|
 | Frame scales and coordinate maps | [`+coa/+frame`](../toolbox/+coa/+frame/) |
 | Ephemeris and CR3BP free-body accelerations | [`ephemerisPulsatingAcceleration`](../toolbox/+coa/+orbit/ephemerisPulsatingAcceleration.m), [`cr3bp`](../toolbox/+coa/+orbit/cr3bp.m) |
-| Tether target, correction, and Jacobians | [`pulsatingTetherRadialTarget`](../toolbox/+coa/+orbit/pulsatingTetherRadialTarget.m), [`pulsatingTetherAccel`](../toolbox/+coa/+orbit/pulsatingTetherAccel.m) |
-| State and covariance propagation | [`pulsatingTetheredThreeBodyRhs`](../toolbox/+coa/+orbit/pulsatingTetheredThreeBodyRhs.m), [`pulsatingTetheredThreeBodyEkfPropagation`](../toolbox/+coa/+orbit/pulsatingTetheredThreeBodyEkfPropagation.m) |
+| Tether target, correction, and Jacobians | [`pulsatingTetherRadialTarget`](../toolbox/+coa/+tether/pulsatingTetherRadialTarget.m), [`pulsatingTetherAccel`](../toolbox/+coa/+tether/pulsatingTetherAccel.m) |
+| State and covariance propagation | [`pulsatingTetheredThreeBodyRhs`](../toolbox/+coa/+tether/pulsatingTetheredThreeBodyRhs.m), [`pulsatingTetheredThreeBodyEkfPropagation`](../toolbox/+coa/+filter/pulsatingTetheredThreeBodyEkfPropagation.m) |
 | Initialization and frame-dependent routing | [`Scenario`](../toolbox/+coa/+sim/Scenario.m), [`PulsatingScenario`](../toolbox/+coa/+sim/PulsatingScenario.m) |
 | Measurement adapter and update | [`pulsatingMeasurementModels`](../toolbox/+coa/+meas/pulsatingMeasurementModels.m), [`measurementModels`](../toolbox/+coa/+meas/measurementModels.m), [`ekfUpdate`](../toolbox/+coa/+filter/ekfUpdate.m) |
 | Reporting and consistency | [`Coordinates`](../toolbox/+coa/+sim/Coordinates.m), [`MonteCarlo`](../toolbox/+coa/+sim/MonteCarlo.m) |
@@ -360,9 +360,9 @@ g\equiv\ell''_{\mathrm{des}}=
 -(2\dot L n+L\dot n)q}{Ln^2}.
 $$
 
-[`pulsatingTetherRadialTarget`](../toolbox/+coa/+orbit/pulsatingTetherRadialTarget.m)
+[`pulsatingTetherRadialTarget`](../toolbox/+coa/+tether/pulsatingTetherRadialTarget.m)
 computes $D$, $\dot D$, and $\ddot D_{\mathrm{des}}$;
-[`pulsatingTetherAccel`](../toolbox/+coa/+orbit/pulsatingTetherAccel.m)
+[`pulsatingTetherAccel`](../toolbox/+coa/+tether/pulsatingTetherAccel.m)
 performs the conversion to $g$.
 
 For the demo, the reference is linear in solver time:
@@ -505,7 +505,7 @@ $$
 
 This includes changes in tether direction, curvature, radial target, and
 both free accelerations. It is the calculation in
-[`pulsatingTetherAccel`](../toolbox/+coa/+orbit/pulsatingTetherAccel.m).
+[`pulsatingTetherAccel`](../toolbox/+coa/+tether/pulsatingTetherAccel.m).
 The formulas are valid for consistent physical or fixed-scaled frame
 quantities. The state-only tether helper allows $0\le\eta\le1$; the noise
 model and covariance propagator require $0<\eta<1$.
@@ -662,7 +662,7 @@ both endpoints, so it drives COM but not relative acceleration. $G_3$ drives
 only the payload. These channels are assumed mutually independent. The
 direction $e$ is the same in pulsating and fixed-scale rotating coordinates
 because $L>0$. The implementation is
-[`tetheredThreeBodyProcessNoise`](../toolbox/+coa/+orbit/tetheredThreeBodyProcessNoise.m).
+[`tetheredThreeBodyProcessNoise`](../toolbox/+coa/+filter/tetheredThreeBodyProcessNoise.m).
 The fixed-scale helper permits the common channel to be absent; the pulsating
 EKF requires its field explicitly, even when its PSD is zero.
 The direction-dependent $G$ is evaluated at the current estimated state;

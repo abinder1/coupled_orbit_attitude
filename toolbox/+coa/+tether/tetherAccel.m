@@ -2,7 +2,7 @@
 
 function [a, da_dp, da_dv] = tetherAccel(t, x1, x2, eta, length_dot, accel_fn)
     % TETHERACCEL Accelerations of two masses held at a prescribed separation.
-    %   a = coa.orbit.tetherAccel(t, x1, x2, eta, length_dot, accel_fn) returns
+    %   a = coa.tether.tetherAccel(t, x1, x2, eta, length_dot, accel_fn) returns
     %   the stacked 6x1 constrained accelerations [a1; a2] of two masses with
     %   states x1 = [p1; v1] and x2 = [p2; v2]. eta = m2 / (m1 + m2), and
     %   length_dot is the rate of change of |p2 - p1|. accel_fn evaluates the
@@ -11,7 +11,7 @@ function [a, da_dp, da_dv] = tetherAccel(t, x1, x2, eta, length_dot, accel_fn)
     %   @(~, x) coa.orbit.cr3bp(x, mu).
     %   Implements Secs. 2.4 and 3 of derivations/lagrangian_based.tex.
     %
-    %   [a, da_dp, da_dv] = coa.orbit.tetherAccel(...) also returns the 6x6
+    %   [a, da_dp, da_dv] = coa.tether.tetherAccel(...) also returns the 6x6
     %   partials of [a1; a2] with respect to [p1; p2] and [v1; v2].
     arguments
         t (1, 1) double {mustBeFinite}

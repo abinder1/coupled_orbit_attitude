@@ -17,7 +17,7 @@ classdef PulsatingTetherAccelTest < matlab.unittest.TestCase
         function preservesPhysicalRadialLawAndMassBalance(tc)
             [x1, x2, eta, frame, reference, mu] = inputs();
             free = @(~, x) coa.orbit.cr3bp(x, mu);
-            tether = @coa.orbit.pulsatingTetherAccel;
+            tether = @coa.tether.pulsatingTetherAccel;
             to_state = @coa.frame.pulsatingToRotatingState;
             to_accel = @coa.frame.pulsatingToRotatingAcceleration;
             acceleration = tether(0.3, x1, x2, eta, frame, reference, free);
@@ -50,7 +50,7 @@ classdef PulsatingTetherAccelTest < matlab.unittest.TestCase
             [x1, x2, eta, frame, reference, mu] = inputs();
             reference.acceleration = 0;
             free = @(~, x) coa.orbit.cr3bp(x, mu);
-            tether = @coa.orbit.pulsatingTetherAccel;
+            tether = @coa.tether.pulsatingTetherAccel;
             to_state = @coa.frame.pulsatingToRotatingState;
             to_accel = @coa.frame.pulsatingToRotatingAcceleration;
             acceleration = tether(0.3, x1, x2, eta, frame, reference, free);
@@ -63,7 +63,7 @@ classdef PulsatingTetherAccelTest < matlab.unittest.TestCase
                                frame.separation_rate, frame.separation_accel, ...
                                frame.rate, frame.rate_dot)];
             rotating_free = @(t, x) rotatingFree(t, x, frame, free);
-            legacy = @coa.orbit.tetherSpringDamperAccel;
+            legacy = @coa.tether.tetherSpringDamperAccel;
             expected = legacy(0, r1, r2, eta, reference.length, reference.rate, ...
                               reference.stiffness, reference.damping, rotating_free);
 
@@ -73,7 +73,7 @@ classdef PulsatingTetherAccelTest < matlab.unittest.TestCase
         function jacobiansMatchFixedTimeFiniteDifferences(tc)
             [x1, x2, eta, frame, reference, mu] = inputs();
             free = @(~, x) coa.orbit.cr3bp(x, mu);
-            tether = @coa.orbit.pulsatingTetherAccel;
+            tether = @coa.tether.pulsatingTetherAccel;
             packed = [x1(1:3); x2(1:3); x1(4:6); x2(4:6)];
             for case_index = 1:2
                 if case_index == 2
@@ -103,7 +103,7 @@ classdef PulsatingTetherAccelTest < matlab.unittest.TestCase
         function fixedAndPhysicalUnitsAgree(tc)
             [x1, x2, eta, frame, reference, mu] = inputs();
             free = @(~, x) coa.orbit.cr3bp(x, mu);
-            tether = @coa.orbit.pulsatingTetherAccel;
+            tether = @coa.tether.pulsatingTetherAccel;
             [scaled, scaled_dp, scaled_du, scaled_tension] = ...
                 tether(0, x1, x2, eta, frame, reference, free);
             length_scale = 384400;
@@ -130,7 +130,7 @@ classdef PulsatingTetherAccelTest < matlab.unittest.TestCase
         end
 
         function allowsPullAndPushWithSingleOutputCallback(tc)
-            tether = @coa.orbit.pulsatingTetherAccel;
+            tether = @coa.tether.pulsatingTetherAccel;
             frame = struct('separation', 1, 'separation_rate', 0, ...
                            'separation_accel', 0, 'rate', 1, 'rate_dot', 0);
             reference = struct('length', 0.5, 'rate', 0, 'acceleration', 0, ...
@@ -150,10 +150,10 @@ classdef PulsatingTetherAccelTest < matlab.unittest.TestCase
             x3 = [0.8; -0.1; 0.06; -0.03; 0.11; 0.02];
             state = [x1(1:3); x2(1:3); x3(1:3); x1(4:6); x2(4:6); x3(4:6)];
             free = @(~, x) coa.orbit.cr3bp(x, mu);
-            rhs = @coa.orbit.pulsatingTetheredThreeBodyRhs;
+            rhs = @coa.tether.pulsatingTetheredThreeBodyRhs;
             actual = rhs(0.3, state, eta, frame, reference, free);
-            tether = coa.orbit.pulsatingTetherAccel(0.3, x1, x2, eta, ...
-                                                    frame, reference, free);
+            tether = coa.tether.pulsatingTetherAccel(0.3, x1, x2, eta, ...
+                                                     frame, reference, free);
             expected = frame.rate * [state(10:18); tether; free(0.3, x3)];
             tc.verifyEqual(actual, expected, 'AbsTol', 1e-14);
             state([7:9, 16:18]) = state([7:9, 16:18]) + 0.05;
@@ -164,9 +164,9 @@ classdef PulsatingTetherAccelTest < matlab.unittest.TestCase
         function rejectsCoincidentEndpointsAndInvalidFrame(tc)
             [x1, ~, eta, frame, reference, mu] = inputs();
             free = @(~, x) coa.orbit.cr3bp(x, mu);
-            tether = @coa.orbit.pulsatingTetherAccel;
+            tether = @coa.tether.pulsatingTetherAccel;
             identifier = ...
-                'coa:orbit:pulsatingTetherRadialTarget:Coincident';
+                'coa:tether:pulsatingTetherRadialTarget:Coincident';
             tc.verifyError(@() tether(0, x1, x1, eta, frame, reference, free), ...
                            identifier);
             frame.rate_dot = NaN;
@@ -193,7 +193,7 @@ end
 function acceleration = packedAcceleration(packed, eta, frame, reference, free)
     state_1 = [packed(1:3); packed(7:9)];
     state_2 = [packed(4:6); packed(10:12)];
-    tether = @coa.orbit.pulsatingTetherAccel;
+    tether = @coa.tether.pulsatingTetherAccel;
     acceleration = tether(0.3, state_1, state_2, eta, frame, reference, free);
 end
 

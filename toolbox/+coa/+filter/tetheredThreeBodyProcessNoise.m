@@ -18,7 +18,7 @@ function covariance = tetheredThreeBodyProcessNoise(state, eta, process_noise)
     end
     direction = state(4:6) - state(1:3);
     if norm(direction) == 0
-        error('coa:orbit:tetheredThreeBodyProcessNoise:Coincident', ...
+        error('coa:filter:tetheredThreeBodyProcessNoise:Coincident', ...
               'Tether endpoints must be distinct.');
     end
     direction = direction / norm(direction);

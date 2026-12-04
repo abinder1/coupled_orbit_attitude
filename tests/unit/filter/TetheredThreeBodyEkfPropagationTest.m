@@ -1,7 +1,7 @@
 % Copyright (c) 2026 Andrew Binder
 
 classdef TetheredThreeBodyEkfPropagationTest < matlab.unittest.TestCase
-    % Tests for coa.orbit.tetheredThreeBodyEkfPropagation
+    % Tests for coa.filter.tetheredThreeBodyEkfPropagation
 
     properties (TestParameter)
         mass_2_fraction = {0.1, 0.5, 0.9}
@@ -135,8 +135,8 @@ classdef TetheredThreeBodyEkfPropagationTest < matlab.unittest.TestCase
             d = ekf(0.2, state, 0.3, 0.05, fn, struct(), model);
 
             [x1, x2, x3] = bodyStates(state);
-            expected = coa.orbit.tetherSpringDamperAccel(0.2, x1, x2, 0.3, 0.1, ...
-                                                         0.05, 3, 4, fn);
+            expected = coa.tether.tetherSpringDamperAccel(0.2, x1, x2, 0.3, 0.1, ...
+                                                          0.05, 3, 4, fn);
             tc.verifyEqual(d(1:9), state(10:18));
             tc.verifyEqual(d(10:15), expected);
             tc.verifyEqual(d(16:18), fn(0.2, x3));
@@ -180,9 +180,9 @@ classdef TetheredThreeBodyEkfPropagationTest < matlab.unittest.TestCase
             d = ekf(0, state, mass_2_fraction, tether_length_rate, fn);
 
             [x1, x2, x3] = bodyStates(state);
-            tether_acceleration = coa.orbit.tetherAccel(0, x1, x2, ...
-                                                        mass_2_fraction, ...
-                                                        tether_length_rate, fn);
+            tether_acceleration = coa.tether.tetherAccel(0, x1, x2, ...
+                                                         mass_2_fraction, ...
+                                                         tether_length_rate, fn);
 
             tc.verifyEqual(d(1:9), state(10:18));
             tc.verifyEqual(d(10:15), tether_acceleration);
@@ -359,7 +359,7 @@ end
 
 function d = ekf(varargin)
     % Short alias that keeps the test call sites within the line-length limit.
-    d = coa.orbit.tetheredThreeBodyEkfPropagation(varargin{:});
+    d = coa.filter.tetheredThreeBodyEkfPropagation(varargin{:});
 end
 
 function [x, covariance, fn, noise, no_noise] = defaultInputs()

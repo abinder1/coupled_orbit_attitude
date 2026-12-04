@@ -6,11 +6,11 @@ function [a, da_dp, da_dv, tension] = tetherSpringDamperAccel(t, x1, x2, eta, ..
                                                               stiffness, damping, ...
                                                               accel_fn)
     % TETHERSPRINGDAMPERACCEL Two masses driven toward a prescribed tether length.
-    %   a = coa.orbit.tetherSpringDamperAccel(t, x1, x2, eta, initial_length, ...
+    %   a = coa.tether.tetherSpringDamperAccel(t, x1, x2, eta, initial_length, ...
     %   length_dot, stiffness, damping, accel_fn) returns the stacked 6x1
     %   accelerations [a1; a2] of two masses with states x1 = [p1; v1] and
     %   x2 = [p2; v2]. Instead of enforcing |p2 - p1| = L(t) exactly, as
-    %   coa.orbit.tetherAccel does, a tension along the line of sight acts as a
+    %   coa.tether.tetherAccel does, a tension along the line of sight acts as a
     %   spring and damper on the length and length-rate errors relative to
     %
     %       L(t) = initial_length + length_dot * t.
@@ -23,14 +23,14 @@ function [a, da_dp, da_dv, tension] = tetherSpringDamperAccel(t, x1, x2, eta, ..
     %   that term the spring would have to carry the full spin load and the
     %   system becomes very stiff.
     %
-    %   [a, da_dp, da_dv] = coa.orbit.tetherSpringDamperAccel(...) also returns
+    %   [a, da_dp, da_dv] = coa.tether.tetherSpringDamperAccel(...) also returns
     %   the 6x6 partials of [a1; a2] with respect to [p1; p2] and [v1; v2], in
-    %   the same layout as coa.orbit.tetherAccel. accel_fn must then return its
+    %   the same layout as coa.tether.tetherAccel. accel_fn must then return its
     %   own Jacobians, [a, da_dp, da_dv] = accel_fn(t, x). Unlike tetherAccel, the
     %   length rate is the measured |d|-dot rather than the constant length_dot,
     %   so the Jacobian is exact for the off-constraint states this model allows.
     %
-    %   [a, da_dp, da_dv, tension] = coa.orbit.tetherSpringDamperAccel(...)
+    %   [a, da_dp, da_dv, tension] = coa.tether.tetherSpringDamperAccel(...)
     %   also returns the scalar tension, the relative acceleration (force
     %   divided by reduced mass) the tether applies along the line of sight. It
     %   is positive when the tether pulls the masses together. Request fewer
@@ -54,7 +54,7 @@ function [a, da_dp, da_dv, tension] = tetherSpringDamperAccel(t, x1, x2, eta, ..
     %     - The tension is not clipped at zero, so the tether can push as well
     %       as pull. With stiffness = damping = 0 and a state that already
     %       satisfies the length and rate, the result equals
-    %       coa.orbit.tetherAccel.
+    %       coa.tether.tetherAccel.
     %     - The state must not have coincident masses (|p2 - p1| = 0).
     arguments
         t (1, 1) double {mustBeFinite}
