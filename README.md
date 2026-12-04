@@ -41,14 +41,31 @@ quantities must use consistent physical or fixed-scaled length and time units.
 `coa.orbit.pulsatingTetherRadialTarget` and `coa.orbit.pulsatingTetherAccel`
 provide the radial prescription and two-endpoint tether correction. The latter
 accepts a free-body acceleration callback and can return fixed-time Jacobians.
+`coa.orbit.pulsatingTetheredThreeBodyRhs` provides the corresponding
+state-only three-body RHS in the supplied time units, with body 3 free.
 `coa.orbit.ephemerisPulsatingAcceleration` adapts the `emframe` ephemeris
 derivative to the same Kepler-scaled pulsating state; it additionally requires
 `external/ephem_integrator/toolbox/` on the MATLAB path. Unlike these maps,
 the public `emframe` pulsating state uses a velocity per physical or
 fixed-scaled solver time, not per `lambda`.
 
-These utilities do not by themselves change the filter demo's fixed-scale
-truth and filter propagation described below.
+The example support class `tetherFilterDemoSupport.PulsatingScenario` can
+initialize and propagate ephemeris truth in pulsating coordinates with the
+spring-damper tether. It uses fixed-scaled solver time, preserves the physical
+reference length and rate, and performs forward/backward rendezvous at the
+scenario's absolute times. It does not propagate covariance or run the filter.
+The existing filter demo remains in the fixed-scale coordinates described below;
+do not pass pulsating states directly to its filter or measurement models.
+After configuring DE440 as described below, a standalone truth run is:
+
+```matlab
+addpath('toolbox', 'examples', fullfile('external', 'ephem_integrator', 'toolbox'))
+config = tetherFilterDemoSupport.scenarioConfig();
+config.ephemeris_parameters = tetherFilterDemoSupport.Ephemeris.loadParameters( ...
+    config, fullfile('examples', 'ephemeris-truth-config.json'));
+initial = tetherFilterDemoSupport.PulsatingScenario.makeInitialState(config);
+scenario = tetherFilterDemoSupport.PulsatingScenario.propagateScenario(initial, config);
+```
 
 ## Ephemeris-truth integration and setup
 

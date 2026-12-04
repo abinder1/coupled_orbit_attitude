@@ -1,0 +1,96 @@
+% Copyright (c) 2026 Andrew Binder
+
+classdef PulsatingScenario
+    % Isolated ephemeris truth in pulsating coordinates, without a filter.
+    methods (Static)
+
+        function state = makeInitialState(config)
+            % Initialize in rotating coordinates before converting the tether.
+            import tetherFilterDemoSupport.*
+            PulsatingScenario.validateConfig(config);
+            rotating = Scenario.initialTetherState(config);
+            frame = PulsatingScenario.frameScales(0, config.ephemeris_parameters);
+            convert = @coa.frame.rotatingToPulsatingState;
+            x1 = convert([rotating(1:3); rotating(7:9)], frame.separation, ...
+                         frame.separation_rate, frame.rate);
+            x2 = convert([rotating(4:6); rotating(10:12)], frame.separation, ...
+                         frame.separation_rate, frame.rate);
+            tether = [x1(1:3); x2(1:3); x1(4:6); x2(4:6)];
+            tether_rhs = PulsatingScenario.truthDynamicsFunction(config);
+            payload_rhs = PulsatingScenario.singleBodyFunction(config);
+            state = Scenario.rendezvousState(tether, config.duration, tether_rhs, ...
+                                             payload_rhs);
+        end
+
+        function scenario = propagateScenario(initial_state, config)
+            % Propagate pulsating truth without changing the existing demo.
+            import tetherFilterDemoSupport.*
+            rhs = PulsatingScenario.truthDynamicsFunction(config);
+            scenario.truth_solution = Scenario.propagateTruth(initial_state, ...
+                                                              config.duration, rhs);
+        end
+
+        function rhs = truthDynamicsFunction(config)
+            % Build the state-only ephemeris tether RHS in fixed-scaled time.
+            import tetherFilterDemoSupport.*
+            PulsatingScenario.validateConfig(config);
+            rhs = @(time, state) PulsatingScenario.truthDerivative(time, state, config);
+        end
+
+        function rhs = singleBodyFunction(config)
+            % Free-body RHS for the payload's backward rendezvous leg.
+            import tetherFilterDemoSupport.*
+            PulsatingScenario.validateConfig(config);
+            parameters = config.ephemeris_parameters;
+            rhs = @(time, state) ...
+                PulsatingScenario.singleBodyDerivative(time, state, parameters);
+        end
+
+        function derivative = truthDerivative(time, state, config)
+            import tetherFilterDemoSupport.*
+            parameters = config.ephemeris_parameters;
+            frame = PulsatingScenario.frameScales(time, parameters);
+            spring = config.spring_damper;
+            reference = struct('length', spring.initial_length + ...
+                               time * config.tether_length_rate, ...
+                               'rate', config.tether_length_rate, ...
+                               'acceleration', 0, 'stiffness', spring.stiffness, ...
+                               'damping', spring.damping);
+            free = @(t, x) coa.orbit.ephemerisPulsatingAcceleration(t, x, parameters);
+            propagate = @coa.orbit.pulsatingTetheredThreeBodyRhs;
+            derivative = propagate(time, state, config.mass_2_fraction, frame, ...
+                                   reference, free);
+        end
+
+        function derivative = singleBodyDerivative(time, state, parameters)
+            import tetherFilterDemoSupport.*
+            frame = PulsatingScenario.frameScales(time, parameters);
+            acceleration = coa.orbit.ephemerisPulsatingAcceleration(time, state, ...
+                                                                    parameters);
+            derivative = frame.rate * [state(4:6); acceleration];
+        end
+
+        function frame = frameScales(time, parameters)
+            relative = parameters.ephemeris.moon(time);
+            force = parameters.force;
+            [length, length_rate, length_accel, rate, rate_dot] = ...
+                coa.frame.pulsatingFrameScales(relative(:, 1:3), ...
+                                               force.earthGm + force.moonGm);
+            frame = struct('separation', length, 'separation_rate', length_rate, ...
+                           'separation_accel', length_accel, ...
+                           'rate', rate, 'rate_dot', rate_dot);
+        end
+
+        function validateConfig(config)
+            if config.truth_model ~= "ephemeris"
+                error('tetherFilterDemoSupport:PulsatingScenario:TruthModel', ...
+                      'Pulsating truth requires an ephemeris truth configuration.');
+            end
+            if isempty(fieldnames(config.spring_damper))
+                id = 'tetherFilterDemoSupport:PulsatingScenario:SpringDamperRequired';
+                error(id, 'Pulsating truth requires the spring-damper tether model.');
+            end
+        end
+
+    end
+end

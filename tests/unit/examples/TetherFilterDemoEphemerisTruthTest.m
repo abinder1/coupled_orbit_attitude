@@ -334,6 +334,108 @@ classdef TetherFilterDemoEphemerisTruthTest < matlab.unittest.TestCase
             tc.verifyEqual(final(16:18), final(13:15), 'AbsTol', 1e-8);
         end
 
+        function pulsatingTruthMatchesRotatingTrajectoryAndRendezvous(tc)
+            import tetherFilterDemoSupport.*
+            [parameters, config] = pulsatingScenarioInputs();
+            for tether_rate = [0, -0.001]
+                config.tether_length_rate = tether_rate;
+                initial = PulsatingScenario.makeInitialState(config);
+                rotating_tether = Scenario.initialTetherState(config);
+                rotating_initial = Scenario.rendezvousInitialState(rotating_tether, ...
+                                                                   config);
+                mapped_initial = pulsatingToRotating(initial, 0, parameters);
+                tc.verifyEqual(mapped_initial, rotating_initial, 'AbsTol', 1e-9);
+
+                pulsating = PulsatingScenario.propagateScenario(initial, config);
+                rotating = Scenario.propagateScenario(mapped_initial, config);
+                times = linspace(0, config.duration, 9);
+                pulsating_states = deval(pulsating.truth_solution, times);
+                rotating_states = deval(rotating.truth_solution, times);
+                for k = 1:numel(times)
+                    mapped = pulsatingToRotating(pulsating_states(:, k), times(k), ...
+                                                 parameters);
+                    tc.verifyEqual(mapped, rotating_states(:, k), 'AbsTol', 1e-9);
+                end
+                final = pulsating_states(:, end);
+                tc.verifyEqual(final(7:9), final(4:6), 'AbsTol', 1e-9);
+                tc.verifyEqual(final(16:18), final(13:15), 'AbsTol', 1e-9);
+            end
+        end
+
+        function pulsatingInitializationPreservesPhysicalSpinAndRate(tc)
+            import tetherFilterDemoSupport.*
+            [parameters, config] = pulsatingScenarioInputs();
+            config.tether_length_rate = -0.001;
+            initial = PulsatingScenario.makeInitialState(config);
+            frame = PulsatingScenario.frameScales(0, parameters);
+            d = initial(4:6) - initial(1:3);
+            w = initial(13:15) - initial(10:12);
+            separation = frame.separation * d;
+            relative_velocity = frame.separation_rate * d + ...
+                                frame.separation * frame.rate * w;
+            [basis, omega] = ...
+                emframe.orbit.earthMoonFrameKinematics(parameters.ephemeris.moon(0));
+            inertial_velocity = basis * (relative_velocity + cross(omega, separation));
+            spin = [0; 0; config.spin_rate * config.time_scale];
+            radial_velocity = config.tether_length_rate * separation / norm(separation);
+            expected = basis * (cross(spin, separation) + radial_velocity);
+            tc.verifyEqual(norm(separation) * config.length_scale, ...
+                           config.tether_length_km, 'AbsTol', 1e-9);
+            tc.verifyEqual(dot(separation, relative_velocity) / norm(separation), ...
+                           config.tether_length_rate, 'AbsTol', 1e-12);
+            tc.verifyEqual(inertial_velocity, expected, 'AbsTol', 1e-12);
+        end
+
+        function pulsatingTruthUsesTimeAndKeepsPayloadIndependent(tc)
+            import tetherFilterDemoSupport.*
+            [parameters, config] = pulsatingScenarioInputs();
+            initial = PulsatingScenario.makeInitialState(config);
+            rhs = PulsatingScenario.truthDynamicsFunction(config);
+            first = rhs(0, initial);
+            later = rhs(config.duration, initial);
+            changed = initial;
+            changed([7:9, 16:18]) = changed([7:9, 16:18]) + 0.02;
+            changed_derivative = rhs(config.duration, changed);
+            tc.verifyGreaterThan(norm(later - first), 1e-8);
+            tc.verifyEqual(changed_derivative([1:6, 10:15]), ...
+                           later([1:6, 10:15]), 'AbsTol', 0);
+            single_rhs = PulsatingScenario.singleBodyFunction(config);
+            tc.verifyEqual(later([7:9, 16:18]), ...
+                           single_rhs(config.duration, initial([7:9, 16:18])), ...
+                           'AbsTol', 0);
+            tc.verifyError(@() rhs(0.5, initial), ...
+                           'emframe:validation:PreparedOutOfCoverage');
+            config.duration = 0.5;
+            tc.verifyError(@() PulsatingScenario.makeInitialState(config), ...
+                           'emframe:validation:PreparedOutOfCoverage');
+            config.truth_model = "cr3bp";
+            tc.verifyError(@() PulsatingScenario.truthDynamicsFunction(config), ...
+                           'tetherFilterDemoSupport:PulsatingScenario:TruthModel');
+            config.truth_model = "ephemeris";
+            config.spring_damper = struct();
+            id = 'tetherFilterDemoSupport:PulsatingScenario:SpringDamperRequired';
+            tc.verifyError(@() PulsatingScenario.truthDynamicsFunction(config), id);
+        end
+
+        function rejectsIncompleteRendezvousAndTruthPropagation(tc)
+            import tetherFilterDemoSupport.*
+            warning_id = 'MATLAB:ode113:IntegrationTolNotMet';
+            fixture = matlab.unittest.fixtures.SuppressedWarningsFixture(warning_id);
+            tc.applyFixture(fixture);
+            failing_rhs = @(t, x) ones(size(x)) ./ (0.01 - t)^2;
+            zero_rhs = @(~, x) zeros(size(x));
+            tether = zeros(12, 1);
+            id = 'tetherFilterDemoSupport:Scenario:TetherIncomplete';
+            tc.verifyError(@() Scenario.rendezvousState(tether, 0.02, failing_rhs, ...
+                                                        zero_rhs), id);
+            id = 'tetherFilterDemoSupport:Scenario:PayloadIncomplete';
+            tc.verifyError(@() Scenario.rendezvousState(tether, 0.02, zero_rhs, ...
+                                                        failing_rhs), id);
+            id = 'tetherFilterDemoSupport:Scenario:IncompleteTruthPropagation';
+            tc.verifyError(@() Scenario.propagateTruth(zeros(18, 1), 0.02, ...
+                                                       failing_rhs), id);
+        end
+
         function cr3bpRendezvousMatchesPreviousTimeConvention(tc)
             import tetherFilterDemoSupport.*
             [~, config, state] = inputs();
@@ -446,6 +548,33 @@ classdef TetherFilterDemoEphemerisTruthTest < matlab.unittest.TestCase
                            'tetherFilterDemoSupport:Ephemeris:InvalidConfig');
         end
 
+    end
+end
+
+function [parameters, config] = pulsatingScenarioInputs()
+    [parameters, config] = inputs();
+    config.truth_model = "ephemeris";
+    config.ephemeris_parameters = parameters;
+    config.length_scale = 384400;
+    config.time_scale = 375190.258892627;
+    config.tether_length_km = 200;
+    config.spin_rate = 2 * pi / (55 * 60);
+    config.tether_direction = [1; 2; 3] / sqrt(14);
+    config.halo_state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
+    config.duration = 0.003;
+    config.spring_damper.initial_length = config.tether_length_km / config.length_scale;
+end
+
+function rotating = pulsatingToRotating(state, time, parameters)
+    frame = tetherFilterDemoSupport.PulsatingScenario.frameScales(time, parameters);
+    rotating = zeros(18, 1);
+    for body = 1:3
+        rows = (3 * body - 2):(3 * body);
+        x = coa.frame.pulsatingToRotatingState([state(rows); state(rows + 9)], ...
+                                               frame.separation, ...
+                                               frame.separation_rate, frame.rate);
+        rotating(rows) = x(1:3);
+        rotating(rows + 9) = x(4:6);
     end
 end
 

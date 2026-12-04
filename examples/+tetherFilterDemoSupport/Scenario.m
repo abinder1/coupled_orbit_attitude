@@ -7,6 +7,23 @@ classdef Scenario
         function [state, covariance, factor] = makeInitialEstimate(config)
             % Initialize the tethered bodies, rendezvous payload, and covariance.
             import tetherFilterDemoSupport.*
+            tether_state = Scenario.initialTetherState(config);
+            state = Scenario.rendezvousInitialState(tether_state, config);
+
+            sigma = config.initial_sigma;
+            for field = ["com_position", "relative_position", "payload_position"]
+                sigma.(field) = sigma.(field) / config.length_scale;
+            end
+            for field = ["com_velocity", "relative_velocity", "payload_velocity"]
+                sigma.(field) = sigma.(field) / 1000 * ...
+                                config.time_scale / config.length_scale;
+            end
+            [covariance, factor] = ...
+                coa.filter.tetherInitialCovariance(config.mass_2_fraction, sigma);
+        end
+
+        function tether_state = initialTetherState(config)
+            % Initialize the tether in fixed-scale rotating coordinates.
             tether_length = config.tether_length_km / config.length_scale;
             spin_rate = config.spin_rate * config.time_scale;
             tether_rate = config.tether_length_rate;
@@ -25,25 +42,20 @@ classdef Scenario
                 tether_state(7:9) = tether_state(7:9) - eta * correction;
                 tether_state(10:12) = tether_state(10:12) + (1 - eta) * correction;
             end
-            state = Scenario.rendezvousInitialState(tether_state, config);
-
-            sigma = config.initial_sigma;
-            for field = ["com_position", "relative_position", "payload_position"]
-                sigma.(field) = sigma.(field) / config.length_scale;
-            end
-            for field = ["com_velocity", "relative_velocity", "payload_velocity"]
-                sigma.(field) = sigma.(field) / 1000 * ...
-                                config.time_scale / config.length_scale;
-            end
-            [covariance, factor] = ...
-                coa.filter.tetherInitialCovariance(config.mass_2_fraction, sigma);
         end
 
         function state = rendezvousInitialState(tether_state, config)
             % Back-propagate the catch mechanism to initialize a rendezvous payload.
             import tetherFilterDemoSupport.*
-            duration = config.duration;
-            tether_rhs = Scenario.truthDynamicsFunction(config);
+            state = Scenario.rendezvousState(tether_state, config.duration, ...
+                                             Scenario.truthDynamicsFunction(config), ...
+                                             Scenario.singleBodyTruthFunction(config));
+        end
+
+        function state = rendezvousState(tether_state, duration, ...
+                                         tether_rhs, payload_rhs)
+            % Use absolute solver times for both legs of rendezvous.
+            import tetherFilterDemoSupport.*
 
             % Body 3 is a placeholder here; it does not affect the tether dynamics.
             placeholder_state = [tether_state(1:6); tether_state(4:6); ...
@@ -57,7 +69,6 @@ classdef Scenario
             final_tether_state = tether_solution.y(:, end);
 
             catch_state = [final_tether_state(4:6); final_tether_state(13:15)];
-            payload_rhs = Scenario.singleBodyTruthFunction(config);
             payload_state = Scenario.propagateSingleBody(catch_state, [duration, 0], ...
                                                          payload_rhs);
 
@@ -70,11 +81,16 @@ classdef Scenario
         function scenario = propagateScenario(initial_state, config)
             % Propagate the nominal initial condition; every trial shares this truth.
             import tetherFilterDemoSupport.*
-            scenario.truth_solution = ...
-                ode113(Scenario.truthDynamicsFunction(config), ...
-                       [0, config.duration], initial_state, ...
-                       odeset('RelTol', 1e-10, 'AbsTol', 1e-12));
-            if scenario.truth_solution.x(end) ~= config.duration
+            rhs = Scenario.truthDynamicsFunction(config);
+            scenario.truth_solution = Scenario.propagateTruth(initial_state, ...
+                                                              config.duration, rhs);
+        end
+
+        function solution = propagateTruth(initial_state, duration, rhs)
+            % Propagate through the entire requested scenario window.
+            solution = ode113(rhs, [0, duration], initial_state, ...
+                              odeset('RelTol', 1e-10, 'AbsTol', 1e-12));
+            if solution.x(end) ~= duration
                 error('tetherFilterDemoSupport:Scenario:IncompleteTruthPropagation', ...
                       'Truth propagation did not reach the scenario end time.');
             end

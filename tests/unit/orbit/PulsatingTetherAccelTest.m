@@ -145,6 +145,22 @@ classdef PulsatingTetherAccelTest < matlab.unittest.TestCase
             tc.verifyLessThan(push(1), 0);
         end
 
+        function threeBodyRhsUsesSolverTimeRateAndKeepsPayloadFree(tc)
+            [x1, x2, eta, frame, reference, mu] = inputs();
+            x3 = [0.8; -0.1; 0.06; -0.03; 0.11; 0.02];
+            state = [x1(1:3); x2(1:3); x3(1:3); x1(4:6); x2(4:6); x3(4:6)];
+            free = @(~, x) coa.orbit.cr3bp(x, mu);
+            rhs = @coa.orbit.pulsatingTetheredThreeBodyRhs;
+            actual = rhs(0.3, state, eta, frame, reference, free);
+            tether = coa.orbit.pulsatingTetherAccel(0.3, x1, x2, eta, ...
+                                                    frame, reference, free);
+            expected = frame.rate * [state(10:18); tether; free(0.3, x3)];
+            tc.verifyEqual(actual, expected, 'AbsTol', 1e-14);
+            state([7:9, 16:18]) = state([7:9, 16:18]) + 0.05;
+            changed = rhs(0.3, state, eta, frame, reference, free);
+            tc.verifyEqual(changed([1:6, 10:15]), actual([1:6, 10:15]), 'AbsTol', 0);
+        end
+
         function rejectsCoincidentEndpointsAndInvalidFrame(tc)
             [x1, ~, eta, frame, reference, mu] = inputs();
             free = @(~, x) coa.orbit.cr3bp(x, mu);

@@ -21,10 +21,11 @@ instead vary in physical length. Reuse its central-correction and Jacobian
 patterns where appropriate, but do not assume it directly implements this
 time-varying law.
 
-This is a plan, not implemented behavior. CR3BP remains an approximation
-even when it shares coordinates with ephemeris truth. Preserve the existing
-force model, sensor assumptions, and physical process-noise assumptions;
-do not tune the filter during the comparison.
+Steps 1--6 are implemented, with pulsating truth isolated from the existing
+fixed-scale demo and filter. Steps 7--9 remain planned. CR3BP remains an
+approximation even when it shares coordinates with ephemeris truth. Preserve
+the existing force model, sensor assumptions, and physical process-noise
+assumptions; do not tune the filter during the comparison.
 
 ## Step 1: Establish frame quantities and time conventions
 
