@@ -1,6 +1,10 @@
 # Changelog
 
 ## [Unreleased]
+- `tetherFilterDemoSupport.Ephemeris.prepareParameters` pads the prepared
+  window end by one ulp. Before, a run length that is not exact at ET
+  magnitude (for example 3600.1 s) left the final solver time just outside
+  the window and the demo stopped with `PreparedOutOfCoverage`.
 - `derivations/paper_motivation.tex`: the study-model paragraph now follows the
   2026-11-24 code plan (ephemeris gravity in the pulsating rotating frame, ballistic
   L1 quasi-halo for the tether center of mass, sensors with realistic sampling, raw

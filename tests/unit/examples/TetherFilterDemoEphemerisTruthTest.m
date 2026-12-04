@@ -780,6 +780,19 @@ classdef TetherFilterDemoEphemerisTruthTest < matlab.unittest.TestCase
                            'tetherFilterDemoSupport:Ephemeris:MissingConstant');
         end
 
+        function preparedWindowCoversRoundedDuration(tc)
+            % At this start, start + duration_s - start rounds below duration_s.
+            import tetherFilterDemoSupport.*
+            data = addDeConstants(refinementPointwiseInputs());
+            config = struct('ephemeris_start_et', 43200.1, 'duration_s', 3600.1, ...
+                            'length_scale', 384400, 'time_scale', 375190.258892627);
+            start = config.ephemeris_start_et;
+            tc.assertLessThan((start + config.duration_s) - start, config.duration_s);
+            parameters = Ephemeris.prepareParameters(config, data);
+            final_time = config.duration_s / config.time_scale;
+            tc.verifyWarningFree(@() parameters.ephemeris.moon(final_time));
+        end
+
         function initialTetherSpinUsesActualFrameRate(tc)
             import tetherFilterDemoSupport.*
             [parameters, config, ~] = inputs();
