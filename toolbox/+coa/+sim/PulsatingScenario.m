@@ -6,7 +6,7 @@ classdef PulsatingScenario
 
         function state = makeInitialState(config)
             % Initialize in rotating coordinates before converting the tether.
-            import tetherFilterDemoSupport.*
+            import coa.sim.*
             PulsatingScenario.validateConfig(config);
             rotating = Scenario.initialTetherState(config);
             parameters = config.ephemeris_parameters;
@@ -19,7 +19,7 @@ classdef PulsatingScenario
 
         function tether = pulsatingTetherState(rotating, parameters)
             % Convert the fixed-scale tether [p1; p2; v1; v2] at epoch zero.
-            import tetherFilterDemoSupport.*
+            import coa.sim.*
             frame = PulsatingScenario.frameScales(0, parameters);
             convert = @coa.frame.rotatingToPulsatingState;
             x1 = convert([rotating(1:3); rotating(7:9)], frame.separation, ...
@@ -31,7 +31,7 @@ classdef PulsatingScenario
 
         function scenario = propagateScenario(initial_state, config)
             % Propagate the nominal initial condition; every trial shares this truth.
-            import tetherFilterDemoSupport.*
+            import coa.sim.*
             rhs = PulsatingScenario.truthDynamicsFunction(config);
             scenario.truth_solution = Scenario.propagateTruth(initial_state, ...
                                                               config.duration, rhs);
@@ -39,7 +39,7 @@ classdef PulsatingScenario
 
         function [state, covariance, factor] = makeInitialEstimate(config)
             % Initialize pulsating truth and transform the existing uncertainty.
-            import tetherFilterDemoSupport.*
+            import coa.sim.*
             state = PulsatingScenario.makeInitialState(config);
             [rotating_covariance, rotating_factor] = Scenario.initialCovariance(config);
             frame = PulsatingScenario.frameScales(0, config.ephemeris_parameters);
@@ -51,7 +51,7 @@ classdef PulsatingScenario
 
         function rhs = filterDynamicsFunction(config, process_noise)
             % CR3BP filter in pulsating coordinates and fixed-scaled solver time.
-            import tetherFilterDemoSupport.*
+            import coa.sim.*
             PulsatingScenario.validateConfig(config);
             rhs = @(time, packed) ...
                 PulsatingScenario.filterDerivative(time, packed, config, process_noise);
@@ -69,14 +69,14 @@ classdef PulsatingScenario
 
         function rhs = truthDynamicsFunction(config)
             % Build the state-only ephemeris tether RHS in fixed-scaled time.
-            import tetherFilterDemoSupport.*
+            import coa.sim.*
             PulsatingScenario.validateConfig(config);
             rhs = @(time, state) PulsatingScenario.truthDerivative(time, state, config);
         end
 
         function rhs = singleBodyFunction(config)
             % Free-body RHS for the payload's backward rendezvous leg.
-            import tetherFilterDemoSupport.*
+            import coa.sim.*
             PulsatingScenario.validateConfig(config);
             parameters = config.ephemeris_parameters;
             rhs = @(time, state) ...
@@ -84,7 +84,7 @@ classdef PulsatingScenario
         end
 
         function derivative = truthDerivative(time, state, config)
-            import tetherFilterDemoSupport.*
+            import coa.sim.*
             parameters = config.ephemeris_parameters;
             frame = PulsatingScenario.frameScales(time, parameters);
             reference = PulsatingScenario.reference(time, config);
@@ -95,7 +95,7 @@ classdef PulsatingScenario
         end
 
         function derivative = filterDerivative(time, packed, config, process_noise)
-            import tetherFilterDemoSupport.*
+            import coa.sim.*
             parameters = config.ephemeris_parameters;
             frame = PulsatingScenario.frameScales(time, parameters);
             force = parameters.force;
@@ -117,7 +117,7 @@ classdef PulsatingScenario
         end
 
         function derivative = singleBodyDerivative(time, state, parameters)
-            import tetherFilterDemoSupport.*
+            import coa.sim.*
             frame = PulsatingScenario.frameScales(time, parameters);
             acceleration = coa.orbit.ephemerisPulsatingAcceleration(time, state, ...
                                                                     parameters);
@@ -137,7 +137,7 @@ classdef PulsatingScenario
 
         function validateConfig(config)
             if isempty(fieldnames(config.spring_damper))
-                id = 'tetherFilterDemoSupport:PulsatingScenario:SpringDamperRequired';
+                id = 'coa:sim:PulsatingScenario:SpringDamperRequired';
                 error(id, 'Pulsating truth requires the spring-damper tether model.');
             end
         end

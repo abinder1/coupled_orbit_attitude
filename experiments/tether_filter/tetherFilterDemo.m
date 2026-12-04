@@ -28,15 +28,17 @@
 clear;
 clc;
 close('all');
-example_folder = fileparts(mfilename('fullpath'));
-addpath(example_folder);
-addpath(fullfile(example_folder, '..', 'toolbox'));
-addpath(fullfile(example_folder, '..', 'external', 'ephem_integrator', 'toolbox'));
+experiment_folder = fileparts(mfilename('fullpath'));
+root_folder = fullfile(experiment_folder, '..', '..');
+addpath(experiment_folder);
+addpath(fullfile(root_folder, 'toolbox'));
+addpath(fullfile(root_folder, 'external', 'ephem_integrator', 'toolbox'));
+import coa.sim.*
 import tetherFilterDemoSupport.*
 rng(1, 'twister');
 
 config = demoConfig();
-local_config = fullfile(example_folder, 'ephemeris-truth-config.json');
+local_config = fullfile(experiment_folder, 'ephemeris-truth-config.json');
 config.ephemeris_parameters = Ephemeris.loadParameters(config, local_config);
 PlotOutput.preparePlotOutput(config);
 

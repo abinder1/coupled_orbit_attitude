@@ -6,7 +6,7 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
         function addExamplePath(tc)
             root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
             original_path = path;
-            addpath(fullfile(root, 'examples'));
+            addpath(fullfile(root, 'experiments', 'tether_filter'));
             tc.addTeardown(@path, original_path);
         end
 
@@ -166,7 +166,7 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
             speed_ax = axes_list(arrayfun(@(ax) ax.Layout.Tile == 4, axes_list));
             times = linspace(0, config.duration, 7);
             samples = deval(scenario.truth_solution, times);
-            truth = Coordinates.reportingStates(times, samples, config);
+            truth = coa.sim.Coordinates.reportingStates(times, samples, config);
             relative_position = (truth(7:9, :) - truth(4:6, :)) * config.length_scale;
             velocity_scale = config.length_scale / config.time_scale;
             relative_velocity = (truth(16:18, :) - truth(13:15, :)) * velocity_scale;

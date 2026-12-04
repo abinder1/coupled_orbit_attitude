@@ -11,7 +11,7 @@ classdef MonteCarlo
             % sample and measurement noise per run. Every run integrates its
             % own covariance and computes its own gains, so ANEES tests the
             % filter as implemented.
-            import tetherFilterDemoSupport.*
+            import coa.sim.*
             filter_rhs = PulsatingScenario.filterDynamicsFunction(config, ...
                                                                   config.process_noise);
             abs_tolerance = [1e-10 * ones(18, 1); 1e-24 * ones(324, 1)];

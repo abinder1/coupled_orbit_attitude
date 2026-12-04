@@ -4,7 +4,7 @@ function config = demoConfig()
     % DEMOCONFIG Physical, numerical, and plotting parameters for the demo.
     config = tetherFilterDemoSupport.scenarioConfig();
     config.process_noise = ...
-        tetherFilterDemoSupport.PulsatingScenario.calibratedProcessNoise(config);
+        coa.sim.PulsatingScenario.calibratedProcessNoise(config);
 
     config.measurement_mask = 2^8 - 1;
     config.ekf_iterations = 5;
@@ -21,8 +21,8 @@ function config = demoConfig()
                                'residuals', "show", ...
                                'corner', "off", ...
                                'relative_corner', "show");
-    example_folder = fileparts(fileparts(mfilename('fullpath')));
-    config.plot_output_folder = fullfile(example_folder, '..', 'runs', ...
+    experiment_folder = fileparts(fileparts(mfilename('fullpath')));
+    config.plot_output_folder = fullfile(experiment_folder, '..', '..', 'runs', ...
                                          'tetherFilterDemo');
     config.plot_file_format = "png";
     config.plot_resolution = 150;

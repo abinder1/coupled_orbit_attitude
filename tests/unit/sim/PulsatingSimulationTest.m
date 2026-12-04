@@ -1,14 +1,13 @@
 % Copyright (c) 2026 Andrew Binder
 
-classdef TetherFilterDemoEphemerisTruthTest < matlab.unittest.TestCase
-    % Tests for the demo's time-dependent ephemeris truth dynamics.
+classdef PulsatingSimulationTest < matlab.unittest.TestCase
+    % Tests for coa.sim: pulsating ephemeris truth, filter, and reporting.
     methods (TestMethodSetup)
 
         function addDependencyPaths(tc)
             root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
             original_path = path;
             addpath(fullfile(root, 'toolbox'));
-            addpath(fullfile(root, 'examples'));
             addpath(fullfile(root, 'external', 'ephem_integrator', 'toolbox'));
             addpath(fullfile(root, 'external', 'ephem_integrator', 'tests', 'support'));
             tc.addTeardown(@path, original_path);
@@ -19,7 +18,7 @@ classdef TetherFilterDemoEphemerisTruthTest < matlab.unittest.TestCase
     methods (Test)
 
         function pulsatingAccelerationMatchesRotatingDerivative(tc)
-            import tetherFilterDemoSupport.*
+            import coa.sim.*
             import coa.frame.*
             import coa.orbit.ephemerisPulsatingAcceleration
             [parameters, ~, ~] = inputs();
@@ -59,7 +58,7 @@ classdef TetherFilterDemoEphemerisTruthTest < matlab.unittest.TestCase
         end
 
         function circularEphemerisAccelerationMatchesCr3bp(tc)
-            import tetherFilterDemoSupport.*
+            import coa.sim.*
             import coa.orbit.ephemerisPulsatingAcceleration
             fixture = refinementPointwiseInputs();
             force = emframe.makeForceModel(fixture.constants, ...
@@ -86,7 +85,7 @@ classdef TetherFilterDemoEphemerisTruthTest < matlab.unittest.TestCase
         end
 
         function pulsatingTetherMatchesEphemerisTruth(tc)
-            import tetherFilterDemoSupport.*
+            import coa.sim.*
             import coa.frame.*
             import coa.orbit.ephemerisPulsatingAcceleration
             import coa.orbit.pulsatingTetherAccel
@@ -127,83 +126,8 @@ classdef TetherFilterDemoEphemerisTruthTest < matlab.unittest.TestCase
             end
         end
 
-        function comparesAccelerationsAtTruthStates(tc)
-            import tetherFilterDemoSupport.*
-            [parameters, config, state] = inputs();
-            config.ephemeris_parameters = parameters;
-            config.length_scale = 384400;
-            config.time_scale = 375190.258892627;
-            times = [0, 0.12, 0.3];
-            states = [state, state + (1:18)' * 1e-4, state - (1:18)' * 1e-4];
-            result = compareAccelerations(config, times, states);
-            scale = 1000 * config.length_scale / config.time_scale^2;
-            eta = config.mass_2_fraction;
-            force = parameters.force;
-            total_gm = force.earthGm + force.moonGm;
-            mu = force.moonGm / total_gm;
-
-            tc.verifySize(result.ephemeris_free, [3, 5, 3]);
-            tc.verifySize(result.cr3bp_free, [3, 5, 3]);
-            tc.verifyEqual(result.time_seconds, times * config.time_scale);
-            tc.verifyEqual(result.mu, mu);
-            for k = 1:numel(times)
-                x = states(:, k);
-                relative = parameters.ephemeris.moon(times(k));
-                [basis, omega] = emframe.orbit.earthMoonFrameKinematics(relative);
-                separation = norm(relative(:, 1));
-                separation_rate = dot(relative(:, 1), relative(:, 2)) / separation;
-                separation_accel = (dot(relative(:, 2), relative(:, 2)) + ...
-                                    dot(relative(:, 1), relative(:, 3)) - ...
-                                    separation_rate^2) / separation;
-                rate = sqrt(total_gm / separation^3);
-                rate_dot = -1.5 * rate * separation_rate / separation;
-                tc.verifyEqual(result.kepler_rate(k), rate / config.time_scale);
-                for body = 1:3
-                    rows = 3 * (body - 1) + (1:3);
-                    body_state = [x(rows); x(rows + 9)];
-                    free = emframe.embRotatingDerivative(times(k), body_state, ...
-                                                         parameters);
-                    tc.verifyEqual(result.ephemeris_free(:, body, k), ...
-                                   free(4:6) * scale, 'AbsTol', 1e-15);
-                    inertial = [basis * body_state(1:3); ...
-                                basis * (body_state(4:6) + ...
-                                         cross(omega, body_state(1:3)))];
-                    pulsating = ...
-                        emframe.orbit.embInertialToPulsating(inertial, relative);
-                    rho = pulsating(1:3);
-                    rho_dot = pulsating(4:6);
-                    rho_prime = rho_dot / rate;
-                    rho_accel = rate^2 * coa.orbit.cr3bp([rho; rho_prime], mu) + ...
-                                rate_dot * rho_prime;
-                    step = 1e-3;
-                    rho_plus = rho + step * rho_dot + step^2 / 2 * rho_accel;
-                    rho_minus = rho - step * rho_dot + step^2 / 2 * rho_accel;
-                    length_plus = separation + step * separation_rate + ...
-                                  step^2 / 2 * separation_accel;
-                    length_minus = separation - step * separation_rate + ...
-                                   step^2 / 2 * separation_accel;
-                    finite_difference = (length_plus * rho_plus - ...
-                                         2 * separation * rho + ...
-                                         length_minus * rho_minus) / step^2;
-                    tc.verifyEqual(result.cr3bp_free(:, body, k), ...
-                                   finite_difference * scale, 'AbsTol', 1e-9);
-                end
-                for field = ["ephemeris_free", "cr3bp_free"]
-                    acceleration = result.(field);
-                    tc.verifyEqual(acceleration(:, 4, k), ...
-                                   (1 - eta) * acceleration(:, 1, k) + ...
-                                   eta * acceleration(:, 2, k), 'AbsTol', 1e-15);
-                    tc.verifyEqual(acceleration(:, 5, k), ...
-                                   acceleration(:, 2, k) - acceleration(:, 1, k), ...
-                                   'AbsTol', 1e-15);
-                end
-            end
-            tc.verifyError(@() compareAccelerations(config, times, states(:, 1:2)), ...
-                           'tetherFilterDemoSupport:compareAccelerations:SampleCount');
-        end
-
         function pulsatingTruthMatchesRotatingTrajectoryAndRendezvous(tc)
-            import tetherFilterDemoSupport.*
+            import coa.sim.*
             [parameters, config] = pulsatingScenarioInputs();
             for tether_rate = [0, -0.001]
                 config.tether_length_rate = tether_rate;
@@ -237,7 +161,7 @@ classdef TetherFilterDemoEphemerisTruthTest < matlab.unittest.TestCase
         end
 
         function pulsatingInitializationPreservesPhysicalSpinAndRate(tc)
-            import tetherFilterDemoSupport.*
+            import coa.sim.*
             [parameters, config] = pulsatingScenarioInputs();
             config.tether_length_rate = -0.001;
             initial = PulsatingScenario.makeInitialState(config);
@@ -261,7 +185,7 @@ classdef TetherFilterDemoEphemerisTruthTest < matlab.unittest.TestCase
         end
 
         function pulsatingTruthUsesTimeAndKeepsPayloadIndependent(tc)
-            import tetherFilterDemoSupport.*
+            import coa.sim.*
             [parameters, config] = pulsatingScenarioInputs();
             initial = PulsatingScenario.makeInitialState(config);
             rhs = PulsatingScenario.truthDynamicsFunction(config);
@@ -283,12 +207,12 @@ classdef TetherFilterDemoEphemerisTruthTest < matlab.unittest.TestCase
             tc.verifyError(@() PulsatingScenario.makeInitialState(config), ...
                            'emframe:validation:PreparedOutOfCoverage');
             config.spring_damper = struct();
-            id = 'tetherFilterDemoSupport:PulsatingScenario:SpringDamperRequired';
+            id = 'coa:sim:PulsatingScenario:SpringDamperRequired';
             tc.verifyError(@() PulsatingScenario.truthDynamicsFunction(config), id);
         end
 
         function pulsatingEstimateAndFilterUseScaledFrame(tc)
-            import tetherFilterDemoSupport.*
+            import coa.sim.*
             [parameters, config] = pulsatingScenarioInputs();
             [state, covariance, factor] = PulsatingScenario.makeInitialEstimate(config);
             [rotating_covariance, rotating_factor] = Scenario.initialCovariance(config);
@@ -314,7 +238,7 @@ classdef TetherFilterDemoEphemerisTruthTest < matlab.unittest.TestCase
         end
 
         function pulsatingMeasurementUpdateAndStatisticsAreFrameInvariant(tc)
-            import tetherFilterDemoSupport.*
+            import coa.sim.*
             [parameters, config, rotating_truth] = inputs();
             config.ephemeris_parameters = parameters;
             config.measurement_mask = 255;
@@ -363,7 +287,7 @@ classdef TetherFilterDemoEphemerisTruthTest < matlab.unittest.TestCase
         end
 
         function reportingUsesCompleteTimeDependentCovariance(tc)
-            import tetherFilterDemoSupport.*
+            import coa.sim.*
             [parameters, config, state] = inputs();
             config.ephemeris_parameters = parameters;
             config.position_rows = 1:9;
@@ -397,11 +321,11 @@ classdef TetherFilterDemoEphemerisTruthTest < matlab.unittest.TestCase
                                      1e-8);
             end
             invalid = @() Coordinates.reportingStates(times, truth(:, 1), config);
-            tc.verifyError(invalid, 'tetherFilterDemoSupport:Coordinates:SampleCount');
+            tc.verifyError(invalid, 'coa:sim:Coordinates:SampleCount');
         end
 
         function pulsatingFilterAndMonteCarloRunEndToEnd(tc)
-            import tetherFilterDemoSupport.*
+            import coa.sim.*
             [~, config] = pulsatingScenarioInputs();
             config.process_noise = PulsatingScenario.calibratedProcessNoise(config);
             config.measurement_mask = 2^7 + 2^4;
@@ -435,30 +359,30 @@ classdef TetherFilterDemoEphemerisTruthTest < matlab.unittest.TestCase
         end
 
         function rejectsIncompleteRendezvousAndTruthPropagation(tc)
-            import tetherFilterDemoSupport.*
+            import coa.sim.*
             warning_id = 'MATLAB:ode113:IntegrationTolNotMet';
             fixture = matlab.unittest.fixtures.SuppressedWarningsFixture(warning_id);
             tc.applyFixture(fixture);
             failing_rhs = @(t, x) ones(size(x)) ./ (0.01 - t)^2;
             zero_rhs = @(~, x) zeros(size(x));
             tether = zeros(12, 1);
-            id = 'tetherFilterDemoSupport:Scenario:TetherIncomplete';
+            id = 'coa:sim:Scenario:TetherIncomplete';
             tc.verifyError(@() Scenario.rendezvousState(tether, 0.02, failing_rhs, ...
                                                         zero_rhs), id);
-            id = 'tetherFilterDemoSupport:Scenario:PayloadIncomplete';
+            id = 'coa:sim:Scenario:PayloadIncomplete';
             tc.verifyError(@() Scenario.rendezvousState(tether, 0.02, zero_rhs, ...
                                                         failing_rhs), id);
-            id = 'tetherFilterDemoSupport:Scenario:IncompleteTruthPropagation';
+            id = 'coa:sim:Scenario:IncompleteTruthPropagation';
             tc.verifyError(@() Scenario.propagateTruth(zeros(18, 1), 0.02, ...
                                                        failing_rhs), id);
-            id = 'tetherFilterDemoSupport:Filter:IncompletePropagation';
+            id = 'coa:sim:Filter:IncompletePropagation';
             propagate = @() Filter.propagate(failing_rhs, [0, 0.02], zeros(18, 1), ...
                                              odeset('RelTol', 1e-10));
             tc.verifyError(propagate, id);
         end
 
         function preparesScaledDefaultForceFromDeConstants(tc)
-            import tetherFilterDemoSupport.*
+            import coa.sim.*
             fixture = refinementPointwiseInputs();
             data = addDeConstants(fixture);
             config = struct('ephemeris_start_et', 0, 'duration_s', 86400, ...
@@ -487,7 +411,7 @@ classdef TetherFilterDemoEphemerisTruthTest < matlab.unittest.TestCase
 
         function preparedWindowCoversRoundedDuration(tc)
             % At this start, start + duration_s - start rounds below duration_s.
-            import tetherFilterDemoSupport.*
+            import coa.sim.*
             data = addDeConstants(refinementPointwiseInputs());
             config = struct('ephemeris_start_et', 43200.1, 'duration_s', 3600.1, ...
                             'length_scale', 384400, 'time_scale', 375190.258892627);
@@ -499,7 +423,7 @@ classdef TetherFilterDemoEphemerisTruthTest < matlab.unittest.TestCase
         end
 
         function initialTetherSpinUsesActualFrameRate(tc)
-            import tetherFilterDemoSupport.*
+            import coa.sim.*
             [parameters, config, ~] = inputs();
             config.ephemeris_parameters = parameters;
             config.length_scale = 384400;
@@ -530,28 +454,28 @@ classdef TetherFilterDemoEphemerisTruthTest < matlab.unittest.TestCase
         end
 
         function rejectsMissingOrInvalidLocalConfig(tc)
-            import tetherFilterDemoSupport.*
+            import coa.sim.*
             clearDe440Environment(tc);
             folder = tc.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
             config_path = fullfile(folder.Folder, 'config.json');
             tc.verifyError(@() Ephemeris.loadParameters(struct(), config_path), ...
-                           'tetherFilterDemoSupport:Ephemeris:MissingConfig');
+                           'coa:sim:Ephemeris:MissingConfig');
             setenv('EMFRAME_DE440_HEADER', 'header');
             tc.verifyError(@() Ephemeris.loadParameters(struct(), config_path), ...
-                           'tetherFilterDemoSupport:Ephemeris:MissingConfig');
+                           'coa:sim:Ephemeris:MissingConfig');
             setenv('EMFRAME_DE440_HEADER', '');
             writelines("{}", config_path);
             tc.verifyError(@() Ephemeris.loadParameters(struct(), config_path), ...
-                           'tetherFilterDemoSupport:Ephemeris:InvalidConfig');
+                           'coa:sim:Ephemeris:InvalidConfig');
             writelines('{"EMFRAME_DE440_HEADER":"","EMFRAME_DE440_ASCII":"x"}', ...
                        config_path);
             tc.verifyError(@() Ephemeris.loadParameters(struct(), config_path), ...
-                           'tetherFilterDemoSupport:Ephemeris:InvalidConfig');
+                           'coa:sim:Ephemeris:InvalidConfig');
         end
 
         function readsPathsFromEnvironmentWithoutConfigFile(tc)
             % The reader receives the environment paths only when no file exists.
-            import tetherFilterDemoSupport.*
+            import coa.sim.*
             clearDe440Environment(tc);
             folder = tc.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
             config_path = fullfile(folder.Folder, 'config.json');
@@ -563,7 +487,7 @@ classdef TetherFilterDemoEphemerisTruthTest < matlab.unittest.TestCase
                            'emframe:validation:InvalidDeHeader');
             writelines("{}", config_path);
             tc.verifyError(@() Ephemeris.loadParameters(struct(), config_path), ...
-                           'tetherFilterDemoSupport:Ephemeris:InvalidConfig');
+                           'coa:sim:Ephemeris:InvalidConfig');
         end
 
     end
@@ -596,7 +520,7 @@ function [parameters, config] = pulsatingScenarioInputs()
 end
 
 function rotating = pulsatingToRotating(state, time, parameters)
-    frame = tetherFilterDemoSupport.PulsatingScenario.frameScales(time, parameters);
+    frame = coa.sim.PulsatingScenario.frameScales(time, parameters);
     rotating = zeros(18, 1);
     for body = 1:3
         rows = (3 * body - 2):(3 * body);

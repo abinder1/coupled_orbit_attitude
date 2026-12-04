@@ -6,10 +6,11 @@ Simulation code and derivations for coupled orbit-attitude dynamics.
 
 | Folder | Contents |
 |---|---|
-| `toolbox/+coa/` | Production code, in the `coa` namespace (`coa.frame.*`, `coa.orbit.*`, `coa.meas.*`, `coa.filter.*`, `coa.util.*`) |
-| `tests/unit/` | Unit tests grouped by toolbox package and examples |
+| `toolbox/+coa/` | Production code, in the `coa` namespace (`coa.frame.*`, `coa.orbit.*`, `coa.meas.*`, `coa.filter.*`, `coa.sim.*`, `coa.util.*`) |
+| `tests/unit/` | Unit tests grouped by toolbox package, plus `experiments/` |
 | `derivations/` | LaTeX derivations; equation labels (`eq:...`) are referenced in code comments |
 | `examples/` | Short runnable demos |
+| `experiments/tether_filter/` | The tether filter demo, its acceleration comparison, and their configuration and plotting helpers (`+tetherFilterDemoSupport`) |
 | `.archive/` | Local legacy scripts kept for reference (git-ignored, not tracked) |
 
 ## Usage
@@ -47,7 +48,7 @@ derivative to the same Kepler-scaled pulsating state; it additionally requires
 the public `emframe` pulsating state uses a velocity per physical or
 fixed-scaled solver time, not per `lambda`.
 
-The example support class `tetherFilterDemoSupport.PulsatingScenario` can
+The class `coa.sim.PulsatingScenario` can
 initialize and propagate ephemeris truth in pulsating coordinates with the
 spring-damper tether. It uses fixed-scaled solver time, preserves the physical
 reference length and rate, and performs forward/backward rendezvous at the
@@ -56,12 +57,13 @@ pulsating states directly to fixed-scale measurement models.
 After configuring DE440 as described below, a standalone truth run is:
 
 ```matlab
-addpath('toolbox', 'examples', fullfile('external', 'ephem_integrator', 'toolbox'))
+addpath('toolbox', fullfile('experiments', 'tether_filter'), ...
+        fullfile('external', 'ephem_integrator', 'toolbox'))
 config = tetherFilterDemoSupport.scenarioConfig();
-config.ephemeris_parameters = tetherFilterDemoSupport.Ephemeris.loadParameters( ...
-    config, fullfile('examples', 'ephemeris-truth-config.json'));
-initial = tetherFilterDemoSupport.PulsatingScenario.makeInitialState(config);
-scenario = tetherFilterDemoSupport.PulsatingScenario.propagateScenario(initial, config);
+config.ephemeris_parameters = coa.sim.Ephemeris.loadParameters( ...
+    config, fullfile('experiments', 'tether_filter', 'ephemeris-truth-config.json'));
+initial = coa.sim.PulsatingScenario.makeInitialState(config);
+scenario = coa.sim.PulsatingScenario.propagateScenario(initial, config);
 ```
 
 `PulsatingScenario.makeInitialEstimate` also returns a pulsating covariance
@@ -151,13 +153,13 @@ DE440 ASCII files are not included in either repository. Copy the tracked
 template and edit its two values to point to local files:
 
 ```powershell
-Copy-Item .\examples\ephemeris-truth-config.example.json `
-          .\examples\ephemeris-truth-config.json
+Copy-Item .\experiments\tether_filter\ephemeris-truth-config.example.json `
+          .\experiments\tether_filter\ephemeris-truth-config.json
 ```
 
 Set `EMFRAME_DE440_HEADER` to the DE440 header file and
 `EMFRAME_DE440_ASCII` to its coefficient-record file. The local
-`examples/ephemeris-truth-config.json` is Git-ignored; do not commit it or the
+`experiments/tether_filter/ephemeris-truth-config.json` is Git-ignored; do not commit it or the
 ephemeris data. If that file does not exist, the demos read the same two names
 from environment variables instead; the file wins when both are set. The COA unit tests use synthetic ephemerides and do not require
 these files. The ephemeris-truth demo requires DE440 coverage of its configured
@@ -168,12 +170,12 @@ epoch and full propagation window.
 From the repository root, run:
 
 ```powershell
-matlab -batch "run(fullfile('examples', 'tetherFilterDemo.m'))"
+matlab -batch "run(fullfile('experiments', 'tether_filter', 'tetherFilterDemo.m'))"
 ```
 
 For a standalone comparison of free-body ephemeris and CR3BP accelerations
 along the same ephemeris truth trajectory, run
-`examples/tetherAccelerationComparison.m`. It propagates the demo's pulsating
+`experiments/tether_filter/tetherAccelerationComparison.m`. It propagates the demo's pulsating
 truth and maps it to fixed-scale rotating coordinates before comparing. The
 truth propagation retains tether
 coupling, but the comparison excludes tether forces. It uses the shared scenario
@@ -344,13 +346,14 @@ must be nonsingular.
 acceptance bounds for the mean of independent chi-square statistics, such as
 ANEES. Degrees of freedom may be supplied as a scalar or matrix.
 
-Run `examples/tetherFilterDemo.m` in MATLAB for an example that propagates the
+Run `experiments/tether_filter/tetherFilterDemo.m` in MATLAB for an example that propagates the
 tethered three-body estimate and covariance for four hours, applying six noisy
 measurement updates, with the last update 30 minutes before the end. The
 iterated EKF uses Joseph-form covariance updates and all eight implemented
-measurement groups. The script holds the high-level workflow; its configuration,
-scenario, filter, Monte Carlo, analysis, and plotting helpers are grouped in
-`examples/+tetherFilterDemoSupport`.
+measurement groups. The script holds the high-level workflow. The scenario,
+filter, Monte Carlo, coordinate, and ephemeris classes are in `coa.sim`; the
+configuration, analysis, and plotting helpers are in
+`experiments/tether_filter/+tetherFilterDemoSupport`.
 
 The demo displays the truth trajectories of the three bodies, alongside the
 payload-to-catch range and inbound speed. The prediction history creates one
@@ -361,7 +364,7 @@ measurement times, the RMSE plot uses logarithmic y-axes, and relative-state
 corner plots show velocity uncertainty in m/s.
 
 Each plot is controlled by `config.plot_modes` in
-`examples/+tetherFilterDemoSupport/demoConfig.m`
+`experiments/tether_filter/+tetherFilterDemoSupport/demoConfig.m`
 (`prediction_history`, `trajectory`, `anees`, `rmse`, `innovations`, `residuals`, `corner`,
 `relative_corner`). Set a plot to `"off"` to skip it (including its data
 preparation), `"save"` to export it to `config.plot_output_folder` as

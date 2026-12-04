@@ -5,7 +5,7 @@ classdef Coordinates
     methods (Static)
 
         function jacobian = reportingJacobian(time, config)
-            import tetherFilterDemoSupport.*
+            import coa.sim.*
             parameters = config.ephemeris_parameters;
             frame = PulsatingScenario.frameScales(time, parameters);
             map = @coa.frame.pulsatingThreeBodyJacobian;
@@ -18,9 +18,9 @@ classdef Coordinates
                 states (18, :) double {mustBeReal, mustBeFinite}
                 config (1, 1) struct
             end
-            import tetherFilterDemoSupport.*
+            import coa.sim.*
             if size(states, 2) ~= numel(time)
-                error('tetherFilterDemoSupport:Coordinates:SampleCount', ...
+                error('coa:sim:Coordinates:SampleCount', ...
                       'Each sample time must have one state.');
             end
             rotating = zeros(size(states));
@@ -31,7 +31,7 @@ classdef Coordinates
         end
 
         function update = reportingUpdate(update, time, config)
-            import tetherFilterDemoSupport.*
+            import coa.sim.*
             J = Coordinates.reportingJacobian(time, config);
             update.truth_state = J * update.truth_state;
             update.prior_state = J * update.prior_state;

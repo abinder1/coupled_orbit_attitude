@@ -30,4 +30,4 @@ external/*
 !external/ephem_integrator/
 slides/
 .archive/
-examples/ephemeris-truth-config.json
+experiments/tether_filter/ephemeris-truth-config.json

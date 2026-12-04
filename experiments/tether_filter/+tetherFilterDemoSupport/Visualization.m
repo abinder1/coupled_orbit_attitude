@@ -121,7 +121,7 @@ classdef Visualization
                            config.plot_samples_per_interval + 1;
             sample_time = linspace(0, config.duration, sample_count);
             truth = deval(scenario.truth_solution, sample_time);
-            truth = Coordinates.reportingStates(sample_time, truth, config);
+            truth = coa.sim.Coordinates.reportingStates(sample_time, truth, config);
             position = truth(1:9, :) * config.length_scale;
             velocity = truth(10:18, :) * config.length_scale / config.time_scale;
             time_minutes = sample_time * config.time_scale / 60;

@@ -1,6 +1,14 @@
 # Changelog
 
 ## [Unreleased]
+- Moved the demo's `Scenario`, `PulsatingScenario`, `Filter`, `MonteCarlo`,
+  `Coordinates` and `Ephemeris` classes from `tetherFilterDemoSupport` into the
+  toolbox as `coa.sim.*`; their error IDs now start with `coa:sim:`. Moved
+  `tetherFilterDemo.m`, `tetherAccelerationComparison.m`, the DE440 config
+  template and the remaining `+tetherFilterDemoSupport` helpers (configuration,
+  analysis, plotting, acceleration comparison) to `experiments/tether_filter/`.
+  The local `ephemeris-truth-config.json` now belongs in that folder. Demo plots
+  are still saved to `runs/tetherFilterDemo`.
 - `tetherFilterDemo` now always uses pulsating-frame ephemeris truth and the
   pulsating CR3BP filter. Removed the CR3BP-truth and fixed-scale ephemeris
   options (`truth_model`, `ephemeris_frame` and `mu` in `scenarioConfig`,

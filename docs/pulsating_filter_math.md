@@ -1,7 +1,7 @@
 # Mathematics of the pulsating-frame tether filter
 
 This document derives the mathematics used by the ephemeris-truth, CR3BP
-filter in [`tetherFilterDemo.m`](../examples/tetherFilterDemo.m). It follows
+filter in [`tetherFilterDemo.m`](../experiments/tether_filter/tetherFilterDemo.m). It follows
 the calculation from ephemeris preparation through propagation, measurements,
 and reporting. Equations are grouped by mathematical dependency, with links
 to the corresponding implementation.
@@ -46,9 +46,9 @@ The relevant code is organized as follows:
 | Ephemeris and CR3BP free-body accelerations | [`ephemerisPulsatingAcceleration`](../toolbox/+coa/+orbit/ephemerisPulsatingAcceleration.m), [`cr3bp`](../toolbox/+coa/+orbit/cr3bp.m) |
 | Tether target, correction, and Jacobians | [`pulsatingTetherRadialTarget`](../toolbox/+coa/+orbit/pulsatingTetherRadialTarget.m), [`pulsatingTetherAccel`](../toolbox/+coa/+orbit/pulsatingTetherAccel.m) |
 | State and covariance propagation | [`pulsatingTetheredThreeBodyRhs`](../toolbox/+coa/+orbit/pulsatingTetheredThreeBodyRhs.m), [`pulsatingTetheredThreeBodyEkfPropagation`](../toolbox/+coa/+orbit/pulsatingTetheredThreeBodyEkfPropagation.m) |
-| Initialization and frame-dependent routing | [`Scenario`](../examples/+tetherFilterDemoSupport/Scenario.m), [`PulsatingScenario`](../examples/+tetherFilterDemoSupport/PulsatingScenario.m) |
+| Initialization and frame-dependent routing | [`Scenario`](../toolbox/+coa/+sim/Scenario.m), [`PulsatingScenario`](../toolbox/+coa/+sim/PulsatingScenario.m) |
 | Measurement adapter and update | [`pulsatingMeasurementModels`](../toolbox/+coa/+meas/pulsatingMeasurementModels.m), [`measurementModels`](../toolbox/+coa/+meas/measurementModels.m), [`ekfUpdate`](../toolbox/+coa/+filter/ekfUpdate.m) |
-| Reporting and consistency | [`Coordinates`](../examples/+tetherFilterDemoSupport/Coordinates.m), [`MonteCarlo`](../examples/+tetherFilterDemoSupport/MonteCarlo.m) |
+| Reporting and consistency | [`Coordinates`](../toolbox/+coa/+sim/Coordinates.m), [`MonteCarlo`](../toolbox/+coa/+sim/MonteCarlo.m) |
 
 ## 2. Earth--Moon frame and pulsation
 
@@ -764,7 +764,7 @@ and $\eta=0.5$, the approximate PSDs in $\mathrm{m^2/s^3}$ are
 | Payload $q_3$ | $2.99\times10^{-6}$ |
 | Common $q_C$ | $1.22\times10^{-6}$ |
 
-[`calibratedProcessNoise`](../examples/+tetherFilterDemoSupport/PulsatingScenario.m)
+[`calibratedProcessNoise`](../toolbox/+coa/+sim/PulsatingScenario.m)
 returns the fixed-scaled PSDs from these precomputed constants; it does not
 recalibrate for a changed trajectory, mass fraction, or averaging interval.
 The white model approximates effective uncertainty; it does not reproduce
@@ -1066,8 +1066,8 @@ The default configuration is four hours, with six updates at 35, 70, 105,
 It starts at ET 850243598.7593319 s, uses $L_*=384400$ km and
 $T_*=375190.258892627$ s, $\eta=0.5$, and the 200 km tether and 55-minute
 initial spin described above. See
-[`scenarioConfig`](../examples/+tetherFilterDemoSupport/scenarioConfig.m)
-and [`demoConfig`](../examples/+tetherFilterDemoSupport/demoConfig.m).
+[`scenarioConfig`](../experiments/tether_filter/+tetherFilterDemoSupport/scenarioConfig.m)
+and [`demoConfig`](../experiments/tether_filter/+tetherFilterDemoSupport/demoConfig.m).
 
 The former `examples/tetherFilterComparison.m`, removed from the repository
 but kept at Git tag `pre-reorganization`, ran 100 paired trials with seed 1

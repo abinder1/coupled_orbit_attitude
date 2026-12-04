@@ -9,10 +9,11 @@ authoritative user-facing reference; read it before changing public behavior.
 
 | Path | Purpose |
 |---|---|
-| `toolbox/+coa/` | Production code. Namespaces `coa.orbit`, `coa.meas`, `coa.filter`, `coa.util`. |
-| `tests/unit/<package>/` | `matlab.unittest` class tests mirroring the toolbox packages (plus `examples/`). |
+| `toolbox/+coa/` | Production code. Namespaces `coa.frame`, `coa.orbit`, `coa.meas`, `coa.filter`, `coa.sim`, `coa.util`. |
+| `tests/unit/<package>/` | `matlab.unittest` class tests mirroring the toolbox packages (plus `experiments/`). |
 | `derivations/` | LaTeX derivations (`main.tex` + topic files, `.bib`s). `nomenclature.tex` is the symbol ↔ code-name ↔ units source of truth. |
-| `examples/` | Runnable demo scripts; `examples/+tetherFilterDemoSupport/` holds helpers for `tetherFilterDemo.m`. |
+| `examples/` | Short runnable demo scripts. |
+| `experiments/tether_filter/` | `tetherFilterDemo.m`, `tetherAccelerationComparison.m`, and their configuration and plotting helpers in `+tetherFilterDemoSupport/`. |
 | `test_results/` | Only `test_report.py` is tracked; XML/HTML outputs are generated and ignored. |
 | `CHANGELOG.md` | Changelog (`[Unreleased]`). |
 
@@ -26,7 +27,7 @@ buildtool clean test      % force a fresh run (plain `buildtool test` may be ski
 runtests('tests/unit', 'IncludeSubfolders', true)   % unit tests directly
 ```
 
-- `setupTask` adds `toolbox/`, `examples/` and `external/ephem_integrator/toolbox/`
+- `setupTask` adds `toolbox/`, `experiments/tether_filter/` and `external/ephem_integrator/toolbox/`
   to the path; tests add any other folder they need.
 - Results go to `test_results/test-results.xml` and `coverage.xml` (coverage
   measured on `toolbox/` only). HTML report: `python test_results/test_report.py --open`
@@ -79,7 +80,7 @@ runtests('tests/unit', 'IncludeSubfolders', true)   % unit tests directly
   folder. Promote exploratory code into `toolbox/` only with tests.
 - When behavior changes, update README.md, the relevant example, and the
   `[Unreleased]` section of `CHANGELOG.md` (see `docs/COMMIT_CHECKLIST.md`).
-- `examples/tetherFilterDemo.m` is configured through `config.plot_modes`
+- `experiments/tether_filter/tetherFilterDemo.m` is configured through `config.plot_modes`
   (`"off"`/`"save"`/`"show"` per plot); use `"off"`/`"save"` for batch runs.
 - Keep commits focused; commit messages are short imperative summaries
   (e.g. "Extract tether-aligned frame construction").

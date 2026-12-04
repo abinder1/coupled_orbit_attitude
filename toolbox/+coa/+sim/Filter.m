@@ -7,7 +7,7 @@ classdef Filter
         function filter_run = runFilter(scenario, initial_state, ...
                                         initial_covariance, config)
             % Propagate to each measurement, update, then continue from the posterior.
-            import tetherFilterDemoSupport.*
+            import coa.sim.*
             filter_rhs = PulsatingScenario.filterDynamicsFunction(config, ...
                                                                   config.process_noise);
             abs_tolerance = [1e-10 * ones(18, 1); 1e-24 * ones(324, 1)];
@@ -86,7 +86,7 @@ classdef Filter
             % Reject a solver that stops before its requested measurement time.
             solution = ode113(rhs, time_span, state, options);
             if solution.x(end) ~= time_span(end)
-                error('tetherFilterDemoSupport:Filter:IncompletePropagation', ...
+                error('coa:sim:Filter:IncompletePropagation', ...
                       'Filter propagation did not reach the requested time.');
             end
         end
@@ -95,7 +95,7 @@ classdef Filter
                                             truth_state, ...
                                             measurement_covariances, config, time)
             % Simulate one noisy observation from truth, then apply the shared update.
-            import tetherFilterDemoSupport.*
+            import coa.sim.*
             mask = config.measurement_mask;
             J = Coordinates.reportingJacobian(time, config);
             adapter = @coa.meas.pulsatingMeasurementModels;
@@ -128,7 +128,7 @@ classdef Filter
 
         function history = appendPredictionHistory(history, time, packed, truth, config)
             % Append signed Cartesian errors and componentwise standard deviations.
-            import tetherFilterDemoSupport.*
+            import coa.sim.*
             state_error = packed(1:18, :) - truth;
             variance = zeros(18, numel(time));
             for k = 1:numel(time)
