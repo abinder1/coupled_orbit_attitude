@@ -34,23 +34,7 @@ classdef Ephemeris
 
         function parameters = prepareParameters(config, data)
             % Convert DE constants to a force model and prepare scaled dynamics.
-            names = {'GMS', 'GM1', 'GM2', 'GMB', 'GM4', 'GM5', 'GM6', ...
-                     'GM7', 'GM8', 'GM9', 'AU', 'EMRAT'};
-            [present, indices] = ismember(names, data.constantNames);
-            if ~all(present)
-                error('tetherFilterDemoSupport:Ephemeris:MissingConstant', ...
-                      'DE header lacks required constant(s): %s.', ...
-                      strjoin(names(~present), ', '));
-            end
-            values = data.constantValues(indices);
-            gm = values(1:10) * values(11)^3 / 86400^2;
-            ratio = values(12);
-            validateattributes(ratio, {'double'}, ...
-                               {'real', 'finite', 'positive', 'scalar'});
-            earth_gm = gm(4) * ratio / (1 + ratio);
-            moon_gm = gm(4) / (1 + ratio);
-            constants = struct('ids', [10, 199, 299, 399, 301, 4:9], ...
-                               'gm', [gm(1:3), earth_gm, moon_gm, gm(5:10)]);
+            constants = emframe.interp.de440Constants(data);
             force = emframe.internal.makeForceModel(constants);
             window = [config.ephemeris_start_et, ...
                       config.ephemeris_start_et + config.duration_s];

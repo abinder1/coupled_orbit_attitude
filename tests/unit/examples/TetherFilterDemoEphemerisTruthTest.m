@@ -777,7 +777,7 @@ classdef TetherFilterDemoEphemerisTruthTest < matlab.unittest.TestCase
             data.constantNames = data.constantNames(2:end);
             data.constantValues = data.constantValues(2:end);
             tc.verifyError(@() Ephemeris.prepareParameters(config, data), ...
-                           'tetherFilterDemoSupport:Ephemeris:MissingConstant');
+                           'emframe:validation:MissingDeConstant');
         end
 
         function preparedWindowCoversRoundedDuration(tc)

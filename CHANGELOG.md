@@ -1,6 +1,10 @@
 # Changelog
 
 ## [Unreleased]
+- `tetherFilterDemoSupport.Ephemeris.prepareParameters` takes the DE header
+  GMs from `emframe.interp.de440Constants` (submodule bumped to that
+  commit). A missing header constant now raises
+  `emframe:validation:MissingDeConstant`.
 - `tetherFilterDemoSupport.Ephemeris.prepareParameters` pads the prepared
   window end by one ulp. Before, a run length that is not exact at ET
   magnitude (for example 3600.1 s) left the final solver time just outside
