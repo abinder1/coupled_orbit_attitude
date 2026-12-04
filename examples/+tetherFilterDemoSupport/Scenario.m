@@ -9,7 +9,11 @@ classdef Scenario
             import tetherFilterDemoSupport.*
             tether_state = Scenario.initialTetherState(config);
             state = Scenario.rendezvousInitialState(tether_state, config);
+            [covariance, factor] = Scenario.initialCovariance(config);
+        end
 
+        function [covariance, factor] = initialCovariance(config)
+            % Construct the fixed-scale rotating covariance and sampling factor.
             sigma = config.initial_sigma;
             for field = ["com_position", "relative_position", "payload_position"]
                 sigma.(field) = sigma.(field) / config.length_scale;

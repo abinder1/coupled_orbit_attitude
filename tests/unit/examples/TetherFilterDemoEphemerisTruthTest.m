@@ -417,6 +417,33 @@ classdef TetherFilterDemoEphemerisTruthTest < matlab.unittest.TestCase
             tc.verifyError(@() PulsatingScenario.truthDynamicsFunction(config), id);
         end
 
+        function pulsatingEstimateAndFilterUseScaledFrame(tc)
+            import tetherFilterDemoSupport.*
+            [parameters, config] = pulsatingScenarioInputs();
+            [state, covariance, factor] = PulsatingScenario.makeInitialEstimate(config);
+            [rotating_covariance, rotating_factor] = Scenario.initialCovariance(config);
+            frame = PulsatingScenario.frameScales(0, parameters);
+            jacobian = @coa.frame.pulsatingThreeBodyJacobian;
+            J = jacobian(frame.separation, frame.separation_rate, frame.rate);
+            tc.verifyEqual(J * covariance * J', rotating_covariance, 'AbsTol', 1e-14);
+            tc.verifyEqual(J * factor, rotating_factor, 'AbsTol', 1e-14);
+            tc.verifyEqual(covariance, factor * factor', 'AbsTol', 1e-14);
+            tc.verifyGreaterThan(norm(covariance(1:9, 10:18), 'fro'), 1e-15);
+
+            config.mu = 0.4;
+            noise = PulsatingScenario.calibratedProcessNoise(config);
+            rhs = PulsatingScenario.filterDynamicsFunction(config, noise);
+            time = config.duration / 2;
+            derivative = rhs(time, [state; covariance(:)]);
+            frame = PulsatingScenario.frameScales(time, parameters);
+            force = parameters.force;
+            mu = force.moonGm / (force.earthGm + force.moonGm);
+            payload = state([7:9, 16:18]);
+            expected = frame.rate * coa.orbit.cr3bp(payload, mu);
+            tc.verifyEqual(derivative(16:18), expected, 'AbsTol', 1e-12);
+            tc.verifyTrue(all(isfinite(derivative)));
+        end
+
         function rejectsIncompleteRendezvousAndTruthPropagation(tc)
             import tetherFilterDemoSupport.*
             warning_id = 'MATLAB:ode113:IntegrationTolNotMet';
@@ -563,6 +590,11 @@ function [parameters, config] = pulsatingScenarioInputs()
     config.halo_state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
     config.duration = 0.003;
     config.spring_damper.initial_length = config.tether_length_km / config.length_scale;
+    config.initial_sigma = struct('com_position', 100, 'com_velocity', 1, ...
+                                  'relative_position', 0.01, ...
+                                  'relative_velocity', 0.1, ...
+                                  'payload_position', 100, ...
+                                  'payload_velocity', 1);
 end
 
 function rotating = pulsatingToRotating(state, time, parameters)

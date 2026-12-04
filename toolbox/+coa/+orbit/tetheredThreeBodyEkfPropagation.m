@@ -163,40 +163,9 @@ function packed_derivative = tetheredThreeBodyEkfPropagation(normalized_time, ..
                          acceleration_velocity_jacobian];
 
     %% Process noise: G*Q*G'
-    tension_psd = process_noise.tension_psd;
-    transverse_psd = process_noise.transverse_psd;
-    body_3_acceleration_psd = process_noise.body_3_acceleration_psd;
-
-    separation = position_2 - position_1;
-    tether_direction = separation / norm(separation);
-    transverse_projector = eye(3) - tether_direction * tether_direction';
-
-    mass_1_fraction = 1 - mass_2_fraction;
-
-    % Radial tether-tension noise, Eq. 20. Acceleration noise enters only the
-    % velocity-derivative rows: body 1 gets e/(1-eta), body 2 gets -e/eta.
-    tension_shape = [zeros(9, 1); ...
-                     tether_direction / mass_1_fraction; ...
-                     -tether_direction / mass_2_fraction; ...
-                     zeros(3, 1)];
-    radial_noise_covariance = tension_psd * (tension_shape * tension_shape');
-
-    % Transverse tether-force noise, Eq. 26, with P_perp = I - e*e'.
-    transverse_shape = [zeros(9, 3); ...
-                        transverse_projector / mass_1_fraction; ...
-                        -transverse_projector / mass_2_fraction; ...
-                        zeros(3, 3)];
-    transverse_noise_covariance = ...
-        transverse_psd * (transverse_shape * transverse_shape');
-
-    % White acceleration noise on body 3 (extension, not in ekf_equations.tex).
-    body_3_shape = [zeros(15, 3); eye(3)];
-    body_3_noise_covariance = ...
-        body_3_acceleration_psd * (body_3_shape * body_3_shape');
-
-    process_noise_covariance = radial_noise_covariance + ...
-                               transverse_noise_covariance + ...
-                               body_3_noise_covariance;
+    noise_fn = @coa.orbit.tetheredThreeBodyProcessNoise;
+    process_noise_covariance = noise_fn(packed_state(1:18), mass_2_fraction, ...
+                                        process_noise);
 
     %% Covariance propagation: P_dot = F*P + P*F' + G*Q*G' (Eq. 5)
     covariance = reshape(packed_state(19:end), [18, 18]);

@@ -67,6 +67,17 @@ initial = tetherFilterDemoSupport.PulsatingScenario.makeInitialState(config);
 scenario = tetherFilterDemoSupport.PulsatingScenario.propagateScenario(initial, config);
 ```
 
+`PulsatingScenario.makeInitialEstimate` also returns a pulsating covariance
+and sampling factor, and `PulsatingScenario.filterDynamicsFunction` builds a
+CR3BP state-and-covariance propagation RHS. Its
+`PulsatingScenario.calibratedProcessNoise(config)` supplies effective
+white-noise PSDs calibrated against the default four-hour DE440 mismatch with
+a 55-minute averaging interval, including common-mode tether acceleration.
+These PSDs approximate uncertainty, not the plotted bias or correlation;
+they require reassessment for a different scenario. The existing demo's filter,
+measurements, and process-noise settings have not been switched to this path.
+Details and units are in `docs/pulsating_tether_implementation_plan.md`.
+
 ## Ephemeris-truth integration and setup
 
 The filter demo defaults to ephemeris truth using the `emframe` library tracked

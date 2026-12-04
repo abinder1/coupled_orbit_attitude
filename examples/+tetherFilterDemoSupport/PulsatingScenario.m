@@ -30,6 +30,36 @@ classdef PulsatingScenario
                                                               config.duration, rhs);
         end
 
+        function [state, covariance, factor] = makeInitialEstimate(config)
+            % Initialize pulsating truth and transform the existing uncertainty.
+            import tetherFilterDemoSupport.*
+            state = PulsatingScenario.makeInitialState(config);
+            [rotating_covariance, rotating_factor] = Scenario.initialCovariance(config);
+            frame = PulsatingScenario.frameScales(0, config.ephemeris_parameters);
+            jacobian = @coa.frame.pulsatingThreeBodyJacobian;
+            J = jacobian(frame.separation, frame.separation_rate, frame.rate);
+            factor = J \ rotating_factor;
+            covariance = (J \ rotating_covariance) / J';
+        end
+
+        function rhs = filterDynamicsFunction(config, process_noise)
+            % CR3BP filter in pulsating coordinates and fixed-scaled solver time.
+            import tetherFilterDemoSupport.*
+            PulsatingScenario.validateConfig(config);
+            rhs = @(time, packed) ...
+                PulsatingScenario.filterDerivative(time, packed, config, process_noise);
+        end
+
+        function noise = calibratedProcessNoise(config)
+            % Effective white-noise PSDs calibrated to the default four-hour case.
+            % Physical units are m^2/s^3; convert to fixed-scaled solver units.
+            scale = config.time_scale^3 / (1000 * config.length_scale)^2;
+            noise = struct('tension_psd', 5.05351136458e-7 * scale, ...
+                           'transverse_psd', 4.23983572528e-10 * scale, ...
+                           'body_3_acceleration_psd', 2.9859779473e-6 * scale, ...
+                           'common_acceleration_psd', 1.21667263907e-6 * scale);
+        end
+
         function rhs = truthDynamicsFunction(config)
             % Build the state-only ephemeris tether RHS in fixed-scaled time.
             import tetherFilterDemoSupport.*
@@ -50,16 +80,33 @@ classdef PulsatingScenario
             import tetherFilterDemoSupport.*
             parameters = config.ephemeris_parameters;
             frame = PulsatingScenario.frameScales(time, parameters);
+            reference = PulsatingScenario.reference(time, config);
+            free = @(t, x) coa.orbit.ephemerisPulsatingAcceleration(t, x, parameters);
+            propagate = @coa.orbit.pulsatingTetheredThreeBodyRhs;
+            derivative = propagate(time, state, config.mass_2_fraction, frame, ...
+                                   reference, free);
+        end
+
+        function derivative = filterDerivative(time, packed, config, process_noise)
+            import tetherFilterDemoSupport.*
+            parameters = config.ephemeris_parameters;
+            frame = PulsatingScenario.frameScales(time, parameters);
+            force = parameters.force;
+            mu = force.moonGm / (force.earthGm + force.moonGm);
+            free = @(~, x) coa.orbit.cr3bp(x, mu);
+            propagate = @coa.orbit.pulsatingTetheredThreeBodyEkfPropagation;
+            derivative = propagate(time, packed, config.mass_2_fraction, frame, ...
+                                   PulsatingScenario.reference(time, config), ...
+                                   free, process_noise);
+        end
+
+        function reference = reference(time, config)
             spring = config.spring_damper;
             reference = struct('length', spring.initial_length + ...
                                time * config.tether_length_rate, ...
                                'rate', config.tether_length_rate, ...
                                'acceleration', 0, 'stiffness', spring.stiffness, ...
                                'damping', spring.damping);
-            free = @(t, x) coa.orbit.ephemerisPulsatingAcceleration(t, x, parameters);
-            propagate = @coa.orbit.pulsatingTetheredThreeBodyRhs;
-            derivative = propagate(time, state, config.mass_2_fraction, frame, ...
-                                   reference, free);
         end
 
         function derivative = singleBodyDerivative(time, state, parameters)

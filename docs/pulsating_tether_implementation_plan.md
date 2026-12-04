@@ -21,11 +21,11 @@ instead vary in physical length. Reuse its central-correction and Jacobian
 patterns where appropriate, but do not assume it directly implements this
 time-varying law.
 
-Steps 1--6 are implemented, with pulsating truth isolated from the existing
-fixed-scale demo and filter. Steps 7--9 remain planned. CR3BP remains an
-approximation even when it shares coordinates with ephemeris truth. Preserve
-the existing force model, sensor assumptions, and physical process-noise
-assumptions; do not tune the filter during the comparison.
+Steps 1--7 are implemented in an isolated pulsating truth and filter
+propagation path. The existing demo remains fixed-scale; Steps 8--9 remain
+planned. CR3BP remains an approximation even when it shares coordinates
+with ephemeris truth. The pulsating path uses the effective noise calibration
+described in Step 7; it does not change the existing demo's noise settings.
 
 ## Step 1: Establish frame quantities and time conventions
 
@@ -249,9 +249,10 @@ $$
 \dot P=F_tP+PF_t^\mathsf{T}+W_t.
 $$
 
-Preserve the existing radial, transverse, and payload process-noise channel
-shapes and their physical magnitudes. One direct conversion avoids ambiguity
-about white-noise time scaling. Let
+Retain the existing radial, transverse, and payload process-noise channel
+shapes, and add an independent isotropic acceleration channel common to both
+tether endpoints. One direct conversion avoids ambiguity about white-noise
+time scaling. Let
 $S=\operatorname{diag}(L_*I_9,(L_*/T_*)I_9)$,
 $J_*=S^{-1}J_{18}$, and $W_*$ be the existing fixed-scale process-noise
 covariance contribution per unit $\tau$, evaluated at the equivalent state.
@@ -271,6 +272,28 @@ unchanged pulsating-coordinate PSDs.
 **Check:** Finite-difference the complete RHS at fixed time; compare
 covariance and process-noise transformations in both directions, including
 cross terms and nonzero scale rate. Verify a matched-model filter case.
+
+### Effective white-noise calibration
+
+The pulsating example's `calibratedProcessNoise` uses the configured four-hour
+DE440 free-body mismatch diagnostic, sampled every 30 seconds. Project the
+body-2-minus-body-1 mismatch onto the tether and its transverse plane; use
+time-weighted RMS values of the radial component and each transverse axis.
+Use per-axis RMS values for the payload and tether center-of-mass mismatches.
+For a 3300 s averaging interval, take $q=\sigma_a^2(3300\,\mathrm{s})$.
+For the relative channels, divide the relative-acceleration PSD by
+$(1/(1-\eta)+1/\eta)^2$ to account for the existing force-noise shapes.
+
+For the default case with $\eta=0.5$, the resulting physical PSDs in
+$\mathrm{m^2/s^3}$ are approximately $5.05\times10^{-7}$ radial,
+$4.24\times10^{-10}$ transverse, $2.99\times10^{-6}$ payload, and
+$1.22\times10^{-6}$ common-mode. These are then converted to fixed-scaled
+solver units. They are calibrated for this scenario, not automatically
+recalibrated when the trajectory, mass fraction, or averaging interval changes.
+The common and payload channels are independent and isotropic. This is an
+effective uncertainty assumption: white noise does not reproduce the observed
+persistent bias, correlation, or time history. The diagnostic compares
+free-body accelerations; tether forces can change the realized mismatch.
 
 ## Step 8: Adapt measurements, errors, and reporting
 
