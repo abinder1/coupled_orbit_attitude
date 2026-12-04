@@ -6,13 +6,22 @@ classdef Ephemeris
 
         function parameters = loadParameters(config, config_path)
             % Read the local DE440 paths and prepare the selected scenario window.
-            if ~isfile(config_path)
-                error('tetherFilterDemoSupport:Ephemeris:MissingConfig', ...
-                      'Create the local ephemeris configuration file: %s.', ...
-                      config_path);
-            end
-            settings = jsondecode(fileread(config_path));
+            % The JSON file at config_path wins; if it is absent, the paths come
+            % from the EMFRAME_DE440_HEADER and EMFRAME_DE440_ASCII environment
+            % variables.
             fields = {'EMFRAME_DE440_HEADER', 'EMFRAME_DE440_ASCII'};
+            if isfile(config_path)
+                settings = jsondecode(fileread(config_path));
+            else
+                values = cellfun(@getenv, fields, 'UniformOutput', false);
+                if any(cellfun(@isempty, values))
+                    error('tetherFilterDemoSupport:Ephemeris:MissingConfig', ...
+                          ['Create the local ephemeris configuration file %s ' ...
+                           'or set the environment variables %s and %s.'], ...
+                          config_path, fields{:});
+                end
+                settings = cell2struct(values(:), fields(:), 1);
+            end
             if ~isstruct(settings) || ~isscalar(settings) || ...
                     ~all(isfield(settings, fields))
                 error('tetherFilterDemoSupport:Ephemeris:InvalidConfig', ...

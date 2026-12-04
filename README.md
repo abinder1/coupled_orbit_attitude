@@ -162,7 +162,8 @@ Copy-Item .\examples\ephemeris-truth-config.example.json `
 Set `EMFRAME_DE440_HEADER` to the DE440 header file and
 `EMFRAME_DE440_ASCII` to its coefficient-record file. The local
 `examples/ephemeris-truth-config.json` is Git-ignored; do not commit it or the
-ephemeris data. The COA unit tests use synthetic ephemerides and do not require
+ephemeris data. If that file does not exist, the demos read the same two names
+from environment variables instead; the file wins when both are set. The COA unit tests use synthetic ephemerides and do not require
 these files. The ephemeris-truth demo requires DE440 coverage of its configured
 epoch and full propagation window.
 

@@ -1,6 +1,10 @@
 # Changelog
 
 ## [Unreleased]
+- `tetherFilterDemoSupport.Ephemeris.loadParameters` falls back to the
+  `EMFRAME_DE440_HEADER` and `EMFRAME_DE440_ASCII` environment variables when
+  the local JSON configuration file does not exist. The file still wins when
+  both are set.
 - Bumped `external/ephem_integrator` to its reorganized layout: the force model
   is now the public `emframe.makeForceModel` (was `emframe.internal.makeForceModel`,
   same arguments and error IDs), and `tetherFilterDemoSupport.Ephemeris` and its

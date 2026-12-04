@@ -843,10 +843,15 @@ classdef TetherFilterDemoEphemerisTruthTest < matlab.unittest.TestCase
 
         function rejectsMissingOrInvalidLocalConfig(tc)
             import tetherFilterDemoSupport.*
+            clearDe440Environment(tc);
             folder = tc.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
             config_path = fullfile(folder.Folder, 'config.json');
             tc.verifyError(@() Ephemeris.loadParameters(struct(), config_path), ...
                            'tetherFilterDemoSupport:Ephemeris:MissingConfig');
+            setenv('EMFRAME_DE440_HEADER', 'header');
+            tc.verifyError(@() Ephemeris.loadParameters(struct(), config_path), ...
+                           'tetherFilterDemoSupport:Ephemeris:MissingConfig');
+            setenv('EMFRAME_DE440_HEADER', '');
             writelines("{}", config_path);
             tc.verifyError(@() Ephemeris.loadParameters(struct(), config_path), ...
                            'tetherFilterDemoSupport:Ephemeris:InvalidConfig');
@@ -856,6 +861,31 @@ classdef TetherFilterDemoEphemerisTruthTest < matlab.unittest.TestCase
                            'tetherFilterDemoSupport:Ephemeris:InvalidConfig');
         end
 
+        function readsPathsFromEnvironmentWithoutConfigFile(tc)
+            % The reader receives the environment paths only when no file exists.
+            import tetherFilterDemoSupport.*
+            clearDe440Environment(tc);
+            folder = tc.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
+            config_path = fullfile(folder.Folder, 'config.json');
+            header_path = fullfile(folder.Folder, 'header.440');
+            writelines("not a DE header", header_path);
+            setenv('EMFRAME_DE440_HEADER', header_path);
+            setenv('EMFRAME_DE440_ASCII', fullfile(folder.Folder, 'records.440'));
+            tc.verifyError(@() Ephemeris.loadParameters(struct(), config_path), ...
+                           'emframe:validation:InvalidDeHeader');
+            writelines("{}", config_path);
+            tc.verifyError(@() Ephemeris.loadParameters(struct(), config_path), ...
+                           'tetherFilterDemoSupport:Ephemeris:InvalidConfig');
+        end
+
+    end
+end
+
+function clearDe440Environment(tc)
+    % Unset the DE440 path variables for one test and restore them afterward.
+    for name = ["EMFRAME_DE440_HEADER", "EMFRAME_DE440_ASCII"]
+        tc.addTeardown(@setenv, name, getenv(name));
+        setenv(name, '');
     end
 end
 
