@@ -178,8 +178,8 @@ classdef TetherFilterDemoEphemerisTruthTest < matlab.unittest.TestCase
             to_rotating = @pulsatingToRotatingState;
             to_pulsating_accel = @rotatingToPulsatingAcceleration;
             fixture = refinementPointwiseInputs();
-            physical_force = emframe.internal.makeForceModel(fixture.constants, ...
-                                                             [10, 399, 301], true);
+            physical_force = emframe.makeForceModel(fixture.constants, ...
+                                                    [10, 399, 301], true);
             unit_scales = struct('length', 1, 'time', 1);
             physical_parameters = emframe.prepareScaledDynamics(fixture.ephemeris, ...
                                                                 [0, 172800], ...
@@ -211,8 +211,8 @@ classdef TetherFilterDemoEphemerisTruthTest < matlab.unittest.TestCase
             import tetherFilterDemoSupport.*
             import coa.orbit.ephemerisPulsatingAcceleration
             fixture = refinementPointwiseInputs();
-            force = emframe.internal.makeForceModel(fixture.constants, ...
-                                                    [399, 301], false);
+            force = emframe.makeForceModel(fixture.constants, ...
+                                           [399, 301], false);
             total_gm = force.earthGm + force.moonGm;
             mu = force.moonGm / total_gm;
             radius = 384400;
@@ -759,7 +759,7 @@ classdef TetherFilterDemoEphemerisTruthTest < matlab.unittest.TestCase
             config = struct('ephemeris_start_et', 0, 'duration_s', 86400, ...
                             'length_scale', 384400, 'time_scale', 375190.258892627);
             parameters = Ephemeris.prepareParameters(config, data);
-            force = emframe.internal.makeForceModel(fixture.constants);
+            force = emframe.makeForceModel(fixture.constants);
             scales = struct('length', config.length_scale, 'time', config.time_scale);
             reference = emframe.prepareScaledDynamics(data, [0, 86400], force, scales);
             tau = 0.1;
@@ -903,7 +903,7 @@ end
 
 function [parameters, config, state] = inputs()
     fixture = refinementPointwiseInputs();
-    force = emframe.internal.makeForceModel(fixture.constants, [10, 399, 301], true);
+    force = emframe.makeForceModel(fixture.constants, [10, 399, 301], true);
     scales = struct('length', 384400, 'time', 375190.258892627);
     parameters = emframe.prepareScaledDynamics(fixture.ephemeris, ...
                                                [0, 172800], force, scales);

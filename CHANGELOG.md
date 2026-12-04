@@ -1,6 +1,10 @@
 # Changelog
 
 ## [Unreleased]
+- Bumped `external/ephem_integrator` to its reorganized layout: the force model
+  is now the public `emframe.makeForceModel` (was `emframe.internal.makeForceModel`,
+  same arguments and error IDs), and `tetherFilterDemoSupport.Ephemeris` and its
+  tests call it there.
 - `tetherFilterDemoSupport.Ephemeris.prepareParameters` takes the DE header
   GMs from `emframe.interp.de440Constants` (submodule bumped to that
   commit). A missing header constant now raises

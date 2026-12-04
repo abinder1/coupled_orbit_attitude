@@ -35,7 +35,7 @@ classdef Ephemeris
         function parameters = prepareParameters(config, data)
             % Convert DE constants to a force model and prepare scaled dynamics.
             constants = emframe.interp.de440Constants(data);
-            force = emframe.internal.makeForceModel(constants);
+            force = emframe.makeForceModel(constants);
             window = [config.ephemeris_start_et, ...
                       config.ephemeris_start_et + config.duration_s];
             % Rounding at ET magnitude can leave window(2) - window(1) just
