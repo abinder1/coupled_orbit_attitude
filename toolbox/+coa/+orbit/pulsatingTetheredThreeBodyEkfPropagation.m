@@ -24,8 +24,6 @@ function derivative = ...
     rhs = @coa.orbit.pulsatingTetheredThreeBodyRhs;
     [state_dot, F] = rhs(time, state, eta, frame, reference, accel_fn);
     W = coa.orbit.tetheredThreeBodyProcessNoise(state, eta, process_noise);
-    common = [zeros(9, 3); eye(3); eye(3); zeros(3)];
-    W = W + process_noise.common_acceleration_psd * (common * common');
     J = coa.frame.pulsatingThreeBodyJacobian(frame.separation, ...
                                              frame.separation_rate, frame.rate);
     W = (J \ W) / J';

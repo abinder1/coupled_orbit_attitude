@@ -58,9 +58,7 @@ classdef PulsatingTetheredThreeBodyEkfPropagationTest < matlab.unittest.TestCase
             P = zeros(18);
             old_fn = @coa.orbit.tetheredThreeBodyEkfPropagation;
             old = old_fn(0.3, [rotating; P(:)], eta, 0, free, noise);
-            common = [zeros(9, 3); eye(3); eye(3); zeros(3)];
-            fixed_noise = reshape(old(19:end), 18, 18) + ...
-                          noise.common_acceleration_psd * (common * common');
+            fixed_noise = reshape(old(19:end), 18, 18);
             new_fn = @coa.orbit.pulsatingTetheredThreeBodyEkfPropagation;
             new = new_fn(0.3, [state; P(:)], eta, frame, reference, free, noise);
             actual = reshape(new(19:end), 18, 18);

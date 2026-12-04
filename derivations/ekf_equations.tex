@@ -224,6 +224,23 @@ dynamics; the steady-state calculation in
 \texttt{tether\_covariance\_effects.tex} is a useful linearized check, not a
 validation of those noise assumptions.
 
+\subsection{Common-mode tether acceleration}
+
+An optional independent isotropic white-acceleration channel applies the same
+acceleration to both tether endpoints. In positions-then-velocities ordering,
+its covariance contribution per unit fixed-scaled solver time is
+\begin{equation}
+  \mathbf{W}_{\mathrm{common}} = q_{\mathrm{common}}\Gm_{\mathrm{common}}
+  \Gm_{\mathrm{common}}^\top,\qquad
+  \Gm_{\mathrm{common}} =
+  \begin{bmatrix}\mathbf{0}_{9\times3}\\\mathbf{I}_3\\
+                  \mathbf{I}_3\\\mathbf{0}_{3\times3}\end{bmatrix}.
+\end{equation}
+It drives the tether center of mass but not its relative acceleration. The
+channel is omitted when its PSD is not supplied. In pulsating coordinates,
+the complete fixed-scale noise covariance is transformed as described in the
+pulsating tether implementation plan.
+
 \section{Radial Process Noise with Variable Separation}
 
 Let $\mathbf{d}=\mathbf{p}_2-\mathbf{p}_1$ and

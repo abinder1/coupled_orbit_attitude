@@ -3,7 +3,7 @@
 function covariance = tetheredThreeBodyProcessNoise(state, eta, process_noise)
     % TETHEREDTHREEBODYPROCESSNOISE Fixed-scale acceleration noise covariance.
     % Returns G*Q*G' in positions-then-velocities ordering per solver time.
-    % Additional process_noise fields are ignored.
+    % An optional common_acceleration_psd drives both tether endpoints equally.
     arguments
         state (18, 1) double {mustBeReal, mustBeFinite}
         eta (1, 1) double {mustBeReal, mustBeFinite, ...
@@ -33,4 +33,12 @@ function covariance = tetheredThreeBodyProcessNoise(state, eta, process_noise)
     payload_covariance = process_noise.body_3_acceleration_psd * ...
                          (payload_shape * payload_shape');
     covariance = radial_covariance + transverse_covariance + payload_covariance;
+    if isfield(process_noise, 'common_acceleration_psd')
+        validateattributes(process_noise.common_acceleration_psd, {'double'}, ...
+                           {'scalar', 'real', 'finite', 'nonnegative'}, ...
+                           mfilename, 'common_acceleration_psd');
+        common_shape = [zeros(9, 3); eye(3); eye(3); zeros(3)];
+        covariance = covariance + process_noise.common_acceleration_psd * ...
+                     (common_shape * common_shape');
+    end
 end

@@ -74,6 +74,9 @@ function packed_derivative = tetheredThreeBodyEkfPropagation(normalized_time, ..
     %                                                    noise on body 3 (an
     %                                                    extension beyond
     %                                                    ekf_equations.tex)
+    %                           common_acceleration_psd  optional equal white
+    %                                                    acceleration noise on
+    %                                                    both tether endpoints
     %
     %   Output:
     %     packed_derivative   Column vector the same size as packed_state.

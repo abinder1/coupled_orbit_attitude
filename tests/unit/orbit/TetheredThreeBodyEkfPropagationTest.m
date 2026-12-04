@@ -341,6 +341,19 @@ classdef TetheredThreeBodyEkfPropagationTest < matlab.unittest.TestCase
             tc.verifyEqual(noise_covariance, expected, "AbsTol", 1e-14);
         end
 
+        function commonNoiseDrivesBothEndpointsEqually(tc, state)
+            [~, ~, fn] = defaultInputs();
+            noise = struct("tension_psd", 0, "transverse_psd", 0, ...
+                           "body_3_acceleration_psd", 0, ...
+                           "common_acceleration_psd", 2);
+            actual = noiseTerm([state; zeros(324, 1)], fn, noise);
+            shape = [zeros(9, 3); eye(3); eye(3); zeros(3)];
+            tc.verifyEqual(actual, 2 * (shape * shape'), "AbsTol", 1e-14);
+            noise.common_acceleration_psd = -1;
+            tc.verifyError(@() noiseTerm([state; zeros(324, 1)], fn, noise), ...
+                           ?MException);
+        end
+
     end
 end
 
