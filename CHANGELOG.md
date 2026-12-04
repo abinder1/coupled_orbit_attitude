@@ -1,6 +1,12 @@
 # Changelog
 
 ## [Unreleased]
+- `examples/tetherAccelerationComparison.m` now propagates the demo's default
+  pulsating-frame ephemeris truth and maps it to fixed-scale rotating
+  coordinates before comparing accelerations, instead of propagating
+  fixed-scale ephemeris truth. The two truth trajectories differ by about
+  1 cm in position at integration tolerance; the acceleration mismatches change
+  by less than 1e-12 m/s^2, and the printed table is unchanged.
 - Removed `examples/tetherCovarianceDemo.m` and `examples/earthOrbitWithSTM.m`.
   Both remain available at Git tag `pre-reorganization`.
 - `tetherFilterDemoSupport.Ephemeris.loadParameters` falls back to the

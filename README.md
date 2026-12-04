@@ -177,7 +177,9 @@ matlab -batch "run(fullfile('examples', 'tetherFilterDemo.m'))"
 
 For a standalone comparison of free-body ephemeris and CR3BP accelerations
 along the same ephemeris truth trajectory, run
-`examples/tetherAccelerationComparison.m`. The truth propagation retains tether
+`examples/tetherAccelerationComparison.m`. It propagates the demo's pulsating
+truth and maps it to fixed-scale rotating coordinates before comparing. The
+truth propagation retains tether
 coupling, but the comparison excludes tether forces. It uses the shared scenario
 configuration and DE440 setup, without running the filter or Monte Carlo trials.
 CR3BP is evaluated using the DE440 Earth--Moon mass ratio, instantaneous

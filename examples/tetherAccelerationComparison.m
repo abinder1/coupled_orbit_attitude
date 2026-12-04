@@ -1,8 +1,9 @@
 % Copyright (c) 2026 Andrew Binder
 
 % tetherAccelerationComparison
-%   Propagate the filter demo's ephemeris truth and compare the ephemeris
-%   and CR3BP accelerations at the same states and times. CR3BP is evaluated
+%   Propagate the filter demo's ephemeris truth in pulsating coordinates, map
+%   it to fixed-scale rotating coordinates, and compare the ephemeris and
+%   CR3BP accelerations at the same states and times. CR3BP is evaluated
 %   in instantaneous Earth-Moon pulsating coordinates with DE440 mass ratio
 %   and instantaneous Kepler time scaling, then converted to dimensional
 %   rotating-coordinate acceleration. The comparison includes frame-motion
@@ -26,8 +27,6 @@ addpath(fullfile(example_folder, '..', 'external', 'ephem_integrator', 'toolbox'
 import tetherFilterDemoSupport.*
 
 config = scenarioConfig();
-config.truth_model = "ephemeris";
-config.ephemeris_frame = "fixed";
 local_config = fullfile(example_folder, 'ephemeris-truth-config.json');
 config.ephemeris_parameters = Ephemeris.loadParameters(config, local_config);
 initial_state = Scenario.makeInitialEstimate(config);
@@ -37,7 +36,8 @@ scenario = Scenario.propagateScenario(initial_state, config);
 % Every other fine-grid sample forms the approximately one-minute grid.
 intervals = ceil(config.duration_s / 60);
 time = linspace(0, config.duration, 2 * intervals + 1);
-truth = deval(scenario.truth_solution, time);
+truth = Coordinates.reportingStates(time, deval(scenario.truth_solution, time), ...
+                                    config);
 sample_count = numel(time);
 comparison = compareAccelerations(config, time, truth);
 fprintf('DE440 mass ratio: %.12g; initial Kepler rate: %.12g rad/s\n', ...
