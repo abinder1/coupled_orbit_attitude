@@ -41,30 +41,34 @@ classdef MonteCarlo
 
                 for k = 1:step_count
                     time = config.measurement_times(k);
-                    solution = ode113(filter_rhs, [previous_time, time], ...
-                                      packed_state, ...
-                                      filter_options);
+                    solution = Filter.propagate(filter_rhs, [previous_time, time], ...
+                                                packed_state, filter_options);
                     truth_state = deval(truth_solution, time);
                     prior_covariance = Filter.unpackCovariance(solution.y(19:end, end));
-                    update = Filter.measurementUpdate(solution.y(1:18, end), ...
-                                                      prior_covariance, truth_state, ...
-                                                      measurement_covariances, config);
+                    prior = solution.y(1:18, end);
+                    update_fn = @Filter.measurementUpdate;
+                    update = update_fn(prior, prior_covariance, truth_state, ...
+                                       measurement_covariances, config, time);
                     packed_state = [update.posterior_state; ...
                                     update.posterior_covariance(:)];
                     previous_time = time;
 
-                    errors(run, k, :) = truth_state - update.posterior_state;
+                    reported = Coordinates.reportingUpdate(update, time, config);
+                    errors(run, k, :) = reported.truth_state - reported.posterior_state;
                     innovations(run, k, :) = update.innovation;
                     residuals(run, k, :) = update.residual;
-                    run_covariances(:, :, k, run) = update.posterior_covariance;
+                    run_covariances(:, :, k, run) = reported.posterior_covariance;
                     nis(run, k) = update.innovation' * ...
                         (update.innovation_covariance \ update.innovation);
                 end
 
                 % Coast (no update) to the end of the scenario.
-                solution = ode113(filter_rhs, [previous_time, config.duration], ...
-                                  packed_state, filter_options);
-                final_errors(run, :) = truth_solution.y(:, end) - solution.y(1:18, end);
+                time_span = [previous_time, config.duration];
+                solution = Filter.propagate(filter_rhs, time_span, packed_state, ...
+                                            filter_options);
+                J = Coordinates.reportingJacobian(config.duration, config);
+                final_errors(run, :) = J * (truth_solution.y(:, end) - ...
+                                            solution.y(1:18, end));
 
                 if run == run_count || floor(10 * run / run_count) > ...
                         floor(10 * (run - 1) / run_count)

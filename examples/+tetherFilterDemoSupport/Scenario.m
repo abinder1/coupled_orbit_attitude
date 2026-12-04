@@ -7,6 +7,11 @@ classdef Scenario
         function [state, covariance, factor] = makeInitialEstimate(config)
             % Initialize the tethered bodies, rendezvous payload, and covariance.
             import tetherFilterDemoSupport.*
+            if Coordinates.isPulsating(config)
+                [state, covariance, factor] = ...
+                    PulsatingScenario.makeInitialEstimate(config);
+                return
+            end
             tether_state = Scenario.initialTetherState(config);
             state = Scenario.rendezvousInitialState(tether_state, config);
             [covariance, factor] = Scenario.initialCovariance(config);
@@ -49,8 +54,12 @@ classdef Scenario
         end
 
         function state = rendezvousInitialState(tether_state, config)
-            % Back-propagate the catch mechanism to initialize a rendezvous payload.
+            % Convert the fixed-scale tether to the selected coordinates, then coast.
             import tetherFilterDemoSupport.*
+            if Coordinates.isPulsating(config)
+                convert = @PulsatingScenario.pulsatingTetherState;
+                tether_state = convert(tether_state, config.ephemeris_parameters);
+            end
             state = Scenario.rendezvousState(tether_state, config.duration, ...
                                              Scenario.truthDynamicsFunction(config), ...
                                              Scenario.singleBodyTruthFunction(config));
@@ -103,6 +112,10 @@ classdef Scenario
         function rhs = truthDynamicsFunction(config)
             % Select the truth dynamics model for the filter scenario.
             import tetherFilterDemoSupport.*
+            if Coordinates.isPulsating(config)
+                rhs = PulsatingScenario.truthDynamicsFunction(config);
+                return
+            end
             switch config.truth_model
                 case "cr3bp"
                     rhs = Scenario.cr3bpDynamicsFunction(config, struct());
@@ -117,6 +130,11 @@ classdef Scenario
 
         function rhs = singleBodyTruthFunction(config)
             % Select the single-body truth model for rendezvous initialization.
+            import tetherFilterDemoSupport.*
+            if Coordinates.isPulsating(config)
+                rhs = PulsatingScenario.singleBodyFunction(config);
+                return
+            end
             switch config.truth_model
                 case "cr3bp"
                     rhs = @(~, x) [x(4:6); coa.orbit.cr3bp(x, config.mu)];
@@ -130,9 +148,13 @@ classdef Scenario
         end
 
         function rhs = filterDynamicsFunction(config, process_noise)
-            % The filter dynamics remain the CR3BP model with covariance propagation.
+            % Select fixed-scale or pulsating CR3BP filter propagation.
             import tetherFilterDemoSupport.*
-            rhs = Scenario.cr3bpDynamicsFunction(config, process_noise);
+            if Coordinates.isPulsating(config)
+                rhs = PulsatingScenario.filterDynamicsFunction(config, process_noise);
+            else
+                rhs = Scenario.cr3bpDynamicsFunction(config, process_noise);
+            end
         end
 
         function state = perturbInitialState(initial_state, initial_factor)

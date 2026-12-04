@@ -22,9 +22,9 @@ classdef Filter
 
             for k = 1:config.measurement_count
                 measurement_time = config.measurement_times(k);
-                filter_solution = ode113(filter_rhs, [previous_time, ...
-                                                      measurement_time], ...
-                                         packed_state, filter_options);
+                time_span = [previous_time, measurement_time];
+                filter_solution = Filter.propagate(filter_rhs, time_span, ...
+                                                   packed_state, filter_options);
                 sample_interval = linspace(previous_time, measurement_time, ...
                                            config.plot_samples_per_interval);
                 filter_samples = deval(filter_solution, sample_interval);
@@ -43,11 +43,13 @@ classdef Filter
                 truth_state = deval(scenario.truth_solution, measurement_time);
                 update = Filter.measurementUpdate(prior_state, prior_covariance, ...
                                                   truth_state, ...
-                                                  measurement_covariances, config);
-                filter_run.updates(k, 1) = update;
+                                                  measurement_covariances, config, ...
+                                                  measurement_time);
 
                 packed_state = [update.posterior_state; ...
                                 update.posterior_covariance(:)];
+                filter_run.updates(k, 1) = ...
+                    Coordinates.reportingUpdate(update, measurement_time, config);
                 filter_run.history = ...
                     Filter.appendPredictionHistory(filter_run.history, ...
                                                    measurement_time, packed_state, ...
@@ -58,9 +60,9 @@ classdef Filter
             % Predict (no update) from the last measurement to the end of the scenario.
             final_packed = packed_state;
             if previous_time < config.duration
-                filter_solution = ode113(filter_rhs, [previous_time, ...
-                                                      config.duration], ...
-                                         packed_state, filter_options);
+                filter_solution = Filter.propagate(filter_rhs, ...
+                                                   [previous_time, config.duration], ...
+                                                   packed_state, filter_options);
                 sample_interval = linspace(previous_time, config.duration, ...
                                            config.plot_samples_per_interval);
                 filter_samples = deval(filter_solution, sample_interval);
@@ -73,17 +75,35 @@ classdef Filter
                                                    truth_samples(:, samples), config);
                 final_packed = filter_solution.y(:, end);
             end
-            filter_run.final_state = final_packed(1:18);
-            filter_run.final_covariance = Filter.unpackCovariance(final_packed(19:end));
+            J = Coordinates.reportingJacobian(config.duration, config);
+            filter_run.final_state = J * final_packed(1:18);
+            final_covariance = Filter.unpackCovariance(final_packed(19:end));
+            filter_run.final_covariance = J * final_covariance * J';
+        end
+
+        function solution = propagate(rhs, time_span, state, options)
+            % Reject a solver that stops before its requested measurement time.
+            solution = ode113(rhs, time_span, state, options);
+            if solution.x(end) ~= time_span(end)
+                error('tetherFilterDemoSupport:Filter:IncompletePropagation', ...
+                      'Filter propagation did not reach the requested time.');
+            end
         end
 
         function update = measurementUpdate(prior_state, prior_covariance, ...
                                             truth_state, ...
-                                            measurement_covariances, config)
+                                            measurement_covariances, config, time)
             % Simulate one noisy observation from truth, then apply the shared update.
+            import tetherFilterDemoSupport.*
             mask = config.measurement_mask;
-            model = @(state) coa.meas.measurementModels(state, mask, ...
-                                                        measurement_covariances);
+            if Coordinates.isPulsating(config)
+                J = Coordinates.reportingJacobian(time, config);
+                adapter = @coa.meas.pulsatingMeasurementModels;
+                model = @(state) adapter(state, J, mask, measurement_covariances);
+            else
+                model = @(state) coa.meas.measurementModels(state, mask, ...
+                                                            measurement_covariances);
+            end
             [true_measurement, ~, noise_covariance] = model(truth_state);
             noise_chol = chol(noise_covariance, 'lower');
             observation = true_measurement + noise_chol * randn(size(true_measurement));
@@ -112,8 +132,19 @@ classdef Filter
 
         function history = appendPredictionHistory(history, time, packed, truth, config)
             % Append signed Cartesian errors and componentwise standard deviations.
+            import tetherFilterDemoSupport.*
             state_error = packed(1:18, :) - truth;
-            variance = packed(18 + 1 + 19 * (0:17), :);
+            if Coordinates.isPulsating(config)
+                variance = zeros(18, numel(time));
+                for k = 1:numel(time)
+                    J = Coordinates.reportingJacobian(time(k), config);
+                    state_error(:, k) = J * state_error(:, k);
+                    covariance = Filter.unpackCovariance(packed(19:end, k));
+                    variance(:, k) = diag(J * covariance * J');
+                end
+            else
+                variance = packed(18 + 1 + 19 * (0:17), :);
+            end
             position_scale = config.length_scale;
             velocity_scale = config.length_scale / config.time_scale * 1000;
             history.time = [history.time, time];

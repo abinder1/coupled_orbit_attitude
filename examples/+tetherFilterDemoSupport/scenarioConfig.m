@@ -3,6 +3,7 @@
 function config = scenarioConfig()
     % SCENARIOCONFIG Shared scenario and initialization for the filter examples.
     config.truth_model = "ephemeris";          % "ephemeris" or "cr3bp"
+    config.ephemeris_frame = "pulsating";      % "pulsating" or "fixed"
     config.ephemeris_start_et = 850243598.7593319; % 2026-12-11 apogee, ET/TDB [s]
     config.length_scale = 384400;            % Earth-Moon length unit [km]
     config.time_scale = 375190.258892627;     % Earth-Moon time unit [s]

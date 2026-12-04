@@ -53,9 +53,9 @@ The example support class `tetherFilterDemoSupport.PulsatingScenario` can
 initialize and propagate ephemeris truth in pulsating coordinates with the
 spring-damper tether. It uses fixed-scaled solver time, preserves the physical
 reference length and rate, and performs forward/backward rendezvous at the
-scenario's absolute times. It does not propagate covariance or run the filter.
-The existing filter demo remains in the fixed-scale coordinates described below;
-do not pass pulsating states directly to its filter or measurement models.
+scenario's absolute times. The filter demo also uses this path by default for
+ephemeris truth. Do not pass pulsating states directly to fixed-scale
+measurement models.
 After configuring DE440 as described below, a standalone truth run is:
 
 ```matlab
@@ -74,9 +74,10 @@ CR3BP state-and-covariance propagation RHS. Its
 white-noise PSDs calibrated against the default four-hour DE440 mismatch with
 a 55-minute averaging interval, including common-mode tether acceleration.
 These PSDs approximate uncertainty, not the plotted bias or correlation;
-they require reassessment for a different scenario. The existing demo's filter,
-measurements, and process-noise settings have not been switched to this path.
+they require reassessment for a different scenario.
 Details and units are in `docs/pulsating_tether_implementation_plan.md`.
+`coa.meas.pulsatingMeasurementModels` evaluates the existing sensors through
+the fixed-time state map and transforms their Jacobians.
 
 ## Ephemeris-truth integration and setup
 
@@ -84,39 +85,43 @@ The filter demo defaults to ephemeris truth using the `emframe` library tracked
 as a Git submodule at `external/ephem_integrator`. This repository pins the
 exact library commit; initialize the submodule before using ephemeris truth.
 Set `config.truth_model` in `examples/+tetherFilterDemoSupport/scenarioConfig.m`
-to `"cr3bp"` to use CR3BP truth instead.
+to `"cr3bp"` to use CR3BP truth instead. For ephemeris truth, set
+`config.ephemeris_frame` to `"fixed"` to use the previous fixed-scale
+comparison; its default is `"pulsating"`. The frame selector does not affect
+CR3BP-only truth.
 
 ### Truth and filter frame
 
-The ephemeris truth and filter states use the instantaneous Earth–Moon
-rotating axes, centered at the Earth–Moon barycenter, with the fixed COA length
-and time scales. These axes follow the actual Earth–Moon direction and orbital
-plane. They are not pulsating coordinates: the length scale does not vary
-with Earth–Moon separation.
+The default ephemeris truth and filter use Earth–Moon barycentric pulsating
+rotating coordinates: length is scaled by the instantaneous separation and
+state velocity is per Kepler-scaled time. The ODE solver still uses the fixed
+COA time scale. The instantaneous Kepler rate is not necessarily the actual
+ephemeris-frame angular velocity. The filter evaluates CR3BP with the DE440
+mass ratio, while truth retains the ephemeris dynamics; model mismatch remains.
 
-The filter retains the CR3BP equations as an approximation in these same
-axes. Those equations assume fixed primary positions and unit frame rate, while
-the ephemeris truth includes changing separation and frame motion. Truth and
-filter states can therefore be compared directly in their shared coordinates;
-the differences in their dynamics remain part of the model mismatch. The
-initial center-of-mass state is mapped numerically without a frame-rate velocity
-correction. The initial tether spin is specified dimensionally as one
+Sensor predictions and all reported states, errors, and covariances are mapped
+at each sample time to fixed-scale rotating coordinates. The velocity map
+includes the separation-rate term. `scenario.truth_solution` itself remains
+in the selected propagation coordinates. The default pulsating filter uses
+the calibrated process-noise PSDs above; the fixed-scale comparison retains
+its original PSDs, so these two defaults are not a noise-matched comparison.
+The initial center-of-mass state is mapped numerically without a frame-rate
+velocity correction. The initial tether spin is specified dimensionally as one
 revolution per 55 minutes about the initial rotating-frame +z axis, converted
 using the fixed time scale, and adjusted for the actual initial frame rate.
 The spin is an initial condition, not a prescribed rate throughout propagation.
 
 The configured truth window starts at ET 850243598.7593319 seconds
 (2026-12-11 06:45:29.576 UTC). The ephemeris force model uses all 11 supported
-attractors and solar 1PN. The filter remains CR3BP; neither measurements nor
-error calculations transform the shared rotating-frame coordinates.
+attractors and solar 1PN. The filter remains CR3BP.
 
-In a 24-hour comparison with the fixed process noise and 100 Monte Carlo runs,
+In an earlier 24-hour fixed-scale comparison with 100 Monte Carlo runs,
 the ephemeris truth case was strongly inconsistent: whole-state ANEES rose
 from 55.6 at the first update to 2.62e11 at the sixth (95% region approximately
 16.8--19.2).
 This is a specific comparison, not a validated performance guarantee. A
 switch to a pulsating rotating frame may reduce the inconsistency, but this
-requires explicit investigation after that change.
+requires explicit investigation.
 
 ### First clone
 

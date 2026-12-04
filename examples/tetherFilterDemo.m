@@ -6,11 +6,12 @@
 %   implemented measurement groups. The last update occurs a configurable
 %   margin before the end of the scenario (the payload rendezvous).
 %
-%   State convention (nondimensional rotating frame):
-%     x = [p1; p2; p3; v1; v2; v3], with each block 3x1.
+%   State ordering: x = [p1; p2; p3; v1; v2; v3], each block 3x1.
 %     Body 1 = counterweight, 2 = catch mechanism, 3 = payload.
-%   Ephemeris truth and the CR3BP filter use the instantaneous Earth-Moon
-%   rotating axes with fixed scaling. With CR3BP truth, both use CR3BP axes.
+%   Ephemeris truth and the CR3BP filter default to pulsating rotating
+%   coordinates; u = d(rho)/d(lambda), with Kepler-scaled lambda. Set
+%   config.ephemeris_frame to "fixed" for the previous fixed-scale comparison.
+%   With CR3BP truth, both use fixed-scale CR3BP axes.
 %   Ephemeris truth uses all 11 supported attractors and solar 1PN over the
 %   configured window starting at ET 850243598.7593319 s. It requires local
 %   DE440 files configured as described in the repository README. Set
@@ -42,6 +43,9 @@ config = demoConfig();
 if config.truth_model == "ephemeris"
     local_config = fullfile(example_folder, 'ephemeris-truth-config.json');
     config.ephemeris_parameters = Ephemeris.loadParameters(config, local_config);
+end
+if Coordinates.isPulsating(config)
+    config.process_noise = PulsatingScenario.calibratedProcessNoise(config);
 end
 PlotOutput.preparePlotOutput(config);
 

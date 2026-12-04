@@ -21,11 +21,11 @@ instead vary in physical length. Reuse its central-correction and Jacobian
 patterns where appropriate, but do not assume it directly implements this
 time-varying law.
 
-Steps 1--7 are implemented in an isolated pulsating truth and filter
-propagation path. The existing demo remains fixed-scale; Steps 8--9 remain
-planned. CR3BP remains an approximation even when it shares coordinates
-with ephemeris truth. The pulsating path uses the effective noise calibration
-described in Step 7; it does not change the existing demo's noise settings.
+Steps 1--8 are implemented; the ephemeris demo defaults to pulsating truth
+and filter propagation, with fixed-scale reporting. Step 9 remains planned.
+CR3BP remains an approximation even when it shares coordinates with ephemeris
+truth. The pulsating path uses the effective noise calibration described in
+Step 7; the selectable fixed-scale path retains its previous noise settings.
 
 ## Step 1: Establish frame quantities and time conventions
 

@@ -27,6 +27,7 @@ import tetherFilterDemoSupport.*
 
 config = scenarioConfig();
 config.truth_model = "ephemeris";
+config.ephemeris_frame = "fixed";
 local_config = fullfile(example_folder, 'ephemeris-truth-config.json');
 config.ephemeris_parameters = Ephemeris.loadParameters(config, local_config);
 initial_state = Scenario.makeInitialEstimate(config);

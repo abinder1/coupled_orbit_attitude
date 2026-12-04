@@ -1,7 +1,7 @@
 % Copyright (c) 2026 Andrew Binder
 
 classdef PulsatingScenario
-    % Isolated ephemeris truth in pulsating coordinates, without a filter.
+    % Ephemeris truth and CR3BP filter propagation in pulsating coordinates.
     methods (Static)
 
         function state = makeInitialState(config)
@@ -9,17 +9,24 @@ classdef PulsatingScenario
             import tetherFilterDemoSupport.*
             PulsatingScenario.validateConfig(config);
             rotating = Scenario.initialTetherState(config);
-            frame = PulsatingScenario.frameScales(0, config.ephemeris_parameters);
+            parameters = config.ephemeris_parameters;
+            tether = PulsatingScenario.pulsatingTetherState(rotating, parameters);
+            tether_rhs = PulsatingScenario.truthDynamicsFunction(config);
+            payload_rhs = PulsatingScenario.singleBodyFunction(config);
+            state = Scenario.rendezvousState(tether, config.duration, tether_rhs, ...
+                                             payload_rhs);
+        end
+
+        function tether = pulsatingTetherState(rotating, parameters)
+            % Convert the fixed-scale tether [p1; p2; v1; v2] at epoch zero.
+            import tetherFilterDemoSupport.*
+            frame = PulsatingScenario.frameScales(0, parameters);
             convert = @coa.frame.rotatingToPulsatingState;
             x1 = convert([rotating(1:3); rotating(7:9)], frame.separation, ...
                          frame.separation_rate, frame.rate);
             x2 = convert([rotating(4:6); rotating(10:12)], frame.separation, ...
                          frame.separation_rate, frame.rate);
             tether = [x1(1:3); x2(1:3); x1(4:6); x2(4:6)];
-            tether_rhs = PulsatingScenario.truthDynamicsFunction(config);
-            payload_rhs = PulsatingScenario.singleBodyFunction(config);
-            state = Scenario.rendezvousState(tether, config.duration, tether_rhs, ...
-                                             payload_rhs);
         end
 
         function scenario = propagateScenario(initial_state, config)
