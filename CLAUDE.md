@@ -26,7 +26,8 @@ buildtool clean test      % force a fresh run (plain `buildtool test` may be ski
 runtests('tests/unit', 'IncludeSubfolders', true)   % unit tests directly
 ```
 
-- `setupTask` adds the whole repo (`genpath(root)`) to the path.
+- `setupTask` adds `toolbox/`, `examples/` and `external/ephem_integrator/toolbox/`
+  to the path; tests add any other folder they need.
 - Results go to `test_results/test-results.xml` and `coverage.xml` (coverage
   measured on `toolbox/` only). HTML report: `python test_results/test_report.py --open`
   (`--watch` for live updates, `--run` to run MATLAB first).
