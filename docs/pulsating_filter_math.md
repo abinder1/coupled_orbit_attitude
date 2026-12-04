@@ -1059,7 +1059,7 @@ nonlinear, so these nominal bounds are a diagnostic reference, not a
 guarantee that the ideal chi-square assumptions hold. The Monte Carlo uses
 each trial's own covariance, not the reference trial's covariance, for NEES.
 
-## 13. Default scenario and a matched comparison
+## 13. Default scenario and an earlier matched comparison
 
 The default configuration is four hours, with six updates at 35, 70, 105,
 140, 175, and 210 minutes; the last is 30 minutes before nominal rendezvous.
@@ -1069,12 +1069,13 @@ initial spin described above. See
 [`scenarioConfig`](../examples/+tetherFilterDemoSupport/scenarioConfig.m)
 and [`demoConfig`](../examples/+tetherFilterDemoSupport/demoConfig.m).
 
-[`tetherFilterComparison.m`](../examples/tetherFilterComparison.m) runs 100
-paired trials with seed 1 for ephemeris truth with pulsating and fixed-scale
-filters, plus a matched CR3BP truth/filter control. It uses the same
+The former `examples/tetherFilterComparison.m`, removed from the repository
+but kept at Git tag `pre-reorganization`, ran 100 paired trials with seed 1
+for ephemeris truth with pulsating and fixed-scale filters, plus a matched
+CR3BP truth/filter control. It used the same
 calibrated physical noise channels, initial physical state and covariance,
 and measurement schedule. The control's initial velocity and its covariance
-are adjusted for the initial frame-rate difference; its final state need
+were adjusted for the initial frame-rate difference; its final state need
 not rendezvous. At the six update epochs, the independently propagated
 ephemeris truths in the two representations agreed within 0.45 mm in each
 position component and 0.97 mm in tether separation.
@@ -1102,7 +1103,7 @@ ephemeris-minus-pulsating-CR3BP acceleration mismatch, including frame-motion
 terms, was respectively $4.20/5.77$, $4.09/5.76$, $5.21/5.21$, $3.33/3.36$,
 and $4.95/4.98$, all times $10^{-5}\ \mathrm{m/s^2}$, for body 1, body 2,
 payload, tether COM, and body 2 relative to body 1. The comparison script
-reports all per-body ANEES and individual NEES ranges, and saves the full
+reported all per-body ANEES and individual NEES ranges, and saved the full
 per-run statistics.
 
 ## 14. Checks and limits of the implementation
@@ -1117,8 +1118,8 @@ The focused checks in the repository include:
   transformation, and a circular matched-model propagation and update.
 - Measurement values, chain-rule Jacobians, range rates, reporting
   transformations, and state-error NEES invariance.
-- Synthetic ephemeris truth, rendezvous, paired comparisons, and the
-  CR3BP-only path without DE440.
+- Synthetic ephemeris truth, rendezvous, and the CR3BP-only path without
+  DE440.
 
 See the unit tests under [`tests/unit`](../tests/unit/) and the
 [`ephem_integrator` documentation](../external/ephem_integrator/docs/) for

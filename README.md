@@ -373,20 +373,6 @@ preparation), `"save"` to export it to `config.plot_output_folder` as
 `"show"` to display it. For batch or parallel runs, set every mode to `"off"`
 or `"save"`.
 
-Run `examples/tetherFilterComparison.m` for a matched four-hour assessment
-of fixed-scale and pulsating filters against ephemeris truth, and a CR3BP
-truth/filter control. It uses the same physical initial state and covariance,
-measurement schedule, paired random draws, DE440 mass ratio, and all four
-calibrated process-noise channels. The CR3BP initial velocities account for
-the different initial frame rates; its trajectory need not rendezvous.
-The two ephemeris filters are different CR3BP approximations, not merely
-coordinate transformations of the same model. The script reports per-update
-ANEES, individual NEES ranges, and free-body acceleration mismatch; it saves
-the full per-run NEES and other results under `runs/tetherFilterComparison/`.
-Truth is deterministic and does not sample the assumed process noise, so
-chi-square bounds are only approximate diagnostics. The existing 24-hour
-result above is not directly comparable to this four-hour configuration.
-
 ## Developer setup (Windows)
 
 Quick steps to get the repository ready for development and automated checks.

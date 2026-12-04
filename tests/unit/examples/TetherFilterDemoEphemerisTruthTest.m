@@ -655,59 +655,6 @@ classdef TetherFilterDemoEphemerisTruthTest < matlab.unittest.TestCase
             end
         end
 
-        function pairedComparisonSharesPhysicalInitialConditions(tc)
-            import tetherFilterDemoSupport.*
-            [~, config] = pulsatingScenarioInputs();
-            config.ephemeris_frame = "pulsating";
-            config.duration_s = config.duration * config.time_scale;
-            config.measurement_mask = 2^7 + 2^4;
-            config.ekf_iterations = 1;
-            config.measurement_count = 2;
-            config.measurement_times = [0.001, 0.002];
-            config.plot_samples_per_interval = 3;
-            config.position_rows = 1:9;
-            config.velocity_rows = 10:18;
-            config.monte_carlo_runs = 2;
-            config.nees_confidence = 0.95;
-            before = rng;
-            result = compareFilters(config, 27);
-            tc.verifyEqual(rng, before);
-            J = Coordinates.reportingJacobian(0, config);
-            puls = result.cases(1);
-            fixed = result.cases(2);
-            control = result.cases(3);
-            tc.verifyEqual(J * puls.initial_state, fixed.initial_state, ...
-                           'AbsTol', 1e-12);
-            tc.verifyEqual(J * puls.initial_factor, fixed.initial_factor, ...
-                           'AbsTol', 1e-12);
-            delta = result.initial_frame_rate - [0; 0; 1];
-            for body = 1:3
-                rows = (3 * body - 2):(3 * body);
-                expected_velocity = fixed.initial_state(rows + 9) + ...
-                                    cross(delta, fixed.initial_state(rows));
-                tc.verifyEqual(control.initial_state(rows), ...
-                               fixed.initial_state(rows), ...
-                               'AbsTol', 1e-12);
-                tc.verifyEqual(control.initial_state(rows + 9), expected_velocity, ...
-                               'AbsTol', 1e-12);
-                for column = 1:18
-                    expected_factor = fixed.initial_factor(rows + 9, column) + ...
-                                      cross(delta, fixed.initial_factor(rows, column));
-                    tc.verifyEqual(control.initial_factor(rows + 9, column), ...
-                                   expected_factor, 'AbsTol', 1e-12);
-                end
-            end
-            for k = 1:2
-                a = puls.result.reference_updates(k).truth_state;
-                b = fixed.result.reference_updates(k).truth_state;
-                tc.verifyEqual(a, b, 'AbsTol', 1e-8);
-            end
-            for k = 1:3
-                tc.verifySize(result.cases(k).result.nees, [2, 2, 4]);
-                tc.verifyTrue(all(isfinite(result.cases(k).result.nees), 'all'));
-            end
-        end
-
         function rejectsIncompleteRendezvousAndTruthPropagation(tc)
             import tetherFilterDemoSupport.*
             warning_id = 'MATLAB:ode113:IntegrationTolNotMet';

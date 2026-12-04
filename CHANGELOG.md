@@ -1,6 +1,10 @@
 # Changelog
 
 ## [Unreleased]
+- Removed `examples/tetherFilterComparison.m` and
+  `tetherFilterDemoSupport.compareFilters`, the matched pulsating, fixed-scale
+  and CR3BP filter comparison. They remain at Git tag `pre-reorganization`;
+  `docs/pulsating_filter_math.md` section 13 keeps the recorded results.
 - `examples/tetherAccelerationComparison.m` now propagates the demo's default
   pulsating-frame ephemeris truth and maps it to fixed-scale rotating
   coordinates before comparing accelerations, instead of propagating
