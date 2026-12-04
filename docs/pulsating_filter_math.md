@@ -796,7 +796,7 @@ $$
 $$
 
 [`pulsatingMeasurementModels`](../toolbox/+coa/+meas/pulsatingMeasurementModels.m)
-implements this chain rule. The following subsections spell out the existing
+implements this chain rule. The following subsections point to the existing
 measurement functions and their fixed-scale Jacobians; applying $J_*$ then
 gives their pulsating-state Jacobians.
 
@@ -824,62 +824,17 @@ fixed-scale primitives and the adapter's chain rule.
 
 ### 10.1 Primitive functions and partial derivatives
 
-In this section $p$ and $v$ are generic fixed-scale rotating position and
-velocity vectors. Let $r=\|p\|>0$, $\hat p=p/r$, and
-$P_p=I_3-\hat p\hat p^{\mathsf T}$.
-
-**Range and range rate.** The range and its radial rate are
-
-$$
-\begin{aligned}
-R(p)&=r,&
-\frac{\partial R}{\partial p}&=\hat p^{\mathsf T},\\
-R_\tau(p,v)&=\frac{p^{\mathsf T}v}{r}=\hat p^{\mathsf T}v,&
-\frac{\partial R_\tau}{\partial p}
-&=\frac{(v-R_\tau\hat p)^{\mathsf T}}{r},&
-\frac{\partial R_\tau}{\partial v}&=\hat p^{\mathsf T}.
-\end{aligned}
-$$
-
-The range value at $p=0$ is defined but its Jacobian is not; range rate is
-undefined there.
-
-**Direction angles.** Let $p=[p_x,p_y,p_z]^{\mathsf T}$,
-$h=\sqrt{p_x^2+p_y^2}$, and $r^2=h^2+p_z^2$. The angle model and Jacobian are
-
-$$
-\begin{aligned}
-\operatorname{ang}(p)&=\begin{bmatrix}
-\operatorname{atan2}(p_y,p_x)\\
-\operatorname{atan2}(p_z,h)
-\end{bmatrix},\\
-D_{\rm ang}(p)&=\begin{bmatrix}
--p_y/h^2&p_x/h^2&0\\
--p_xp_z/(r^2h)&-p_yp_z/(r^2h)&h/r^2
-\end{bmatrix}.
-\end{aligned}
-$$
-
-The second angle is equivalently $\arcsin(p_z/r)$. The model rejects the
-$z$ axis, where $h=0$. These are angles of vectors in the modeled rotating
-axes, not a station-dependent inertial observation model.
-
-**Angular size.** For nonzero $a,b$, put
-$\hat a=a/\|a\|$, $\hat b=b/\|b\|$,
-$\zeta=\hat a^{\mathsf T}\hat b$, and
-$\theta=\arccos(\operatorname{clip}(\zeta,-1,1))$. Then
-
-$$
-D_a\theta=-\frac{(\hat b-\zeta\hat a)^{\mathsf T}}
-{\|a\|\sin\theta},\qquad
-D_b\theta=-\frac{(\hat a-\zeta\hat b)^{\mathsf T}}
-{\|b\|\sin\theta}.
-$$
-
-The angle value is defined for parallel and antiparallel vectors, but the
-Jacobian is singular there; the implementation rejects it when
-$\sin\theta<10^{-12}$. The cosine is clamped only against roundoff.
-Finally, the position-fix primitive is $h_{\rm pnt}(p)=p$ with Jacobian $I_3$.
+The primitive measurement functions and their fixed-scale Jacobians are
+derived in [`ekf_equations.tex`](../derivations/ekf_equations.tex), section `sec:sensors`: angles
+(`eq:measurement-angles`), angular size (`eq:measurement-angular-size`),
+range (`eq:measurement-range`), range rate (`eq:measurement-range-rate`),
+and position fix (`eq:measurement-pnt`). There they take generic rotating
+position and velocity vectors; here those are fixed-scale rotating vectors
+built from $y$. The angles are of vectors in the modeled rotating axes, not
+a station-dependent inertial observation model. Below, $D_pR$, $D_pR_\tau$
+and $D_vR_\tau$ are the range and range-rate partials, $D_{\rm ang}$ the
+angle Jacobian, and $D_a\theta$, $D_b\theta$ the angular-size partials with
+respect to its two inputs.
 
 ### 10.2 Stacked sensor groups
 
@@ -898,19 +853,10 @@ D_y\theta(P_a y,P_b y)&=(D_a\theta)P_a+(D_b\theta)P_b.
 \end{aligned}
 $$
 
-Selected groups are stacked in increasing bit order, with these values and
-row orders:
-
-| Bit | Group | Measurement rows |
-|---:|---|---|
-| 0 | Ground optical angles | $\operatorname{ang}(P_1y)$, $\operatorname{ang}(P_2y)$, $\operatorname{ang}(P_3y)$ |
-| 1 | Camera / star tracker angles | $\operatorname{ang}(P_{23}y)$, $\operatorname{ang}(P_{21}y)$ |
-| 2 | Camera angular size | $\theta(P_{13}y,P_{23}y)$ |
-| 3 | DSN range | $R(P_1y),R(P_2y),R(P_3y)$ |
-| 4 | DSN range rate | $R_\tau(P_1y,V_1y),R_\tau(P_2y,V_2y),R_\tau(P_3y,V_3y)$ |
-| 5 | Crosslink range | $R(P_{23}y),R(P_{21}y)$ |
-| 6 | Crosslink range rate | $R_\tau(P_{23}y,V_{23}y),R_\tau(P_{21}y,V_{21}y)$ |
-| 7 | Position fixes | $P_1y,P_2y,P_3y$ |
+Selected groups are stacked in increasing bit order. The groups, their
+inputs, and their row order are listed in `tab:sensor_list` of
+[`ekf_equations.tex`](../derivations/ekf_equations.tex), where bit $k$ is
+group $k+1$.
 
 These are the simplified models in
 [`measurementModels`](../toolbox/+coa/+meas/measurementModels.m), not
@@ -931,19 +877,7 @@ $$
 The selected sensor covariance blocks are stacked block-diagonally. The
 default one-standard-deviation values from
 [`measurementCovariances`](../toolbox/+coa/+meas/measurementCovariances.m)
-are:
-
-| Sensor | Standard deviation |
-|---|---:|
-| Ground angles | $2$ arcsec per angle |
-| Camera angles | $5$ arcsec per angle |
-| Star-tracker angles | $10$ arcsec per angle |
-| Angular size | $\sqrt{2}\,5$ arcsec |
-| DSN range | $10$ m |
-| DSN range rate | $1$ mm/s |
-| Crosslink range | $1$ m |
-| Crosslink range rate | $1$ mm/s |
-| Position fix | $10$ m per axis |
+are listed with each sensor in `tab:sensor_list` of [`ekf_equations.tex`](../derivations/ekf_equations.tex).
 
 Angles use $\pi/(180\cdot3600)$ radians per arcsecond. A range standard
 deviation in metres is divided by $1000L_*$ when $L_*$ is in kilometres;
@@ -952,6 +886,11 @@ $1000L_*/T_*$. Squaring gives the appropriate variance. These covariances
 describe sample noise, not sensor bias or drift.
 
 ## 11. Discrete iterated EKF update
+
+The general iterated EKF is derived in
+[`iekf_notes.tex`](../derivations/iekf_notes.tex) (`eq:iekf-update`,
+`eq:joseph`). This section states the variant the code implements, which
+keeps the last linearization and uses a Mahalanobis stopping test.
 
 At a measurement time let $x^-,P^-$ be the propagated prior, and let
 $h=h_x$ be the pulsating-state measurement function above. Start the
