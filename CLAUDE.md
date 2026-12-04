@@ -11,10 +11,8 @@ authoritative user-facing reference; read it before changing public behavior.
 |---|---|
 | `toolbox/+coa/` | Production code. Namespaces `coa.orbit`, `coa.meas`, `coa.filter`, `coa.util`. |
 | `tests/unit/<package>/` | `matlab.unittest` class tests mirroring the toolbox packages (plus `examples/`). |
-| `tests/regression/`, `tests/data/` | Fixed-seed short runs and their references (currently empty). |
 | `derivations/` | LaTeX derivations (`main.tex` + topic files, `.bib`s). `nomenclature.tex` is the symbol ↔ code-name ↔ units source of truth. |
 | `examples/` | Runnable demo scripts; `examples/+tetherFilterDemoSupport/` holds helpers for `tetherFilterDemo.m`. |
-| `scratch/` | Exploratory work. Never called from `toolbox/`. |
 | `test_results/` | Only `test_report.py` is tracked; XML/HTML outputs are generated and ignored. |
 | `CHANGELOG.md`, `LOG.md` | Changelog (`[Unreleased]`) and dated lab log. |
 
@@ -77,7 +75,7 @@ runtests('tests/unit', 'IncludeSubfolders', true)   % unit tests directly
 ## Workflow expectations
 
 - New toolbox functionality needs tests in the matching `tests/unit/<package>/`
-  folder. Promote code from `scratch/` into `toolbox/` only with tests.
+  folder. Promote exploratory code into `toolbox/` only with tests.
 - When behavior changes, update README.md, the relevant example, and the
   `[Unreleased]` section of `CHANGELOG.md` (see `docs/COMMIT_CHECKLIST.md`).
   Record notable experiments in `LOG.md` (date, what was tried, commit, output location).

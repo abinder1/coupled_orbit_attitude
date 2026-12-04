@@ -8,10 +8,8 @@ Simulation code and derivations for coupled orbit-attitude dynamics.
 |---|---|
 | `toolbox/+coa/` | Production code, in the `coa` namespace (`coa.frame.*`, `coa.orbit.*`, `coa.meas.*`, `coa.filter.*`, `coa.util.*`) |
 | `tests/unit/` | Unit tests grouped by toolbox package and examples |
-| `tests/regression/` | Short fixed-seed runs compared against references in `tests/data/` |
 | `derivations/` | LaTeX derivations; equation labels (`eq:...`) are referenced in code comments |
 | `examples/` | Short runnable demos |
-| `scratch/` | Exploratory work; never called from `toolbox/` |
 | `.archive/` | Local legacy scripts kept for reference (git-ignored, not tracked) |
 
 ## Usage
@@ -444,4 +442,4 @@ If you need to bypass hooks for a one-off commit or push, use `--no-verify` with
   `% IMPL:` comment pointing to its code; the code cites the label back.
   `grep -r "eq:name"` finds the equation, its implementation, and its tests.
 - Symbols and their code names are defined in `derivations/nomenclature.tex`.
-- Promote work from `scratch/` into `toolbox/` only with tests.
+- Promote exploratory code into `toolbox/` only with tests.
