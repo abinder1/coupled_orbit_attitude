@@ -75,7 +75,8 @@ white-noise PSDs calibrated against the default four-hour DE440 mismatch with
 a 55-minute averaging interval, including common-mode tether acceleration.
 These PSDs approximate uncertainty, not the plotted bias or correlation;
 they require reassessment for a different scenario.
-Details and units are in `docs/pulsating_tether_implementation_plan.md`.
+The complete derivation and units are in
+[`docs/pulsating_filter_math.md`](docs/pulsating_filter_math.md).
 `coa.meas.pulsatingMeasurementModels` evaluates the existing sensors through
 the fixed-time state map and transforms their Jacobians.
 
@@ -121,7 +122,7 @@ from 55.6 at the first update to 2.62e11 at the sixth (95% region approximately
 16.8--19.2).
 This is a specific comparison, not a validated performance guarantee. The
 separate matched four-hour assessment and its limitations are documented in
-`docs/pulsating_tether_implementation_plan.md`.
+[`docs/pulsating_filter_math.md`](docs/pulsating_filter_math.md).
 
 ### First clone
 
