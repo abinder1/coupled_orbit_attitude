@@ -22,7 +22,10 @@ function plan = buildfile
 end
 
 function setupTask(~)
-    % Put the project root (and all subfolders) on the MATLAB path.
+    % Put the toolbox, the filter experiment and the ephem_integrator toolbox on
+    % the path.
     root = fileparts(mfilename("fullpath")); % folder holding buildfile (project root)
-    addpath(genpath(root));
+    addpath(fullfile(root, "toolbox"), ...
+            fullfile(root, "experiments", "tether_filter"), ...
+            fullfile(root, "external", "ephem_integrator", "toolbox"));
 end

@@ -1,6 +1,51 @@
 # Changelog
 
 ## [Unreleased]
+- Split `coa.orbit`: the tether functions (`tetherAccel`,
+  `tetherSpringDamperAccel`, `tetherFrame`, `tetherInitialState`,
+  `pulsatingTetherAccel`, `pulsatingTetherRadialTarget`,
+  `pulsatingTetheredThreeBodyRhs`) move to `coa.tether`, and the filter
+  propagation functions (`tetheredThreeBodyEkfPropagation`,
+  `tetheredThreeBodyProcessNoise`, `pulsatingTetheredThreeBodyEkfPropagation`)
+  move to `coa.filter`. Their error IDs follow the new package names.
+  `coa.orbit` keeps `cr3bp` and `ephemerisPulsatingAcceleration`.
+- Moved the demo's `Scenario`, `PulsatingScenario`, `Filter`, `MonteCarlo`,
+  `Coordinates` and `Ephemeris` classes from `tetherFilterDemoSupport` into the
+  toolbox as `coa.sim.*`; their error IDs now start with `coa:sim:`. Moved
+  `tetherFilterDemo.m`, `tetherAccelerationComparison.m`, the DE440 config
+  template and the remaining `+tetherFilterDemoSupport` helpers (configuration,
+  analysis, plotting, acceleration comparison) to `experiments/tether_filter/`.
+  The local `ephemeris-truth-config.json` now belongs in that folder. Demo plots
+  are still saved to `runs/tetherFilterDemo`.
+- `tetherFilterDemo` now always uses pulsating-frame ephemeris truth and the
+  pulsating CR3BP filter. Removed the CR3BP-truth and fixed-scale ephemeris
+  options (`truth_model`, `ephemeris_frame` and `mu` in `scenarioConfig`,
+  `Coordinates.isPulsating`, `tetherFilterDemoSupport.ephemerisTruthDynamics`,
+  and the routing methods of `Scenario`); callers use `PulsatingScenario`
+  directly. `demoConfig` now sets the calibrated process noise. The demo's
+  output is unchanged. The options remain at Git tag `pre-reorganization`;
+  the tests keep the pulsating-versus-fixed-frame cross-checks with local
+  reference helpers.
+- Removed `examples/tetherFilterComparison.m` and
+  `tetherFilterDemoSupport.compareFilters`, the matched pulsating, fixed-scale
+  and CR3BP filter comparison. They remain at Git tag `pre-reorganization`;
+  `docs/pulsating_filter_math.md` section 13 keeps the recorded results.
+- `examples/tetherAccelerationComparison.m` now propagates the demo's default
+  pulsating-frame ephemeris truth and maps it to fixed-scale rotating
+  coordinates before comparing accelerations, instead of propagating
+  fixed-scale ephemeris truth. The two truth trajectories differ by about
+  1 cm in position at integration tolerance; the acceleration mismatches change
+  by less than 1e-12 m/s^2, and the printed table is unchanged.
+- Removed `examples/tetherCovarianceDemo.m` and `examples/earthOrbitWithSTM.m`.
+  Both remain available at Git tag `pre-reorganization`.
+- `tetherFilterDemoSupport.Ephemeris.loadParameters` falls back to the
+  `EMFRAME_DE440_HEADER` and `EMFRAME_DE440_ASCII` environment variables when
+  the local JSON configuration file does not exist. The file still wins when
+  both are set.
+- Bumped `external/ephem_integrator` to its reorganized layout: the force model
+  is now the public `emframe.makeForceModel` (was `emframe.internal.makeForceModel`,
+  same arguments and error IDs), and `tetherFilterDemoSupport.Ephemeris` and its
+  tests call it there.
 - `tetherFilterDemoSupport.Ephemeris.prepareParameters` takes the DE header
   GMs from `emframe.interp.de440Constants` (submodule bumped to that
   commit). A missing header constant now raises

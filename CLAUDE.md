@@ -9,14 +9,13 @@ authoritative user-facing reference; read it before changing public behavior.
 
 | Path | Purpose |
 |---|---|
-| `toolbox/+coa/` | Production code. Namespaces `coa.orbit`, `coa.meas`, `coa.filter`, `coa.util`. |
-| `tests/unit/<package>/` | `matlab.unittest` class tests mirroring the toolbox packages (plus `examples/`). |
-| `tests/regression/`, `tests/data/` | Fixed-seed short runs and their references (currently empty). |
+| `toolbox/+coa/` | Production code. Namespaces `coa.frame`, `coa.orbit` (free-body accelerations), `coa.tether` (tether models), `coa.meas`, `coa.filter` (propagation and updates), `coa.sim`, `coa.util`. |
+| `tests/unit/<package>/` | `matlab.unittest` class tests mirroring the toolbox packages (plus `experiments/`). |
 | `derivations/` | LaTeX derivations (`main.tex` + topic files, `.bib`s). `nomenclature.tex` is the symbol ↔ code-name ↔ units source of truth. |
-| `examples/` | Runnable demo scripts; `examples/+tetherFilterDemoSupport/` holds helpers for `tetherFilterDemo.m`. |
-| `scratch/` | Exploratory work. Never called from `toolbox/`. |
+| `examples/` | Short runnable demo scripts. |
+| `experiments/tether_filter/` | `tetherFilterDemo.m`, `tetherAccelerationComparison.m`, and their configuration and plotting helpers in `+tetherFilterDemoSupport/`. |
 | `test_results/` | Only `test_report.py` is tracked; XML/HTML outputs are generated and ignored. |
-| `CHANGELOG.md`, `LOG.md` | Changelog (`[Unreleased]`) and dated lab log. |
+| `CHANGELOG.md` | Changelog (`[Unreleased]`). |
 
 ## Build and test
 
@@ -28,7 +27,8 @@ buildtool clean test      % force a fresh run (plain `buildtool test` may be ski
 runtests('tests/unit', 'IncludeSubfolders', true)   % unit tests directly
 ```
 
-- `setupTask` adds the whole repo (`genpath(root)`) to the path.
+- `setupTask` adds `toolbox/`, `experiments/tether_filter/` and `external/ephem_integrator/toolbox/`
+  to the path; tests add any other folder they need.
 - Results go to `test_results/test-results.xml` and `coverage.xml` (coverage
   measured on `toolbox/` only). HTML report: `python test_results/test_report.py --open`
   (`--watch` for live updates, `--run` to run MATLAB first).
@@ -53,7 +53,7 @@ runtests('tests/unit', 'IncludeSubfolders', true)   % unit tests directly
   (e.g. `length_dot`, `accel_fn`).
 - Every source and test file starts with `% Copyright (c) 2026 Andrew Binder`.
 - Function help: `NAME One-line summary.` followed by usage lines written with the
-  fully qualified name (`coa.orbit.tetherAccel(...)`), inputs/outputs with sizes
+  fully qualified name (`coa.tether.tetherAccel(...)`), inputs/outputs with sizes
   and units, and a pointer to the derivation section implemented.
 - Validate inputs with `arguments` blocks (or `validateattributes`).
 - Compute Jacobians/extra outputs only when requested (`if nargout > 1`).
@@ -77,11 +77,10 @@ runtests('tests/unit', 'IncludeSubfolders', true)   % unit tests directly
 ## Workflow expectations
 
 - New toolbox functionality needs tests in the matching `tests/unit/<package>/`
-  folder. Promote code from `scratch/` into `toolbox/` only with tests.
+  folder. Promote exploratory code into `toolbox/` only with tests.
 - When behavior changes, update README.md, the relevant example, and the
   `[Unreleased]` section of `CHANGELOG.md` (see `docs/COMMIT_CHECKLIST.md`).
-  Record notable experiments in `LOG.md` (date, what was tried, commit, output location).
-- `examples/tetherFilterDemo.m` is configured through `config.plot_modes`
+- `experiments/tether_filter/tetherFilterDemo.m` is configured through `config.plot_modes`
   (`"off"`/`"save"`/`"show"` per plot); use `"off"`/`"save"` for batch runs.
 - Keep commits focused; commit messages are short imperative summaries
   (e.g. "Extract tether-aligned frame construction").

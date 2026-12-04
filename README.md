@@ -6,12 +6,11 @@ Simulation code and derivations for coupled orbit-attitude dynamics.
 
 | Folder | Contents |
 |---|---|
-| `toolbox/+coa/` | Production code, in the `coa` namespace (`coa.frame.*`, `coa.orbit.*`, `coa.meas.*`, `coa.filter.*`, `coa.util.*`) |
-| `tests/unit/` | Unit tests grouped by toolbox package and examples |
-| `tests/regression/` | Short fixed-seed runs compared against references in `tests/data/` |
+| `toolbox/+coa/` | Production code, in the `coa` namespace (`coa.frame.*`, `coa.orbit.*` free-body accelerations, `coa.tether.*` tether models, `coa.meas.*`, `coa.filter.*` filter propagation and updates, `coa.sim.*`, `coa.util.*`) |
+| `tests/unit/` | Unit tests grouped by toolbox package, plus `experiments/` |
 | `derivations/` | LaTeX derivations; equation labels (`eq:...`) are referenced in code comments |
 | `examples/` | Short runnable demos |
-| `scratch/` | Exploratory work; never called from `toolbox/` |
+| `experiments/tether_filter/` | The tether filter demo, its acceleration comparison, and their configuration and plotting helpers (`+tetherFilterDemoSupport`) |
 | `.archive/` | Local legacy scripts kept for reference (git-ignored, not tracked) |
 
 ## Usage
@@ -38,10 +37,10 @@ acceleration maps. Their pulsating state is `[rho; u]`, where
 The rotating velocity and acceleration are coordinate derivatives. Frame
 quantities must use consistent physical or fixed-scaled length and time units.
 
-`coa.orbit.pulsatingTetherRadialTarget` and `coa.orbit.pulsatingTetherAccel`
+`coa.tether.pulsatingTetherRadialTarget` and `coa.tether.pulsatingTetherAccel`
 provide the radial prescription and two-endpoint tether correction. The latter
 accepts a free-body acceleration callback and can return fixed-time Jacobians.
-`coa.orbit.pulsatingTetheredThreeBodyRhs` provides the corresponding
+`coa.tether.pulsatingTetheredThreeBodyRhs` provides the corresponding
 state-only three-body RHS in the supplied time units, with body 3 free.
 `coa.orbit.ephemerisPulsatingAcceleration` adapts the `emframe` ephemeris
 derivative to the same Kepler-scaled pulsating state; it additionally requires
@@ -49,22 +48,22 @@ derivative to the same Kepler-scaled pulsating state; it additionally requires
 the public `emframe` pulsating state uses a velocity per physical or
 fixed-scaled solver time, not per `lambda`.
 
-The example support class `tetherFilterDemoSupport.PulsatingScenario` can
+The class `coa.sim.PulsatingScenario` can
 initialize and propagate ephemeris truth in pulsating coordinates with the
 spring-damper tether. It uses fixed-scaled solver time, preserves the physical
 reference length and rate, and performs forward/backward rendezvous at the
-scenario's absolute times. The filter demo also uses this path by default for
-ephemeris truth. Do not pass pulsating states directly to fixed-scale
-measurement models.
+scenario's absolute times. The filter demo uses this path. Do not pass
+pulsating states directly to fixed-scale measurement models.
 After configuring DE440 as described below, a standalone truth run is:
 
 ```matlab
-addpath('toolbox', 'examples', fullfile('external', 'ephem_integrator', 'toolbox'))
+addpath('toolbox', fullfile('experiments', 'tether_filter'), ...
+        fullfile('external', 'ephem_integrator', 'toolbox'))
 config = tetherFilterDemoSupport.scenarioConfig();
-config.ephemeris_parameters = tetherFilterDemoSupport.Ephemeris.loadParameters( ...
-    config, fullfile('examples', 'ephemeris-truth-config.json'));
-initial = tetherFilterDemoSupport.PulsatingScenario.makeInitialState(config);
-scenario = tetherFilterDemoSupport.PulsatingScenario.propagateScenario(initial, config);
+config.ephemeris_parameters = coa.sim.Ephemeris.loadParameters( ...
+    config, fullfile('experiments', 'tether_filter', 'ephemeris-truth-config.json'));
+initial = coa.sim.PulsatingScenario.makeInitialState(config);
+scenario = coa.sim.PulsatingScenario.propagateScenario(initial, config);
 ```
 
 `PulsatingScenario.makeInitialEstimate` also returns a pulsating covariance
@@ -82,18 +81,15 @@ the fixed-time state map and transforms their Jacobians.
 
 ## Ephemeris-truth integration and setup
 
-The filter demo defaults to ephemeris truth using the `emframe` library tracked
-as a Git submodule at `external/ephem_integrator`. This repository pins the
-exact library commit; initialize the submodule before using ephemeris truth.
-Set `config.truth_model` in `examples/+tetherFilterDemoSupport/scenarioConfig.m`
-to `"cr3bp"` to use CR3BP truth instead. For ephemeris truth, set
-`config.ephemeris_frame` to `"fixed"` to use the previous fixed-scale
-comparison; its default is `"pulsating"`. The frame selector does not affect
-CR3BP-only truth.
+The filter demo uses ephemeris truth from the `emframe` library tracked as a
+Git submodule at `external/ephem_integrator`. This repository pins the exact
+library commit; initialize the submodule before running the demo. The former
+CR3BP-truth and fixed-scale ephemeris options were removed; they remain at Git
+tag `pre-reorganization`.
 
 ### Truth and filter frame
 
-The default ephemeris truth and filter use Earth–Moon barycentric pulsating
+The ephemeris truth and filter use Earth–Moon barycentric pulsating
 rotating coordinates: length is scaled by the instantaneous separation and
 state velocity is per Kepler-scaled time. The ODE solver still uses the fixed
 COA time scale. The instantaneous Kepler rate is not necessarily the actual
@@ -103,9 +99,8 @@ mass ratio, while truth retains the ephemeris dynamics; model mismatch remains.
 Sensor predictions and all reported states, errors, and covariances are mapped
 at each sample time to fixed-scale rotating coordinates. The velocity map
 includes the separation-rate term. `scenario.truth_solution` itself remains
-in the selected propagation coordinates. The default pulsating filter uses
-the calibrated process-noise PSDs above; the fixed-scale comparison retains
-its original PSDs, so these two defaults are not a noise-matched comparison.
+in pulsating coordinates. The filter uses the calibrated process-noise PSDs
+above.
 The initial center-of-mass state is mapped numerically without a frame-rate
 velocity correction. The initial tether spin is specified dimensionally as one
 revolution per 55 minutes about the initial rotating-frame +z axis, converted
@@ -116,7 +111,8 @@ The configured truth window starts at ET 850243598.7593319 seconds
 (2026-12-11 06:45:29.576 UTC). The ephemeris force model uses all 11 supported
 attractors and solar 1PN. The filter remains CR3BP.
 
-In an earlier 24-hour fixed-scale comparison with 100 Monte Carlo runs,
+In an earlier 24-hour run with the former fixed-scale option and 100 Monte
+Carlo runs,
 the ephemeris truth case was strongly inconsistent: whole-state ANEES rose
 from 55.6 at the first update to 2.62e11 at the sixth (95% region approximately
 16.8--19.2).
@@ -132,8 +128,8 @@ Set-Location coupled_orbit_attitude
 git submodule status --recursive
 ```
 
-The submodule status should show commit
-`a650b1e04dbee4eba23e2386b9fe9c97d3cb9953`.
+The submodule status should show the commit recorded in this repository,
+which `git ls-tree HEAD external/ephem_integrator` prints.
 
 ### Existing checkout
 
@@ -146,10 +142,25 @@ git submodule status --recursive
 ```
 
 Do not run `git pull` inside `external/ephem_integrator` to change the
-dependency version. To intentionally update the pin, fetch and check out the
-desired `ephem_integrator` commit in the submodule, then stage
-`external/ephem_integrator` in the parent repository and commit that gitlink
-change.
+dependency version.
+
+### Update ephem_integrator
+
+To move the pin to a newer `ephem_integrator` commit, check it out in the
+submodule, run the tests, and commit the new gitlink:
+
+```powershell
+git -C external/ephem_integrator fetch origin
+git -C external/ephem_integrator checkout <commit>
+matlab -batch "buildtool clean test"
+git add external/ephem_integrator
+git commit -m "Bump ephem_integrator to <short commit>"
+```
+
+Pin only commits that are reachable from a branch or tag on the
+`ephem_integrator` remote, so that other clones can fetch them. If the new
+commit changes an `emframe` function this repository calls, update the
+callers, tests and `CHANGELOG.md` in the same commit.
 
 ### Configure local DE440 data
 
@@ -157,14 +168,15 @@ DE440 ASCII files are not included in either repository. Copy the tracked
 template and edit its two values to point to local files:
 
 ```powershell
-Copy-Item .\examples\ephemeris-truth-config.example.json `
-          .\examples\ephemeris-truth-config.json
+Copy-Item .\experiments\tether_filter\ephemeris-truth-config.example.json `
+          .\experiments\tether_filter\ephemeris-truth-config.json
 ```
 
 Set `EMFRAME_DE440_HEADER` to the DE440 header file and
 `EMFRAME_DE440_ASCII` to its coefficient-record file. The local
-`examples/ephemeris-truth-config.json` is Git-ignored; do not commit it or the
-ephemeris data. The COA unit tests use synthetic ephemerides and do not require
+`experiments/tether_filter/ephemeris-truth-config.json` is Git-ignored; do not commit it or the
+ephemeris data. If that file does not exist, the demos read the same two names
+from environment variables instead; the file wins when both are set. The COA unit tests use synthetic ephemerides and do not require
 these files. The ephemeris-truth demo requires DE440 coverage of its configured
 epoch and full propagation window.
 
@@ -173,12 +185,14 @@ epoch and full propagation window.
 From the repository root, run:
 
 ```powershell
-matlab -batch "run(fullfile('examples', 'tetherFilterDemo.m'))"
+matlab -batch "run(fullfile('experiments', 'tether_filter', 'tetherFilterDemo.m'))"
 ```
 
 For a standalone comparison of free-body ephemeris and CR3BP accelerations
 along the same ephemeris truth trajectory, run
-`examples/tetherAccelerationComparison.m`. The truth propagation retains tether
+`experiments/tether_filter/tetherAccelerationComparison.m`. It propagates the demo's pulsating
+truth and maps it to fixed-scale rotating coordinates before comparing. The
+truth propagation retains tether
 coupling, but the comparison excludes tether forces. It uses the shared scenario
 configuration and DE440 setup, without running the filter or Monte Carlo trials.
 CR3BP is evaluated using the DE440 Earth--Moon mass ratio, instantaneous
@@ -264,14 +278,14 @@ report files remain until the next run of the script overwrites them.
 
 ## Tether initial state
 
-`coa.orbit.tetherInitialState(com_state, length_nd, mass_2_fraction, ...
+`coa.tether.tetherInitialState(com_state, length_nd, mass_2_fraction, ...
 spin_rate_nd, length_dot, direction)` constructs the rotating-frame state
 `[p1; p2; v1; v2]` from a center-of-mass state. The direction is a unit vector
 from the center of mass toward body 1 and is used without normalization. The
 spin is inertial about +z; the nondimensional frame rotates about +z at rate 1.
 See the function help for the input conventions.
 
-`coa.orbit.tetherFrame(relative_position, relative_velocity)` constructs a
+`coa.tether.tetherFrame(relative_position, relative_velocity)` constructs a
 right-handed tether-aligned orientation using relative vectors in the same
 coordinate frame. Its rows are the frame axes; it does not transform velocities
 or covariances or add rotating-frame transport terms.
@@ -347,13 +361,14 @@ must be nonsingular.
 acceptance bounds for the mean of independent chi-square statistics, such as
 ANEES. Degrees of freedom may be supplied as a scalar or matrix.
 
-Run `examples/tetherFilterDemo.m` in MATLAB for an example that propagates the
+Run `experiments/tether_filter/tetherFilterDemo.m` in MATLAB for an example that propagates the
 tethered three-body estimate and covariance for four hours, applying six noisy
 measurement updates, with the last update 30 minutes before the end. The
 iterated EKF uses Joseph-form covariance updates and all eight implemented
-measurement groups. The script holds the high-level workflow; its configuration,
-scenario, filter, Monte Carlo, analysis, and plotting helpers are grouped in
-`examples/+tetherFilterDemoSupport`.
+measurement groups. The script holds the high-level workflow. The scenario,
+filter, Monte Carlo, coordinate, and ephemeris classes are in `coa.sim`; the
+configuration, analysis, and plotting helpers are in
+`experiments/tether_filter/+tetherFilterDemoSupport`.
 
 The demo displays the truth trajectories of the three bodies, alongside the
 payload-to-catch range and inbound speed. The prediction history creates one
@@ -364,27 +379,13 @@ measurement times, the RMSE plot uses logarithmic y-axes, and relative-state
 corner plots show velocity uncertainty in m/s.
 
 Each plot is controlled by `config.plot_modes` in
-`examples/+tetherFilterDemoSupport/demoConfig.m`
+`experiments/tether_filter/+tetherFilterDemoSupport/demoConfig.m`
 (`prediction_history`, `trajectory`, `anees`, `rmse`, `innovations`, `residuals`, `corner`,
 `relative_corner`). Set a plot to `"off"` to skip it (including its data
 preparation), `"save"` to export it to `config.plot_output_folder` as
 `config.plot_file_format` at `config.plot_resolution` dpi and close it, or
 `"show"` to display it. For batch or parallel runs, set every mode to `"off"`
 or `"save"`.
-
-Run `examples/tetherFilterComparison.m` for a matched four-hour assessment
-of fixed-scale and pulsating filters against ephemeris truth, and a CR3BP
-truth/filter control. It uses the same physical initial state and covariance,
-measurement schedule, paired random draws, DE440 mass ratio, and all four
-calibrated process-noise channels. The CR3BP initial velocities account for
-the different initial frame rates; its trajectory need not rendezvous.
-The two ephemeris filters are different CR3BP approximations, not merely
-coordinate transformations of the same model. The script reports per-update
-ANEES, individual NEES ranges, and free-body acceleration mismatch; it saves
-the full per-run NEES and other results under `runs/tetherFilterComparison/`.
-Truth is deterministic and does not sample the assumed process noise, so
-chi-square bounds are only approximate diagnostics. The existing 24-hour
-result above is not directly comparable to this four-hour configuration.
 
 ## Developer setup (Windows)
 
@@ -444,4 +445,4 @@ If you need to bypass hooks for a one-off commit or push, use `--no-verify` with
   `% IMPL:` comment pointing to its code; the code cites the label back.
   `grep -r "eq:name"` finds the equation, its implementation, and its tests.
 - Symbols and their code names are defined in `derivations/nomenclature.tex`.
-- Promote work from `scratch/` into `toolbox/` only with tests.
+- Promote exploratory code into `toolbox/` only with tests.

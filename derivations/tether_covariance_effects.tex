@@ -25,11 +25,13 @@ Numerical Limits, Initial Covariance, and Monte Carlo Checks}
 
 \section{Setting}
 
-\texttt{examples/tetherCovarianceDemo.m} propagates the state and covariance of
-two tether end masses (bodies 1 and 2) plus a free payload through the
+The demo \texttt{examples/tetherCovarianceDemo.m}, removed from the repository
+but kept at Git tag \texttt{pre-reorganization}, propagates the state and
+covariance of two tether end masses (bodies 1 and 2) plus a free payload
+through the
 Earth--Moon CR3BP with the tethered-three-body EKF propagator. The tether is
 the critically damped spring-damper of
-\texttt{coa.orbit.tetherSpringDamperAccel}, which drives the separation
+\texttt{coa.tether.tetherSpringDamperAccel}, which drives the separation
 $\bm{d} = \bm{p}_2 - \bm{p}_1$ toward $L(t) = L_0 + \dot L\,t$. The covariance
 is propagated with the analytic Jacobian of the same spring-damper dynamics:
 \begin{equation}
@@ -37,7 +39,7 @@ is propagated with the analytic Jacobian of the same spring-damper dynamics:
   \label{eq:pdot}
 \end{equation}
 where $\Qm=\Gm\mathbf{Q}\Gm^\top$ is the modeled process-noise contribution.
-The current demo uses a 24-hour span and a structured COM/relative initial
+The demo uses a 24-hour span and a structured COM/relative initial
 covariance. Its tether-pair $1\sigma$ values are 100~km in COM position,
 1~m/s in COM velocity, 10~m in relative position, and 1~m/s in relative
 velocity; the independent payload uses 100~km and 1~m/s. The run exercises:

@@ -1,8 +1,8 @@
 % Copyright (c) 2026 Andrew Binder
 
 % tetherHaloDemo
-%   Demonstrates coa.orbit.tetherSpringDamperAccel (and, as an option,
-%   coa.orbit.tetherAccel) by propagating a spinning two-mass tether
+%   Demonstrates coa.tether.tetherSpringDamperAccel (and, as an option,
+%   coa.tether.tetherAccel) by propagating a spinning two-mass tether
 %   that is carried along a CR3BP halo orbit, with its length prescribed as
 %   L(t) = L0 + Ldot * t. Three cases are compared: reeling in (Ldot = -0.5 m/s),
 %   a fixed-length tether (Ldot = 0), and reeling out (Ldot = +0.5 m/s).
@@ -88,8 +88,8 @@ cases = struct('rate_ms', num2cell(rates_ms));
 for k = 1:numel(cases)
     length_dot = cases(k).rate_ms / 1000 * T_star / L_star;  % nondimensional
 
-    sv_0 = coa.orbit.tetherInitialState(halo_IC, L / L_star, eta, ...
-                                        spin_rate * T_star, length_dot, lhat_0);
+    sv_0 = coa.tether.tetherInitialState(halo_IC, L / L_star, eta, ...
+                                         spin_rate * T_star, length_dot, lhat_0);
 
     ode_func = @(t, sv) tetherDynamics(t, sv, eta, length_dot, accel_fn, ...
                                        spring_damper);
@@ -140,13 +140,13 @@ function sv_dot = tetherDynamics(t, sv, eta, length_dot, accel_fn, spring_damper
     x_cm = sv([4:6, 10:12]);
 
     if isempty(fieldnames(spring_damper))
-        a = coa.orbit.tetherAccel(t, x_cw, x_cm, eta, length_dot, accel_fn);
+        a = coa.tether.tetherAccel(t, x_cw, x_cm, eta, length_dot, accel_fn);
     else
-        a = coa.orbit.tetherSpringDamperAccel(t, x_cw, x_cm, eta, ...
-                                              spring_damper.initial_length, ...
-                                              length_dot, ...
-                                              spring_damper.stiffness, ...
-                                              spring_damper.damping, accel_fn);
+        a = coa.tether.tetherSpringDamperAccel(t, x_cw, x_cm, eta, ...
+                                               spring_damper.initial_length, ...
+                                               length_dot, ...
+                                               spring_damper.stiffness, ...
+                                               spring_damper.damping, accel_fn);
     end
 
     sv_dot = [sv(7:12); a];

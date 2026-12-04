@@ -60,18 +60,19 @@ with $\bm{w}$ and $\bm{v}_k$ zero-mean, mutually uncorrelated, and
 uncorrelated with $\x(t_0)\sim\mathcal{N}(\xh_0,\Pm_0)$, $\Pm_0\succ 0$.
 
 \paragraph{Filter-demo model mismatch.}
-In \texttt{tetherFilterDemo}, the default deterministic truth uses the
-ephemeris Earth--Moon barycentric rotating dynamics and COA tether coupling;
-the EKF propagates the CR3BP model and its state Jacobian. Both states use
-instantaneous Earth--Moon rotating axes with fixed length and time scales, so
-measurements, innovations, and errors use the truth coordinates directly.
-The CR3BP fixed-primary, unit-frame-rate equations are an approximation in
-these axes, not a coordinate conversion of the ephemeris dynamics. The
-initial center-of-mass state is mapped numerically; the tether's initial
-55-minute inertial spin is converted to the scaled rotating velocity using
-the initial ephemeris frame rate. Truth does not include random process-noise
-realizations even though covariance propagation includes process noise.
-CR3BP truth remains selectable for a matched-model comparison.
+In \texttt{tetherFilterDemo}, the deterministic truth uses the ephemeris
+Earth--Moon barycentric dynamics and COA spring-damper tether coupling; the
+EKF propagates the CR3BP model, with the DE440 mass ratio, and its state
+Jacobian. Both states use Earth--Moon pulsating rotating coordinates, and
+sensor predictions, innovations, and reported errors are mapped to
+fixed-scale rotating coordinates at each sample time
+(\texttt{docs/pulsating\_filter\_math.md}). The CR3BP equations are an
+approximation in these axes, not a coordinate conversion of the ephemeris
+dynamics. The initial center-of-mass state is mapped numerically; the
+tether's initial 55-minute inertial spin is converted to the scaled rotating
+velocity using the initial ephemeris frame rate. Truth does not include
+random process-noise realizations even though covariance propagation
+includes process noise.
 
 Jacobians:
 \begin{equation}

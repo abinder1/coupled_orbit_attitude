@@ -1,7 +1,7 @@
 # Mathematics of the pulsating-frame tether filter
 
 This document derives the mathematics used by the ephemeris-truth, CR3BP
-filter in [`tetherFilterDemo.m`](../examples/tetherFilterDemo.m). It follows
+filter in [`tetherFilterDemo.m`](../experiments/tether_filter/tetherFilterDemo.m). It follows
 the calculation from ephemeris preparation through propagation, measurements,
 and reporting. Equations are grouped by mathematical dependency, with links
 to the corresponding implementation.
@@ -44,11 +44,11 @@ The relevant code is organized as follows:
 |---|---|
 | Frame scales and coordinate maps | [`+coa/+frame`](../toolbox/+coa/+frame/) |
 | Ephemeris and CR3BP free-body accelerations | [`ephemerisPulsatingAcceleration`](../toolbox/+coa/+orbit/ephemerisPulsatingAcceleration.m), [`cr3bp`](../toolbox/+coa/+orbit/cr3bp.m) |
-| Tether target, correction, and Jacobians | [`pulsatingTetherRadialTarget`](../toolbox/+coa/+orbit/pulsatingTetherRadialTarget.m), [`pulsatingTetherAccel`](../toolbox/+coa/+orbit/pulsatingTetherAccel.m) |
-| State and covariance propagation | [`pulsatingTetheredThreeBodyRhs`](../toolbox/+coa/+orbit/pulsatingTetheredThreeBodyRhs.m), [`pulsatingTetheredThreeBodyEkfPropagation`](../toolbox/+coa/+orbit/pulsatingTetheredThreeBodyEkfPropagation.m) |
-| Initialization and frame-dependent routing | [`Scenario`](../examples/+tetherFilterDemoSupport/Scenario.m), [`PulsatingScenario`](../examples/+tetherFilterDemoSupport/PulsatingScenario.m) |
+| Tether target, correction, and Jacobians | [`pulsatingTetherRadialTarget`](../toolbox/+coa/+tether/pulsatingTetherRadialTarget.m), [`pulsatingTetherAccel`](../toolbox/+coa/+tether/pulsatingTetherAccel.m) |
+| State and covariance propagation | [`pulsatingTetheredThreeBodyRhs`](../toolbox/+coa/+tether/pulsatingTetheredThreeBodyRhs.m), [`pulsatingTetheredThreeBodyEkfPropagation`](../toolbox/+coa/+filter/pulsatingTetheredThreeBodyEkfPropagation.m) |
+| Initialization and frame-dependent routing | [`Scenario`](../toolbox/+coa/+sim/Scenario.m), [`PulsatingScenario`](../toolbox/+coa/+sim/PulsatingScenario.m) |
 | Measurement adapter and update | [`pulsatingMeasurementModels`](../toolbox/+coa/+meas/pulsatingMeasurementModels.m), [`measurementModels`](../toolbox/+coa/+meas/measurementModels.m), [`ekfUpdate`](../toolbox/+coa/+filter/ekfUpdate.m) |
-| Reporting and consistency | [`Coordinates`](../examples/+tetherFilterDemoSupport/Coordinates.m), [`MonteCarlo`](../examples/+tetherFilterDemoSupport/MonteCarlo.m) |
+| Reporting and consistency | [`Coordinates`](../toolbox/+coa/+sim/Coordinates.m), [`MonteCarlo`](../toolbox/+coa/+sim/MonteCarlo.m) |
 
 ## 2. Earth--Moon frame and pulsation
 
@@ -360,9 +360,9 @@ g\equiv\ell''_{\mathrm{des}}=
 -(2\dot L n+L\dot n)q}{Ln^2}.
 $$
 
-[`pulsatingTetherRadialTarget`](../toolbox/+coa/+orbit/pulsatingTetherRadialTarget.m)
+[`pulsatingTetherRadialTarget`](../toolbox/+coa/+tether/pulsatingTetherRadialTarget.m)
 computes $D$, $\dot D$, and $\ddot D_{\mathrm{des}}$;
-[`pulsatingTetherAccel`](../toolbox/+coa/+orbit/pulsatingTetherAccel.m)
+[`pulsatingTetherAccel`](../toolbox/+coa/+tether/pulsatingTetherAccel.m)
 performs the conversion to $g$.
 
 For the demo, the reference is linear in solver time:
@@ -505,7 +505,7 @@ $$
 
 This includes changes in tether direction, curvature, radial target, and
 both free accelerations. It is the calculation in
-[`pulsatingTetherAccel`](../toolbox/+coa/+orbit/pulsatingTetherAccel.m).
+[`pulsatingTetherAccel`](../toolbox/+coa/+tether/pulsatingTetherAccel.m).
 The formulas are valid for consistent physical or fixed-scaled frame
 quantities. The state-only tether helper allows $0\le\eta\le1$; the noise
 model and covariance propagator require $0<\eta<1$.
@@ -662,7 +662,7 @@ both endpoints, so it drives COM but not relative acceleration. $G_3$ drives
 only the payload. These channels are assumed mutually independent. The
 direction $e$ is the same in pulsating and fixed-scale rotating coordinates
 because $L>0$. The implementation is
-[`tetheredThreeBodyProcessNoise`](../toolbox/+coa/+orbit/tetheredThreeBodyProcessNoise.m).
+[`tetheredThreeBodyProcessNoise`](../toolbox/+coa/+filter/tetheredThreeBodyProcessNoise.m).
 The fixed-scale helper permits the common channel to be absent; the pulsating
 EKF requires its field explicitly, even when its PSD is zero.
 The direction-dependent $G$ is evaluated at the current estimated state;
@@ -764,7 +764,7 @@ and $\eta=0.5$, the approximate PSDs in $\mathrm{m^2/s^3}$ are
 | Payload $q_3$ | $2.99\times10^{-6}$ |
 | Common $q_C$ | $1.22\times10^{-6}$ |
 
-[`calibratedProcessNoise`](../examples/+tetherFilterDemoSupport/PulsatingScenario.m)
+[`calibratedProcessNoise`](../toolbox/+coa/+sim/PulsatingScenario.m)
 returns the fixed-scaled PSDs from these precomputed constants; it does not
 recalibrate for a changed trajectory, mass fraction, or averaging interval.
 The white model approximates effective uncertainty; it does not reproduce
@@ -796,7 +796,7 @@ $$
 $$
 
 [`pulsatingMeasurementModels`](../toolbox/+coa/+meas/pulsatingMeasurementModels.m)
-implements this chain rule. The following subsections spell out the existing
+implements this chain rule. The following subsections point to the existing
 measurement functions and their fixed-scale Jacobians; applying $J_*$ then
 gives their pulsating-state Jacobians.
 
@@ -824,62 +824,17 @@ fixed-scale primitives and the adapter's chain rule.
 
 ### 10.1 Primitive functions and partial derivatives
 
-In this section $p$ and $v$ are generic fixed-scale rotating position and
-velocity vectors. Let $r=\|p\|>0$, $\hat p=p/r$, and
-$P_p=I_3-\hat p\hat p^{\mathsf T}$.
-
-**Range and range rate.** The range and its radial rate are
-
-$$
-\begin{aligned}
-R(p)&=r,&
-\frac{\partial R}{\partial p}&=\hat p^{\mathsf T},\\
-R_\tau(p,v)&=\frac{p^{\mathsf T}v}{r}=\hat p^{\mathsf T}v,&
-\frac{\partial R_\tau}{\partial p}
-&=\frac{(v-R_\tau\hat p)^{\mathsf T}}{r},&
-\frac{\partial R_\tau}{\partial v}&=\hat p^{\mathsf T}.
-\end{aligned}
-$$
-
-The range value at $p=0$ is defined but its Jacobian is not; range rate is
-undefined there.
-
-**Direction angles.** Let $p=[p_x,p_y,p_z]^{\mathsf T}$,
-$h=\sqrt{p_x^2+p_y^2}$, and $r^2=h^2+p_z^2$. The angle model and Jacobian are
-
-$$
-\begin{aligned}
-\operatorname{ang}(p)&=\begin{bmatrix}
-\operatorname{atan2}(p_y,p_x)\\
-\operatorname{atan2}(p_z,h)
-\end{bmatrix},\\
-D_{\rm ang}(p)&=\begin{bmatrix}
--p_y/h^2&p_x/h^2&0\\
--p_xp_z/(r^2h)&-p_yp_z/(r^2h)&h/r^2
-\end{bmatrix}.
-\end{aligned}
-$$
-
-The second angle is equivalently $\arcsin(p_z/r)$. The model rejects the
-$z$ axis, where $h=0$. These are angles of vectors in the modeled rotating
-axes, not a station-dependent inertial observation model.
-
-**Angular size.** For nonzero $a,b$, put
-$\hat a=a/\|a\|$, $\hat b=b/\|b\|$,
-$\zeta=\hat a^{\mathsf T}\hat b$, and
-$\theta=\arccos(\operatorname{clip}(\zeta,-1,1))$. Then
-
-$$
-D_a\theta=-\frac{(\hat b-\zeta\hat a)^{\mathsf T}}
-{\|a\|\sin\theta},\qquad
-D_b\theta=-\frac{(\hat a-\zeta\hat b)^{\mathsf T}}
-{\|b\|\sin\theta}.
-$$
-
-The angle value is defined for parallel and antiparallel vectors, but the
-Jacobian is singular there; the implementation rejects it when
-$\sin\theta<10^{-12}$. The cosine is clamped only against roundoff.
-Finally, the position-fix primitive is $h_{\rm pnt}(p)=p$ with Jacobian $I_3$.
+The primitive measurement functions and their fixed-scale Jacobians are
+derived in [`ekf_equations.tex`](../derivations/ekf_equations.tex), section `sec:sensors`: angles
+(`eq:measurement-angles`), angular size (`eq:measurement-angular-size`),
+range (`eq:measurement-range`), range rate (`eq:measurement-range-rate`),
+and position fix (`eq:measurement-pnt`). There they take generic rotating
+position and velocity vectors; here those are fixed-scale rotating vectors
+built from $y$. The angles are of vectors in the modeled rotating axes, not
+a station-dependent inertial observation model. Below, $D_pR$, $D_pR_\tau$
+and $D_vR_\tau$ are the range and range-rate partials, $D_{\rm ang}$ the
+angle Jacobian, and $D_a\theta$, $D_b\theta$ the angular-size partials with
+respect to its two inputs.
 
 ### 10.2 Stacked sensor groups
 
@@ -898,19 +853,10 @@ D_y\theta(P_a y,P_b y)&=(D_a\theta)P_a+(D_b\theta)P_b.
 \end{aligned}
 $$
 
-Selected groups are stacked in increasing bit order, with these values and
-row orders:
-
-| Bit | Group | Measurement rows |
-|---:|---|---|
-| 0 | Ground optical angles | $\operatorname{ang}(P_1y)$, $\operatorname{ang}(P_2y)$, $\operatorname{ang}(P_3y)$ |
-| 1 | Camera / star tracker angles | $\operatorname{ang}(P_{23}y)$, $\operatorname{ang}(P_{21}y)$ |
-| 2 | Camera angular size | $\theta(P_{13}y,P_{23}y)$ |
-| 3 | DSN range | $R(P_1y),R(P_2y),R(P_3y)$ |
-| 4 | DSN range rate | $R_\tau(P_1y,V_1y),R_\tau(P_2y,V_2y),R_\tau(P_3y,V_3y)$ |
-| 5 | Crosslink range | $R(P_{23}y),R(P_{21}y)$ |
-| 6 | Crosslink range rate | $R_\tau(P_{23}y,V_{23}y),R_\tau(P_{21}y,V_{21}y)$ |
-| 7 | Position fixes | $P_1y,P_2y,P_3y$ |
+Selected groups are stacked in increasing bit order. The groups, their
+inputs, and their row order are listed in `tab:sensor_list` of
+[`ekf_equations.tex`](../derivations/ekf_equations.tex), where bit $k$ is
+group $k+1$.
 
 These are the simplified models in
 [`measurementModels`](../toolbox/+coa/+meas/measurementModels.m), not
@@ -931,19 +877,7 @@ $$
 The selected sensor covariance blocks are stacked block-diagonally. The
 default one-standard-deviation values from
 [`measurementCovariances`](../toolbox/+coa/+meas/measurementCovariances.m)
-are:
-
-| Sensor | Standard deviation |
-|---|---:|
-| Ground angles | $2$ arcsec per angle |
-| Camera angles | $5$ arcsec per angle |
-| Star-tracker angles | $10$ arcsec per angle |
-| Angular size | $\sqrt{2}\,5$ arcsec |
-| DSN range | $10$ m |
-| DSN range rate | $1$ mm/s |
-| Crosslink range | $1$ m |
-| Crosslink range rate | $1$ mm/s |
-| Position fix | $10$ m per axis |
+are listed with each sensor in `tab:sensor_list` of [`ekf_equations.tex`](../derivations/ekf_equations.tex).
 
 Angles use $\pi/(180\cdot3600)$ radians per arcsecond. A range standard
 deviation in metres is divided by $1000L_*$ when $L_*$ is in kilometres;
@@ -952,6 +886,11 @@ $1000L_*/T_*$. Squaring gives the appropriate variance. These covariances
 describe sample noise, not sensor bias or drift.
 
 ## 11. Discrete iterated EKF update
+
+The general iterated EKF is derived in
+[`iekf_notes.tex`](../derivations/iekf_notes.tex) (`eq:iekf-update`,
+`eq:joseph`). This section states the variant the code implements, which
+keeps the last linearization and uses a Mahalanobis stopping test.
 
 At a measurement time let $x^-,P^-$ be the propagated prior, and let
 $h=h_x$ be the pulsating-state measurement function above. Start the
@@ -1059,22 +998,23 @@ nonlinear, so these nominal bounds are a diagnostic reference, not a
 guarantee that the ideal chi-square assumptions hold. The Monte Carlo uses
 each trial's own covariance, not the reference trial's covariance, for NEES.
 
-## 13. Default scenario and a matched comparison
+## 13. Default scenario and an earlier matched comparison
 
 The default configuration is four hours, with six updates at 35, 70, 105,
 140, 175, and 210 minutes; the last is 30 minutes before nominal rendezvous.
 It starts at ET 850243598.7593319 s, uses $L_*=384400$ km and
 $T_*=375190.258892627$ s, $\eta=0.5$, and the 200 km tether and 55-minute
 initial spin described above. See
-[`scenarioConfig`](../examples/+tetherFilterDemoSupport/scenarioConfig.m)
-and [`demoConfig`](../examples/+tetherFilterDemoSupport/demoConfig.m).
+[`scenarioConfig`](../experiments/tether_filter/+tetherFilterDemoSupport/scenarioConfig.m)
+and [`demoConfig`](../experiments/tether_filter/+tetherFilterDemoSupport/demoConfig.m).
 
-[`tetherFilterComparison.m`](../examples/tetherFilterComparison.m) runs 100
-paired trials with seed 1 for ephemeris truth with pulsating and fixed-scale
-filters, plus a matched CR3BP truth/filter control. It uses the same
+The former `examples/tetherFilterComparison.m`, removed from the repository
+but kept at Git tag `pre-reorganization`, ran 100 paired trials with seed 1
+for ephemeris truth with pulsating and fixed-scale filters, plus a matched
+CR3BP truth/filter control. It used the same
 calibrated physical noise channels, initial physical state and covariance,
 and measurement schedule. The control's initial velocity and its covariance
-are adjusted for the initial frame-rate difference; its final state need
+were adjusted for the initial frame-rate difference; its final state need
 not rendezvous. At the six update epochs, the independently propagated
 ephemeris truths in the two representations agreed within 0.45 mm in each
 position component and 0.97 mm in tether separation.
@@ -1102,7 +1042,7 @@ ephemeris-minus-pulsating-CR3BP acceleration mismatch, including frame-motion
 terms, was respectively $4.20/5.77$, $4.09/5.76$, $5.21/5.21$, $3.33/3.36$,
 and $4.95/4.98$, all times $10^{-5}\ \mathrm{m/s^2}$, for body 1, body 2,
 payload, tether COM, and body 2 relative to body 1. The comparison script
-reports all per-body ANEES and individual NEES ranges, and saves the full
+reported all per-body ANEES and individual NEES ranges, and saved the full
 per-run statistics.
 
 ## 14. Checks and limits of the implementation
@@ -1117,8 +1057,7 @@ The focused checks in the repository include:
   transformation, and a circular matched-model propagation and update.
 - Measurement values, chain-rule Jacobians, range rates, reporting
   transformations, and state-error NEES invariance.
-- Synthetic ephemeris truth, rendezvous, paired comparisons, and the
-  CR3BP-only path without DE440.
+- Synthetic ephemeris truth and rendezvous without DE440.
 
 See the unit tests under [`tests/unit`](../tests/unit/) and the
 [`ephem_integrator` documentation](../external/ephem_integrator/docs/) for
