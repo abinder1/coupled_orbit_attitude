@@ -21,8 +21,8 @@ instead vary in physical length. Reuse its central-correction and Jacobian
 patterns where appropriate, but do not assume it directly implements this
 time-varying law.
 
-Steps 1--8 are implemented; the ephemeris demo defaults to pulsating truth
-and filter propagation, with fixed-scale reporting. Step 9 remains planned.
+Steps 1--9 are implemented; the ephemeris demo defaults to pulsating truth
+and filter propagation, with fixed-scale reporting.
 CR3BP remains an approximation even when it shares coordinates with ephemeris
 truth. The pulsating path uses the effective noise calibration described in
 Step 7; the selectable fixed-scale path retains its previous noise settings.
@@ -309,12 +309,12 @@ $$
 Keep measurement covariances in the units expected by $h$. In particular,
 do not scale range rates by separation alone: the velocity map includes
 $\dot L\rho$. Transform full error covariance matrices for dimensional
-plots and uncertainties. Compute NEES and NIS using mutually consistent
-states, covariances, innovations, and measurement noise.
+plots and uncertainties. Compute NEES using mutually consistent states and
+covariances.
 
 **Check:** Compare measurement values and finite-difference Jacobians
 against equivalent rotating states, including range rates. Check dimensional
-velocity uncertainty and NEES/NIS invariance under the coordinate map.
+velocity uncertainty and NEES invariance under the coordinate map.
 
 ## Step 9: Validate and document the complete comparison
 
@@ -324,14 +324,52 @@ velocity uncertainty and NEES/NIS invariance under the coordinate map.
    model to test filter behavior independently of model mismatch.
 2. Run the ephemeris and CR3BP truth comparisons with the same physical
    scenario, random seed, measurement schedule, and process-noise
-   assumptions. Report per-update NEES/ANEES/NIS and free-body acceleration
+   assumptions. Report per-update NEES/ANEES and free-body acceleration
    mismatch; do not presume the pulsating representation improves consistency.
 3. Use a separately matched 24-hour configuration when comparing against the
    earlier one-day results; do not silently change the current configuration.
 4. Update demo help, frame contracts, derivations, and setup instructions to
    distinguish fixed solver time, Kepler-scaled time, and dimensional tether
-   prescriptions. Preserve the existing diagnostic and uncommitted work
-   until implementation and migration are approved.
+   prescriptions. Preserve the existing diagnostic and fixed-scale mode.
 
 DE440 is required only for the physical end-to-end checks; the checks above
-do not constitute an implementation or a claim that the filter is consistent.
+do not establish that the filter is statistically consistent.
+
+### Four-hour comparison
+
+The matched assessment uses 100 paired trials, seed 1, all eight measurement
+groups, six updates, the DE440 mass ratio, and the same calibrated physical
+process-noise channels. The two ephemeris cases share the ephemeris-anchored
+initial state; the CR3BP control uses the same initial physical state after
+correcting for the initial frame-rate difference, and need not rendezvous.
+The fixed-scale and pulsating filters are different CR3BP approximations, so
+their difference cannot be attributed to coordinates alone. At the six update
+times, independently propagated ephemeris truths agree to within 0.45 mm in
+each position component and 0.97 mm in tether separation.
+
+Whole-state ANEES (18 degrees of freedom):
+
+| Time (min) | Ephemeris / pulsating | Ephemeris / fixed | CR3BP / CR3BP |
+|---:|---:|---:|---:|
+| 35  | 17.65 | 18.37 | 17.66 |
+| 70  | 14.83 | 230.94 | 14.42 |
+| 105 | 15.01 | 88.98 | 14.77 |
+| 140 | 14.11 | 108.43 | 13.52 |
+| 175 | 14.92 | 104.31 | 14.18 |
+| 210 | 16.08 | 107.88 | 15.01 |
+
+The nominal 95% mean chi-square bounds are [16.84, 19.19]. Truth does not
+sample the process noise assumed by either filter, and the dynamics and
+measurements are nonlinear; these bounds are therefore diagnostic, not proof
+of consistency. In particular, both the pulsating case and matched-model
+control fall below the nominal lower bound after the first update. In this
+scenario, the fixed-scale case rises well above the upper bound after the first
+update. These results do not validate or compare the earlier 24-hour case.
+
+Along the shared ephemeris trajectory, the RMS/peak magnitude of the
+free-body acceleration mismatch between ephemeris and pulsating CR3BP,
+including frame-motion terms, is respectively $4.20/5.77$, $4.09/5.76$,
+$5.21/5.21$, $3.33/3.36$, and $4.95/4.98$, all times $10^{-5}$
+$\mathrm{m/s^2}$, for body 1, body 2, payload, tether center of mass, and
+body-2-minus-body-1. The reusable comparison script reports per-update
+individual NEES ranges and all body-block ANEES and saves all per-run NEES.

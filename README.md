@@ -119,9 +119,9 @@ In an earlier 24-hour fixed-scale comparison with 100 Monte Carlo runs,
 the ephemeris truth case was strongly inconsistent: whole-state ANEES rose
 from 55.6 at the first update to 2.62e11 at the sixth (95% region approximately
 16.8--19.2).
-This is a specific comparison, not a validated performance guarantee. A
-switch to a pulsating rotating frame may reduce the inconsistency, but this
-requires explicit investigation.
+This is a specific comparison, not a validated performance guarantee. The
+separate matched four-hour assessment and its limitations are documented in
+`docs/pulsating_tether_implementation_plan.md`.
 
 ### First clone
 
@@ -332,9 +332,8 @@ angular measurement rows to wrap to `[-pi, pi)`.
 
 Besides the posterior state and covariance, an `info` struct returns the
 innovation, innovation covariance, gain, and post-fit residual and its
-covariance, which are the inputs to normalized-innovation-squared (NIS) health
-checks. See `help coa.filter.ekfUpdate` for the full contract, and
-`derivations/ekf_health_diagnostics.tex` for the diagnostics.
+covariance. See `help coa.filter.ekfUpdate` for the full contract, and
+`derivations/ekf_health_diagnostics.tex` for the mathematical background.
 
 `coa.filter.computeNees(errors, covariances, blocks)` computes normalized
 estimation error squared for each trial, update, and caller-defined state
@@ -345,15 +344,15 @@ must be nonsingular.
 
 `coa.filter.meanChiSquareBounds(run_count, dof, confidence)` returns two-sided
 acceptance bounds for the mean of independent chi-square statistics, such as
-ANEES or ANIS. Degrees of freedom may be supplied as a scalar or matrix.
+ANEES. Degrees of freedom may be supplied as a scalar or matrix.
 
 Run `examples/tetherFilterDemo.m` in MATLAB for an example that propagates the
-tethered three-body estimate and covariance for 24 hours, applying six noisy
+tethered three-body estimate and covariance for four hours, applying six noisy
 measurement updates, with the last update 30 minutes before the end. The
 iterated EKF uses Joseph-form covariance updates and all eight implemented
-measurement groups. The script holds the configuration and high-level
-workflow; its scenario, filter, Monte Carlo, analysis, and plotting helpers
-are grouped in `examples/+tetherFilterDemoSupport`.
+measurement groups. The script holds the high-level workflow; its configuration,
+scenario, filter, Monte Carlo, analysis, and plotting helpers are grouped in
+`examples/+tetherFilterDemoSupport`.
 
 The demo displays the truth trajectories of the three bodies, alongside the
 payload-to-catch range and inbound speed. The prediction history creates one
@@ -363,13 +362,28 @@ zero values cannot appear on a logarithmic axis. The range plot marks
 measurement times, the RMSE plot uses logarithmic y-axes, and relative-state
 corner plots show velocity uncertainty in m/s.
 
-Each plot is controlled by `config.plot_modes` in `demoConfig`
+Each plot is controlled by `config.plot_modes` in
+`examples/+tetherFilterDemoSupport/demoConfig.m`
 (`prediction_history`, `trajectory`, `anees`, `rmse`, `innovations`, `residuals`, `corner`,
 `relative_corner`). Set a plot to `"off"` to skip it (including its data
 preparation), `"save"` to export it to `config.plot_output_folder` as
 `config.plot_file_format` at `config.plot_resolution` dpi and close it, or
 `"show"` to display it. For batch or parallel runs, set every mode to `"off"`
 or `"save"`.
+
+Run `examples/tetherFilterComparison.m` for a matched four-hour assessment
+of fixed-scale and pulsating filters against ephemeris truth, and a CR3BP
+truth/filter control. It uses the same physical initial state and covariance,
+measurement schedule, paired random draws, DE440 mass ratio, and all four
+calibrated process-noise channels. The CR3BP initial velocities account for
+the different initial frame rates; its trajectory need not rendezvous.
+The two ephemeris filters are different CR3BP approximations, not merely
+coordinate transformations of the same model. The script reports per-update
+ANEES, individual NEES ranges, and free-body acceleration mismatch; it saves
+the full per-run NEES and other results under `runs/tetherFilterComparison/`.
+Truth is deterministic and does not sample the assumed process noise, so
+chi-square bounds are only approximate diagnostics. The existing 24-hour
+result above is not directly comparable to this four-hour configuration.
 
 ## Developer setup (Windows)
 

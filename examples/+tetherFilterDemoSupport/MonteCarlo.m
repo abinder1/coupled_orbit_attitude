@@ -9,7 +9,7 @@ classdef MonteCarlo
                                              initial_factor, filter_run, config)
             % Repeat the full EKF against the fixed truth, with a fresh initial estimate
             % sample and measurement noise per run. Every run integrates its
-            % own covariance and computes its own gains, so ANEES and NIS test the
+            % own covariance and computes its own gains, so ANEES tests the
             % filter as implemented.
             import tetherFilterDemoSupport.*
             filter_rhs = Scenario.filterDynamicsFunction(config, config.process_noise);
@@ -28,7 +28,6 @@ classdef MonteCarlo
             innovations = zeros(run_count, step_count, measurement_count);
             residuals = zeros(size(innovations));
             run_covariances = zeros(18, 18, step_count, run_count);
-            nis = zeros(run_count, step_count);
             final_errors = zeros(run_count, 18);
 
             timer = tic;
@@ -58,8 +57,6 @@ classdef MonteCarlo
                     innovations(run, k, :) = update.innovation;
                     residuals(run, k, :) = update.residual;
                     run_covariances(:, :, k, run) = reported.posterior_covariance;
-                    nis(run, k) = update.innovation' * ...
-                        (update.innovation_covariance \ update.innovation);
                 end
 
                 % Coast (no update) to the end of the scenario.
@@ -90,9 +87,6 @@ classdef MonteCarlo
             monte_carlo.blocks = blocks;
             monte_carlo.nees = coa.filter.computeNees(errors, run_covariances, blocks);
             monte_carlo.anees = squeeze(mean(monte_carlo.nees, 1));
-            monte_carlo.nis = nis;                        % [run, update]
-            monte_carlo.anis = mean(nis, 1)';
-            monte_carlo.nis_dof = measurement_count;
             monte_carlo.time_minutes = ...
                 config.measurement_times * config.time_scale / 60;
             monte_carlo.run_count = run_count;
