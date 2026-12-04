@@ -14,7 +14,7 @@ authoritative user-facing reference; read it before changing public behavior.
 | `derivations/` | LaTeX derivations (`main.tex` + topic files, `.bib`s). `nomenclature.tex` is the symbol ↔ code-name ↔ units source of truth. |
 | `examples/` | Runnable demo scripts; `examples/+tetherFilterDemoSupport/` holds helpers for `tetherFilterDemo.m`. |
 | `test_results/` | Only `test_report.py` is tracked; XML/HTML outputs are generated and ignored. |
-| `CHANGELOG.md`, `LOG.md` | Changelog (`[Unreleased]`) and dated lab log. |
+| `CHANGELOG.md` | Changelog (`[Unreleased]`). |
 
 ## Build and test
 
@@ -78,7 +78,6 @@ runtests('tests/unit', 'IncludeSubfolders', true)   % unit tests directly
   folder. Promote exploratory code into `toolbox/` only with tests.
 - When behavior changes, update README.md, the relevant example, and the
   `[Unreleased]` section of `CHANGELOG.md` (see `docs/COMMIT_CHECKLIST.md`).
-  Record notable experiments in `LOG.md` (date, what was tried, commit, output location).
 - `examples/tetherFilterDemo.m` is configured through `config.plot_modes`
   (`"off"`/`"save"`/`"show"` per plot); use `"off"`/`"save"` for batch runs.
 - Keep commits focused; commit messages are short imperative summaries
