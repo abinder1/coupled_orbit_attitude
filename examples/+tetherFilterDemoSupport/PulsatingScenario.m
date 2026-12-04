@@ -30,7 +30,7 @@ classdef PulsatingScenario
         end
 
         function scenario = propagateScenario(initial_state, config)
-            % Propagate pulsating truth without changing the existing demo.
+            % Propagate the nominal initial condition; every trial shares this truth.
             import tetherFilterDemoSupport.*
             rhs = PulsatingScenario.truthDynamicsFunction(config);
             scenario.truth_solution = Scenario.propagateTruth(initial_state, ...
@@ -136,10 +136,6 @@ classdef PulsatingScenario
         end
 
         function validateConfig(config)
-            if config.truth_model ~= "ephemeris"
-                error('tetherFilterDemoSupport:PulsatingScenario:TruthModel', ...
-                      'Pulsating truth requires an ephemeris truth configuration.');
-            end
             if isempty(fieldnames(config.spring_damper))
                 id = 'tetherFilterDemoSupport:PulsatingScenario:SpringDamperRequired';
                 error(id, 'Pulsating truth requires the spring-damper tether model.');

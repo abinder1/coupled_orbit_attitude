@@ -11,10 +11,6 @@ function comparison = compareAccelerations(config, time, truth)
         error('tetherFilterDemoSupport:compareAccelerations:SampleCount', ...
               'Each sample time must have one truth state.');
     end
-    if config.truth_model ~= "ephemeris"
-        error('tetherFilterDemoSupport:compareAccelerations:TruthModel', ...
-              'The comparison requires ephemeris truth.');
-    end
 
     sample_count = numel(time);
     ephemeris_free = zeros(3, 3, sample_count);

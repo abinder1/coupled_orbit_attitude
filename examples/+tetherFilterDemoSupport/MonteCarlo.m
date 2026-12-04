@@ -12,7 +12,8 @@ classdef MonteCarlo
             % own covariance and computes its own gains, so ANEES tests the
             % filter as implemented.
             import tetherFilterDemoSupport.*
-            filter_rhs = Scenario.filterDynamicsFunction(config, config.process_noise);
+            filter_rhs = PulsatingScenario.filterDynamicsFunction(config, ...
+                                                                  config.process_noise);
             abs_tolerance = [1e-10 * ones(18, 1); 1e-24 * ones(324, 1)];
             filter_options = odeset('RelTol', 1e-9, 'AbsTol', abs_tolerance);
             velocity_scale = config.length_scale / config.time_scale;

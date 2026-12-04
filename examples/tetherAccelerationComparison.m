@@ -29,8 +29,8 @@ import tetherFilterDemoSupport.*
 config = scenarioConfig();
 local_config = fullfile(example_folder, 'ephemeris-truth-config.json');
 config.ephemeris_parameters = Ephemeris.loadParameters(config, local_config);
-initial_state = Scenario.makeInitialEstimate(config);
-scenario = Scenario.propagateScenario(initial_state, config);
+initial_state = PulsatingScenario.makeInitialEstimate(config);
+scenario = PulsatingScenario.propagateScenario(initial_state, config);
 
 %% Evaluate both models along the same truth trajectory
 % Every other fine-grid sample forms the approximately one-minute grid.

@@ -1,21 +1,8 @@
 % Copyright (c) 2026 Andrew Binder
 
 classdef Scenario
-    % Initial conditions and truth dynamics for the tether scenario.
+    % Shared initial conditions and propagation helpers for the tether scenario.
     methods (Static)
-
-        function [state, covariance, factor] = makeInitialEstimate(config)
-            % Initialize the tethered bodies, rendezvous payload, and covariance.
-            import tetherFilterDemoSupport.*
-            if Coordinates.isPulsating(config)
-                [state, covariance, factor] = ...
-                    PulsatingScenario.makeInitialEstimate(config);
-                return
-            end
-            tether_state = Scenario.initialTetherState(config);
-            state = Scenario.rendezvousInitialState(tether_state, config);
-            [covariance, factor] = Scenario.initialCovariance(config);
-        end
 
         function [covariance, factor] = initialCovariance(config)
             % Construct the fixed-scale rotating covariance and sampling factor.
@@ -42,27 +29,13 @@ classdef Scenario
                                                         spin_rate, ...
                                                         tether_rate, ...
                                                         config.tether_direction);
-            if config.truth_model == "ephemeris"
-                moon = config.ephemeris_parameters.ephemeris.moon(0);
-                [~, frame_rate] = emframe.orbit.earthMoonFrameKinematics(moon);
-                separation = tether_state(4:6) - tether_state(1:3);
-                correction = cross([0; 0; 1] - frame_rate, separation);
-                eta = config.mass_2_fraction;
-                tether_state(7:9) = tether_state(7:9) - eta * correction;
-                tether_state(10:12) = tether_state(10:12) + (1 - eta) * correction;
-            end
-        end
-
-        function state = rendezvousInitialState(tether_state, config)
-            % Convert the fixed-scale tether to the selected coordinates, then coast.
-            import tetherFilterDemoSupport.*
-            if Coordinates.isPulsating(config)
-                convert = @PulsatingScenario.pulsatingTetherState;
-                tether_state = convert(tether_state, config.ephemeris_parameters);
-            end
-            state = Scenario.rendezvousState(tether_state, config.duration, ...
-                                             Scenario.truthDynamicsFunction(config), ...
-                                             Scenario.singleBodyTruthFunction(config));
+            moon = config.ephemeris_parameters.ephemeris.moon(0);
+            [~, frame_rate] = emframe.orbit.earthMoonFrameKinematics(moon);
+            separation = tether_state(4:6) - tether_state(1:3);
+            correction = cross([0; 0; 1] - frame_rate, separation);
+            eta = config.mass_2_fraction;
+            tether_state(7:9) = tether_state(7:9) - eta * correction;
+            tether_state(10:12) = tether_state(10:12) + (1 - eta) * correction;
         end
 
         function state = rendezvousState(tether_state, duration, ...
@@ -91,14 +64,6 @@ classdef Scenario
                      combined_state(7:12); combined_state(16:18)];
         end
 
-        function scenario = propagateScenario(initial_state, config)
-            % Propagate the nominal initial condition; every trial shares this truth.
-            import tetherFilterDemoSupport.*
-            rhs = Scenario.truthDynamicsFunction(config);
-            scenario.truth_solution = Scenario.propagateTruth(initial_state, ...
-                                                              config.duration, rhs);
-        end
-
         function solution = propagateTruth(initial_state, duration, rhs)
             % Propagate through the entire requested scenario window.
             solution = ode113(rhs, [0, duration], initial_state, ...
@@ -106,54 +71,6 @@ classdef Scenario
             if solution.x(end) ~= duration
                 error('tetherFilterDemoSupport:Scenario:IncompleteTruthPropagation', ...
                       'Truth propagation did not reach the scenario end time.');
-            end
-        end
-
-        function rhs = truthDynamicsFunction(config)
-            % Select the truth dynamics model for the filter scenario.
-            import tetherFilterDemoSupport.*
-            if Coordinates.isPulsating(config)
-                rhs = PulsatingScenario.truthDynamicsFunction(config);
-                return
-            end
-            switch config.truth_model
-                case "cr3bp"
-                    rhs = Scenario.cr3bpDynamicsFunction(config, struct());
-                case "ephemeris"
-                    parameters = config.ephemeris_parameters;
-                    rhs = @(t, x) ephemerisTruthDynamics(t, x, config, parameters);
-                otherwise
-                    error('tetherFilterDemoSupport:Scenario:UnknownTruthModel', ...
-                          'Unknown truth model: %s.', config.truth_model);
-            end
-        end
-
-        function rhs = singleBodyTruthFunction(config)
-            % Select the single-body truth model for rendezvous initialization.
-            import tetherFilterDemoSupport.*
-            if Coordinates.isPulsating(config)
-                rhs = PulsatingScenario.singleBodyFunction(config);
-                return
-            end
-            switch config.truth_model
-                case "cr3bp"
-                    rhs = @(~, x) [x(4:6); coa.orbit.cr3bp(x, config.mu)];
-                case "ephemeris"
-                    parameters = config.ephemeris_parameters;
-                    rhs = @(t, x) emframe.embRotatingDerivative(t, x, parameters);
-                otherwise
-                    error('tetherFilterDemoSupport:Scenario:UnknownTruthModel', ...
-                          'Unknown truth model: %s.', config.truth_model);
-            end
-        end
-
-        function rhs = filterDynamicsFunction(config, process_noise)
-            % Select fixed-scale or pulsating CR3BP filter propagation.
-            import tetherFilterDemoSupport.*
-            if Coordinates.isPulsating(config)
-                rhs = PulsatingScenario.filterDynamicsFunction(config, process_noise);
-            else
-                rhs = Scenario.cr3bpDynamicsFunction(config, process_noise);
             end
         end
 
@@ -171,18 +88,6 @@ classdef Scenario
                       'Payload propagation did not reach the requested time.');
             end
             state = solution.y(:, end);
-        end
-
-    end
-
-    methods (Static)
-
-        function rhs = cr3bpDynamicsFunction(config, process_noise)
-            % Construct the CR3BP tether RHS for truth or filter propagation.
-            accel_fn = @(~, x) coa.orbit.cr3bp(x, config.mu);
-            args = {config.mass_2_fraction, config.tether_length_rate, accel_fn, ...
-                    process_noise, config.spring_damper};
-            rhs = @(t, x) coa.orbit.tetheredThreeBodyEkfPropagation(t, x, args{:});
         end
 
     end

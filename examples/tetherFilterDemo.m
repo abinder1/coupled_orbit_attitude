@@ -8,15 +8,11 @@
 %
 %   State ordering: x = [p1; p2; p3; v1; v2; v3], each block 3x1.
 %     Body 1 = counterweight, 2 = catch mechanism, 3 = payload.
-%   Ephemeris truth and the CR3BP filter default to pulsating rotating
-%   coordinates; u = d(rho)/d(lambda), with Kepler-scaled lambda. Set
-%   config.ephemeris_frame to "fixed" for the previous fixed-scale comparison.
-%   With CR3BP truth, both use fixed-scale CR3BP axes.
+%   Ephemeris truth and the CR3BP filter use pulsating rotating coordinates;
+%   u = d(rho)/d(lambda), with Kepler-scaled lambda.
 %   Ephemeris truth uses all 11 supported attractors and solar 1PN over the
 %   configured window starting at ET 850243598.7593319 s. It requires local
-%   DE440 files configured as described in the repository README. Set
-%   config.truth_model in tetherFilterDemoSupport.scenarioConfig to "cr3bp"
-%   to use the CR3BP truth model instead.
+%   DE440 files configured as described in the repository README.
 %   The 55-minute inertial tether spin is an initial condition, corrected for
 %   the frame rate at the initial epoch, not a prescribed spin history.
 %   The tether truth and EKF use the critically damped spring-damper model;
@@ -40,19 +36,14 @@ import tetherFilterDemoSupport.*
 rng(1, 'twister');
 
 config = demoConfig();
-if config.truth_model == "ephemeris"
-    local_config = fullfile(example_folder, 'ephemeris-truth-config.json');
-    config.ephemeris_parameters = Ephemeris.loadParameters(config, local_config);
-end
-if Coordinates.isPulsating(config)
-    config.process_noise = PulsatingScenario.calibratedProcessNoise(config);
-end
+local_config = fullfile(example_folder, 'ephemeris-truth-config.json');
+config.ephemeris_parameters = Ephemeris.loadParameters(config, local_config);
 PlotOutput.preparePlotOutput(config);
 
 %% Initialize and propagate the shared truth
 [initial_state, initial_covariance, initial_factor] = ...
-    Scenario.makeInitialEstimate(config);
-scenario = Scenario.propagateScenario(initial_state, config);
+    PulsatingScenario.makeInitialEstimate(config);
+scenario = PulsatingScenario.propagateScenario(initial_state, config);
 Visualization.plotTruthTrajectory(scenario, config);
 
 %% Run and display one filter realization

@@ -1118,8 +1118,7 @@ The focused checks in the repository include:
   transformation, and a circular matched-model propagation and update.
 - Measurement values, chain-rule Jacobians, range rates, reporting
   transformations, and state-error NEES invariance.
-- Synthetic ephemeris truth, rendezvous, and the CR3BP-only path without
-  DE440.
+- Synthetic ephemeris truth and rendezvous without DE440.
 
 See the unit tests under [`tests/unit`](../tests/unit/) and the
 [`ephem_integrator` documentation](../external/ephem_integrator/docs/) for

@@ -3,9 +3,8 @@
 function config = demoConfig()
     % DEMOCONFIG Physical, numerical, and plotting parameters for the demo.
     config = tetherFilterDemoSupport.scenarioConfig();
-    config.process_noise = struct('tension_psd', 1e-6, ...
-                                  'transverse_psd', 1e-8, ...
-                                  'body_3_acceleration_psd', 1e-8);
+    config.process_noise = ...
+        tetherFilterDemoSupport.PulsatingScenario.calibratedProcessNoise(config);
 
     config.measurement_mask = 2^8 - 1;
     config.ekf_iterations = 5;

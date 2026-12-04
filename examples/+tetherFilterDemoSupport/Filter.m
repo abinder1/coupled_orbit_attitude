@@ -8,7 +8,8 @@ classdef Filter
                                         initial_covariance, config)
             % Propagate to each measurement, update, then continue from the posterior.
             import tetherFilterDemoSupport.*
-            filter_rhs = Scenario.filterDynamicsFunction(config, config.process_noise);
+            filter_rhs = PulsatingScenario.filterDynamicsFunction(config, ...
+                                                                  config.process_noise);
             abs_tolerance = [1e-10 * ones(18, 1); 1e-24 * ones(324, 1)];
             filter_options = odeset('RelTol', 1e-9, 'AbsTol', abs_tolerance);
 
@@ -96,14 +97,9 @@ classdef Filter
             % Simulate one noisy observation from truth, then apply the shared update.
             import tetherFilterDemoSupport.*
             mask = config.measurement_mask;
-            if Coordinates.isPulsating(config)
-                J = Coordinates.reportingJacobian(time, config);
-                adapter = @coa.meas.pulsatingMeasurementModels;
-                model = @(state) adapter(state, J, mask, measurement_covariances);
-            else
-                model = @(state) coa.meas.measurementModels(state, mask, ...
-                                                            measurement_covariances);
-            end
+            J = Coordinates.reportingJacobian(time, config);
+            adapter = @coa.meas.pulsatingMeasurementModels;
+            model = @(state) adapter(state, J, mask, measurement_covariances);
             [true_measurement, ~, noise_covariance] = model(truth_state);
             noise_chol = chol(noise_covariance, 'lower');
             observation = true_measurement + noise_chol * randn(size(true_measurement));
@@ -134,16 +130,12 @@ classdef Filter
             % Append signed Cartesian errors and componentwise standard deviations.
             import tetherFilterDemoSupport.*
             state_error = packed(1:18, :) - truth;
-            if Coordinates.isPulsating(config)
-                variance = zeros(18, numel(time));
-                for k = 1:numel(time)
-                    J = Coordinates.reportingJacobian(time(k), config);
-                    state_error(:, k) = J * state_error(:, k);
-                    covariance = Filter.unpackCovariance(packed(19:end, k));
-                    variance(:, k) = diag(J * covariance * J');
-                end
-            else
-                variance = packed(18 + 1 + 19 * (0:17), :);
+            variance = zeros(18, numel(time));
+            for k = 1:numel(time)
+                J = Coordinates.reportingJacobian(time(k), config);
+                state_error(:, k) = J * state_error(:, k);
+                covariance = Filter.unpackCovariance(packed(19:end, k));
+                variance(:, k) = diag(J * covariance * J');
             end
             position_scale = config.length_scale;
             velocity_scale = config.length_scale / config.time_scale * 1000;

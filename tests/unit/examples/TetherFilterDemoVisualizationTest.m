@@ -111,8 +111,12 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
 
         function marksMeasurementTimesOnRangePlot(tc)
             import tetherFilterDemoSupport.*
+            root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
+            addpath(fullfile(root, 'toolbox'));
             state = (1:18)';
             scenario.truth_solution = ode113(@(~, x) ones(size(x)), [0, 2], state);
+            config.ephemeris_parameters.ephemeris.moon = @varyingMoon;
+            config.ephemeris_parameters.force = struct('earthGm', 0.9, 'moonGm', 0.1);
             config.plot_modes.trajectory = "show";
             config.duration = 2;
             config.measurement_count = 2;
@@ -143,8 +147,6 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
             addpath(fullfile(root, 'toolbox'));
             state = (1:18)' / 10;
             scenario.truth_solution = ode113(@(~, x) ones(size(x)), [0, 2], state);
-            config.truth_model = "ephemeris";
-            config.ephemeris_frame = "pulsating";
             config.ephemeris_parameters.ephemeris.moon = @varyingMoon;
             config.ephemeris_parameters.force = struct('earthGm', 0.9, 'moonGm', 0.1);
             config.plot_modes.trajectory = "show";

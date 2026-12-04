@@ -1,6 +1,15 @@
 # Changelog
 
 ## [Unreleased]
+- `tetherFilterDemo` now always uses pulsating-frame ephemeris truth and the
+  pulsating CR3BP filter. Removed the CR3BP-truth and fixed-scale ephemeris
+  options (`truth_model`, `ephemeris_frame` and `mu` in `scenarioConfig`,
+  `Coordinates.isPulsating`, `tetherFilterDemoSupport.ephemerisTruthDynamics`,
+  and the routing methods of `Scenario`); callers use `PulsatingScenario`
+  directly. `demoConfig` now sets the calibrated process noise. The demo's
+  output is unchanged. The options remain at Git tag `pre-reorganization`;
+  the tests keep the pulsating-versus-fixed-frame cross-checks with local
+  reference helpers.
 - Removed `examples/tetherFilterComparison.m` and
   `tetherFilterDemoSupport.compareFilters`, the matched pulsating, fixed-scale
   and CR3BP filter comparison. They remain at Git tag `pre-reorganization`;
