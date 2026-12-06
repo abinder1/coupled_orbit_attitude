@@ -7,6 +7,7 @@ function jacobian = reportingJacobian(time, config)
         config (1, 1) coa.sim.ScenarioConfig
     end
     import coa.sim.*
+    import coa.sim.internal.*
     parameters = config.ephemeris_parameters;
     frame = frameScales(time, parameters);
     map = @coa.frame.pulsatingThreeBodyJacobian;

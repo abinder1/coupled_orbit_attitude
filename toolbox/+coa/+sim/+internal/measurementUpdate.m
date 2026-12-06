@@ -13,6 +13,7 @@ function update = measurementUpdate(prior_state, prior_covariance, ...
         time
     end
     import coa.sim.*
+    import coa.sim.internal.*
     sensors = config.measurement_sensors;
     J = reportingJacobian(time, config);
     adapter = @coa.meas.pulsatingMeasurementModels;

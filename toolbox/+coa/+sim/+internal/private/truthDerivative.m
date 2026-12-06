@@ -3,6 +3,7 @@
 function derivative = truthDerivative(time, state, config)
     % TRUTHDERIVATIVE Ephemeris tether truth derivative in pulsating coordinates.
     import coa.sim.*
+    import coa.sim.internal.*
     parameters = config.ephemeris_parameters;
     frame = frameScales(time, parameters);
     reference = tetherReference(time, config);

@@ -14,6 +14,7 @@ function filter_run = runFilter(scenario, initial_state, ...
         options.samples_per_interval (1, 1) double {mustBeIntegerAtLeastTwo} = 31
     end
     import coa.sim.*
+    import coa.sim.internal.*
     filter_rhs = filterDynamicsFunction(config, ...
                                         config.process_noise);
     abs_tolerance = [1e-10 * ones(18, 1); 1e-24 * ones(324, 1)];
@@ -46,7 +47,7 @@ function filter_run = runFilter(scenario, initial_state, ...
 
         prior_state = filter_solution.y(1:18, end);
         prior_covariance = ...
-            unpackCovariance(filter_solution.y(19:end, end));
+            coa.filter.unpackCovariance(filter_solution.y(19:end, end));
         truth_state = deval(scenario.truth_solution, measurement_time);
         update = measurementUpdate(prior_state, prior_covariance, ...
                                    truth_state, ...
@@ -84,7 +85,7 @@ function filter_run = runFilter(scenario, initial_state, ...
     end
     J = reportingJacobian(config.duration, config);
     filter_run.final_state = J * final_packed(1:18);
-    final_covariance = unpackCovariance(final_packed(19:end));
+    final_covariance = coa.filter.unpackCovariance(final_packed(19:end));
     filter_run.final_covariance = J * final_covariance * J';
 end
 

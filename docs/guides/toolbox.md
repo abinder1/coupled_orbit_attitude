@@ -42,7 +42,7 @@ addpath('toolbox', fullfile('external', 'ephem_integrator', 'toolbox'))
 config = coa.sim.ScenarioConfig();   % or ScenarioConfig('duration_s', 7200, ...)
 config.ephemeris_parameters = coa.sim.loadEphemeris( ...
     config, fullfile('experiments', 'tether_filter', 'ephemeris-truth-config.json'));
-initial = coa.sim.makeInitialState(config);
+initial = coa.sim.makeInitialEstimate(config);
 scenario = coa.sim.propagateScenario(initial, config);
 ```
 
@@ -51,10 +51,14 @@ settings with their units and defaults (see `help coa.sim.ScenarioConfig`).
 The nondimensional duration, the measurement times, the spring-damper
 parameters, and the process noise are derived from the other settings
 unless set explicitly.
-`coa.sim.makeInitialEstimate` also returns a pulsating covariance
-and sampling factor, and `coa.sim.filterDynamicsFunction` builds a
-CR3BP state-and-covariance propagation RHS.
-`coa.sim.calibratedProcessNoise(config)` supplies effective
+`coa.sim.makeInitialEstimate` also returns a pulsating covariance and
+sampling factor; `coa.sim.runFilter` and `coa.sim.runMonteCarlo` run the EKF
+against the scenario, and `coa.sim.reportingStates` maps pulsating states to
+fixed-scale rotating coordinates for plots. The public API is these functions
+plus `ScenarioConfig`, `loadEphemeris`, `prepareEphemeris`,
+`propagateScenario` and `perturbInitialState`; the helpers they use live in
+`coa.sim.internal` and may change without notice.
+The default process noise (`ScenarioConfig.process_noise`) uses effective
 white-noise PSDs calibrated against the default four-hour DE440 mismatch with
 a 55-minute averaging interval, including common-mode tether acceleration.
 These PSDs approximate uncertainty, not the plotted bias or correlation;

@@ -7,6 +7,7 @@ function scenario = propagateScenario(initial_state, config)
         config (1, 1) coa.sim.ScenarioConfig
     end
     import coa.sim.*
+    import coa.sim.internal.*
     rhs = truthDynamicsFunction(config);
     scenario.truth_solution = propagateTruth(initial_state, ...
                                              config.duration, rhs);

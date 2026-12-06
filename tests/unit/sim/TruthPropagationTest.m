@@ -60,6 +60,7 @@ classdef TruthPropagationTest < matlab.unittest.TestCase
 
         function pulsatingTruthMatchesRotatingTrajectoryAndRendezvous(tc)
             import coa.sim.*
+            import coa.sim.internal.*
             [parameters, config] = syntheticScenarioInputs();
             for tether_rate = [0, -0.001]
                 config.tether_length_rate = tether_rate;
@@ -94,6 +95,7 @@ classdef TruthPropagationTest < matlab.unittest.TestCase
 
         function pulsatingInitializationPreservesPhysicalSpinAndRate(tc)
             import coa.sim.*
+            import coa.sim.internal.*
             [parameters, config] = syntheticScenarioInputs();
             config.tether_length_rate = -0.001;
             initial = makeInitialState(config);
@@ -118,6 +120,7 @@ classdef TruthPropagationTest < matlab.unittest.TestCase
 
         function pulsatingTruthUsesTimeAndKeepsPayloadIndependent(tc)
             import coa.sim.*
+            import coa.sim.internal.*
             [parameters, config] = syntheticScenarioInputs();
             initial = makeInitialState(config);
             rhs = truthDynamicsFunction(config);
@@ -142,6 +145,7 @@ classdef TruthPropagationTest < matlab.unittest.TestCase
 
         function initialTetherSpinUsesActualFrameRate(tc)
             import coa.sim.*
+            import coa.sim.internal.*
             [parameters, config, ~] = syntheticEphemerisInputs();
             config.ephemeris_parameters = parameters;
             config.length_scale = 384400;
@@ -173,22 +177,23 @@ classdef TruthPropagationTest < matlab.unittest.TestCase
 
         function rejectsIncompleteRendezvousAndTruthPropagation(tc)
             import coa.sim.*
+            import coa.sim.internal.*
             warning_id = 'MATLAB:ode113:IntegrationTolNotMet';
             fixture = matlab.unittest.fixtures.SuppressedWarningsFixture(warning_id);
             tc.applyFixture(fixture);
             failing_rhs = @(t, x) ones(size(x)) ./ (0.01 - t)^2;
             zero_rhs = @(~, x) zeros(size(x));
             tether = zeros(12, 1);
-            id = 'coa:sim:rendezvousState:TetherIncomplete';
+            id = 'coa:sim:internal:rendezvousState:TetherIncomplete';
             tc.verifyError(@() rendezvousState(tether, 0.02, failing_rhs, ...
                                                zero_rhs), id);
-            id = 'coa:sim:rendezvousState:PayloadIncomplete';
+            id = 'coa:sim:internal:rendezvousState:PayloadIncomplete';
             tc.verifyError(@() rendezvousState(tether, 0.02, zero_rhs, ...
                                                failing_rhs), id);
-            id = 'coa:sim:propagateTruth:IncompleteTruthPropagation';
+            id = 'coa:sim:internal:propagateTruth:IncompleteTruthPropagation';
             tc.verifyError(@() propagateTruth(zeros(18, 1), 0.02, ...
                                               failing_rhs), id);
-            id = 'coa:sim:propagateFilter:IncompletePropagation';
+            id = 'coa:sim:internal:propagateFilter:IncompletePropagation';
             propagate = @() propagateFilter(failing_rhs, [0, 0.02], zeros(18, 1), ...
                                             odeset('RelTol', 1e-10));
             tc.verifyError(propagate, id);
@@ -198,7 +203,7 @@ classdef TruthPropagationTest < matlab.unittest.TestCase
 end
 
 function rotating = pulsatingToRotating(state, time, parameters)
-    frame = coa.sim.frameScales(time, parameters);
+    frame = coa.sim.internal.frameScales(time, parameters);
     rotating = zeros(18, 1);
     for body = 1:3
         rows = coa.util.bodyRows(body);

@@ -8,6 +8,7 @@ function update = reportingUpdate(update, time, config)
         config (1, 1) coa.sim.ScenarioConfig
     end
     import coa.sim.*
+    import coa.sim.internal.*
     J = reportingJacobian(time, config);
     update.truth_state = J * update.truth_state;
     update.prior_state = J * update.prior_state;

@@ -11,12 +11,13 @@ function history = appendPredictionHistory(history, time, packed, truth, config)
         config (1, 1) coa.sim.ScenarioConfig
     end
     import coa.sim.*
+    import coa.sim.internal.*
     state_error = packed(1:18, :) - truth;
     variance = zeros(18, numel(time));
     for k = 1:numel(time)
         J = reportingJacobian(time(k), config);
         state_error(:, k) = J * state_error(:, k);
-        covariance = unpackCovariance(packed(19:end, k));
+        covariance = coa.filter.unpackCovariance(packed(19:end, k));
         variance(:, k) = diag(J * covariance * J');
     end
     position_scale = config.length_scale;
