@@ -9,7 +9,7 @@ Simulation code and derivations for coupled orbit-attitude dynamics.
 | `toolbox/+coa/` | Production code, in the `coa` namespace (`coa.frame.*`, `coa.orbit.*` free-body accelerations, `coa.tether.*` tether models, `coa.meas.*`, `coa.filter.*` filter propagation and updates, `coa.sim.*`, `coa.util.*`) |
 | `tests/unit/` | Unit tests grouped by toolbox package, plus `experiments/` |
 | `derivations/` | LaTeX derivations; equation labels (`eq:...`) are referenced in code comments |
-| `examples/` | Short runnable demos |
+| `experiments/tether_dynamics/` | Tether dynamics demos: the halo-orbit tether (`tetherHaloDemo`) and the spring-damper acceleration study (`tetherSpringDamperAccelDemo`) |
 | `experiments/tether_filter/` | The tether filter demo, its acceleration comparison, and their configuration and plotting helpers (`+tetherFilterDemoSupport`) |
 | `.archive/` | Local legacy scripts kept for reference (git-ignored, not tracked) |
 

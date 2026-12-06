@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Unreleased]
+- Moved `examples/tetherHaloDemo.m` and `examples/tetherSpringDamperAccelDemo.m`
+  to `experiments/tether_dynamics/`; `examples/` is gone.
 - The pulsating velocity is now `v = d(rho)/dt` (`d(rho)/d(tau)` in solver
   units), the convention of `emframe.pulsatingRotatingDerivative`, instead of
   `u = d(rho)/d(lambda)`. The `coa.frame` state and acceleration maps and

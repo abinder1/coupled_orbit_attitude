@@ -14,7 +14,7 @@ authoritative user-facing reference; read it before changing public behavior.
 | `tests/support/` | Shared test fixtures (e.g. `syntheticScenarioInputs`); tests add it to the path. |
 | `tests/reference/` | Independent reference implementations that tests compare against (e.g. the fixed-scale `tetheredThreeBodyEkfPropagation`); not used by production code. |
 | `derivations/` | LaTeX derivations (`main.tex` + topic files, `.bib`s). `nomenclature.tex` is the symbol ↔ code-name ↔ units source of truth. |
-| `examples/` | Short runnable demo scripts. |
+| `experiments/tether_dynamics/` | `tetherHaloDemo.m` and `tetherSpringDamperAccelDemo.m`, standalone tether dynamics demos. |
 | `experiments/tether_filter/` | `tetherFilterDemo.m`, `tetherAccelerationComparison.m`, and their configuration and plotting helpers in `+tetherFilterDemoSupport/`. |
 | `test_results/` | Only `test_report.py` is tracked; XML/HTML outputs are generated and ignored. |
 | `CHANGELOG.md` | Changelog (`[Unreleased]`). |
@@ -80,7 +80,7 @@ runtests('tests/unit', 'IncludeSubfolders', true)   % unit tests directly
 
 - New toolbox functionality needs tests in the matching `tests/unit/<package>/`
   folder. Promote exploratory code into `toolbox/` only with tests.
-- When behavior changes, update README.md, the relevant example, and the
+- When behavior changes, update README.md, the relevant experiment, and the
   `[Unreleased]` section of `CHANGELOG.md` (see `docs/COMMIT_CHECKLIST.md`).
 - `experiments/tether_filter/tetherFilterDemo.m` is configured through `options.plot_modes` (`demoOptions`)
   (`"off"`/`"save"`/`"show"` per plot); use `"off"`/`"save"` for batch runs.

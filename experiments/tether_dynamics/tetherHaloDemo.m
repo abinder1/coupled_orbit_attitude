@@ -24,7 +24,7 @@
 clear;
 clc;
 close('all');
-addpath(fullfile(fileparts(mfilename('fullpath')), '..', 'toolbox'));
+addpath(fullfile(fileparts(mfilename('fullpath')), '..', '..', 'toolbox'));
 
 save_figures = false;  % Set true to export each figure as a vector PDF
 

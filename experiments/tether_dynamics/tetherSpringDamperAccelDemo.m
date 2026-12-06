@@ -25,7 +25,7 @@
 clear;
 clc;
 close('all');
-addpath(fullfile(fileparts(mfilename('fullpath')), '..', 'toolbox'));
+addpath(fullfile(fileparts(mfilename('fullpath')), '..', '..', 'toolbox'));
 
 config = demoConfig();
 problem = makeProblem(config);
