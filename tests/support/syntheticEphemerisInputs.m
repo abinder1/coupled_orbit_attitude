@@ -1,0 +1,17 @@
+% Copyright (c) 2026 Andrew Binder
+
+function [parameters, config, state] = syntheticEphemerisInputs()
+    % SYNTHETICEPHEMERISINPUTS Scaled synthetic ephemeris, partial config and state.
+    % Requires ephem_integrator/tests/support on the path for the fixture.
+    fixture = refinementPointwiseInputs();
+    force = emframe.makeForceModel(fixture.constants, [10, 399, 301], true);
+    scales = struct('length', 384400, 'time', 375190.258892627);
+    parameters = emframe.prepareScaledDynamics(fixture.ephemeris, ...
+                                               [0, 172800], force, scales);
+    config.mass_2_fraction = 0.3;
+    config.tether_length_rate = 0;
+    config.spring_damper = struct('initial_length', 0.08, ...
+                                  'stiffness', 3, 'damping', 4);
+    state = [0.6; 0.1; 0.12; 0.67; 0.04; 0.17; 0.8; 0.2; 0.1; ...
+             0.02; 0.24; 0.01; 0.03; 0.2; 0.02; -0.02; 0.15; 0.1];
+end

@@ -11,6 +11,7 @@ authoritative user-facing reference; read it before changing public behavior.
 |---|---|
 | `toolbox/+coa/` | Production code. Namespaces `coa.frame`, `coa.orbit` (free-body accelerations), `coa.tether` (tether models), `coa.meas`, `coa.filter` (propagation and updates), `coa.sim`, `coa.util`. |
 | `tests/unit/<package>/` | `matlab.unittest` class tests mirroring the toolbox packages (plus `experiments/`). |
+| `tests/support/` | Shared test fixtures (e.g. `syntheticScenarioInputs`); tests add it to the path. |
 | `derivations/` | LaTeX derivations (`main.tex` + topic files, `.bib`s). `nomenclature.tex` is the symbol ↔ code-name ↔ units source of truth. |
 | `examples/` | Short runnable demo scripts. |
 | `experiments/tether_filter/` | `tetherFilterDemo.m`, `tetherAccelerationComparison.m`, and their configuration and plotting helpers in `+tetherFilterDemoSupport/`. |
