@@ -10,5 +10,5 @@ function jacobian = reportingJacobian(time, config)
     parameters = config.ephemeris_parameters;
     frame = frameScales(time, parameters);
     map = @coa.frame.pulsatingThreeBodyJacobian;
-    jacobian = map(frame.separation, frame.separation_rate, frame.rate);
+    jacobian = map(frame.separation, frame.separation_rate);
 end

@@ -25,7 +25,7 @@ classdef FilterRunTest < matlab.unittest.TestCase
             [rotating_covariance, rotating_factor] = initialCovariance(config);
             frame = frameScales(0, parameters);
             jacobian = @coa.frame.pulsatingThreeBodyJacobian;
-            J = jacobian(frame.separation, frame.separation_rate, frame.rate);
+            J = jacobian(frame.separation, frame.separation_rate);
             tc.verifyEqual(J * covariance * J', rotating_covariance, 'AbsTol', 1e-14);
             tc.verifyEqual(J * factor, rotating_factor, 'AbsTol', 1e-14);
             tc.verifyEqual(covariance, factor * factor', 'AbsTol', 1e-14);
@@ -39,7 +39,8 @@ classdef FilterRunTest < matlab.unittest.TestCase
             force = parameters.force;
             mu = force.moonGm / (force.earthGm + force.moonGm);
             payload = state([7:9, 16:18]);
-            expected = frame.rate * coa.orbit.cr3bp(payload, mu);
+            expected = coa.orbit.pulsatingCr3bp(payload, mu, frame.rate, ...
+                                                frame.rate_dot);
             tc.verifyEqual(derivative(16:18), expected, 'AbsTol', 1e-12);
             tc.verifyTrue(all(isfinite(derivative)));
         end

@@ -32,12 +32,11 @@ function comparison = compareAccelerations(config, time, truth)
             derivative = emframe.embRotatingDerivative(time(k), body_state, ...
                                                        config.ephemeris_parameters);
             ephemeris_free(:, body, k) = derivative(4:6);
-            pulsating = to_pulsating(body_state, separation, separation_rate, rate);
-            pulsating_accel = coa.orbit.cr3bp(pulsating, mu);
+            pulsating = to_pulsating(body_state, separation, separation_rate);
+            pulsating_accel = coa.orbit.pulsatingCr3bp(pulsating, mu, rate, rate_dot);
             cr3bp_free(:, body, k) = to_rotating_accel(pulsating_accel, pulsating, ...
                                                        separation, separation_rate, ...
-                                                       separation_accel, rate, ...
-                                                       rate_dot);
+                                                       separation_accel);
         end
     end
 

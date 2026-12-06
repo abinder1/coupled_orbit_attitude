@@ -3,9 +3,9 @@
 function [derivative, jacobian] = ...
         threeBodyRhs(time, state, eta, frame, reference, accel_fn)
     % THREEBODYRHS State-only tethered pulsating dynamics.
-    % state is [rho1; rho2; rho3; u1; u2; u3], with u = d(rho)/d(lambda).
+    % state is [rho1; rho2; rho3; v1; v2; v3], with v = d(rho)/dt.
     % time, frame, and reference use consistent physical or scaled units.
-    % frame.rate = d(lambda)/d(time); accel_fn returns d^2(rho)/d(lambda)^2.
+    % accel_fn returns d^2(rho)/dt^2.
     % Bodies 1 and 2 are tethered; body 3 is free. The optional Jacobian is
     % with respect to the complete state at fixed time.
     arguments
@@ -34,13 +34,13 @@ function [derivative, jacobian] = ...
     end
     validateattributes(a3, {'double'}, {'real', 'finite', 'size', [3, 1]}, ...
                        mfilename, 'body 3 free acceleration');
-    derivative = frame.rate * [state(coa.util.velocityRows()); tether; a3];
+    derivative = [state(coa.util.velocityRows()); tether; a3];
     if nargout > 1
         validateattributes(a3_dp, {'double'}, {'real', 'finite', 'size', [3, 3]}, ...
                            mfilename, 'body 3 position Jacobian');
         validateattributes(a3_du, {'double'}, {'real', 'finite', 'size', [3, 3]}, ...
                            mfilename, 'body 3 velocity Jacobian');
-        jacobian = frame.rate * [zeros(9), eye(9); ...
-                                 blkdiag(tether_dp, a3_dp), blkdiag(tether_du, a3_du)];
+        jacobian = [zeros(9), eye(9); ...
+                    blkdiag(tether_dp, a3_dp), blkdiag(tether_du, a3_du)];
     end
 end

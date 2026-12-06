@@ -25,7 +25,7 @@ function derivative = ...
     [state_dot, F] = rhs(time, state, eta, frame, reference, accel_fn);
     W = coa.filter.processNoise(state, eta, process_noise);
     J = coa.frame.pulsatingThreeBodyJacobian(frame.separation, ...
-                                             frame.separation_rate, frame.rate);
+                                             frame.separation_rate);
     W = (J \ W) / J';
     P = reshape(packed(19:end), 18, 18);
     P_dot = F * P + P * F' + W;

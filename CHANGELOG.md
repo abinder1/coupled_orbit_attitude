@@ -1,6 +1,17 @@
 # Changelog
 
 ## [Unreleased]
+- The pulsating velocity is now `v = d(rho)/dt` (`d(rho)/d(tau)` in solver
+  units), the convention of `emframe.pulsatingRotatingDerivative`, instead of
+  `u = d(rho)/d(lambda)`. The `coa.frame` state and acceleration maps and
+  `pulsatingThreeBodyJacobian` drop their Kepler-rate arguments,
+  `coa.tether.radialTarget` drops `rate`, and `coa.tether.correction` and
+  `coa.tether.threeBodyRhs` no longer use `frame.rate` or `frame.rate_dot`.
+  `coa.orbit.ephemerisPulsatingAcceleration` returns the `emframe`
+  acceleration directly. The new `coa.orbit.pulsatingCr3bp` is the filter's
+  CR3BP model, rewritten exactly from Kepler-scaled time; the filter and truth
+  models are mathematically unchanged, so results change only at the level of
+  integration error.
 - Fixed `coa.sim.loadEphemeris`, which called `prepareEphemeris` without its
   package name after the move to package functions; a test now runs the
   loader end to end with a stub DE440 reader.

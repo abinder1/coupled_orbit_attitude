@@ -1,14 +1,15 @@
 % Copyright (c) 2026 Andrew Binder
 
-function jacobian = pulsatingThreeBodyJacobian(separation, separation_rate, rate)
+function jacobian = pulsatingThreeBodyJacobian(separation, separation_rate)
     % PULSATINGTHREEBODYJACOBIAN Map pulsating state to rotating state at fixed time.
-    % Both 18-states use positions-then-velocities ordering. Inputs use the
-    % rotating state's length and time units.
+    %   J = coa.frame.pulsatingThreeBodyJacobian(separation, separation_rate)
+    %   returns the 18x18 linear map from [rho1; rho2; rho3; v1; v2; v3],
+    %   v = d(rho)/dt, to the rotating state [r1; r2; r3; dr1/dt; dr2/dt;
+    %   dr3/dt]. Inputs use the rotating state's length and time units.
     arguments
         separation (1, 1) double {mustBeReal, mustBeFinite, mustBePositive}
         separation_rate (1, 1) double {mustBeReal, mustBeFinite}
-        rate (1, 1) double {mustBeReal, mustBeFinite, mustBePositive}
     end
     jacobian = [separation * eye(9), zeros(9); ...
-                separation_rate * eye(9), separation * rate * eye(9)];
+                separation_rate * eye(9), separation * eye(9)];
 end

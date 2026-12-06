@@ -22,19 +22,19 @@ $$
 \tau=\frac{t}{T_*},\qquad \frac{d}{d\tau}=T_*\frac{d}{dt}.
 $$
 
-Let $\lambda$ be the Kepler-scaled time defined below; a prime denotes
-$d/d\lambda$. No integration or inversion of $\lambda(t)$ is needed. The
-three-body filter state is
+The three-body filter state is
 
 $$
-x=\begin{bmatrix}\rho_1\\\rho_2\\\rho_3\\u_1\\u_2\\u_3\end{bmatrix},
-\qquad u_i=\rho_i', \qquad x\in\mathbb R^{18}.
+x=\begin{bmatrix}\rho_1\\\rho_2\\\rho_3\\v_1\\v_2\\v_3\end{bmatrix},
+\qquad v_i=\dot\rho_i, \qquad x\in\mathbb R^{18}.
 $$
 
 Here body 1 is the counterweight, body 2 the catch mechanism, and body 3
 the payload. Each block is a three-vector; positions come before velocities.
-The $u_i$ are derivatives per unit $\lambda$, **not** per second or per
-solver time. Write $[a]_\times b=a\times b$ and $I_m$ for the $m$-identity.
+The $v_i$ are derivatives per unit of the integrator's time: per second in
+physical units and per $\tau$ in solver units, where
+$d\rho_i/d\tau=T_*v_i$. This is the same convention as the public
+`emframe` pulsating state. Write $[a]_\times b=a\times b$ and $I_m$ for the $m$-identity.
 The Earth--Moon mass fraction $\mu$ and tether mass fraction $\eta$ are
 different quantities.
 
@@ -43,7 +43,7 @@ The relevant code is organized as follows:
 | Calculation | Implementation |
 |---|---|
 | Frame scales and coordinate maps | [`+coa/+frame`](../toolbox/+coa/+frame/) |
-| Ephemeris and CR3BP free-body accelerations | [`ephemerisPulsatingAcceleration`](../toolbox/+coa/+orbit/ephemerisPulsatingAcceleration.m), [`cr3bp`](../toolbox/+coa/+orbit/cr3bp.m) |
+| Ephemeris and CR3BP free-body accelerations | [`ephemerisPulsatingAcceleration`](../toolbox/+coa/+orbit/ephemerisPulsatingAcceleration.m), [`pulsatingCr3bp`](../toolbox/+coa/+orbit/pulsatingCr3bp.m), [`cr3bp`](../toolbox/+coa/+orbit/cr3bp.m) |
 | Tether target, correction, and Jacobians | [`coa.tether.radialTarget`](../toolbox/+coa/+tether/radialTarget.m), [`coa.tether.correction`](../toolbox/+coa/+tether/correction.m) |
 | State and covariance propagation | [`coa.tether.threeBodyRhs`](../toolbox/+coa/+tether/threeBodyRhs.m), [`coa.filter.propagate`](../toolbox/+coa/+filter/propagate.m) |
 | Initialization and propagation | [`makeInitialEstimate`](../toolbox/+coa/+sim/makeInitialEstimate.m), [`propagateScenario`](../toolbox/+coa/+sim/propagateScenario.m), [`filterDynamicsFunction`](../toolbox/+coa/+sim/filterDynamicsFunction.m) |
@@ -106,6 +106,9 @@ n=\sqrt{\frac{GM_E+GM_M}{L^3}},\qquad
 \frac{d\lambda}{dt}=n>0.
 $$
 
+Only the CR3BP filter model (Section 4.2) uses the Kepler-scaled time
+$\lambda$; a prime denotes $d/d\lambda$. No integration or inversion of
+$\lambda(t)$ is needed, and the state and integrator use $t$ (or $\tau$).
 $n$ is a scalar choice of **time scale**. It is not, in general, the
 ephemeris-frame angular velocity or even $\omega_z$. For example, noncircular
 Earth--Moon motion changes $\omega_z/n$, and plane motion can make
@@ -148,34 +151,34 @@ $$
 ## 3. Coordinate, velocity, and acceleration maps
 
 For one body let $r$ be its dimensional EMB-centered position resolved in
-the rotating axes, and let $v=\dot r$ be the derivative of those rotating
-components. Define the pulsating position $\rho$ and velocity $u$ by
+the rotating axes, and let $\dot r$ be the derivative of those rotating
+components. Define the pulsating position $\rho$ and velocity $v$ by
 
 $$
 r=L\rho,\qquad
-v=\dot L\rho+Ln u,\qquad
+\dot r=\dot L\rho+Lv,\qquad
 \rho=\frac rL,\qquad
-u=\frac{v-\dot L\rho}{Ln}.
+v=\frac{\dot r-\dot L\rho}{L}.
 $$
 
 These are rotating **coordinate derivatives**. For the relative inertial
 position and velocity,
 
 $$
-r_I=Cr,\qquad v_I=C(v+\omega\times r).
+r_I=Cr,\qquad \dot r_I=C(\dot r+\omega\times r).
 $$
 
 If absolute inertial coordinates are wanted, add the EMB position and
-velocity. The $\dot L\rho$ term in $v$ is required; simply multiplying $u$
-by $Ln$ is incorrect when the separation changes.
+velocity. The $\dot L\rho$ term in $\dot r$ is required; simply multiplying
+$v$ by $L$ is incorrect when the separation changes.
 
-Differentiating $r=L\rho$ twice gives, with
-$a_r=\ddot r$ and $a_\lambda=\rho''$,
+Differentiating $r=L\rho$ twice gives, with $a_r=\ddot r$ and
+$a_\rho=\ddot\rho=\dot v$,
 
 $$
 \begin{aligned}
-a_r&=\ddot L\rho+(2\dot L n+L\dot n)u+Ln^2a_\lambda,\\
-a_\lambda&=\frac{a_r-\ddot L\rho-(2\dot L n+L\dot n)u}{Ln^2}.
+a_r&=\ddot L\rho+2\dot Lv+La_\rho,\\
+a_\rho&=\frac{a_r-\ddot L\rho-2\dot Lv}{L}.
 \end{aligned}
 $$
 
@@ -186,27 +189,29 @@ These are the equations in
 and [`pulsatingToRotatingAcceleration`](../toolbox/+coa/+frame/pulsatingToRotatingAcceleration.m).
 They do **not** themselves supply Coriolis, centrifugal, or Euler terms:
 $a_r$ already denotes the second derivative of the rotating coordinates.
+They need no Kepler rate.
 
 For the complete state, put
 $y=[\bar r_1;\bar r_2;\bar r_3;\bar v_1;\bar v_2;\bar v_3]$, where
-$\bar r_i=r_i/L_*$ and $\bar v_i=T_*v_i/L_*$. At a fixed epoch,
+$\bar r_i=r_i/L_*$ and $\bar v_i=T_*\dot r_i/L_*$, and let $x$ hold the
+solver-unit velocities $d\rho_i/d\tau$. At a fixed epoch,
 
 $$
 y=J_*x,\qquad
 J_*=\begin{bmatrix}
 \bar L I_9&0\\
-\bar L_\tau I_9&\bar L\bar n I_9
+\bar L_\tau I_9&\bar L I_9
 \end{bmatrix},\qquad
 J_*^{-1}=\begin{bmatrix}
 \bar L^{-1}I_9&0\\
--\dfrac{\bar L_\tau}{\bar L^2\bar n}I_9&
-\dfrac{1}{\bar L\bar n}I_9
+-\dfrac{\bar L_\tau}{\bar L^2}I_9&
+\dfrac{1}{\bar L}I_9
 \end{bmatrix}.
 $$
 
 [`pulsatingThreeBodyJacobian`](../toolbox/+coa/+frame/pulsatingThreeBodyJacobian.m)
-constructs this map. In dimensional units replace the blocks $\bar L$,
-$\bar L_\tau$, and $\bar L\bar n$ by $L$, $\dot L$, and $Ln$.
+constructs this map. In dimensional units replace the blocks $\bar L$ and
+$\bar L_\tau$ by $L$ and $\dot L$.
 
 ## 4. Free-body acceleration models
 
@@ -241,31 +246,27 @@ ephemeris force model. See
 [`gravityAcceleration`](../external/ephem_integrator/toolbox/+emframe/+internal/gravityAcceleration.m)
 and [`embSpacecraftAcceleration`](../external/ephem_integrator/toolbox/+emframe/+internal/embSpacecraftAcceleration.m).
 
-For $r=L\rho$ and $v=\dot L\rho+Ln u$, the rotating-coordinate acceleration is
+For $r=L\rho$ and $\dot r=\dot L\rho+Lv$, the rotating-coordinate
+acceleration is
 
 $$
 a_{r,\mathrm{eph}}=C^{\mathsf T}a_{\mathrm{rel},I}
--2\omega\times v-\dot\omega\times r-\omega\times(\omega\times r).
+-2\omega\times\dot r-\dot\omega\times r-\omega\times(\omega\times r).
 $$
 
 Substitute it into the acceleration map in Section 3 to obtain
-$a_{\lambda,\mathrm{eph}}$. In the actual adapter, the public ephemeris
-routine instead takes $[\rho;d\rho/d\tau]=[\rho;\bar n u]$ and returns
-$g_\tau=d^2\rho/d\tau^2$. The equivalent conversion is
-
-$$
-g_\tau=\bar n_\tau u+\bar n^2a_{\lambda,\mathrm{eph}},\qquad
-a_{\lambda,\mathrm{eph}}=\frac{g_\tau-\bar n_\tau u}{\bar n^2}.
-$$
-
-This is the distinction between the public `emframe` pulsating velocity
-and this filter's $u$. Truth propagation uses
-[`ephemerisPulsatingAcceleration`](../toolbox/+coa/+orbit/ephemerisPulsatingAcceleration.m);
-the demo does not use this function to compute the filter Jacobian.
+$a_{\rho,\mathrm{eph}}$. The public ephemeris routine
+[`pulsatingRotatingDerivative`](../external/ephem_integrator/toolbox/+emframe/pulsatingRotatingDerivative.m)
+takes the same state $[\rho;d\rho/d\tau]$ and returns $d^2\rho/d\tau^2$, so
+[`ephemerisPulsatingAcceleration`](../toolbox/+coa/+orbit/ephemerisPulsatingAcceleration.m)
+returns its acceleration rows unchanged. Truth propagation uses this
+function; the demo does not use it to compute the filter Jacobian.
 
 ### 4.2 CR3BP filter
 
-For $\rho=[x,y,z]^{\mathsf T}$ and $u=[u_x,u_y,u_z]^{\mathsf T}$, define
+The CR3BP model is posed in the Kepler-scaled time $\lambda$ of Section 2.2,
+with $u=\rho'=v/n$. For $\rho=[x,y,z]^{\mathsf T}$ and
+$u=[u_x,u_y,u_z]^{\mathsf T}$, define
 
 $$
 \begin{gathered}
@@ -307,6 +308,20 @@ B&=\frac{\partial a_{\lambda,\mathrm C}}{\partial u}=-2\Omega.
 \end{aligned}
 $$
 
+Since $\dot\rho=nu$ and $\ddot\rho=n^2\rho''+\dot nu$, the free-body
+acceleration of the state $[\rho;v]$ is
+
+$$
+a_{\mathrm C}(\rho,v)=n^2a_{\lambda,\mathrm C}\!\left(\rho,\frac vn\right)
++\frac{\dot n}{n}v,\qquad
+\frac{\partial a_{\mathrm C}}{\partial\rho}=n^2A(\rho),\qquad
+\frac{\partial a_{\mathrm C}}{\partial v}=nB+\frac{\dot n}{n}I_3.
+$$
+
+[`pulsatingCr3bp`](../toolbox/+coa/+orbit/pulsatingCr3bp.m) evaluates these,
+with $\bar n$ and $\bar n_\tau$ in solver units. This is an exact change of
+variables, so the filter model is unchanged from posing it in $\lambda$.
+
 The model is singular at either primary. In the pulsating example, $\mu$
 comes from the DE440 force parameters, not the standalone fixed-scale
 configuration's nominal `config.mu`. The CR3BP terms assume unit separation
@@ -320,9 +335,9 @@ usual CR3BP equations.
 The tether acts only between bodies 1 and 2. Set
 
 $$
-d=\rho_2-\rho_1,\quad w=u_2-u_1,\quad
+d=\rho_2-\rho_1,\quad w=v_2-v_1,\quad
 \ell=\|d\|>0,\quad e=\frac d\ell,\quad
-\Pi=I_3-ee^{\mathsf T},\quad q=\ell'=e^{\mathsf T}w.
+\Pi=I_3-ee^{\mathsf T},\quad q=\dot\ell=e^{\mathsf T}w.
 $$
 
 The dimensional endpoint separation, its physical rate, and its physical
@@ -330,14 +345,14 @@ acceleration are
 
 $$
 D=L\ell,\qquad
-\dot D=\dot L\ell+Lnq,\qquad
-\ddot D=\ddot L\ell+(2\dot L n+L\dot n)q+Ln^2\ell''.
+\dot D=\dot L\ell+Lq,\qquad
+\ddot D=\ddot L\ell+2\dot Lq+L\ddot\ell.
 $$
 
 The geometric radial identity is
 
 $$
-\ell''=e^{\mathsf T}(a_2-a_1)+b,\qquad
+\ddot\ell=e^{\mathsf T}(a_2-a_1)+b,\qquad
 b=\frac{w^{\mathsf T}w-q^2}{\ell}
 =\frac{w^{\mathsf T}\Pi w}{\ell}.
 $$
@@ -355,9 +370,8 @@ where $k$ has units $1/\mathrm{s}^2$ and $c$ has units $1/\mathrm{s}$.
 The corresponding pulsating radial target is
 
 $$
-g\equiv\ell''_{\mathrm{des}}=
-\frac{\ddot D_{\mathrm{des}}-\ddot L\ell
--(2\dot L n+L\dot n)q}{Ln^2}.
+g\equiv\ddot\ell_{\mathrm{des}}=
+\frac{\ddot D_{\mathrm{des}}-\ddot L\ell-2\dot Lq}{L}.
 $$
 
 [`coa.tether.radialTarget`](../toolbox/+coa/+tether/radialTarget.m)
@@ -391,8 +405,8 @@ $c=2(2\pi/3300)\,\mathrm{s}^{-1}$.
 
 ## 6. Central correction and its complete Jacobians
 
-Let $a_i^0=a^0(\rho_i,u_i,t)$ be the selected free-body
-$\lambda$-acceleration and
+Let $a_i^0=a^0(\rho_i,v_i,t)$ be the selected free-body acceleration
+$\ddot\rho_i$ and
 
 $$
 \eta=\frac{m_2}{m_1+m_2},\qquad
@@ -440,12 +454,13 @@ $$
 Define the effective coefficients
 
 $$
-K=\frac{kL+c\dot L+\ddot L}{Ln^2},\qquad
-C_d=\frac{cLn+2\dot L n+L\dot n}{Ln^2}.
+K=\frac{kL+c\dot L+\ddot L}{L},\qquad
+C_d=\frac{cL+2\dot L}{L}.
 $$
 
 They are not new physical spring constants: they are the fixed-time
-coefficients arising after converting the radial target to $\lambda$.
+coefficients arising after converting the radial target to pulsating
+coordinates.
 The derivatives of $g$ are
 
 $$
@@ -468,14 +483,14 @@ $$
 ### 6.2 Include free-body partials and assemble endpoint blocks
 
 Let $A_i=\partial a_i^0/\partial\rho_i$ and
-$B_i=\partial a_i^0/\partial u_i$. The total scalar-tension derivatives are
+$B_i=\partial a_i^0/\partial v_i$. The total scalar-tension derivatives are
 
 $$
 \begin{array}{ll}
 T_{\rho_1}=-t_d-e^{\mathsf T}A_1,&
 T_{\rho_2}=\phantom{-}t_d+e^{\mathsf T}A_2,\\
-T_{u_1}=-t_w-e^{\mathsf T}B_1,&
-T_{u_2}=\phantom{-}t_w+e^{\mathsf T}B_2.
+T_{v_1}=-t_w-e^{\mathsf T}B_1,&
+T_{v_2}=\phantom{-}t_w+e^{\mathsf T}B_2.
 \end{array}
 $$
 
@@ -485,8 +500,8 @@ $$
 \begin{aligned}
 Q_{\rho_1}&=eT_{\rho_1}-\frac{T}{\ell}\Pi,&
 Q_{\rho_2}&=eT_{\rho_2}+\frac{T}{\ell}\Pi,\\
-Q_{u_1}&=eT_{u_1},&
-Q_{u_2}&=eT_{u_2}.
+Q_{v_1}&=eT_{v_1},&
+Q_{v_2}&=eT_{v_2}.
 \end{aligned}
 $$
 
@@ -498,8 +513,8 @@ A_1+\eta Q_{\rho_1}&\eta Q_{\rho_2}\\
 -(1-\eta)Q_{\rho_1}&A_2-(1-\eta)Q_{\rho_2}
 \end{bmatrix},\qquad
 \mathcal B_{12}=\begin{bmatrix}
-B_1+\eta Q_{u_1}&\eta Q_{u_2}\\
--(1-\eta)Q_{u_1}&B_2-(1-\eta)Q_{u_2}
+B_1+\eta Q_{v_1}&\eta Q_{v_2}\\
+-(1-\eta)Q_{v_1}&B_2-(1-\eta)Q_{v_2}
 \end{bmatrix}.
 $$
 
@@ -512,39 +527,32 @@ model and covariance propagator require $0<\eta<1$.
 
 ## 7. Continuous prediction and its linearization
 
-Using any one selected free-body model, the state derivative in physical
-time is
+Using any one selected free-body model, the state derivative is
 
 $$
-f_t(t,x)\equiv\dot x
-=n\begin{bmatrix}u_1\\u_2\\u_3\\a_1\\a_2\\a_3\end{bmatrix}.
+f(t,x)\equiv\dot x
+=\begin{bmatrix}v_1\\v_2\\v_3\\a_1\\a_2\\a_3\end{bmatrix}.
 $$
 
-In solver time it is
+In solver units the same expression gives $dx/d\tau$, with the velocities
+and accelerations per $\tau$. At fixed time, the complete $18\times18$
+state Jacobian is
 
 $$
-f_\tau(\tau,x)=\frac{dx}{d\tau}
-=\bar n\begin{bmatrix}u_1\\u_2\\u_3\\a_1\\a_2\\a_3\end{bmatrix}
-=T_* f_t.
-$$
-
-At fixed time, the complete $18\times18$ state Jacobians are
-
-$$
-F_t=\frac{\partial f_t}{\partial x}
-=n\begin{bmatrix}
+F=\frac{\partial f}{\partial x}
+=\begin{bmatrix}
 0_{9}&I_9\\
 \operatorname{blkdiag}(\mathcal A_{12},A_3)&
 \operatorname{blkdiag}(\mathcal B_{12},B_3)
-\end{bmatrix},
-\qquad F_\tau=T_*F_t.
+\end{bmatrix}.
 $$
 
 The payload has no tether cross blocks. The time variation of $n$, $L$,
 and the reference is already present in the time-dependent RHS; it is not
 differentiated with respect to the estimated state. Truth uses the ephemeris
 free-body callback; the filter uses the CR3BP callback and its Jacobians.
-The numerical integrator advances $\tau$, not $\lambda$.
+The numerical integrator advances $\tau$; $\lambda$ appears only inside the
+CR3BP model.
 
 ## 8. Initialization and initial uncertainty
 
@@ -710,7 +718,7 @@ q_{\mathrm{phys}}=\frac{L_*^2}{T_*^3}q_*.
 $$
 
 With the demo's $L_*$ in kilometres, use $1000L_*$ in the conversion.
-Applying physical acceleration noise to $\dot u$ has the factor $1/(Ln)$;
+Applying physical acceleration noise to $\dot v$ has the factor $1/L$;
 the additional time scaling above is still required for a white-noise PSD.
 
 ### 9.3 Example calibration and its assumptions
@@ -786,13 +794,13 @@ $$
 
 The measurement covariance $R$ remains in measurement space and does not
 undergo the state-coordinate transform. In particular, range rate must use
-$\bar v_i=\bar L_\tau\rho_i+\bar L\bar n u_i$, including the scale-rate
+$\bar v_i=\bar L_\tau\rho_i+\bar L\,d\rho_i/d\tau$, including the scale-rate
 term. For two bodies,
 
 $$
 \bar r_i-\bar r_j=\bar L(\rho_i-\rho_j),\qquad
 \bar v_i-\bar v_j=\bar L_\tau(\rho_i-\rho_j)
-+\bar L\bar n(u_i-u_j).
++\bar L\,\frac{d(\rho_i-\rho_j)}{d\tau}.
 $$
 
 [`pulsatingMeasurementModels`](../toolbox/+coa/+meas/pulsatingMeasurementModels.m)
@@ -801,7 +809,7 @@ measurement functions and their fixed-scale Jacobians; applying $J_*$ then
 gives their pulsating-state Jacobians.
 
 For example, for a relative range and range rate, let
-$d=\rho_i-\rho_j$, $w=u_i-u_j$, $\ell=\|d\|$, $e=d/\ell$,
+$d=\rho_i-\rho_j$, $w=d(\rho_i-\rho_j)/d\tau$, $\ell=\|d\|$, $e=d/\ell$,
 $\Pi=I_3-ee^{\mathsf T}$, and $q=e^{\mathsf T}w$. Directly in the
 pulsating variables the two outputs and their nonzero partials are
 
@@ -809,11 +817,11 @@ $$
 \begin{aligned}
 R&=\bar L\ell,&
 \frac{\partial R}{\partial d}&=\bar L e^{\mathsf T},\\
-R_\tau&=\bar L_\tau\ell+\bar L\bar n q,&
+R_\tau&=\bar L_\tau\ell+\bar L q,&
 \frac{\partial R_\tau}{\partial d}
 &=\bar L_\tau e^{\mathsf T}
-+\frac{\bar L\bar n}{\ell}(\Pi w)^{\mathsf T},&
-\frac{\partial R_\tau}{\partial w}&=\bar L\bar n e^{\mathsf T}.
++\frac{\bar L}{\ell}(\Pi w)^{\mathsf T},&
+\frac{\partial R_\tau}{\partial w}&=\bar L e^{\mathsf T}.
 \end{aligned}
 $$
 
@@ -971,7 +979,7 @@ $$
 $$
 
 It is invariant under the nonsingular map $J_*$. For a body block, use its
-six rows $[\rho_i;u_i]$ and the corresponding $6\times6$ covariance
+six rows $[\rho_i;v_i]$ and the corresponding $6\times6$ covariance
 submatrix; the per-body transform does not mix bodies and preserves that
 block's NEES. With $N$ independent trials, the per-update average is
 

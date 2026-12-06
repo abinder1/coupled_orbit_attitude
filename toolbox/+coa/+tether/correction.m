@@ -3,16 +3,16 @@
 function [acceleration, da_dp, da_du, tension] = ...
         correction(time, state_1, state_2, eta, frame, reference, accel_fn)
     % CORRECTION Apply a central tether in pulsating coordinates.
-    % States are [rho; u], where u = d(rho)/d(lambda). The callback returns
-    % d^2(rho)/d(lambda)^2; when Jacobians are requested it must also return
+    % States are [rho; v], where v = d(rho)/dt. The callback returns
+    % d^2(rho)/dt^2; when Jacobians are requested it must also return
     % 3-by-3 position and velocity partials at fixed time.
     %
-    % frame fields: separation, separation_rate, separation_accel, rate,
-    % rate_dot. reference fields: length, rate, acceleration, stiffness,
+    % frame fields: separation, separation_rate, separation_accel (other
+    % fields are ignored). reference fields: length, rate, acceleration, stiffness,
     % damping. All frame and reference quantities use consistent physical or
     % fixed-scaled length/time units, with reference values at this epoch.
     % Outputs are [a1; a2], its 6-by-6 partials with respect to [rho1; rho2]
-    % and [u1; u2], and signed relative acceleration tension. Tension is not
+    % and [v1; v2], and signed relative acceleration tension. Tension is not
     % clipped: it is positive for a pull and negative for a push.
     arguments
         time (1, 1) double {mustBeReal, mustBeFinite}
@@ -29,20 +29,15 @@ function [acceleration, da_dp, da_du, tension] = ...
     validateattributes(frame.separation_accel, {'double'}, ...
                        {'real', 'finite', 'scalar'}, ...
                        mfilename, 'frame.separation_accel');
-    validateattributes(frame.rate_dot, {'double'}, ...
-                       {'real', 'finite', 'scalar'}, mfilename, 'frame.rate_dot');
     L = frame.separation;
     L_dot = frame.separation_rate;
     L_ddot = frame.separation_accel;
-    n = frame.rate;
-    n_dot = frame.rate_dot;
     relative = state_2 - state_1;
     target = @coa.tether.radialTarget;
     [desired, ~, ~, ell, direction, ell_rate] = ...
-        target(relative, L, L_dot, n, reference.length, reference.rate, ...
+        target(relative, L, L_dot, reference.length, reference.rate, ...
                reference.acceleration, reference.stiffness, reference.damping);
-    transport = 2 * L_dot * n + L * n_dot;
-    desired_pulsating = (desired - L_ddot * ell - transport * ell_rate) / (L * n^2);
+    desired_pulsating = (desired - L_ddot * ell - 2 * L_dot * ell_rate) / L;
     w = relative(4:6);
     curvature = (dot(w, w) - ell_rate^2) / ell;
 
@@ -75,8 +70,8 @@ function [acceleration, da_dp, da_du, tension] = ...
         rate_dd = (transverse * w)' / ell;
         % Fixed-time derivatives of the transformed radial target.
         stiffness_eff = (reference.stiffness * L + reference.damping * L_dot + ...
-                         L_ddot) / (L * n^2);
-        damping_eff = (reference.damping * L * n + transport) / (L * n^2);
+                         L_ddot) / L;
+        damping_eff = (reference.damping * L + 2 * L_dot) / L;
         tension_dd = (transverse * relative_accel)' / ell + ...
                      (damping_eff - 2 * ell_rate / ell) * rate_dd + ...
                      (stiffness_eff - curvature / ell) * direction';

@@ -39,26 +39,29 @@ classdef EphemerisPulsatingAccelerationTest < matlab.unittest.TestCase
 
             for time = [0, 0.12, 0.3]
                 relative = parameters.ephemeris.moon(time);
-                [length, length_rate, length_accel, rate, rate_dot] = ...
+                [length, length_rate, length_accel] = ...
                     pulsatingFrameScales(relative(:, 1:3), total_gm);
-                rotating = to_rotating(pulsating, length, length_rate, rate);
+                rotating = to_rotating(pulsating, length, length_rate);
                 derivative = emframe.embRotatingDerivative(time, rotating, parameters);
                 expected = to_pulsating_accel(derivative(4:6), pulsating, length, ...
-                                              length_rate, length_accel, rate, ...
-                                              rate_dot);
+                                              length_rate, length_accel);
                 actual = ephemerisPulsatingAcceleration(time, pulsating, parameters);
-                physical_time = time * parameters.force.scales.time;
-                physical = ephemerisPulsatingAcceleration(physical_time, pulsating, ...
+                time_scale = parameters.force.scales.time;
+                physical_state = [pulsating(1:3); pulsating(4:6) / time_scale];
+                physical = ephemerisPulsatingAcceleration(time * time_scale, ...
+                                                          physical_state, ...
                                                           physical_parameters);
 
                 tc.verifyGreaterThan(abs(length_rate), 1e-8);
-                tc.verifyGreaterThan(abs(rate_dot), 1e-8);
                 tc.verifyEqual(actual, expected, 'RelTol', 1e-12, 'AbsTol', 1e-12);
-                tc.verifyEqual(physical, actual, 'RelTol', 1e-12, 'AbsTol', 1e-12);
+                tc.verifyEqual(physical * time_scale^2, actual, ...
+                               'RelTol', 1e-12, 'AbsTol', 1e-12);
             end
         end
 
-        function circularEphemerisAccelerationMatchesCr3bp(tc)
+        function circularEphemerisAccelerationMatchesPulsatingCr3bp(tc)
+            % A circular two-body Moon makes the Kepler rate constant, so the
+            % truth is the CR3BP in Kepler-scaled time.
             import coa.sim.*
             import coa.orbit.ephemerisPulsatingAcceleration
             fixture = refinementPointwiseInputs();
@@ -74,13 +77,14 @@ classdef EphemerisPulsatingAccelerationTest < matlab.unittest.TestCase
                                                                   rate, mu));
             parameters = struct('force', force, 'ephemeris', ephemeris);
             states = [0.6, 0.8; 0.1, -0.2; 0.12, 0.05; ...
-                      0.02, -0.03; 0.24, 0.1; 0.01, -0.04];
+                      rate * [0.02, -0.03; 0.24, 0.1; 0.01, -0.04]];
             for time = [0, 50000, 100000]
                 for k = 1:size(states, 2)
                     actual = ephemerisPulsatingAcceleration(time, states(:, k), ...
                                                             parameters);
-                    expected = coa.orbit.cr3bp(states(:, k), mu);
-                    tc.verifyEqual(actual, expected, 'RelTol', 1e-12, 'AbsTol', 1e-12);
+                    expected = coa.orbit.pulsatingCr3bp(states(:, k), mu, rate, 0);
+                    tc.verifyEqual(actual / rate^2, expected / rate^2, ...
+                                   'RelTol', 1e-12, 'AbsTol', 1e-12);
                 end
             end
         end

@@ -11,7 +11,7 @@ function [state, covariance, factor] = makeInitialEstimate(config)
     [rotating_covariance, rotating_factor] = initialCovariance(config);
     frame = frameScales(0, config.ephemeris_parameters);
     jacobian = @coa.frame.pulsatingThreeBodyJacobian;
-    J = jacobian(frame.separation, frame.separation_rate, frame.rate);
+    J = jacobian(frame.separation, frame.separation_rate);
     factor = J \ rotating_factor;
     covariance = (J \ rotating_covariance) / J';
 end

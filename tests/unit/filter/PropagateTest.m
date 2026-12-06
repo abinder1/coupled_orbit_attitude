@@ -34,13 +34,13 @@ classdef PropagateTest < matlab.unittest.TestCase
         function stateAndCovarianceMapPreserveCrossTerms(tc)
             [state, ~, frame] = inputs();
             jacobian = @coa.frame.pulsatingThreeBodyJacobian;
-            J = jacobian(frame.separation, frame.separation_rate, frame.rate);
+            J = jacobian(frame.separation, frame.separation_rate);
             rotating = J * state;
             convert = @coa.frame.pulsatingToRotatingState;
             for body = 1:3
                 rows = coa.util.bodyRows(body);
                 expected = convert(state(rows), frame.separation, ...
-                                   frame.separation_rate, frame.rate);
+                                   frame.separation_rate);
                 tc.verifyEqual(rotating(rows), expected, 'AbsTol', 1e-14);
             end
             A = reshape(sin(1:324), 18, 18);
@@ -54,7 +54,7 @@ classdef PropagateTest < matlab.unittest.TestCase
         function noiseMatchesIndependentFixedScaleModel(tc)
             [state, eta, frame, reference, free, noise] = inputs();
             jacobian = @coa.frame.pulsatingThreeBodyJacobian;
-            J = jacobian(frame.separation, frame.separation_rate, frame.rate);
+            J = jacobian(frame.separation, frame.separation_rate);
             rotating = J * state;
             P = zeros(18);
             spring = struct('initial_length', reference.length, ...
@@ -91,7 +91,7 @@ classdef PropagateTest < matlab.unittest.TestCase
         function circularMatchedModelPropagationAndUpdate(tc)
             [state, eta, frame, reference, free, noise] = inputs();
             frame = struct('separation', 1, 'separation_rate', 0, ...
-                           'separation_accel', 0, 'rate', 1, 'rate_dot', 0);
+                           'separation_accel', 0);
             reference.acceleration = 0;
             noise.common_acceleration_psd = 0;
             time = 0.02;
@@ -144,8 +144,7 @@ function [state, eta, frame, reference, free, noise] = inputs()
              0.02; 0.24; 0.01; 0.05; 0.18; -0.04; -0.03; 0.11; 0.02];
     eta = 0.31;
     frame = struct('separation', 1.3, 'separation_rate', 0.08, ...
-                   'separation_accel', -0.03, 'rate', 1.1, ...
-                   'rate_dot', -1.5 * 1.1 * 0.08 / 1.3);
+                   'separation_accel', -0.03);
     reference = struct('length', 0.31, 'rate', -0.025, 'acceleration', 0.017, ...
                        'stiffness', 2.4, 'damping', 1.3);
     free = @(~, x) coa.orbit.cr3bp(x, 0.012150584);

@@ -32,8 +32,9 @@ To run all unit tests directly, use
 
 Add `toolbox/` to the MATLAB path to use `coa.frame.pulsatingFrameScales`
 and the `coa.frame` rotating-to-pulsating and pulsating-to-rotating state and
-acceleration maps. Their pulsating state is `[rho; u]`, where
-`u = d(rho)/d(lambda)` and `d(lambda)/dt` is the instantaneous Kepler rate.
+acceleration maps. Their pulsating state is `[rho; v]`, where
+`v = d(rho)/dt` in the integrator's time unit (`d(rho)/d(tau)` in solver
+units), the same convention as `emframe.pulsatingRotatingDerivative`.
 The rotating velocity and acceleration are coordinate derivatives. Frame
 quantities must use consistent physical or fixed-scaled length and time units.
 
@@ -42,11 +43,11 @@ provide the radial prescription and two-endpoint tether correction. The latter
 accepts a free-body acceleration callback and can return fixed-time Jacobians.
 `coa.tether.threeBodyRhs` provides the corresponding
 state-only three-body RHS in the supplied time units, with body 3 free.
-`coa.orbit.ephemerisPulsatingAcceleration` adapts the `emframe` ephemeris
-derivative to the same Kepler-scaled pulsating state; it additionally requires
-`external/ephem_integrator/toolbox/` on the MATLAB path. Unlike these maps,
-the public `emframe` pulsating state uses a velocity per physical or
-fixed-scaled solver time, not per `lambda`.
+`coa.orbit.ephemerisPulsatingAcceleration` returns the `emframe` ephemeris
+acceleration for the same pulsating state; it additionally requires
+`external/ephem_integrator/toolbox/` on the MATLAB path.
+`coa.orbit.pulsatingCr3bp` is the filter's free-body model: the CR3BP posed
+in Kepler-scaled time, rewritten exactly for this state.
 
 The `coa.sim` functions
 initialize and propagate ephemeris truth in pulsating coordinates with the

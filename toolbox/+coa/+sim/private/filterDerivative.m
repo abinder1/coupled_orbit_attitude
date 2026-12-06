@@ -7,7 +7,7 @@ function derivative = filterDerivative(time, packed, config, process_noise)
     frame = frameScales(time, parameters);
     force = parameters.force;
     mu = force.moonGm / (force.earthGm + force.moonGm);
-    free = @(~, x) coa.orbit.cr3bp(x, mu);
+    free = @(~, x) coa.orbit.pulsatingCr3bp(x, mu, frame.rate, frame.rate_dot);
     propagate = @coa.filter.propagate;
     derivative = propagate(time, packed, config.mass_2_fraction, frame, ...
                            tetherReference(time, config), ...

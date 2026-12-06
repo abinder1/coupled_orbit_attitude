@@ -81,7 +81,7 @@ classdef MeasurementModelsTest < matlab.unittest.TestCase
         end
 
         function pulsatingMeasurementsMatchRotatingModelsAndJacobians(tc, state)
-            J = coa.frame.pulsatingThreeBodyJacobian(1.3, 0.08, 1.1);
+            J = coa.frame.pulsatingThreeBodyJacobian(1.3, 0.08);
             covariances = coa.meas.measurementCovariances(1, 1);
             adapter = @coa.meas.pulsatingMeasurementModels;
             rotating_model = @coa.meas.measurementModels;
@@ -102,7 +102,7 @@ classdef MeasurementModelsTest < matlab.unittest.TestCase
             numeric = centralDifferenceJacobian(model, state);
             tc.verifyEqual(H, numeric, 'AbsTol', 3e-6, 'RelTol', 3e-6);
 
-            J_without_rate = coa.frame.pulsatingThreeBodyJacobian(1.3, 0, 1.1);
+            J_without_rate = coa.frame.pulsatingThreeBodyJacobian(1.3, 0);
             with_rate = adapter(state, J, "dsn_range_rate");
             without_rate = adapter(state, J_without_rate, "dsn_range_rate");
             radii = vecnorm(reshape(state(1:9), 3, 3))';
