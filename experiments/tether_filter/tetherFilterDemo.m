@@ -9,10 +9,10 @@
 %   State ordering: x = [p1; p2; p3; v1; v2; v3], each block 3x1.
 %     Body 1 = counterweight, 2 = catch mechanism, 3 = payload.
 %   Ephemeris truth and the CR3BP filter use pulsating rotating coordinates;
-%   u = d(rho)/d(lambda), with Kepler-scaled lambda.
+%   v = d(rho)/d(tau), the pulsating velocity in solver time tau.
 %   Ephemeris truth uses all 11 supported attractors and solar 1PN over the
 %   configured window starting at ET 850243598.7593319 s. It requires local
-%   DE440 files configured as described in the repository README.
+%   DE440 files configured as in docs/guides/ephemeris_setup.md.
 %   The 55-minute inertial tether spin is an initial condition, corrected for
 %   the frame rate at the initial epoch, not a prescribed spin history.
 %   The tether truth and EKF use the critically damped spring-damper model;
@@ -33,33 +33,37 @@ root_folder = fullfile(experiment_folder, '..', '..');
 addpath(experiment_folder);
 addpath(fullfile(root_folder, 'toolbox'));
 addpath(fullfile(root_folder, 'external', 'ephem_integrator', 'toolbox'));
-import coa.sim.*
 import tetherFilterDemoSupport.*
 rng(1, 'twister');
 
-config = demoConfig();
+config = coa.sim.ScenarioConfig();
+options = demoOptions();
 local_config = fullfile(experiment_folder, 'ephemeris-truth-config.json');
-config.ephemeris_parameters = Ephemeris.loadParameters(config, local_config);
-PlotOutput.preparePlotOutput(config);
+config.ephemeris_parameters = coa.sim.loadEphemeris(config, local_config);
+preparePlotOutput(options);
 
 %% Initialize and propagate the shared truth
 [initial_state, initial_covariance, initial_factor] = ...
-    PulsatingScenario.makeInitialEstimate(config);
-scenario = PulsatingScenario.propagateScenario(initial_state, config);
-Visualization.plotTruthTrajectory(scenario, config);
+    coa.sim.makeInitialEstimate(config);
+scenario = coa.sim.propagateScenario(initial_state, config);
+plotTruthTrajectory(scenario, config, options);
 
 %% Run and display one filter realization
 % Truth is the nominal initial condition; each trial's estimate is a sample
 % drawn around it with the initial covariance.
-sampled_state = Scenario.perturbInitialState(initial_state, initial_factor);
-filter_run = Filter.runFilter(scenario, sampled_state, initial_covariance, config);
-Visualization.reportFilterRun(filter_run, config);
-Visualization.plotPredictionHistory(filter_run.history, config);
+sampled_state = coa.sim.perturbInitialState(initial_state, initial_factor);
+filter_run = coa.sim.runFilter(scenario, sampled_state, initial_covariance, config, ...
+                               'samples_per_interval', ...
+                               options.plot_samples_per_interval);
+reportFilterRun(filter_run, config);
+plotPredictionHistory(filter_run.history, config, options);
 
 %% Repeat the filter and analyze its consistency
 fprintf(['\nReference filter run complete. Starting %d Monte Carlo ' ...
-         'runs...\n'], config.monte_carlo_runs);
-monte_carlo = MonteCarlo.runMonteCarlo(scenario, initial_state, initial_covariance, ...
-                                       initial_factor, filter_run, config);
+         'runs...\n'], options.monte_carlo_runs);
+monte_carlo = coa.sim.runMonteCarlo(scenario, initial_state, initial_covariance, ...
+                                    initial_factor, filter_run, config, ...
+                                    'run_count', options.monte_carlo_runs, ...
+                                    'nees_confidence', options.nees_confidence);
 fprintf('Monte Carlo runs complete. Generating reports and visualizations...\n');
-Analysis.runMonteCarloAnalyses(Analysis.monteCarloAnalyses(), monte_carlo, config);
+tetherFilterDemoSupport.analysis.runAll(monte_carlo, config, options);

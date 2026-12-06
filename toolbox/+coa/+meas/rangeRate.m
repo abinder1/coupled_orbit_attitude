@@ -5,7 +5,7 @@ function [z, dz_drho, dz_drho_dot] = rangeRate(rho, rho_dot)
     %   z = coa.meas.rangeRate(rho, rho_dot) returns
     %   z = rho . rho_dot / |rho| for the 3x1 position rho and velocity
     %   rho_dot. Implements Eq. eq:measurement-range-rate in
-    %   derivations/ekf_equations.tex.
+    %   docs/derivations/ekf_equations.tex.
     %
     %   [z, dz_drho, dz_drho_dot] = coa.meas.rangeRate(...) also returns the
     %   1x3 Jacobians with respect to rho and rho_dot. The model is singular

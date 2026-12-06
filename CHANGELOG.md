@@ -1,6 +1,84 @@
 # Changelog
 
 ## [Unreleased]
+- Bumped `external/ephem_integrator` to release `v0.2.0` and moved to its
+  new names: `emframe.de440.readAscii` and `emframe.de440.constants` (were
+  `emframe.interp.readDe440Ascii` and `de440Constants`), and
+  `emframe.dynamics.embRotating` and `pulsatingRotating` (were
+  `emframe.embRotatingDerivative` and `pulsatingRotatingDerivative`).
+- Shortened the README to an overview and quick start; its sections moved to
+  `docs/guides/toolbox.md`, `ephemeris_setup.md`, `test_report.md` and
+  `developer_setup.md`.
+- Gathered the documentation into one tree: LaTeX in `docs/derivations/`
+  (was `derivations/`), Markdown guides in `docs/guides/`, and the Aaron Liao
+  recommendations in `docs/notes/110226_aaron_liao_recommendations.txt`.
+- Moved `examples/tetherHaloDemo.m` and `examples/tetherSpringDamperAccelDemo.m`
+  to `experiments/tether_dynamics/`; `examples/` is gone.
+- The pulsating velocity is now `v = d(rho)/dt` (`d(rho)/d(tau)` in solver
+  units), the convention of `emframe.pulsatingRotatingDerivative`, instead of
+  `u = d(rho)/d(lambda)`. The `coa.frame` state and acceleration maps and
+  `pulsatingThreeBodyJacobian` drop their Kepler-rate arguments,
+  `coa.tether.radialTarget` drops `rate`, and `coa.tether.correction` and
+  `coa.tether.threeBodyRhs` no longer use `frame.rate` or `frame.rate_dot`.
+  `coa.orbit.ephemerisPulsatingAcceleration` returns the `emframe`
+  acceleration directly. The new `coa.orbit.pulsatingCr3bp` is the filter's
+  CR3BP model, rewritten exactly from Kepler-scaled time; the filter and truth
+  models are mathematically unchanged, so results change only at the level of
+  integration error.
+- Fixed `coa.sim.loadEphemeris`, which called `prepareEphemeris` without its
+  package name after the move to package functions; a test now runs the
+  loader end to end with a stub DE440 reader.
+- Sensors are selected by name instead of a bit mask:
+  `coa.meas.measurementModels(state, sensors, meas_covs)`,
+  `coa.meas.pulsatingMeasurementModels` and `coa.meas.measurementGroups` take
+  a string array such as `["dsn_range", "crosslink_range"]` (default: all),
+  and `ScenarioConfig.measurement_mask` is now `measurement_sensors`. The new
+  `coa.meas.sensorNames()` lists the eight names in stacked order, which is
+  unchanged. `measurementGroups` returns `name`, `label` and `rows`, and an
+  unknown name raises `coa:meas:measurementGroups:UnknownSensor`.
+- Renamed the pulsating functions: `pulsatingTetheredThreeBodyEkfPropagation`
+  is now `coa.filter.propagate`, `tetheredThreeBodyProcessNoise` is
+  `coa.filter.processNoise`, `pulsatingTetheredThreeBodyRhs` is
+  `coa.tether.threeBodyRhs`, `pulsatingTetherAccel` is `coa.tether.correction`,
+  and `pulsatingTetherRadialTarget` is `coa.tether.radialTarget`. Their error
+  IDs follow the new names. Behavior is unchanged.
+- Removed the rigid tether model: `coa.tether.tetherAccel`, its test, and the
+  halo demo's `use_spring_damper` option. The spring-damper is the only tether
+  model; the rigid derivation stays in `derivations/lagrangian_based.tex`.
+- Moved the fixed-scale `coa.filter.tetheredThreeBodyEkfPropagation`, used
+  only by tests, to `tests/reference/tetheredThreeBodyEkfPropagation`. Its
+  spring-damper argument is now required and comes before `process_noise`.
+- Added the validated `coa.sim.ScenarioConfig` class, which replaces the demo's
+  `scenarioConfig` and `demoConfig` structs. Its properties have units and
+  defaults; `duration`, `measurement_times`, `spring_damper` and
+  `process_noise` are derived unless set. Set `duration_s`, not `duration`.
+  Every `coa.sim` function that takes a config now requires a
+  `ScenarioConfig`; the `validateConfig` check and its
+  `SpringDamperRequired` error are gone. Monte Carlo and plot settings moved to
+  `tetherFilterDemoSupport.demoOptions`: `coa.sim.runFilter` takes
+  `'samples_per_interval'` and `coa.sim.runMonteCarlo` takes `'run_count'` and
+  `'nees_confidence'`, and the demo plotting functions take an `options`
+  argument.
+- The demo's `Visualization` and `PlotOutput` static classes are now
+  `tetherFilterDemoSupport` functions (`reportFilterRun`,
+  `plotPredictionHistory`, `plotTruthTrajectory`, `preparePlotOutput`,
+  `plotMode`, `newFigure`, `finishFigure`).
+- Replaced the static classes `coa.sim.Scenario`, `PulsatingScenario`,
+  `Filter`, `MonteCarlo`, `Coordinates` and `Ephemeris` with plain package
+  functions, e.g. `coa.sim.makeInitialEstimate`, `coa.sim.runFilter`.
+  Renamed: `Ephemeris.loadParameters` to `coa.sim.loadEphemeris`,
+  `Ephemeris.prepareParameters` to `coa.sim.prepareEphemeris`, and
+  `Filter.propagate` to `coa.sim.propagateFilter`. Internal helpers moved to
+  `coa.sim` private functions. Error IDs now name the function, e.g.
+  `coa:sim:loadEphemeris:MissingConfig`.
+- Split the demo's `tetherFilterDemoSupport.Analysis` class into one function
+  per report or plot in `tetherFilterDemoSupport.analysis`;
+  `analysis.runAll(monte_carlo, config)` replaces
+  `Analysis.runMonteCarloAnalyses(Analysis.monteCarloAnalyses(), ...)`.
+- Added `coa.util.positionRows`, `coa.util.velocityRows` and
+  `coa.util.bodyRows`, which name the rows of the 18-element three-body
+  state; the toolbox, demo and tests use them instead of index arithmetic.
+  The demo config no longer has `position_rows` and `velocity_rows`.
 - Split `coa.orbit`: the tether functions (`tetherAccel`,
   `tetherSpringDamperAccel`, `tetherFrame`, `tetherInitialState`,
   `pulsatingTetherAccel`, `pulsatingTetherRadialTarget`,

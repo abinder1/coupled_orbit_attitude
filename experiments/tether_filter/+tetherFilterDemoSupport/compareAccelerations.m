@@ -28,17 +28,15 @@ function comparison = compareAccelerations(config, time, truth)
             coa.frame.pulsatingFrameScales(relative(:, 1:3), total_gm);
         kepler_rate(k) = rate / config.time_scale;
         for body = 1:3
-            rows = 3 * (body - 1) + (1:3);
-            body_state = [state(rows); state(rows + 9)];
-            derivative = emframe.embRotatingDerivative(time(k), body_state, ...
-                                                       config.ephemeris_parameters);
+            body_state = state(coa.util.bodyRows(body));
+            derivative = emframe.dynamics.embRotating(time(k), body_state, ...
+                                                      config.ephemeris_parameters);
             ephemeris_free(:, body, k) = derivative(4:6);
-            pulsating = to_pulsating(body_state, separation, separation_rate, rate);
-            pulsating_accel = coa.orbit.cr3bp(pulsating, mu);
+            pulsating = to_pulsating(body_state, separation, separation_rate);
+            pulsating_accel = coa.orbit.pulsatingCr3bp(pulsating, mu, rate, rate_dot);
             cr3bp_free(:, body, k) = to_rotating_accel(pulsating_accel, pulsating, ...
                                                        separation, separation_rate, ...
-                                                       separation_accel, rate, ...
-                                                       rate_dot);
+                                                       separation_accel);
         end
     end
 

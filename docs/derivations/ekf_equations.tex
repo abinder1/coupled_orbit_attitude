@@ -1,0 +1,655 @@
+\documentclass[]{article}
+\PassOptionsToPackage{table}{xcolor}
+
+%%%%%%%%%%%%% Package imports %%%%%%%%%%%%%
+\usepackage[T1]{fontenc}
+\usepackage{titlesec}
+\usepackage[backend=biber, style=numeric]{biblatex}
+\usepackage{multicol}
+\usepackage{easyReview}
+\usepackage{matlab-prettifier}
+\usepackage[letterpaper, margin=1in]{geometry}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{longtable}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{bm}
+\usepackage{bbm}
+\usepackage{hyperref}
+
+%%%%%%%%%%%%% Macro definitions %%%%%%%%%%%%%
+
+\newcommand{\pd}[2]{\frac{\partial\;#1}{\partial\;#2}}
+\newcommand{\pddown}[2]{\frac{\partial}{\partial\;#2} \left[ #1 \right] }
+
+\newcommand{\norm}[1]{\left| \left| #1 \right| \right|_{2}}
+
+\newcommand{\x}{\bm{x}}
+\newcommand{\xh}{\hat{\bm{x}}}
+\newcommand{\z}{\bm{z}}
+\newcommand{\Pm}{\mathbf{P}}
+\newcommand{\Fm}{\mathbf{F}}
+\newcommand{\Gm}{\mathbf{G}}
+\newcommand{\Hm}{\mathbf{H}}
+\newcommand{\Km}{\mathbf{K}}
+\newcommand{\Qm}{\mathbf{Q}}
+\newcommand{\Rm}{\mathbf{R}}
+\newcommand{\Sm}{\mathbf{S}}
+\newcommand{\Phim}{\bm{\Phi}}
+\newcommand{\Id}{\mathbf{I}}
+
+%%%%%%%%%%%%% Title card content %%%%%%%%%%%%%
+\title{Extended Kalman Filter Equations with Process Noise}
+\author{}
+\date{}
+
+%%%%%%%%%%%%% Begin document %%%%%%%%%%%%%
+\begin{document}
+\maketitle
+
+\section*{Model}
+\begin{align}
+  \dot{\x}(t) &= \bm{f}\big(\x(t),\bm{u}(t),t\big) + \Gm(t)\,\bm{w}(t),
+  & \mathbb{E}\!\left[\bm{w}(t)\bm{w}^\top(\tau)\right] &= \Qm(t)\,\delta(t-\tau), \\
+  \z_k &= \bm{h}\big(\x(t_k),t_k\big) + \bm{v}_k,
+  & \mathbb{E}\!\left[\bm{v}_k\bm{v}_j^\top\right] &= \Rm_k\,\delta_{kj},
+\end{align}
+with $\bm{w}$ and $\bm{v}_k$ zero-mean, mutually uncorrelated, and
+uncorrelated with $\x(t_0)\sim\mathcal{N}(\xh_0,\Pm_0)$, $\Pm_0\succ 0$.
+
+\paragraph{Filter-demo model mismatch.}
+In \texttt{tetherFilterDemo}, the deterministic truth uses the ephemeris
+Earth--Moon barycentric dynamics and COA spring-damper tether coupling; the
+EKF propagates the CR3BP model, with the DE440 mass ratio, and its state
+Jacobian. Both states use Earth--Moon pulsating rotating coordinates, and
+sensor predictions, innovations, and reported errors are mapped to
+fixed-scale rotating coordinates at each sample time
+(\texttt{docs/pulsating\_filter\_math.md}). The CR3BP equations are an
+approximation in these axes, not a coordinate conversion of the ephemeris
+dynamics. The initial center-of-mass state is mapped numerically; the
+tether's initial 55-minute inertial spin is converted to the scaled rotating
+velocity using the initial ephemeris frame rate. Truth does not include
+random process-noise realizations even though covariance propagation
+includes process noise.
+
+Jacobians:
+\begin{equation}
+  \Fm(t) = \left.\frac{\partial \bm{f}}{\partial \x}\right|_{\xh(t)}, \qquad
+  \Hm_k  = \left.\frac{\partial \bm{h}}{\partial \x}\right|_{\xh_k^-}.
+\end{equation}
+
+\section*{Propagation (continuous--discrete)}
+For $t\in[t_{k-1},t_k]$, starting from $\xh_{k-1}^+$ and $\Pm_{k-1}^+$:
+\begin{align}
+  \dot{\xh}(t) &= \bm{f}\big(\xh(t),\bm{u}(t),t\big), \\
+  \dot{\Pm}(t) &= \Fm(t)\Pm(t) + \Pm(t)\Fm^\top(t) + \Gm(t)\Qm(t)\Gm^\top(t),
+  \label{eq:lyapunov}
+\end{align}
+giving $\xh_k^- = \xh(t_k)$ and $\Pm_k^- = \Pm(t_k)$.
+Equation~\eqref{eq:lyapunov} is the (linear) Lyapunov differential equation.
+
+Equivalently, using the state transition matrix
+$\dot{\Phim}(t,t_{k-1}) = \Fm(t)\Phim(t,t_{k-1})$, $\Phim(t_{k-1},t_{k-1})=\Id$:
+\begin{align}
+  \Pm_k^- &= \Phim_k \Pm_{k-1}^+ \Phim_k^\top + \Qm_k, \\
+  \Qm_k   &= \int_{t_{k-1}}^{t_k}
+             \Phim(t_k,\tau)\,\Gm(\tau)\Qm(\tau)\Gm^\top(\tau)\,\Phim^\top(t_k,\tau)\,d\tau,
+\end{align}
+where $\Phim_k \equiv \Phim(t_k,t_{k-1})$.
+
+\section*{Continuous measurements: matrix Riccati ODE (Kalman--Bucy)}
+If measurements are available continuously,
+\begin{equation}
+  \z(t) = \bm{h}\big(\x(t),t\big) + \bm{v}(t), \qquad
+  \mathbb{E}\!\left[\bm{v}(t)\bm{v}^\top(\tau)\right] = \Rm(t)\,\delta(t-\tau),
+  \quad \Rm(t)\succ 0,
+\end{equation}
+with $\bm{v}$ uncorrelated with $\bm{w}$, the extended Kalman--Bucy filter is
+\begin{align}
+  \dot{\xh}(t) &= \bm{f}\big(\xh(t),\bm{u}(t),t\big)
+                 + \Km(t)\Big[\z(t) - \bm{h}\big(\xh(t),t\big)\Big], \\
+  \Km(t) &= \Pm(t)\Hm^\top(t)\Rm^{-1}(t), \\
+  \dot{\Pm}(t) &= \Fm(t)\Pm(t) + \Pm(t)\Fm^\top(t) + \Gm(t)\Qm(t)\Gm^\top(t)
+                 - \Pm(t)\Hm^\top(t)\Rm^{-1}(t)\Hm(t)\Pm(t),
+  \label{eq:riccati}
+\end{align}
+with $\Hm(t) = \partial\bm{h}/\partial\x\,\big|_{\xh(t)}$ and
+$\Pm(t_0) = \Pm_0 \succ 0$.
+
+Equation~\eqref{eq:riccati} is the matrix Riccati differential equation.
+The terms $\Fm\Pm + \Pm\Fm^\top$ transport uncertainty through the dynamics,
+$\Gm\Qm\Gm^\top$ injects uncertainty from process noise, and
+$-\Pm\Hm^\top\Rm^{-1}\Hm\Pm$ removes uncertainty through measurement information.
+
+\paragraph{Relation to the continuous--discrete filter.}
+Between discrete measurement times no information is received, so the
+quadratic term is absent and the Riccati equation reduces to the Lyapunov
+equation~\eqref{eq:lyapunov} on $t\in(t_{k-1},t_k)$. The information removal
+then occurs impulsively at each $t_k$ through the discrete (Joseph-form)
+update below. In the limit of densely sampled measurements with
+$\Rm_k = \Rm(t_k)/\Delta t$, the discrete filter recovers~\eqref{eq:riccati}.
+
+\paragraph{Positive definiteness.}
+For $\Pm_0\succ 0$ and $\Rm(t)\succ 0$, the solution of~\eqref{eq:riccati}
+remains symmetric positive definite for all $t\ge t_0$ in exact arithmetic.
+Numerically, integrate the $n(n+1)/2$ independent entries (or a square-root
+factor) to preserve symmetry.
+
+\section*{Measurement update (Joseph form)}
+\begin{align}
+  \tilde{\z}_k &= \z_k - \bm{h}\big(\xh_k^-,t_k\big)
+     && \text{(innovation)} \\
+  \Sm_k &= \Hm_k\Pm_k^-\Hm_k^\top + \Rm_k
+     && \text{(innovation covariance)} \\
+  \Km_k &= \Pm_k^-\Hm_k^\top\Sm_k^{-1}
+     && \text{(gain)} \\
+  \xh_k^+ &= \xh_k^- + \Km_k\tilde{\z}_k
+     && \text{(state update)} \\
+  \Pm_k^+ &= \big(\Id-\Km_k\Hm_k\big)\Pm_k^-\big(\Id-\Km_k\Hm_k\big)^\top
+             + \Km_k\Rm_k\Km_k^\top
+     && \text{(Joseph form)}
+\end{align}
+
+For the optimal gain this reduces analytically to
+\begin{equation}
+  \Pm_k^+ = \big(\Id-\Km_k\Hm_k\big)\Pm_k^-,
+\end{equation}
+but the Joseph form remains symmetric positive semidefinite under round-off
+and is valid for any (possibly suboptimal) $\Km_k$.
+
+\appendix
+\section{Spring-Damper Tether Dynamics}
+
+The compliant tether replaces the ideal prescribed-length constraint with a
+central feedback force. Let
+\begin{equation}
+  \mathbf{d}=\mathbf{p}_2-\mathbf{p}_1,\qquad
+  L=\norm{\mathbf{d}},\qquad
+  \mathbf{e}=\frac{\mathbf{d}}{L},\qquad
+  \dot L=\mathbf{e}^{\top}(\dot{\mathbf{p}}_2-\dot{\mathbf{p}}_1),
+\end{equation}
+and define the reference length $L_{\mathrm{ref}}(t)=L_0+\dot L_{\mathrm{ref}}t$.
+For stiffness $k\geq0$ and damping $c\geq0$, the desired radial acceleration
+is
+\begin{equation}
+  \ddot L_{\mathrm{des}} =
+  -k(L-L_{\mathrm{ref}})-c(\dot L-\dot L_{\mathrm{ref}}).
+  \label{eq:sd-radial-accel}
+\end{equation}
+The geometric contribution from transverse relative velocity is
+\begin{equation}
+  a_{\mathrm{c}} =
+  \frac{\norm{\dot{\mathbf{p}}_2-\dot{\mathbf{p}}_1}^{2}-\dot L^{2}}{L}.
+\end{equation}
+Let $\mathbf{a}_1^0$ and $\mathbf{a}_2^0$ be the unconstrained accelerations.
+The scalar central-force magnitude required to realize
+Eq.~\eqref{eq:sd-radial-accel} is
+\begin{equation}
+  T = \mathbf{e}^{\top}(\mathbf{a}_2^0-\mathbf{a}_1^0)
+      + a_{\mathrm{c}}-\ddot L_{\mathrm{des}},
+\end{equation}
+with mass-weighted accelerations
+\begin{equation}
+  \ddot{\mathbf{p}}_1 = \mathbf{a}_1^0+\eta T\mathbf{e},\qquad
+  \ddot{\mathbf{p}}_2 = \mathbf{a}_2^0-(1-\eta)T\mathbf{e},
+  \qquad \eta=\frac{m_2}{m_1+m_2}.
+\end{equation}
+Consequently, the length error satisfies
+\begin{equation}
+  \ddot e+c\dot e+ke=0,\qquad e=L-L_{\mathrm{ref}},
+\end{equation}
+in the deterministic model, independently of the commanded constant
+$\dot L_{\mathrm{ref}}$. The force can pull or push; it is not clipped to a
+nonnegative tension. Critical damping uses $k=\omega_n^2$ and
+$c=2\omega_n$. The gains and time variable must use consistent units. When an
+ODE is restarted with a new time origin, $L_0$ must be set to the current
+reference length.
+
+The EKF uses the analytic position and velocity Jacobians of these
+accelerations to form $\Fm$ in Eq.~\eqref{eq:lyapunov}. Thus covariance is
+propagated through the same compliant dynamics as the nominal state, rather
+than through the rigid-tether Jacobian. Numerical integration and process
+noise can still produce nonzero length error.
+
+\section{Process Noise for the Tethered State}
+
+The process-noise channels below are additive acceleration perturbations in
+the state equation. Their shapes are unchanged when the spring-damper model is
+selected. They were originally derived for the rigid-tether propagation, so
+their spectral densities and physical interpretation have not yet been
+validated for a compliant tether. In the compliant model, radial noise is
+subsequently acted on by the spring-damper feedback in the deterministic
+dynamics; the steady-state calculation in
+\texttt{tether\_covariance\_effects.tex} is a useful linearized check, not a
+validation of those noise assumptions.
+
+\subsection{Common-mode tether acceleration}
+
+An optional independent isotropic white-acceleration channel applies the same
+acceleration to both tether endpoints. In positions-then-velocities ordering,
+its covariance contribution per unit fixed-scaled solver time is
+\begin{equation}
+  \mathbf{W}_{\mathrm{common}} = q_{\mathrm{common}}\Gm_{\mathrm{common}}
+  \Gm_{\mathrm{common}}^\top,\qquad
+  \Gm_{\mathrm{common}} =
+  \begin{bmatrix}\mathbf{0}_{9\times3}\\\mathbf{I}_3\\
+                  \mathbf{I}_3\\\mathbf{0}_{3\times3}\end{bmatrix}.
+\end{equation}
+It drives the tether center of mass but not its relative acceleration. The
+channel is omitted when its PSD is not supplied. In pulsating coordinates,
+the complete fixed-scale noise covariance is transformed as described in the
+document \texttt{docs/pulsating\_filter\_math.md}.
+
+\section{Radial Process Noise with Variable Separation}
+
+Let $\mathbf{d}=\mathbf{p}_2-\mathbf{p}_1$ and
+$\mathbf{e}=\mathbf{d}/\norm{\mathbf{d}}$. Model uncertainty in the tether
+tension as a scalar, zero-mean white Gaussian input $\xi_T(t)$ with spectral
+density $q_T(t)$:
+\begin{equation}
+  \mathbb{E}\!\left[\xi_T(t)\xi_T(\tau)\right]
+  =q_T(t)\delta(t-\tau).
+\end{equation}
+For the rigid-tether reference model (not implemented in the code), the
+deterministic accelerations include the correction $\mathbf{q}$ from the
+rigid-tether derivation. For the implemented spring-damper model, they are
+instead computed from the feedback law above.
+In either case, the stochastic radial acceleration is added to the resulting
+deterministic acceleration as a separate process-noise input.
+
+Use normalized masses $\bar m_1=1-\eta$ and $\bar m_2=\eta$, and interpret
+$\xi_T$ as an equal-and-opposite perturbing force per unit total mass. Its
+acceleration contributions are obtained from the normalized force balances:
+\begin{align*}
+  (1-\eta)\,\delta\ddot{\mathbf{p}}_1 &= \mathbf{e}\xi_T, &
+  \eta\,\delta\ddot{\mathbf{p}}_2 &= -\mathbf{e}\xi_T.
+\end{align*}
+Dividing each equation by its normalized mass gives the acceleration
+perturbations:
+\begin{align*}
+  \delta\ddot{\mathbf{p}}_1 &= \frac{\mathbf{e}}{1-\eta}\xi_T, &
+  \delta\ddot{\mathbf{p}}_2 &= -\frac{\mathbf{e}}{\eta}\xi_T.
+\end{align*}
+Since $\ddot{\mathbf{d}}=\ddot{\mathbf{p}}_2-\ddot{\mathbf{p}}_1$,
+subtracting the first perturbation from the second gives the relative radial
+acceleration:
+\begin{equation}
+  \delta\ddot{\mathbf{d}}
+  =-\left(\frac{1}{\eta}+\frac{1}{1-\eta}\right)\mathbf{e}\xi_T
+  =-\frac{\mathbf{e}}{\eta(1-\eta)}\xi_T.
+\end{equation}
+Consequently, radial diffusion perturbs the separation. Its subsequent
+evolution depends on the selected deterministic model: the rigid correction
+does not cancel the added noise, while the spring-damper responds to the
+resulting length error.
+
+To place these acceleration perturbations in the EKF state equation, use the
+state ordering
+\begin{equation}
+  \x=[\mathbf{p}_1^\top,\mathbf{p}_2^\top,
+      \dot{\mathbf{p}}_1^\top,\dot{\mathbf{p}}_2^\top]^\top.
+\end{equation}
+In the first-order state equation, the position derivatives are the
+velocities, so this acceleration noise enters only the velocity-derivative
+entries. The position blocks of the diffusion vector are zero, and its
+velocity blocks are the acceleration coefficients derived above:
+\begin{equation}
+  \Gm_T(\x) =
+  \begin{bmatrix}
+    \mathbf{0}_3\\
+    \mathbf{0}_3\\
+    \mathbf{e}/(1-\eta)\\
+    -\mathbf{e}/\eta
+  \end{bmatrix},
+  \qquad
+  \dot{\Pm} = \Fm\Pm+\Pm\Fm^\top+\Gm_T q_T \Gm_T^\top.
+\end{equation}
+The covariance contribution follows by substituting the scalar input
+coefficient $\Gm_T$ and its spectral density $q_T$ into the general process
+noise term $\Gm\Qm\Gm^\top$ in the covariance propagation equation.
+
+For the rigid model this is a nominal-drift-plus-radial-diffusion
+approximation: the deterministic constraint correction is not re-solved to
+cancel the added noise, so noisy realizations can depart from the prescribed
+separation. For the compliant model, the spring-damper responds to that
+separation error, but the radial-noise model remains the same unvalidated
+additive channel. Since $\mathbf{e}$ depends on the state, the diffusion is
+state-dependent; an EKF evaluates $\Gm_T$ along the nominal trajectory,
+yielding a local Gaussian approximation.
+
+\section{Transverse Process Noise}
+
+Let
+\begin{equation}
+  \mathbf{d}=\mathbf{p}_2-\mathbf{p}_1,\qquad
+  \mathbf{e}=\frac{\mathbf{d}}{\norm{\mathbf{d}}},\qquad
+  \mathbf{P}_\perp=\mathbf{I}_3-\mathbf{e}\mathbf{e}^\top.
+\end{equation}
+The matrix $\mathbf{P}_\perp$ selects the plane perpendicular to the tether
+direction. Model an uncertain transverse force per unit total mass
+using a zero-mean white Gaussian vector input $\bm{\xi}_\perp(t)$:
+\begin{equation}
+  \mathbb{E}\!\left[
+    \bm{\xi}_\perp(t)\bm{\xi}_\perp^\top(\tau)
+  \right]
+  =q_\perp(t)\mathbf{I}_3\delta(t-\tau).
+\end{equation}
+The equal-and-opposite normalized force perturbations are
+\begin{equation}
+  \delta\mathbf{f}_1(t)=\mathbf{P}_\perp\bm{\xi}_\perp(t),\qquad
+  \delta\mathbf{f}_2(t)=-\mathbf{P}_\perp\bm{\xi}_\perp(t).
+\end{equation}
+Although the input is written as a three-vector, multiplication by
+$\mathbf{P}_\perp$ removes its component along $\mathbf{e}$, leaving two
+independent transverse directions.
+
+Using normalized masses $\bar m_1=1-\eta$ and $\bar m_2=\eta$, divide the
+force perturbations by the respective masses to obtain
+\begin{align}
+  \delta\ddot{\mathbf{p}}_1
+    &=\frac{\mathbf{P}_\perp\bm{\xi}_\perp}{1-\eta}, &
+  \delta\ddot{\mathbf{p}}_2
+    &=-\frac{\mathbf{P}_\perp\bm{\xi}_\perp}{\eta}, \\
+  \delta\ddot{\mathbf{d}}
+    &=-\left(\frac{1}{1-\eta}+\frac{1}{\eta}\right)
+      \mathbf{P}_\perp\bm{\xi}_\perp
+    =-\frac{\mathbf{P}_\perp\bm{\xi}_\perp}{\eta(1-\eta)}.
+\end{align}
+The relative acceleration is perpendicular to the current separation,
+because $\mathbf{d}^\top\mathbf{P}_\perp=\mathbf{0}^\top$. Thus this noise
+has no instantaneous radial-acceleration component.
+
+For the state ordering
+$\x=[\mathbf{p}_1^\top,\mathbf{p}_2^\top,
+\dot{\mathbf{p}}_1^\top,\dot{\mathbf{p}}_2^\top]^\top$, define
+\begin{equation}
+  \Gm_\perp(\x)=
+  \begin{bmatrix}
+    \mathbf{0}_{3\times3}\\
+    \mathbf{0}_{3\times3}\\
+    \mathbf{P}_\perp/(1-\eta)\\
+    -\mathbf{P}_\perp/\eta
+  \end{bmatrix},\qquad
+  \dot{\Pm}=\Fm\Pm+\Pm\Fm^\top
+    +\Gm_\perp(q_\perp\mathbf{I}_3)\Gm_\perp^\top.
+\end{equation}
+For the rigid-tether reference model, passing the unconstrained acceleration noise
+through the acceleration map in equation~13 gives the same result:
+the map corrects only the relative component parallel to $\mathbf{d}$, and
+$\mathbf{P}_\perp$ has no such component. With an initially constraint-
+consistent state and deterministic drift that enforces the acceleration-
+level constraint, this continuous-time diffusion does not inject noise into
+the fixed-length or radial-velocity constraints. A finite-step numerical
+integrator may nevertheless accumulate constraint error, which should be
+monitored. These constraint-preservation statements apply to the rigid
+model, not the spring-damper model. With compliant dynamics the same
+transverse acceleration channel is used, but subsequent motion is governed by
+the spring-damper law and is not an exact fixed-length constraint. Since
+$\mathbf{P}_\perp$ depends on the state, an EKF evaluates $\Gm_\perp$ along
+the nominal trajectory.
+
+\section{Sensors}\label{sec:sensors}
+
+Table~\ref{tab:sensor_list} lists the sensors implemented in
+\texttt{coa.meas.measurementModels}; the model listing below defines their
+measurement equations. The sensors form eight groups selected by name in the
+\texttt{sensors} argument, e.g.\ \texttt{["dsn\_range", "crosslink\_range"]}.
+The table follows the code's order (\texttt{coa.meas.sensorNames}): groups in
+stacked order, and sensors and rows within a group in the order they are
+stacked in $\bm{h}$. Sensor numbers count the stacked order with every group
+selected (the default). The noise
+values are the nominal $1\sigma$ accuracies from
+\texttt{coa.meas.measurementCovariances}, named by their \texttt{meas\_covs}
+field. Bodies are the tether end~$\mathbf{r}_1$, the catch
+mechanism~$\mathbf{r}_2$ and the payload~$\mathbf{r}_3$.
+
+\definecolor{groupband}{gray}{0.88}
+\newlength{\sensorcolS}
+\newlength{\sensorcolM}
+\newlength{\sensorcolN}
+\newcommand{\sensorgroup}[4]{%
+  \multicolumn{5}{@{}>{\columncolor{groupband}[0pt][0pt]}p{\linewidth}@{}}{\rule{0pt}{2.6ex}\textbf{Group #1}
+    \ \ $\cdot$\ \ \texttt{#2}\ \ $\cdot$\ \ #3
+    \hfill\textit{#4}\ }\\[0.3ex]}
+
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.25}
+\setlength{\sensorcolM}{0.31\linewidth}
+\setlength{\sensorcolN}{0.21\linewidth}
+\setlength{\sensorcolS}{\dimexpr\linewidth-\sensorcolM-\sensorcolN-4.2em-8\tabcolsep\relax}
+\begin{longtable}{@{}>{\raggedleft\arraybackslash}p{1.6em}
+  >{\raggedright\arraybackslash}p{\sensorcolS}
+  >{\raggedright\arraybackslash}p{\sensorcolM}
+  >{\centering\arraybackslash}p{2.6em}
+  >{\raggedright\arraybackslash}p{\sensorcolN}@{}}
+\caption{Implemented sensors, ordered by measurement group.}
+\label{tab:sensor_list}\\
+\toprule
+\# & Sensor & Measurement model & Rows & Noise ($1\sigma$) \\
+\midrule
+\endfirsthead
+\toprule
+\# & Sensor & Measurement model & Rows & Noise ($1\sigma$) \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+\sensorgroup{1}{ground\_angles}{Ground optical angles}{6 rows of $\bm{h}$}
+1 & Ground optical angles of $\mathbf{r}_1$ & $(\alpha,\delta) = (h_1,h_2)(\mathbf{r}_1)$ & 1--2 & 2\,arcsec\newline\texttt{ground\_angles} \\
+2 & Ground optical angles of $\mathbf{r}_2$ & $(\alpha,\delta) = (h_1,h_2)(\mathbf{r}_2)$ & 3--4 & same \\
+3 & Ground optical angles of $\mathbf{r}_3$ & $(\alpha,\delta) = (h_1,h_2)(\mathbf{r}_3)$ & 5--6 & same \\
+\sensorgroup{2}{onboard\_angles}{Camera / star-tracker angles}{4 rows of $\bm{h}$}
+4 & Onboard camera angles of the catch mechanism from the payload & $(\alpha,\delta) = (h_1,h_2)(\mathbf{r}_2-\mathbf{r}_3)$ & 1--2 & 5\,arcsec\newline\texttt{camera\_angles} \\
+5 & Star-tracker angles of the tether orientation & $(\alpha,\delta) = (h_1,h_2)(\mathbf{r}_2-\mathbf{r}_1)$ & 3--4 & 10\,arcsec\newline\texttt{star\_tracker\_angles} \\
+\sensorgroup{3}{camera\_angular\_size}{Camera angular size}{1 row of $\bm{h}$}
+6 & Onboard camera angular size of the tether in the payload's sky & $\theta = h_3(\mathbf{r}_1-\mathbf{r}_3,\ \mathbf{r}_2-\mathbf{r}_3)$ & 1 & $\sqrt{2}\cdot5$\,arcsec\newline\texttt{camera\_angular\_size} \\
+\sensorgroup{4}{dsn\_range}{DSN range}{3 rows of $\bm{h}$}
+7 & DSN ground radar range to $\mathbf{r}_1$ & $r = h_4(\mathbf{r}_1)$ & 1 & 10\,m\newline\texttt{dsn\_range} \\
+8 & DSN ground radar range to $\mathbf{r}_2$ & $r = h_4(\mathbf{r}_2)$ & 2 & same \\
+9 & DSN ground radar range to $\mathbf{r}_3$ & $r = h_4(\mathbf{r}_3)$ & 3 & same \\
+\sensorgroup{5}{dsn\_range\_rate}{DSN range rate}{3 rows of $\bm{h}$}
+10 & DSN ground radar range rate of body~1 & $\dot{r} = h_5(\mathbf{r}_1,\ \mathbf{v}_1)$ & 1 & 1\,mm/s\newline\texttt{dsn\_range\_rate} \\
+11 & DSN ground radar range rate of body~2 & $\dot{r} = h_5(\mathbf{r}_2,\ \mathbf{v}_2)$ & 2 & same \\
+12 & DSN ground radar range rate of body~3 & $\dot{r} = h_5(\mathbf{r}_3,\ \mathbf{v}_3)$ & 3 & same \\
+\sensorgroup{6}{crosslink\_range}{Crosslink range}{2 rows of $\bm{h}$}
+13 & RF crosslink range, payload to catch mechanism & $r = h_4(\mathbf{r}_2-\mathbf{r}_3)$ & 1 & 1\,m\newline\texttt{crosslink\_range} \\
+14 & RF crosslink range, catch mechanism to tether end (tether length) & $r = h_4(\mathbf{r}_2-\mathbf{r}_1)$ & 2 & same \\
+\sensorgroup{7}{crosslink\_range\_rate}{Crosslink range rate}{2 rows of $\bm{h}$}
+15 & RF crosslink Doppler, payload to catch mechanism & $\dot{r} = h_5(\mathbf{r}_2-\mathbf{r}_3,\ \mathbf{v}_2-\mathbf{v}_3)$ & 1 & 1\,mm/s\newline\texttt{crosslink\_range\_rate} \\
+16 & RF crosslink Doppler, catch mechanism to tether end (tether length rate) & $\dot{r} = h_5(\mathbf{r}_2-\mathbf{r}_1,\ \mathbf{v}_2-\mathbf{v}_1)$ & 2 & same \\
+\sensorgroup{8}{gnss\_position}{GNSS position}{9 rows of $\bm{h}$}
+17 & Lunar PN\&T/GNSS position fix of $\mathbf{r}_1$ & $\mathbf{z} = h_6(\mathbf{r}_1)$ & 1--3 & 10\,m per axis\newline\texttt{gnss\_position} \\
+18 & Lunar PN\&T/GNSS position fix of $\mathbf{r}_2$ & $\mathbf{z} = h_6(\mathbf{r}_2)$ & 4--6 & same \\
+19 & Lunar PN\&T/GNSS position fix of $\mathbf{r}_3$ & $\mathbf{z} = h_6(\mathbf{r}_3)$ & 7--9 & same \\
+\end{longtable}
+}
+
+\subsection{Model listing}
+
+Angles measurement, input position vector $\boldsymbol{\rho}$:
+
+\begin{align}
+  \alpha &= h_1(\boldsymbol{\rho})
+          = \operatorname{atan2}(\rho_y,\rho_x), \\
+  \delta &= h_2(\boldsymbol{\rho})
+          = \operatorname{atan2}\!\left(\rho_z,
+              \sqrt{\rho_x^2+\rho_y^2}\right).
+  \label{eq:measurement-angles}
+\end{align}
+The declination expression is equivalent to
+$\arcsin(\rho_z/\|\boldsymbol{\rho}\|)$. Right ascension is quadrant-aware;
+the value and its Jacobian are undefined on the $z$ axis
+($\rho_x=\rho_y=0$).
+
+The Jacobian returned by \texttt{coa.meas.angles} is
+\begin{equation}
+  \pd{[\alpha,\delta]^\top}{\boldsymbol{\rho}} =
+  \begin{bmatrix}
+    -\rho_y/q & \rho_x/q & 0 \\
+    -\rho_x\rho_z/(r^2\sqrt{q}) &
+    -\rho_y\rho_z/(r^2\sqrt{q}) & \sqrt{q}/r^2
+  \end{bmatrix},\quad
+  q=\rho_x^2+\rho_y^2,\quad r=\|\boldsymbol{\rho}\|.
+\end{equation}
+
+Angular size measurement, input position vectors $\boldsymbol{\rho}_1$ and
+$\boldsymbol{\rho}_2$:
+
+\begin{equation}
+  \theta = h_3(\boldsymbol{\rho}_1,\boldsymbol{\rho}_2)
+  = \arccos(\mathbf{u}_1^\top\mathbf{u}_2),\qquad
+  \mathbf{u}_i=\frac{\boldsymbol{\rho}_i}{\|\boldsymbol{\rho}_i\|}.
+  \label{eq:measurement-angular-size}
+\end{equation}
+The cosine is clamped to $[-1,1]$ against floating-point roundoff. The
+measurement value is defined for parallel and antiparallel nonzero vectors,
+but the Jacobians are rejected when $\sin\theta<10^{-12}$. For other inputs,
+\begin{align}
+  \pd{\theta}{\boldsymbol{\rho}_1}
+    &= -\frac{(\mathbf{u}_2-c\mathbf{u}_1)^\top}
+             {\|\boldsymbol{\rho}_1\|\sin\theta}, \\
+  \pd{\theta}{\boldsymbol{\rho}_2}
+    &= -\frac{(\mathbf{u}_1-c\mathbf{u}_2)^\top}
+             {\|\boldsymbol{\rho}_2\|\sin\theta},\qquad
+  c=\mathbf{u}_1^\top\mathbf{u}_2.
+\end{align}
+
+Range measurement, input position vector $\boldsymbol{\rho}$:
+
+\begin{equation}
+  r = h_4(\boldsymbol{\rho}) = \|\boldsymbol{\rho}\|,\qquad
+  \pd{r}{\boldsymbol{\rho}} = \frac{\boldsymbol{\rho}^\top}{r}
+  \quad(r>0).
+  \label{eq:measurement-range}
+\end{equation}
+The range value is defined at $\boldsymbol{\rho}=0$, but the Jacobian is not.
+
+Range rate measurement, input position and velocity vectors
+$\boldsymbol{\rho}$ and $\dot{\boldsymbol{\rho}}$:
+
+\begin{align}
+  \dot{r} &= h_5(\boldsymbol{\rho},\dot{\boldsymbol{\rho}})
+    = \frac{\boldsymbol{\rho}^\top\dot{\boldsymbol{\rho}}}{r},
+    \qquad r=\|\boldsymbol{\rho}\|, \\
+  \pd{\dot{r}}{\boldsymbol{\rho}}
+    &= \frac{(\dot{\boldsymbol{\rho}}-\dot{r}\mathbf{u})^\top}{r},
+  \qquad
+  \pd{\dot{r}}{\dot{\boldsymbol{\rho}}}=\mathbf{u}^\top,
+  \qquad \mathbf{u}=\frac{\boldsymbol{\rho}}{r}.
+  \label{eq:measurement-range-rate}
+\end{align}
+Both value and Jacobians are undefined at $r=0$.
+
+The lunar PN\&T position measurement is
+\begin{equation}
+  \mathbf{z}_{\mathrm{PN\&T}}=h_6(\boldsymbol{\rho})
+  =\boldsymbol{\rho},\qquad
+  \pd{\mathbf{z}_{\mathrm{PN\&T}}}{\boldsymbol{\rho}}=\mathbf{I}_3.
+  \label{eq:measurement-pnt}
+\end{equation}
+It measures position only.
+
+\section{Relative Payload--Catch-Mechanism State in the Tether Frame}
+\label{sec:relative-state}
+
+\paragraph{Quantity of interest.}
+The rendezvous depends on the payload state relative to the catch mechanism,
+\begin{equation}
+  \bm{d} = \begin{bmatrix} \mathbf{r}_3 - \mathbf{r}_2 \\ \mathbf{v}_3 - \mathbf{v}_2 \end{bmatrix}
+         = \mathbf{T}\,\x, \qquad
+  \mathbf{T} = \begin{bmatrix}
+    \mathbf{0} & -\Id & \Id & \mathbf{0} & \mathbf{0} & \mathbf{0} \\
+    \mathbf{0} & \mathbf{0} & \mathbf{0} & \mathbf{0} & -\Id & \Id
+  \end{bmatrix} \in \mathbb{R}^{6\times 18},
+  \label{eq:relative-state}
+\end{equation}
+with the $3\times3$ blocks acting on $\x=[\mathbf{r}_1;\mathbf{r}_2;\mathbf{r}_3;
+\mathbf{v}_1;\mathbf{v}_2;\mathbf{v}_3]$ in state order.
+
+\paragraph{It is derived, not measured.}
+$\bm{d}$ is not a filter state and is never added to $\x$. It is an affine
+(here linear) function of the estimated state, so its estimate and uncertainty
+follow exactly from the filter output, with no extra propagation or
+linearization:
+\begin{equation}
+  \hat{\bm{d}}_k^+ = \mathbf{T}\,\xh_k^+, \qquad
+  \Pm_{d,k}^+ = \mathbf{T}\,\Pm_k^+\,\mathbf{T}^\top
+  = \Pm_{33} + \Pm_{22} - \Pm_{23} - \Pm_{32}\ \text{(position block)}.
+  \label{eq:relative-cov}
+\end{equation}
+The cross-covariances $\Pm_{23}$ matter: they reduce the relative uncertainty
+when the two bodies' errors are positively correlated, so $\Pm_{d}$ cannot be
+formed from the per-body blocks alone. For the Monte Carlo error samples
+$\bm{e}^{(i)} = \x^{(i)} - \xh^{(i)}$ the same map applies,
+$\bm{e}_d^{(i)} = \mathbf{T}\bm{e}^{(i)}$, so the relative-state samples
+reuse the existing runs. Sensors 4, 13 and 15 of
+Table~\ref{tab:sensor_list} observe $\bm{d}$ directly, and their Jacobians
+factor through it, $\Hm = (\partial\bm{h}/\partial\bm{d})\,\mathbf{T}$
+(Sec.~\ref{sec:sensors}).
+
+\paragraph{Tether frame.}
+The distribution is expressed in a frame defined by the tether geometry:
+\begin{equation}
+  \hat{\mathbf{e}}_1 = \frac{\mathbf{r}_2-\mathbf{r}_1}{\norm{\mathbf{r}_2-\mathbf{r}_1}},
+  \qquad
+  \hat{\mathbf{e}}_3 = \frac{(\mathbf{r}_2-\mathbf{r}_1)\times(\mathbf{v}_2-\mathbf{v}_1)}
+                         {\norm{(\mathbf{r}_2-\mathbf{r}_1)\times(\mathbf{v}_2-\mathbf{v}_1)}},
+  \qquad
+  \hat{\mathbf{e}}_2 = \hat{\mathbf{e}}_3\times\hat{\mathbf{e}}_1.
+  \label{eq:tether-frame}
+\end{equation}
+For a spinning tether $\hat{\mathbf{e}}_1$ is along the tether, $\hat{\mathbf{e}}_3$
+is its spin axis as observed in the scenario's rotating axes, and
+$\hat{\mathbf{e}}_2$ is the in-plane transverse direction.
+Let $\mathbf{C}$ have rows $\hat{\mathbf{e}}_1^\top,\hat{\mathbf{e}}_2^\top,
+\hat{\mathbf{e}}_3^\top$ (resolved in the scenario's rotating frame, in which
+the state and the velocities $\mathbf{v}_i$ are expressed). Then
+\begin{equation}
+  \bm{d}_{\mathrm{tf}} = \mathrm{blkdiag}(\mathbf{C},\mathbf{C})\,\bm{d}, \qquad
+  \Pm_{d,\mathrm{tf}} = \mathbf{M}\,\Pm\,\mathbf{M}^\top, \qquad
+  \mathbf{M} = \mathrm{blkdiag}(\mathbf{C},\mathbf{C})\,\mathbf{T}.
+\end{equation}
+
+\paragraph{Procedure.}
+\begin{enumerate}
+  \item Evaluate $\mathbf{C}$ once from the reference run's final posterior
+        estimate $\xh_K^+$ (the best available knowledge of the tether
+        geometry; the truth is not available to a real filter). The frame is
+        then a fixed, deterministic rotation shared by every Monte Carlo sample
+        and by the covariance.
+  \item Form $\mathbf{M}$, and map the final-time Monte Carlo errors and the
+        final posterior covariance: $\bm{e}_{d,\mathrm{tf}}^{(i)}=\mathbf{M}\bm{e}_K^{(i)}$,
+        $\Pm_{d,\mathrm{tf}}=\mathbf{M}\Pm_K^+\mathbf{M}^\top$.
+  \item Rescale to physical units (m and mm/s), divide each component by its
+        predicted standard deviation $\sqrt{[\Pm_{d,\mathrm{tf}}]_{jj}}$, and
+        compare to $\mathcal{N}(0,\mathrm{corr}(\Pm_{d,\mathrm{tf}}))$:
+        histograms against the unit normal on the diagonal, samples with the
+        $3\sigma$ covariance ellipse below it, and sample minus predicted
+        correlation above it. Report predicted standard deviation against
+        sample RMS for each component.
+\end{enumerate}
+
+\paragraph{Evaluation times.}
+The procedure is applied at two final-time endpoints, each with its own figure
+and table: the last measurement update ($t=1410$ min), and the end of the
+scenario ($t=1440$ min, a 30-minute coast after the last update), which is a
+prediction only. At the second endpoint the reference run's estimate and
+covariance are the filter's open-loop prediction from $K$, so $\Pm$ includes
+process noise accumulated over the final leg, while the simulated truth carries
+none. Sample spreads below the predicted values are therefore expected there.
+Each Monte Carlo run is propagated from its last posterior to $t=1440$ min
+without drawing any further random numbers, so no earlier result changes.
+
+\paragraph{Caveats.}
+Because $\mathbf{C}$ is taken from the estimate, the frame's own error is
+ignored; this is a first-order approximation, accurate when the estimate error
+is small relative to the tether length. $\hat{\mathbf{e}}_1$ is undefined if
+$\mathbf{r}_1=\mathbf{r}_2$, and $\hat{\mathbf{e}}_3$ is undefined if
+$\mathbf{v}_2-\mathbf{v}_1$ is parallel to $\mathbf{r}_2-\mathbf{r}_1$ (a
+non-spinning tether). The sample correlations have a standard error of about
+$1/\sqrt{N}$ for $N$ runs.
+
+\end{document}

@@ -9,6 +9,7 @@ classdef CompareAccelerationsTest < matlab.unittest.TestCase
             original_path = path;
             addpath(fullfile(root, 'toolbox'));
             addpath(fullfile(root, 'experiments', 'tether_filter'));
+            addpath(fullfile(root, 'tests', 'support'));
             addpath(fullfile(root, 'external', 'ephem_integrator', 'toolbox'));
             addpath(fullfile(root, 'external', 'ephem_integrator', 'tests', 'support'));
             tc.addTeardown(@path, original_path);
@@ -20,7 +21,7 @@ classdef CompareAccelerationsTest < matlab.unittest.TestCase
 
         function comparesAccelerationsAtTruthStates(tc)
             import tetherFilterDemoSupport.*
-            [parameters, config, state] = inputs();
+            [parameters, config, state] = syntheticEphemerisInputs();
             config.ephemeris_parameters = parameters;
             config.length_scale = 384400;
             config.time_scale = 375190.258892627;
@@ -50,10 +51,9 @@ classdef CompareAccelerationsTest < matlab.unittest.TestCase
                 rate_dot = -1.5 * rate * separation_rate / separation;
                 tc.verifyEqual(result.kepler_rate(k), rate / config.time_scale);
                 for body = 1:3
-                    rows = 3 * (body - 1) + (1:3);
-                    body_state = [x(rows); x(rows + 9)];
-                    free = emframe.embRotatingDerivative(times(k), body_state, ...
-                                                         parameters);
+                    body_state = x(coa.util.bodyRows(body));
+                    free = emframe.dynamics.embRotating(times(k), body_state, ...
+                                                        parameters);
                     tc.verifyEqual(result.ephemeris_free(:, body, k), ...
                                    free(4:6) * scale, 'AbsTol', 1e-15);
                     inertial = [basis * body_state(1:3); ...
@@ -94,18 +94,4 @@ classdef CompareAccelerationsTest < matlab.unittest.TestCase
         end
 
     end
-end
-
-function [parameters, config, state] = inputs()
-    fixture = refinementPointwiseInputs();
-    force = emframe.makeForceModel(fixture.constants, [10, 399, 301], true);
-    scales = struct('length', 384400, 'time', 375190.258892627);
-    parameters = emframe.prepareScaledDynamics(fixture.ephemeris, ...
-                                               [0, 172800], force, scales);
-    config.mass_2_fraction = 0.3;
-    config.tether_length_rate = 0;
-    config.spring_damper = struct('initial_length', 0.08, ...
-                                  'stiffness', 3, 'damping', 4);
-    state = [0.6; 0.1; 0.12; 0.67; 0.04; 0.17; 0.8; 0.2; 0.1; ...
-             0.02; 0.24; 0.01; 0.03; 0.2; 0.02; -0.02; 0.15; 0.1];
 end

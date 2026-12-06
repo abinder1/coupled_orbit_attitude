@@ -5,7 +5,7 @@ function [z, dz_drho_1, dz_drho_2] = angularSize(rho_1, rho_2)
     %   z = coa.meas.angularSize(rho_1, rho_2) returns the angle
     %   z = acos(rho_1 . rho_2 / (|rho_1| |rho_2|)) in [0, pi] in radians.
     %   Implements Eq. eq:measurement-angular-size in
-    %   derivations/ekf_equations.tex.
+    %   docs/derivations/ekf_equations.tex.
     %
     %   [z, dz_drho_1, dz_drho_2] = coa.meas.angularSize(...) also returns the
     %   1x3 Jacobians with respect to rho_1 and rho_2. The angle is defined

@@ -1,0 +1,177 @@
+% Copyright (c) 2026 Andrew Binder
+
+classdef FilterRunTest < matlab.unittest.TestCase
+    % Tests for the coa.sim filter, measurement update, reporting and Monte Carlo.
+    methods (TestMethodSetup)
+
+        function addDependencyPaths(tc)
+            root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
+            original_path = path;
+            addpath(fullfile(root, 'toolbox'));
+            addpath(fullfile(root, 'tests', 'support'));
+            addpath(fullfile(root, 'external', 'ephem_integrator', 'toolbox'));
+            addpath(fullfile(root, 'external', 'ephem_integrator', 'tests', 'support'));
+            tc.addTeardown(@path, original_path);
+        end
+
+    end
+
+    methods (Test)
+
+        function pulsatingEstimateAndFilterUseScaledFrame(tc)
+            import coa.sim.*
+            [parameters, config] = syntheticScenarioInputs();
+            [state, covariance, factor] = makeInitialEstimate(config);
+            [rotating_covariance, rotating_factor] = initialCovariance(config);
+            frame = frameScales(0, parameters);
+            jacobian = @coa.frame.pulsatingThreeBodyJacobian;
+            J = jacobian(frame.separation, frame.separation_rate);
+            tc.verifyEqual(J * covariance * J', rotating_covariance, 'AbsTol', 1e-14);
+            tc.verifyEqual(J * factor, rotating_factor, 'AbsTol', 1e-14);
+            tc.verifyEqual(covariance, factor * factor', 'AbsTol', 1e-14);
+            tc.verifyGreaterThan(norm(covariance(1:9, 10:18), 'fro'), 1e-15);
+
+            noise = calibratedProcessNoise(config);
+            rhs = filterDynamicsFunction(config, noise);
+            time = config.duration / 2;
+            derivative = rhs(time, [state; covariance(:)]);
+            frame = frameScales(time, parameters);
+            force = parameters.force;
+            mu = force.moonGm / (force.earthGm + force.moonGm);
+            payload = state([7:9, 16:18]);
+            expected = coa.orbit.pulsatingCr3bp(payload, mu, frame.rate, ...
+                                                frame.rate_dot);
+            tc.verifyEqual(derivative(16:18), expected, 'AbsTol', 1e-12);
+            tc.verifyTrue(all(isfinite(derivative)));
+        end
+
+        function pulsatingMeasurementUpdateAndStatisticsAreFrameInvariant(tc)
+            import coa.sim.*
+            [parameters, config, rotating_truth] = syntheticEphemerisInputs();
+            config.ephemeris_parameters = parameters;
+            config.ekf_iterations = 1;
+            time = 0.12;
+            J = reportingJacobian(time, config);
+            rotating_prior = rotating_truth + (1:18)' * 1e-5;
+            A = eye(18) + 0.01 * reshape(sin(1:324), 18, 18);
+            rotating_P = 1e-5 * (A * A');
+            covariances = coa.meas.measurementCovariances(1, 1);
+            initial_rng = rng;
+            tc.addTeardown(@rng, initial_rng);
+            rng(12);
+            update = measurementUpdate(J \ rotating_prior, ...
+                                       (J \ rotating_P) / J', ...
+                                       J \ rotating_truth, ...
+                                       covariances, config, time);
+            rng(12);
+            fixed = fixedFrameUpdate(rotating_prior, rotating_P, rotating_truth, ...
+                                     covariances, config);
+            reported = reportingUpdate(update, time, config);
+            tc.verifyEqual(reported.posterior_state, fixed.posterior_state, ...
+                           'AbsTol', 1e-9);
+            tc.verifyEqual(reported.posterior_covariance, ...
+                           fixed.posterior_covariance, ...
+                           'AbsTol', 1e-11);
+            tc.verifyEqual(reported.gain, fixed.gain, 'AbsTol', 1e-8);
+            tc.verifyEqual(update.innovation, fixed.innovation, 'AbsTol', 1e-12);
+            tc.verifyEqual(update.innovation_covariance, ...
+                           fixed.innovation_covariance, ...
+                           'AbsTol', 1e-12);
+            puls_error = update.truth_state - update.posterior_state;
+            rot_error = reported.truth_state - reported.posterior_state;
+            puls_nees = puls_error' * (update.posterior_covariance \ puls_error);
+            rot_nees = rot_error' * (reported.posterior_covariance \ rot_error);
+            tc.verifyEqual(puls_nees, rot_nees, 'RelTol', 1e-7);
+            for body = 1:3
+                rows = coa.util.bodyRows(body);
+                a = puls_error(rows)' * ...
+                    (update.posterior_covariance(rows, rows) \ puls_error(rows));
+                b = rot_error(rows)' * ...
+                    (reported.posterior_covariance(rows, rows) \ rot_error(rows));
+                tc.verifyEqual(a, b, 'RelTol', 1e-7);
+            end
+        end
+
+        function reportingUsesCompleteTimeDependentCovariance(tc)
+            import coa.sim.*
+            [parameters, config, state] = syntheticEphemerisInputs();
+            config.ephemeris_parameters = parameters;
+            config.length_scale = 384400;
+            config.time_scale = 375190.258892627;
+            times = [0, 0.12];
+            A = eye(18) + reshape(sin(1:324), 18, 18) / 10;
+            P = A * A';
+            error = (1:18)' / 100;
+            packed = repmat([state + error; P(:)], 1, 2);
+            truth = repmat(state, 1, 2);
+            history = appendPredictionHistory(emptyHistory(), times, ...
+                                              packed, truth, config);
+            rotating = reportingStates(times, truth, config);
+            for k = 1:2
+                J = reportingJacobian(times(k), config);
+                rot_error = J * error;
+                rot_P = J * P * J';
+                tc.verifyEqual(rotating(:, k), J * state, 'AbsTol', 1e-14);
+                tc.verifyEqual(history.position_error(:, k), ...
+                               rot_error(1:9) * config.length_scale, 'AbsTol', 1e-8);
+                scale = config.length_scale / config.time_scale * 1000;
+                tc.verifyEqual(history.velocity_error(:, k), ...
+                               rot_error(10:18) * scale, 'AbsTol', 1e-10);
+                tc.verifyEqual(history.velocity_sigma(:, k), ...
+                               sqrt(diag(rot_P(10:18, 10:18))) * scale, ...
+                               'AbsTol', 1e-10);
+                simple_P = (J(10, 10)^2) * P(10:18, 10:18);
+                tc.verifyGreaterThan(norm(rot_P(10:18, 10:18) - simple_P, 'fro'), ...
+                                     1e-8);
+            end
+            invalid = @() reportingStates(times, truth(:, 1), config);
+            tc.verifyError(invalid, 'coa:sim:reportingStates:SampleCount');
+        end
+
+        function pulsatingFilterAndMonteCarloRunEndToEnd(tc)
+            import coa.sim.*
+            [~, config] = syntheticScenarioInputs();
+            config.measurement_sensors = ["dsn_range_rate", "gnss_position"];
+            config.ekf_iterations = 1;
+            config.measurement_times = [0.001, 0.002];
+            initial_rng = rng;
+            tc.addTeardown(@rng, initial_rng);
+            rng(11);
+            [state, covariance, factor] = makeInitialEstimate(config);
+            scenario = propagateScenario(state, config);
+            run = runFilter(scenario, state, covariance, config, ...
+                            'samples_per_interval', 3);
+            result = runMonteCarlo(scenario, state, covariance, factor, run, config, ...
+                                   'run_count', 2);
+            tc.verifySize(result.errors, [2, 2, 18]);
+            tc.verifyTrue(all(isfinite(result.nees), 'all'));
+            tc.verifyFalse(isfield(result, 'nis'));
+            tc.verifyFalse(isfield(result, 'anis'));
+            for k = 1:numel(config.measurement_times)
+                time = config.measurement_times(k);
+                J = reportingJacobian(time, config);
+                expected_truth = J * deval(scenario.truth_solution, time);
+                tc.verifyEqual(run.updates(k).truth_state, expected_truth, ...
+                               'AbsTol', 1e-12);
+            end
+        end
+
+    end
+end
+
+function update = fixedFrameUpdate(prior_state, prior_covariance, truth_state, ...
+                                   covariances, config)
+    % measurementUpdate with the sensors applied directly to fixed-scale
+    % rotating states, as the former fixed-frame demo option did.
+    sensors = config.measurement_sensors;
+    model = @(state) coa.meas.measurementModels(state, sensors, covariances);
+    [true_measurement, ~, noise_covariance] = model(truth_state);
+    noise_chol = chol(noise_covariance, 'lower');
+    observation = true_measurement + noise_chol * randn(size(true_measurement));
+    [~, angle_rows] = coa.meas.measurementGroups(sensors);
+    [posterior_state, posterior_covariance, update] = ...
+        coa.filter.ekfUpdate(prior_state, prior_covariance, observation, model, ...
+                             angle_rows, config.ekf_iterations);
+    update.posterior_state = posterior_state;
+    update.posterior_covariance = posterior_covariance;
+end

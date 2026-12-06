@@ -2,8 +2,9 @@
 
 MATLAB simulation code and LaTeX derivations for coupled orbit-attitude
 dynamics: a tethered three-body system in the CR3BP, its measurement models,
-and an (iterated) EKF with consistency diagnostics. README.md is the
-authoritative user-facing reference; read it before changing public behavior.
+and an (iterated) EKF with consistency diagnostics. README.md and the guides
+in `docs/guides/` (chiefly `toolbox.md`) are the user-facing reference; read
+them before changing public behavior.
 
 ## Layout
 
@@ -11,8 +12,12 @@ authoritative user-facing reference; read it before changing public behavior.
 |---|---|
 | `toolbox/+coa/` | Production code. Namespaces `coa.frame`, `coa.orbit` (free-body accelerations), `coa.tether` (tether models), `coa.meas`, `coa.filter` (propagation and updates), `coa.sim`, `coa.util`. |
 | `tests/unit/<package>/` | `matlab.unittest` class tests mirroring the toolbox packages (plus `experiments/`). |
-| `derivations/` | LaTeX derivations (`main.tex` + topic files, `.bib`s). `nomenclature.tex` is the symbol ↔ code-name ↔ units source of truth. |
-| `examples/` | Short runnable demo scripts. |
+| `tests/support/` | Shared test fixtures (e.g. `syntheticScenarioInputs`); tests add it to the path. |
+| `tests/reference/` | Independent reference implementations that tests compare against (e.g. the fixed-scale `tetheredThreeBodyEkfPropagation`); not used by production code. |
+| `docs/derivations/` | LaTeX derivations (`main.tex` + topic files, `.bib`s). `nomenclature.tex` is the symbol ↔ code-name ↔ units source of truth. |
+| `docs/guides/` | Markdown guides: `toolbox.md`, `ephemeris_setup.md`, `pulsating_filter_math.md`, `test_report.md`, `developer_setup.md`, `HOOKS.md`, `COMMIT_CHECKLIST.md`. |
+| `docs/notes/` | Research notes and correspondence. |
+| `experiments/tether_dynamics/` | `tetherHaloDemo.m` and `tetherSpringDamperAccelDemo.m`, standalone tether dynamics demos. |
 | `experiments/tether_filter/` | `tetherFilterDemo.m`, `tetherAccelerationComparison.m`, and their configuration and plotting helpers in `+tetherFilterDemoSupport/`. |
 | `test_results/` | Only `test_report.py` is tracked; XML/HTML outputs are generated and ignored. |
 | `CHANGELOG.md` | Changelog (`[Unreleased]`). |
@@ -53,7 +58,7 @@ runtests('tests/unit', 'IncludeSubfolders', true)   % unit tests directly
   (e.g. `length_dot`, `accel_fn`).
 - Every source and test file starts with `% Copyright (c) 2026 Andrew Binder`.
 - Function help: `NAME One-line summary.` followed by usage lines written with the
-  fully qualified name (`coa.tether.tetherAccel(...)`), inputs/outputs with sizes
+  fully qualified name (`coa.tether.tetherSpringDamperAccel(...)`), inputs/outputs with sizes
   and units, and a pointer to the derivation section implemented.
 - Validate inputs with `arguments` blocks (or `validateattributes`).
 - Compute Jacobians/extra outputs only when requested (`if nargout > 1`).
@@ -67,20 +72,20 @@ runtests('tests/unit', 'IncludeSubfolders', true)   % unit tests directly
 
 ## Derivation ↔ code traceability
 
-- Each implemented equation has `\label{eq:...}` in `derivations/` and an
+- Each implemented equation has `\label{eq:...}` in `docs/derivations/` and an
   `% IMPL: toolbox/...` comment beneath it; the code and its tests cite the label
   back (e.g. `% Tests for coa.util.skew (eq:skew)`). `grep -r "eq:name"` should
   find the equation, implementation, and tests.
 - When adding or changing an implemented equation, update all three, and add
-  any new symbols to `derivations/nomenclature.tex`.
+  any new symbols to `docs/derivations/nomenclature.tex`.
 
 ## Workflow expectations
 
 - New toolbox functionality needs tests in the matching `tests/unit/<package>/`
   folder. Promote exploratory code into `toolbox/` only with tests.
-- When behavior changes, update README.md, the relevant example, and the
-  `[Unreleased]` section of `CHANGELOG.md` (see `docs/COMMIT_CHECKLIST.md`).
-- `experiments/tether_filter/tetherFilterDemo.m` is configured through `config.plot_modes`
+- When behavior changes, update README.md or the relevant guide, the experiment, and the
+  `[Unreleased]` section of `CHANGELOG.md` (see `docs/guides/COMMIT_CHECKLIST.md`).
+- `experiments/tether_filter/tetherFilterDemo.m` is configured through `options.plot_modes` (`demoOptions`)
   (`"off"`/`"save"`/`"show"` per plot); use `"off"`/`"save"` for batch runs.
 - Keep commits focused; commit messages are short imperative summaries
   (e.g. "Extract tether-aligned frame construction").

@@ -5,7 +5,7 @@ function [z, dz_drho] = angles(rho)
     %   z = coa.meas.angles(rho) returns z = [alpha; delta] in radians for the
     %   3x1 position rho, with alpha = atan2(rho_y, rho_x) in [-pi, pi] and
     %   delta = asin(rho_z / |rho|) in [-pi/2, pi/2]. Implements h_1 and h_2 of
-    %   Eq. eq:measurement-angles in derivations/ekf_equations.tex.
+    %   Eq. eq:measurement-angles in docs/derivations/ekf_equations.tex.
     %
     %   [z, dz_drho] = coa.meas.angles(rho) also returns the 2x3 Jacobian
     %   dz/drho. The model is singular on the z axis (rho_x = rho_y = 0),

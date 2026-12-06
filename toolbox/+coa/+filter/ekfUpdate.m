@@ -39,7 +39,7 @@ function [state, covariance, info] = ekfUpdate(prior_state, prior_covariance, ..
     %       nu_i = z - h(eta_i) - H*(x^- - eta_i),   eta_(i+1) = x^- + K*nu_i
     %   with S and K built from that H. x^+ is the last iterate; P^+ uses the
     %   final H and K.
-    %   See derivations/ekf_health_diagnostics.tex for the diagnostics built
+    %   See docs/derivations/ekf_health_diagnostics.tex for the diagnostics built
     %   on info.
     %
     %   Inputs:
@@ -55,9 +55,9 @@ function [state, covariance, info] = ekfUpdate(prior_state, prior_covariance, ..
     %                         (all three outputs) and at the posterior state
     %                         (predicted measurement only, for the post-fit
     %                         residual), so it must be free of side effects.
-    %                         For coa.meas.measurementModels, bind the mask
+    %                         For coa.meas.measurementModels, bind the sensors
     %                         and covariances:
-    %                             @(x) coa.meas.measurementModels(x, mask, covs)
+    %                             @(x) coa.meas.measurementModels(x, sensors, covs)
     %     angle_rows          (optional) Row indices of angular measurements
     %                         to wrap. Default: none.
     %     max_iterations      (optional) Maximum number of relinearized
@@ -85,7 +85,7 @@ function [state, covariance, info] = ekfUpdate(prior_state, prior_covariance, ..
     %     - A zero-row measurement returns the prior unchanged.
     %
     %   Example:
-    %       model = @(x) coa.meas.measurementModels(x, mask, covs);
+    %       model = @(x) coa.meas.measurementModels(x, sensors, covs);
     %       [x_post, P_post, info] = coa.filter.ekfUpdate(x_prior, P_prior, ...
     %                                                     z, model, 1:6);
     arguments

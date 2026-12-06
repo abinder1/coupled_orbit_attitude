@@ -23,18 +23,18 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
             history.velocity_sigma = (1:9)' * [1, 0.1, 0, 1e-6];
             config.time_scale = 60;
             config.measurement_times = 1;
-            config.body_names = ["Test body 1", "Test body 2", "Test body 3"];
-            config.plot_modes.prediction_history = "show";
+            options.body_names = ["Test body 1", "Test body 2", "Test body 3"];
+            options.plot_modes.prediction_history = "show";
 
             existing = findall(groot, 'Type', 'figure');
             tc.addTeardown(@closeNewFigures, existing);
-            Visualization.plotPredictionHistory(history, config);
+            plotPredictionHistory(history, config, options);
             figures = setdiff(findall(groot, 'Type', 'figure'), existing);
             tc.assertNumElements(figures, 3);
 
             for body = 1:3
                 fig = figures(strcmp(string({figures.Name}), ...
-                                     config.body_names(body) + " error magnitudes"));
+                                     options.body_names(body) + " error magnitudes"));
                 tc.assertNumElements(fig, 1);
                 axes_list = findall(fig, 'Type', 'axes');
                 tc.assertNumElements(axes_list, 6);
@@ -79,8 +79,8 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
         function disabledHistoryDoesNotCreateFigures(tc)
             import tetherFilterDemoSupport.*
             existing = findall(groot, 'Type', 'figure');
-            config.plot_modes.prediction_history = "off";
-            Visualization.plotPredictionHistory(struct(), config);
+            options.plot_modes.prediction_history = "off";
+            plotPredictionHistory(struct(), struct(), options);
             tc.verifyEqual(findall(groot, 'Type', 'figure'), existing);
         end
 
@@ -94,15 +94,15 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
             history.velocity_sigma = ones(9, 2);
             config.time_scale = 60;
             config.measurement_times = 1;
-            config.body_names = ["Test body 1", "Test body 2", "Test body 3"];
-            config.plot_modes.prediction_history = "save";
-            config.plot_output_folder = folder.Folder;
-            config.plot_file_format = "png";
-            config.plot_resolution = 50;
+            options.body_names = ["Test body 1", "Test body 2", "Test body 3"];
+            options.plot_modes.prediction_history = "save";
+            options.plot_output_folder = folder.Folder;
+            options.plot_file_format = "png";
+            options.plot_resolution = 50;
 
             existing = findall(groot, 'Type', 'figure');
             tc.addTeardown(@closeNewFigures, existing);
-            Visualization.plotPredictionHistory(history, config);
+            plotPredictionHistory(history, config, options);
             tc.verifyEqual(findall(groot, 'Type', 'figure'), existing);
             images = dir(fullfile(folder.Folder, 'prediction_history_*.png'));
             tc.assertNumElements(images, 3);
@@ -115,19 +115,19 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
             addpath(fullfile(root, 'toolbox'));
             state = (1:18)';
             scenario.truth_solution = ode113(@(~, x) ones(size(x)), [0, 2], state);
-            config.ephemeris_parameters.ephemeris.moon = @varyingMoon;
-            config.ephemeris_parameters.force = struct('earthGm', 0.9, 'moonGm', 0.1);
-            config.plot_modes.trajectory = "show";
-            config.duration = 2;
-            config.measurement_count = 2;
-            config.measurement_times = [0.5, 1.5];
-            config.plot_samples_per_interval = 3;
-            config.time_scale = 120;
-            config.length_scale = 1;
+            config = coa.sim.ScenarioConfig('time_scale', 120, 'length_scale', 1, ...
+                                            'duration_s', 240, ...
+                                            'measurement_times', [0.5, 1.5]);
+            ephemeris = struct('moon', @varyingMoon);
+            force = struct('earthGm', 0.9, 'moonGm', 0.1);
+            config.ephemeris_parameters = struct('ephemeris', ephemeris, ...
+                                                 'force', force);
+            options.plot_modes.trajectory = "show";
+            options.plot_samples_per_interval = 3;
             existing = findall(groot, 'Type', 'figure');
             tc.addTeardown(@closeNewFigures, existing);
 
-            Visualization.plotTruthTrajectory(scenario, config);
+            plotTruthTrajectory(scenario, config, options);
             fig = setdiff(findall(groot, 'Type', 'figure'), existing);
             tc.assertNumElements(fig, 1);
             axes_list = findall(fig, 'Type', 'axes');
@@ -147,18 +147,18 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
             addpath(fullfile(root, 'toolbox'));
             state = (1:18)' / 10;
             scenario.truth_solution = ode113(@(~, x) ones(size(x)), [0, 2], state);
-            config.ephemeris_parameters.ephemeris.moon = @varyingMoon;
-            config.ephemeris_parameters.force = struct('earthGm', 0.9, 'moonGm', 0.1);
-            config.plot_modes.trajectory = "show";
-            config.duration = 2;
-            config.measurement_count = 2;
-            config.measurement_times = [0.5, 1.5];
-            config.plot_samples_per_interval = 3;
-            config.time_scale = 120;
-            config.length_scale = 2;
+            config = coa.sim.ScenarioConfig('time_scale', 120, 'length_scale', 2, ...
+                                            'duration_s', 240, ...
+                                            'measurement_times', [0.5, 1.5]);
+            ephemeris = struct('moon', @varyingMoon);
+            force = struct('earthGm', 0.9, 'moonGm', 0.1);
+            config.ephemeris_parameters = struct('ephemeris', ephemeris, ...
+                                                 'force', force);
+            options.plot_modes.trajectory = "show";
+            options.plot_samples_per_interval = 3;
             existing = findall(groot, 'Type', 'figure');
             tc.addTeardown(@closeNewFigures, existing);
-            Visualization.plotTruthTrajectory(scenario, config);
+            plotTruthTrajectory(scenario, config, options);
             fig = setdiff(findall(groot, 'Type', 'figure'), existing);
             tc.assertNumElements(fig, 1);
             axes_list = findall(fig, 'Type', 'axes');
@@ -166,7 +166,7 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
             speed_ax = axes_list(arrayfun(@(ax) ax.Layout.Tile == 4, axes_list));
             times = linspace(0, config.duration, 7);
             samples = deval(scenario.truth_solution, times);
-            truth = coa.sim.Coordinates.reportingStates(times, samples, config);
+            truth = coa.sim.reportingStates(times, samples, config);
             relative_position = (truth(7:9, :) - truth(4:6, :)) * config.length_scale;
             velocity_scale = config.length_scale / config.time_scale;
             relative_velocity = (truth(16:18, :) - truth(13:15, :)) * velocity_scale;
@@ -186,12 +186,12 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
             monte_carlo.run_count = 2;
             config.length_scale = 2;
             config.time_scale = 4;
-            config.body_names = ["A", "B", "C"];
-            config.plot_modes.rmse = "show";
+            options.body_names = ["A", "B", "C"];
+            options.plot_modes.rmse = "show";
             existing = findall(groot, 'Type', 'figure');
             tc.addTeardown(@closeNewFigures, existing);
 
-            Analysis.plotRmse(monte_carlo, config);
+            tetherFilterDemoSupport.analysis.plotRmse(monte_carlo, config, options);
             fig = setdiff(findall(groot, 'Type', 'figure'), existing);
             tc.assertNumElements(fig, 1);
             axes_list = findall(fig, 'Type', 'axes');
@@ -221,7 +221,7 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
         end
 
         function relativeCornerUsesMetersPerSecond(tc)
-            import tetherFilterDemoSupport.*
+            import tetherFilterDemoSupport.analysis.*
             state = zeros(18, 1);
             state(4) = 1;
             state(14) = 1;
@@ -235,14 +235,14 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
             monte_carlo.run_count = 8;
             config.length_scale = 2;
             config.time_scale = 4;
-            config.corner_ellipse_sigma = 3;
-            config.plot_modes.relative_corner = "show";
-            relative = Analysis.relativeStateDistribution(endpoint, config);
+            options.corner_ellipse_sigma = 3;
+            options.plot_modes.relative_corner = "show";
+            relative = relativeStateDistribution(endpoint, config);
             expected_sigma = sqrt(diag(relative.covariance)) / 1000;
             existing = findall(groot, 'Type', 'figure');
             tc.addTeardown(@closeNewFigures, existing);
 
-            Analysis.plotRelativeCorner(monte_carlo, config);
+            plotRelativeCorner(monte_carlo, config, options);
             figures = setdiff(findall(groot, 'Type', 'figure'), existing);
             tc.assertNumElements(figures, 2);
             for fig = reshape(figures, 1, [])

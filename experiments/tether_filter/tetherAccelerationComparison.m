@@ -25,21 +25,20 @@ root_folder = fullfile(experiment_folder, '..', '..');
 addpath(experiment_folder);
 addpath(fullfile(root_folder, 'toolbox'));
 addpath(fullfile(root_folder, 'external', 'ephem_integrator', 'toolbox'));
-import coa.sim.*
 import tetherFilterDemoSupport.*
 
-config = scenarioConfig();
+config = coa.sim.ScenarioConfig();
 local_config = fullfile(experiment_folder, 'ephemeris-truth-config.json');
-config.ephemeris_parameters = Ephemeris.loadParameters(config, local_config);
-initial_state = PulsatingScenario.makeInitialEstimate(config);
-scenario = PulsatingScenario.propagateScenario(initial_state, config);
+config.ephemeris_parameters = coa.sim.loadEphemeris(config, local_config);
+initial_state = coa.sim.makeInitialEstimate(config);
+scenario = coa.sim.propagateScenario(initial_state, config);
 
 %% Evaluate both models along the same truth trajectory
 % Every other fine-grid sample forms the approximately one-minute grid.
 intervals = ceil(config.duration_s / 60);
 time = linspace(0, config.duration, 2 * intervals + 1);
-truth = Coordinates.reportingStates(time, deval(scenario.truth_solution, time), ...
-                                    config);
+truth = coa.sim.reportingStates(time, deval(scenario.truth_solution, time), ...
+                                config);
 sample_count = numel(time);
 comparison = compareAccelerations(config, time, truth);
 fprintf('DE440 mass ratio: %.12g; initial Kepler rate: %.12g rad/s\n', ...

@@ -3,7 +3,7 @@
 function [z, dz_drho] = range(rho)
     % RANGE Range (Euclidean norm) of a position vector.
     %   z = coa.meas.range(rho) returns z = |rho| for the 3x1 position rho.
-    %   Implements Eq. eq:measurement-range in derivations/ekf_equations.tex.
+    %   Implements Eq. eq:measurement-range in docs/derivations/ekf_equations.tex.
     %
     %   [z, dz_drho] = coa.meas.range(rho) also returns the 1x3 Jacobian
     %   dz/drho = rho' / |rho|. The range value is defined at rho = 0, but its
