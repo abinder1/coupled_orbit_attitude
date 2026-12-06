@@ -4,7 +4,7 @@ function config = demoConfig()
     % DEMOCONFIG Physical, numerical, and plotting parameters for the demo.
     config = tetherFilterDemoSupport.scenarioConfig();
     config.process_noise = ...
-        coa.sim.PulsatingScenario.calibratedProcessNoise(config);
+        coa.sim.calibratedProcessNoise(config);
 
     config.measurement_mask = 2^8 - 1;
     config.ekf_iterations = 5;

@@ -1,0 +1,79 @@
+% Copyright (c) 2026 Andrew Binder
+
+function filter_run = runFilter(scenario, initial_state, ...
+                                initial_covariance, config)
+    % RUNFILTER Propagate to each measurement, update, then continue from the posterior.
+    import coa.sim.*
+    filter_rhs = filterDynamicsFunction(config, ...
+                                        config.process_noise);
+    abs_tolerance = [1e-10 * ones(18, 1); 1e-24 * ones(324, 1)];
+    filter_options = odeset('RelTol', 1e-9, 'AbsTol', abs_tolerance);
+
+    length_scale = config.length_scale;
+    velocity_scale = length_scale / config.time_scale;
+    covariance_fn = @coa.meas.measurementCovariances;
+    measurement_covariances = covariance_fn(length_scale, velocity_scale);
+    packed_state = [initial_state; initial_covariance(:)];
+    previous_time = 0;
+    filter_run.history = emptyHistory();
+
+    for k = 1:config.measurement_count
+        measurement_time = config.measurement_times(k);
+        time_span = [previous_time, measurement_time];
+        filter_solution = propagateFilter(filter_rhs, time_span, ...
+                                          packed_state, filter_options);
+        sample_interval = linspace(previous_time, measurement_time, ...
+                                   config.plot_samples_per_interval);
+        filter_samples = deval(filter_solution, sample_interval);
+        truth_samples = deval(scenario.truth_solution, sample_interval);
+        first_sample = 1 + (k > 1);
+        samples = first_sample:numel(sample_interval);
+        filter_run.history = ...
+            appendPredictionHistory(filter_run.history, ...
+                                    sample_interval(samples), ...
+                                    filter_samples(:, samples), ...
+                                    truth_samples(:, samples), config);
+
+        prior_state = filter_solution.y(1:18, end);
+        prior_covariance = ...
+            unpackCovariance(filter_solution.y(19:end, end));
+        truth_state = deval(scenario.truth_solution, measurement_time);
+        update = measurementUpdate(prior_state, prior_covariance, ...
+                                   truth_state, ...
+                                   measurement_covariances, config, ...
+                                   measurement_time);
+
+        packed_state = [update.posterior_state; ...
+                        update.posterior_covariance(:)];
+        filter_run.updates(k, 1) = ...
+            reportingUpdate(update, measurement_time, config);
+        filter_run.history = ...
+            appendPredictionHistory(filter_run.history, ...
+                                    measurement_time, packed_state, ...
+                                    truth_state, config);
+        previous_time = measurement_time;
+    end
+
+    % Predict (no update) from the last measurement to the end of the scenario.
+    final_packed = packed_state;
+    if previous_time < config.duration
+        filter_solution = propagateFilter(filter_rhs, ...
+                                          [previous_time, config.duration], ...
+                                          packed_state, filter_options);
+        sample_interval = linspace(previous_time, config.duration, ...
+                                   config.plot_samples_per_interval);
+        filter_samples = deval(filter_solution, sample_interval);
+        truth_samples = deval(scenario.truth_solution, sample_interval);
+        samples = 2:numel(sample_interval);
+        filter_run.history = ...
+            appendPredictionHistory(filter_run.history, ...
+                                    sample_interval(samples), ...
+                                    filter_samples(:, samples), ...
+                                    truth_samples(:, samples), config);
+        final_packed = filter_solution.y(:, end);
+    end
+    J = reportingJacobian(config.duration, config);
+    filter_run.final_state = J * final_packed(1:18);
+    final_covariance = unpackCovariance(final_packed(19:end));
+    filter_run.final_covariance = J * final_covariance * J';
+end

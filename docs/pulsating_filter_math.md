@@ -46,9 +46,9 @@ The relevant code is organized as follows:
 | Ephemeris and CR3BP free-body accelerations | [`ephemerisPulsatingAcceleration`](../toolbox/+coa/+orbit/ephemerisPulsatingAcceleration.m), [`cr3bp`](../toolbox/+coa/+orbit/cr3bp.m) |
 | Tether target, correction, and Jacobians | [`pulsatingTetherRadialTarget`](../toolbox/+coa/+tether/pulsatingTetherRadialTarget.m), [`pulsatingTetherAccel`](../toolbox/+coa/+tether/pulsatingTetherAccel.m) |
 | State and covariance propagation | [`pulsatingTetheredThreeBodyRhs`](../toolbox/+coa/+tether/pulsatingTetheredThreeBodyRhs.m), [`pulsatingTetheredThreeBodyEkfPropagation`](../toolbox/+coa/+filter/pulsatingTetheredThreeBodyEkfPropagation.m) |
-| Initialization and frame-dependent routing | [`Scenario`](../toolbox/+coa/+sim/Scenario.m), [`PulsatingScenario`](../toolbox/+coa/+sim/PulsatingScenario.m) |
+| Initialization and propagation | [`makeInitialEstimate`](../toolbox/+coa/+sim/makeInitialEstimate.m), [`propagateScenario`](../toolbox/+coa/+sim/propagateScenario.m), [`filterDynamicsFunction`](../toolbox/+coa/+sim/filterDynamicsFunction.m) |
 | Measurement adapter and update | [`pulsatingMeasurementModels`](../toolbox/+coa/+meas/pulsatingMeasurementModels.m), [`measurementModels`](../toolbox/+coa/+meas/measurementModels.m), [`ekfUpdate`](../toolbox/+coa/+filter/ekfUpdate.m) |
-| Reporting and consistency | [`Coordinates`](../toolbox/+coa/+sim/Coordinates.m), [`MonteCarlo`](../toolbox/+coa/+sim/MonteCarlo.m) |
+| Reporting and consistency | [`reportingJacobian`](../toolbox/+coa/+sim/reportingJacobian.m), [`runMonteCarlo`](../toolbox/+coa/+sim/runMonteCarlo.m) |
 
 ## 2. Earth--Moon frame and pulsation
 
@@ -610,7 +610,7 @@ $x_{\rm truth}+A_x\xi$. Transforming the **full** covariance preserves the
 position--velocity cross terms induced by $\bar L_\tau$. The factor and
 covariance are produced by
 [`tetherInitialCovariance`](../toolbox/+coa/+filter/tetherInitialCovariance.m)
-and `PulsatingScenario.makeInitialEstimate`.
+and `coa.sim.makeInitialEstimate`.
 
 The default one-standard-deviation values are 100 km COM position, 10 m
 relative position, 100 km payload position, 1 m/s COM velocity, 0.1 m/s
@@ -764,7 +764,7 @@ and $\eta=0.5$, the approximate PSDs in $\mathrm{m^2/s^3}$ are
 | Payload $q_3$ | $2.99\times10^{-6}$ |
 | Common $q_C$ | $1.22\times10^{-6}$ |
 
-[`calibratedProcessNoise`](../toolbox/+coa/+sim/PulsatingScenario.m)
+[`calibratedProcessNoise`](../toolbox/+coa/+sim/calibratedProcessNoise.m)
 returns the fixed-scaled PSDs from these precomputed constants; it does not
 recalibrate for a changed trajectory, mass fraction, or averaging interval.
 The white model approximates effective uncertainty; it does not reproduce

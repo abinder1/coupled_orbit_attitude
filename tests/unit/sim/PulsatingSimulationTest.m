@@ -134,18 +134,18 @@ classdef PulsatingSimulationTest < matlab.unittest.TestCase
                 fixed_rhs = @(time, x) fixedFrameTruth(time, x, config, parameters);
                 payload_rhs = @(time, x) emframe.embRotatingDerivative(time, x, ...
                                                                        parameters);
-                initial = PulsatingScenario.makeInitialState(config);
-                rotating_tether = Scenario.initialTetherState(config);
-                rotating_initial = Scenario.rendezvousState(rotating_tether, ...
-                                                            config.duration, ...
-                                                            fixed_rhs, payload_rhs);
+                initial = makeInitialState(config);
+                rotating_tether = initialTetherState(config);
+                rotating_initial = rendezvousState(rotating_tether, ...
+                                                   config.duration, ...
+                                                   fixed_rhs, payload_rhs);
                 mapped_initial = pulsatingToRotating(initial, 0, parameters);
                 tc.verifyEqual(mapped_initial, rotating_initial, 'AbsTol', 1e-9);
 
-                pulsating = PulsatingScenario.propagateScenario(initial, config);
-                rotating.truth_solution = Scenario.propagateTruth(mapped_initial, ...
-                                                                  config.duration, ...
-                                                                  fixed_rhs);
+                pulsating = propagateScenario(initial, config);
+                rotating.truth_solution = propagateTruth(mapped_initial, ...
+                                                         config.duration, ...
+                                                         fixed_rhs);
                 times = linspace(0, config.duration, 9);
                 pulsating_states = deval(pulsating.truth_solution, times);
                 rotating_states = deval(rotating.truth_solution, times);
@@ -164,8 +164,8 @@ classdef PulsatingSimulationTest < matlab.unittest.TestCase
             import coa.sim.*
             [parameters, config] = pulsatingScenarioInputs();
             config.tether_length_rate = -0.001;
-            initial = PulsatingScenario.makeInitialState(config);
-            frame = PulsatingScenario.frameScales(0, parameters);
+            initial = makeInitialState(config);
+            frame = frameScales(0, parameters);
             d = initial(4:6) - initial(1:3);
             w = initial(13:15) - initial(10:12);
             separation = frame.separation * d;
@@ -187,8 +187,8 @@ classdef PulsatingSimulationTest < matlab.unittest.TestCase
         function pulsatingTruthUsesTimeAndKeepsPayloadIndependent(tc)
             import coa.sim.*
             [parameters, config] = pulsatingScenarioInputs();
-            initial = PulsatingScenario.makeInitialState(config);
-            rhs = PulsatingScenario.truthDynamicsFunction(config);
+            initial = makeInitialState(config);
+            rhs = truthDynamicsFunction(config);
             first = rhs(0, initial);
             later = rhs(config.duration, initial);
             changed = initial;
@@ -197,26 +197,26 @@ classdef PulsatingSimulationTest < matlab.unittest.TestCase
             tc.verifyGreaterThan(norm(later - first), 1e-8);
             tc.verifyEqual(changed_derivative([1:6, 10:15]), ...
                            later([1:6, 10:15]), 'AbsTol', 0);
-            single_rhs = PulsatingScenario.singleBodyFunction(config);
+            single_rhs = singleBodyFunction(config);
             tc.verifyEqual(later([7:9, 16:18]), ...
                            single_rhs(config.duration, initial([7:9, 16:18])), ...
                            'AbsTol', 0);
             tc.verifyError(@() rhs(0.5, initial), ...
                            'emframe:validation:PreparedOutOfCoverage');
             config.duration = 0.5;
-            tc.verifyError(@() PulsatingScenario.makeInitialState(config), ...
+            tc.verifyError(@() makeInitialState(config), ...
                            'emframe:validation:PreparedOutOfCoverage');
             config.spring_damper = struct();
-            id = 'coa:sim:PulsatingScenario:SpringDamperRequired';
-            tc.verifyError(@() PulsatingScenario.truthDynamicsFunction(config), id);
+            id = 'coa:sim:validateConfig:SpringDamperRequired';
+            tc.verifyError(@() truthDynamicsFunction(config), id);
         end
 
         function pulsatingEstimateAndFilterUseScaledFrame(tc)
             import coa.sim.*
             [parameters, config] = pulsatingScenarioInputs();
-            [state, covariance, factor] = PulsatingScenario.makeInitialEstimate(config);
-            [rotating_covariance, rotating_factor] = Scenario.initialCovariance(config);
-            frame = PulsatingScenario.frameScales(0, parameters);
+            [state, covariance, factor] = makeInitialEstimate(config);
+            [rotating_covariance, rotating_factor] = initialCovariance(config);
+            frame = frameScales(0, parameters);
             jacobian = @coa.frame.pulsatingThreeBodyJacobian;
             J = jacobian(frame.separation, frame.separation_rate, frame.rate);
             tc.verifyEqual(J * covariance * J', rotating_covariance, 'AbsTol', 1e-14);
@@ -224,11 +224,11 @@ classdef PulsatingSimulationTest < matlab.unittest.TestCase
             tc.verifyEqual(covariance, factor * factor', 'AbsTol', 1e-14);
             tc.verifyGreaterThan(norm(covariance(1:9, 10:18), 'fro'), 1e-15);
 
-            noise = PulsatingScenario.calibratedProcessNoise(config);
-            rhs = PulsatingScenario.filterDynamicsFunction(config, noise);
+            noise = calibratedProcessNoise(config);
+            rhs = filterDynamicsFunction(config, noise);
             time = config.duration / 2;
             derivative = rhs(time, [state; covariance(:)]);
-            frame = PulsatingScenario.frameScales(time, parameters);
+            frame = frameScales(time, parameters);
             force = parameters.force;
             mu = force.moonGm / (force.earthGm + force.moonGm);
             payload = state([7:9, 16:18]);
@@ -244,7 +244,7 @@ classdef PulsatingSimulationTest < matlab.unittest.TestCase
             config.measurement_mask = 255;
             config.ekf_iterations = 1;
             time = 0.12;
-            J = Coordinates.reportingJacobian(time, config);
+            J = reportingJacobian(time, config);
             rotating_prior = rotating_truth + (1:18)' * 1e-5;
             A = eye(18) + 0.01 * reshape(sin(1:324), 18, 18);
             rotating_P = 1e-5 * (A * A');
@@ -252,14 +252,14 @@ classdef PulsatingSimulationTest < matlab.unittest.TestCase
             initial_rng = rng;
             tc.addTeardown(@rng, initial_rng);
             rng(12);
-            update = Filter.measurementUpdate(J \ rotating_prior, ...
-                                              (J \ rotating_P) / J', ...
-                                              J \ rotating_truth, ...
-                                              covariances, config, time);
+            update = measurementUpdate(J \ rotating_prior, ...
+                                       (J \ rotating_P) / J', ...
+                                       J \ rotating_truth, ...
+                                       covariances, config, time);
             rng(12);
             fixed = fixedFrameUpdate(rotating_prior, rotating_P, rotating_truth, ...
                                      covariances, config);
-            reported = Coordinates.reportingUpdate(update, time, config);
+            reported = reportingUpdate(update, time, config);
             tc.verifyEqual(reported.posterior_state, fixed.posterior_state, ...
                            'AbsTol', 1e-9);
             tc.verifyEqual(reported.posterior_covariance, ...
@@ -297,11 +297,11 @@ classdef PulsatingSimulationTest < matlab.unittest.TestCase
             error = (1:18)' / 100;
             packed = repmat([state + error; P(:)], 1, 2);
             truth = repmat(state, 1, 2);
-            history = Filter.appendPredictionHistory(Filter.emptyHistory(), times, ...
-                                                     packed, truth, config);
-            rotating = Coordinates.reportingStates(times, truth, config);
+            history = appendPredictionHistory(emptyHistory(), times, ...
+                                              packed, truth, config);
+            rotating = reportingStates(times, truth, config);
             for k = 1:2
-                J = Coordinates.reportingJacobian(times(k), config);
+                J = reportingJacobian(times(k), config);
                 rot_error = J * error;
                 rot_P = J * P * J';
                 tc.verifyEqual(rotating(:, k), J * state, 'AbsTol', 1e-14);
@@ -317,14 +317,14 @@ classdef PulsatingSimulationTest < matlab.unittest.TestCase
                 tc.verifyGreaterThan(norm(rot_P(10:18, 10:18) - simple_P, 'fro'), ...
                                      1e-8);
             end
-            invalid = @() Coordinates.reportingStates(times, truth(:, 1), config);
-            tc.verifyError(invalid, 'coa:sim:Coordinates:SampleCount');
+            invalid = @() reportingStates(times, truth(:, 1), config);
+            tc.verifyError(invalid, 'coa:sim:reportingStates:SampleCount');
         end
 
         function pulsatingFilterAndMonteCarloRunEndToEnd(tc)
             import coa.sim.*
             [~, config] = pulsatingScenarioInputs();
-            config.process_noise = PulsatingScenario.calibratedProcessNoise(config);
+            config.process_noise = calibratedProcessNoise(config);
             config.measurement_mask = 2^7 + 2^4;
             config.ekf_iterations = 1;
             config.measurement_count = 2;
@@ -335,10 +335,10 @@ classdef PulsatingSimulationTest < matlab.unittest.TestCase
             initial_rng = rng;
             tc.addTeardown(@rng, initial_rng);
             rng(11);
-            [state, covariance, factor] = PulsatingScenario.makeInitialEstimate(config);
-            scenario = PulsatingScenario.propagateScenario(state, config);
-            run = Filter.runFilter(scenario, state, covariance, config);
-            monte_carlo = @MonteCarlo.runMonteCarlo;
+            [state, covariance, factor] = makeInitialEstimate(config);
+            scenario = propagateScenario(state, config);
+            run = runFilter(scenario, state, covariance, config);
+            monte_carlo = @runMonteCarlo;
             result = monte_carlo(scenario, state, covariance, factor, run, config);
             tc.verifySize(result.errors, [2, 2, 18]);
             tc.verifyTrue(all(isfinite(result.nees), 'all'));
@@ -346,7 +346,7 @@ classdef PulsatingSimulationTest < matlab.unittest.TestCase
             tc.verifyFalse(isfield(result, 'anis'));
             for k = 1:config.measurement_count
                 time = config.measurement_times(k);
-                J = Coordinates.reportingJacobian(time, config);
+                J = reportingJacobian(time, config);
                 expected_truth = J * deval(scenario.truth_solution, time);
                 tc.verifyEqual(run.updates(k).truth_state, expected_truth, ...
                                'AbsTol', 1e-12);
@@ -361,18 +361,18 @@ classdef PulsatingSimulationTest < matlab.unittest.TestCase
             failing_rhs = @(t, x) ones(size(x)) ./ (0.01 - t)^2;
             zero_rhs = @(~, x) zeros(size(x));
             tether = zeros(12, 1);
-            id = 'coa:sim:Scenario:TetherIncomplete';
-            tc.verifyError(@() Scenario.rendezvousState(tether, 0.02, failing_rhs, ...
-                                                        zero_rhs), id);
-            id = 'coa:sim:Scenario:PayloadIncomplete';
-            tc.verifyError(@() Scenario.rendezvousState(tether, 0.02, zero_rhs, ...
-                                                        failing_rhs), id);
-            id = 'coa:sim:Scenario:IncompleteTruthPropagation';
-            tc.verifyError(@() Scenario.propagateTruth(zeros(18, 1), 0.02, ...
-                                                       failing_rhs), id);
-            id = 'coa:sim:Filter:IncompletePropagation';
-            propagate = @() Filter.propagate(failing_rhs, [0, 0.02], zeros(18, 1), ...
-                                             odeset('RelTol', 1e-10));
+            id = 'coa:sim:rendezvousState:TetherIncomplete';
+            tc.verifyError(@() rendezvousState(tether, 0.02, failing_rhs, ...
+                                               zero_rhs), id);
+            id = 'coa:sim:rendezvousState:PayloadIncomplete';
+            tc.verifyError(@() rendezvousState(tether, 0.02, zero_rhs, ...
+                                               failing_rhs), id);
+            id = 'coa:sim:propagateTruth:IncompleteTruthPropagation';
+            tc.verifyError(@() propagateTruth(zeros(18, 1), 0.02, ...
+                                              failing_rhs), id);
+            id = 'coa:sim:propagateFilter:IncompletePropagation';
+            propagate = @() propagateFilter(failing_rhs, [0, 0.02], zeros(18, 1), ...
+                                            odeset('RelTol', 1e-10));
             tc.verifyError(propagate, id);
         end
 
@@ -382,7 +382,7 @@ classdef PulsatingSimulationTest < matlab.unittest.TestCase
             data = addDeConstants(fixture);
             config = struct('ephemeris_start_et', 0, 'duration_s', 86400, ...
                             'length_scale', 384400, 'time_scale', 375190.258892627);
-            parameters = Ephemeris.prepareParameters(config, data);
+            parameters = prepareEphemeris(config, data);
             force = emframe.makeForceModel(fixture.constants);
             scales = struct('length', config.length_scale, 'time', config.time_scale);
             reference = emframe.prepareScaledDynamics(data, [0, 86400], force, scales);
@@ -400,7 +400,7 @@ classdef PulsatingSimulationTest < matlab.unittest.TestCase
 
             data.constantNames = data.constantNames(2:end);
             data.constantValues = data.constantValues(2:end);
-            tc.verifyError(@() Ephemeris.prepareParameters(config, data), ...
+            tc.verifyError(@() prepareEphemeris(config, data), ...
                            'emframe:validation:MissingDeConstant');
         end
 
@@ -412,7 +412,7 @@ classdef PulsatingSimulationTest < matlab.unittest.TestCase
                             'length_scale', 384400, 'time_scale', 375190.258892627);
             start = config.ephemeris_start_et;
             tc.assertLessThan((start + config.duration_s) - start, config.duration_s);
-            parameters = Ephemeris.prepareParameters(config, data);
+            parameters = prepareEphemeris(config, data);
             final_time = config.duration_s / config.time_scale;
             tc.verifyWarningFree(@() parameters.ephemeris.moon(final_time));
         end
@@ -428,7 +428,7 @@ classdef PulsatingSimulationTest < matlab.unittest.TestCase
             config.tether_direction = [1; 2; 3] / sqrt(14);
             config.tether_length_rate = 0.001;
             config.halo_state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
-            tether = Scenario.initialTetherState(config);
+            tether = initialTetherState(config);
             [~, frame_rate] = ...
                 emframe.orbit.earthMoonFrameKinematics(parameters.ephemeris.moon(0));
             separation = tether(4:6) - tether(1:3);
@@ -453,19 +453,19 @@ classdef PulsatingSimulationTest < matlab.unittest.TestCase
             clearDe440Environment(tc);
             folder = tc.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
             config_path = fullfile(folder.Folder, 'config.json');
-            tc.verifyError(@() Ephemeris.loadParameters(struct(), config_path), ...
-                           'coa:sim:Ephemeris:MissingConfig');
+            tc.verifyError(@() loadEphemeris(struct(), config_path), ...
+                           'coa:sim:loadEphemeris:MissingConfig');
             setenv('EMFRAME_DE440_HEADER', 'header');
-            tc.verifyError(@() Ephemeris.loadParameters(struct(), config_path), ...
-                           'coa:sim:Ephemeris:MissingConfig');
+            tc.verifyError(@() loadEphemeris(struct(), config_path), ...
+                           'coa:sim:loadEphemeris:MissingConfig');
             setenv('EMFRAME_DE440_HEADER', '');
             writelines("{}", config_path);
-            tc.verifyError(@() Ephemeris.loadParameters(struct(), config_path), ...
-                           'coa:sim:Ephemeris:InvalidConfig');
+            tc.verifyError(@() loadEphemeris(struct(), config_path), ...
+                           'coa:sim:loadEphemeris:InvalidConfig');
             writelines('{"EMFRAME_DE440_HEADER":"","EMFRAME_DE440_ASCII":"x"}', ...
                        config_path);
-            tc.verifyError(@() Ephemeris.loadParameters(struct(), config_path), ...
-                           'coa:sim:Ephemeris:InvalidConfig');
+            tc.verifyError(@() loadEphemeris(struct(), config_path), ...
+                           'coa:sim:loadEphemeris:InvalidConfig');
         end
 
         function readsPathsFromEnvironmentWithoutConfigFile(tc)
@@ -478,11 +478,11 @@ classdef PulsatingSimulationTest < matlab.unittest.TestCase
             writelines("not a DE header", header_path);
             setenv('EMFRAME_DE440_HEADER', header_path);
             setenv('EMFRAME_DE440_ASCII', fullfile(folder.Folder, 'records.440'));
-            tc.verifyError(@() Ephemeris.loadParameters(struct(), config_path), ...
+            tc.verifyError(@() loadEphemeris(struct(), config_path), ...
                            'emframe:validation:InvalidDeHeader');
             writelines("{}", config_path);
-            tc.verifyError(@() Ephemeris.loadParameters(struct(), config_path), ...
-                           'coa:sim:Ephemeris:InvalidConfig');
+            tc.verifyError(@() loadEphemeris(struct(), config_path), ...
+                           'coa:sim:loadEphemeris:InvalidConfig');
         end
 
     end
@@ -515,7 +515,7 @@ function [parameters, config] = pulsatingScenarioInputs()
 end
 
 function rotating = pulsatingToRotating(state, time, parameters)
-    frame = coa.sim.PulsatingScenario.frameScales(time, parameters);
+    frame = coa.sim.frameScales(time, parameters);
     rotating = zeros(18, 1);
     for body = 1:3
         rows = coa.util.bodyRows(body);
@@ -567,7 +567,7 @@ end
 
 function update = fixedFrameUpdate(prior_state, prior_covariance, truth_state, ...
                                    covariances, config)
-    % Filter.measurementUpdate with the sensors applied directly to fixed-scale
+    % measurementUpdate with the sensors applied directly to fixed-scale
     % rotating states, as the former fixed-frame demo option did.
     mask = config.measurement_mask;
     model = @(state) coa.meas.measurementModels(state, mask, covariances);

@@ -1,0 +1,11 @@
+% Copyright (c) 2026 Andrew Binder
+
+function noise = calibratedProcessNoise(config)
+    % CALIBRATEDPROCESSNOISE Process-noise PSDs calibrated to the four-hour case.
+    % Physical units are m^2/s^3; convert to fixed-scaled solver units.
+    scale = config.time_scale^3 / (1000 * config.length_scale)^2;
+    noise = struct('tension_psd', 5.05351136458e-7 * scale, ...
+                   'transverse_psd', 4.23983572528e-10 * scale, ...
+                   'body_3_acceleration_psd', 2.9859779473e-6 * scale, ...
+                   'common_acceleration_psd', 1.21667263907e-6 * scale);
+end

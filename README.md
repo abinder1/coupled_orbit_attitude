@@ -48,7 +48,7 @@ derivative to the same Kepler-scaled pulsating state; it additionally requires
 the public `emframe` pulsating state uses a velocity per physical or
 fixed-scaled solver time, not per `lambda`.
 
-The class `coa.sim.PulsatingScenario` can
+The `coa.sim` functions
 initialize and propagate ephemeris truth in pulsating coordinates with the
 spring-damper tether. It uses fixed-scaled solver time, preserves the physical
 reference length and rate, and performs forward/backward rendezvous at the
@@ -60,16 +60,16 @@ After configuring DE440 as described below, a standalone truth run is:
 addpath('toolbox', fullfile('experiments', 'tether_filter'), ...
         fullfile('external', 'ephem_integrator', 'toolbox'))
 config = tetherFilterDemoSupport.scenarioConfig();
-config.ephemeris_parameters = coa.sim.Ephemeris.loadParameters( ...
+config.ephemeris_parameters = coa.sim.loadEphemeris( ...
     config, fullfile('experiments', 'tether_filter', 'ephemeris-truth-config.json'));
-initial = coa.sim.PulsatingScenario.makeInitialState(config);
-scenario = coa.sim.PulsatingScenario.propagateScenario(initial, config);
+initial = coa.sim.makeInitialState(config);
+scenario = coa.sim.propagateScenario(initial, config);
 ```
 
-`PulsatingScenario.makeInitialEstimate` also returns a pulsating covariance
-and sampling factor, and `PulsatingScenario.filterDynamicsFunction` builds a
-CR3BP state-and-covariance propagation RHS. Its
-`PulsatingScenario.calibratedProcessNoise(config)` supplies effective
+`coa.sim.makeInitialEstimate` also returns a pulsating covariance
+and sampling factor, and `coa.sim.filterDynamicsFunction` builds a
+CR3BP state-and-covariance propagation RHS.
+`coa.sim.calibratedProcessNoise(config)` supplies effective
 white-noise PSDs calibrated against the default four-hour DE440 mismatch with
 a 55-minute averaging interval, including common-mode tether acceleration.
 These PSDs approximate uncertainty, not the plotted bias or correlation;

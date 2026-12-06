@@ -1,6 +1,14 @@
 # Changelog
 
 ## [Unreleased]
+- Replaced the static classes `coa.sim.Scenario`, `PulsatingScenario`,
+  `Filter`, `MonteCarlo`, `Coordinates` and `Ephemeris` with plain package
+  functions, e.g. `coa.sim.makeInitialEstimate`, `coa.sim.runFilter`.
+  Renamed: `Ephemeris.loadParameters` to `coa.sim.loadEphemeris`,
+  `Ephemeris.prepareParameters` to `coa.sim.prepareEphemeris`, and
+  `Filter.propagate` to `coa.sim.propagateFilter`. Internal helpers moved to
+  `coa.sim` private functions. Error IDs now name the function, e.g.
+  `coa:sim:loadEphemeris:MissingConfig`.
 - Split the demo's `tetherFilterDemoSupport.Analysis` class into one function
   per report or plot in `tetherFilterDemoSupport.analysis`;
   `analysis.runAll(monte_carlo, config)` replaces

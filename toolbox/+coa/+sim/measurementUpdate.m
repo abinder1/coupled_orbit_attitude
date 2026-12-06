@@ -1,0 +1,27 @@
+% Copyright (c) 2026 Andrew Binder
+
+function update = measurementUpdate(prior_state, prior_covariance, ...
+                                    truth_state, ...
+                                    measurement_covariances, config, time)
+    % MEASUREMENTUPDATE Simulate one noisy observation and apply the EKF update.
+    import coa.sim.*
+    mask = config.measurement_mask;
+    J = reportingJacobian(time, config);
+    adapter = @coa.meas.pulsatingMeasurementModels;
+    model = @(state) adapter(state, J, mask, measurement_covariances);
+    [true_measurement, ~, noise_covariance] = model(truth_state);
+    noise_chol = chol(noise_covariance, 'lower');
+    observation = true_measurement + noise_chol * randn(size(true_measurement));
+    [~, angle_rows] = coa.meas.measurementGroups(mask);
+
+    [posterior_state, posterior_covariance, info] = ...
+        coa.filter.ekfUpdate(prior_state, prior_covariance, observation, ...
+                             model, angle_rows, config.ekf_iterations);
+
+    update = info;
+    update.truth_state = truth_state;
+    update.prior_state = prior_state;
+    update.posterior_state = posterior_state;
+    update.posterior_covariance = posterior_covariance;
+    update.noise_chol = noise_chol;
+end
