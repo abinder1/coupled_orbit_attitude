@@ -8,7 +8,9 @@ Simulation code and derivations for coupled orbit-attitude dynamics.
 |---|---|
 | `toolbox/+coa/` | Production code, in the `coa` namespace (`coa.frame.*`, `coa.orbit.*` free-body accelerations, `coa.tether.*` tether models, `coa.meas.*`, `coa.filter.*` filter propagation and updates, `coa.sim.*`, `coa.util.*`) |
 | `tests/unit/` | Unit tests grouped by toolbox package, plus `experiments/` |
-| `derivations/` | LaTeX derivations; equation labels (`eq:...`) are referenced in code comments |
+| `docs/derivations/` | LaTeX derivations; equation labels (`eq:...`) are referenced in code comments |
+| `docs/guides/` | Markdown guides: the pulsating filter mathematics, git hooks, and the commit checklist |
+| `docs/notes/` | Research notes and correspondence |
 | `experiments/tether_dynamics/` | Tether dynamics demos: the halo-orbit tether (`tetherHaloDemo`) and the spring-damper acceleration study (`tetherSpringDamperAccelDemo`) |
 | `experiments/tether_filter/` | The tether filter demo, its acceleration comparison, and their configuration and plotting helpers (`+tetherFilterDemoSupport`) |
 | `.archive/` | Local legacy scripts kept for reference (git-ignored, not tracked) |
@@ -80,7 +82,7 @@ a 55-minute averaging interval, including common-mode tether acceleration.
 These PSDs approximate uncertainty, not the plotted bias or correlation;
 they require reassessment for a different scenario.
 The complete derivation and units are in
-[`docs/pulsating_filter_math.md`](docs/pulsating_filter_math.md).
+[`docs/guides/pulsating_filter_math.md`](docs/guides/pulsating_filter_math.md).
 `coa.meas.pulsatingMeasurementModels` evaluates the existing sensors through
 the fixed-time state map and transforms their Jacobians.
 
@@ -123,7 +125,7 @@ from 55.6 at the first update to 2.62e11 at the sixth (95% region approximately
 16.8--19.2).
 This is a specific comparison, not a validated performance guarantee. The
 separate matched four-hour assessment and its limitations are documented in
-[`docs/pulsating_filter_math.md`](docs/pulsating_filter_math.md).
+[`docs/guides/pulsating_filter_math.md`](docs/guides/pulsating_filter_math.md).
 
 ### First clone
 
@@ -336,7 +338,7 @@ wrap during an EKF update. It uses the same group order as `measurementModels`.
 measurement-noise covariances using characteristic scales in km and km/s.
 Both scales must be finite and positive. These covariances describe sample
 noise, not sensor bias or drift. The sensor table in
-`derivations/ekf_equations.tex` lists every implemented sensor by group
+`docs/derivations/ekf_equations.tex` lists every implemented sensor by group
 name, with these nominal noise values.
 
 ## Filter update
@@ -355,7 +357,7 @@ angular measurement rows to wrap to `[-pi, pi)`.
 Besides the posterior state and covariance, an `info` struct returns the
 innovation, innovation covariance, gain, and post-fit residual and its
 covariance. See `help coa.filter.ekfUpdate` for the full contract, and
-`derivations/ekf_health_diagnostics.tex` for the mathematical background.
+`docs/derivations/ekf_health_diagnostics.tex` for the mathematical background.
 
 `coa.filter.computeNees(errors, covariances, blocks)` computes normalized
 estimation error squared for each trial, update, and caller-defined state
@@ -437,8 +439,8 @@ pwsh -Command "matlab -batch \"buildtool('test')\""
 
 5. See repository developer docs and checklist:
 
-- `docs/HOOKS.md` — hook behavior and installer notes (Windows specifics)
-- `docs/COMMIT_CHECKLIST.md` — concise commit/push checklist (Windows-focused)
+- `docs/guides/HOOKS.md` — hook behavior and installer notes (Windows specifics)
+- `docs/guides/COMMIT_CHECKLIST.md` — concise commit/push checklist (Windows-focused)
 
 CI strategy (local-only)
 
@@ -450,8 +452,8 @@ If you need to bypass hooks for a one-off commit or push, use `--no-verify` with
 
 ## Conventions
 
-- Every implemented equation carries a `\label{eq:...}` in `derivations/` and an
+- Every implemented equation carries a `\label{eq:...}` in `docs/derivations/` and an
   `% IMPL:` comment pointing to its code; the code cites the label back.
   `grep -r "eq:name"` finds the equation, its implementation, and its tests.
-- Symbols and their code names are defined in `derivations/nomenclature.tex`.
+- Symbols and their code names are defined in `docs/derivations/nomenclature.tex`.
 - Promote exploratory code into `toolbox/` only with tests.

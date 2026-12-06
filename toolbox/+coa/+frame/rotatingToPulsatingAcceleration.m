@@ -9,7 +9,7 @@ function acceleration = rotatingToPulsatingAcceleration(rotating_acceleration, .
     %   pulsating, separation, separation_rate, separation_accel) inverts
     %   coa.frame.pulsatingToRotatingAcceleration, where pulsating is
     %   [rho; v], v = d(rho)/dt, at the same epoch. All rates use one time
-    %   unit (docs/pulsating_filter_math.md, section 3).
+    %   unit (docs/guides/pulsating_filter_math.md, section 3).
     arguments
         rotating_acceleration (3, 1) double {mustBeReal, mustBeFinite}
         pulsating (6, 1) double {mustBeReal, mustBeFinite}

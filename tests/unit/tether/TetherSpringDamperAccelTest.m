@@ -188,7 +188,7 @@ end
 
 function a = rigidConstraintAccel(x1, x2, eta, fn)
     % Fixed-length constraint accelerations from the 7x7 system of
-    % derivations/lagrangian_based.tex, Sec. 2.3 (zero length rate).
+    % docs/derivations/lagrangian_based.tex, Sec. 2.3 (zero length rate).
     d = x2(1:3) - x1(1:3);
     d_dot = x2(4:6) - x1(4:6);
     A = [(1 - eta) * eye(3), zeros(3), 2 * d; ...

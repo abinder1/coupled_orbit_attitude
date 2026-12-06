@@ -63,7 +63,7 @@ function [h, dh_dstate, noise_cov] = measurementModels(state, sensors, meas_covs
     %   in the same order.
     %
     %   Sensor numbers in the group comments below are the rows of the sensor
-    %   table (tab:sensor_list) in derivations/ekf_equations.tex, which lists
+    %   table (tab:sensor_list) in docs/derivations/ekf_equations.tex, which lists
     %   the groups in this order.
     arguments
         state (18, 1) double {mustBeFinite}

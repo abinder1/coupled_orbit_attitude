@@ -23,7 +23,7 @@ function packed_derivative = tetheredThreeBodyEkfPropagation(normalized_time, ..
     %   also propagates the 18x18 state covariance P. packed_state is then
     %   342x1, [state; P(:)] (P column-stacked, same state ordering), and
     %   packed_derivative is [state_dot; P_dot(:)]. This implements the
-    %   Lyapunov equation (Eq. 5) of derivations/ekf_equations.tex:
+    %   Lyapunov equation (Eq. 5) of docs/derivations/ekf_equations.tex:
     %       P_dot = F*P + P*F' + G*Q*G'.
     %
     %   Bodies: 1 is the counterweight, 2 the catch mechanism, and 3 the

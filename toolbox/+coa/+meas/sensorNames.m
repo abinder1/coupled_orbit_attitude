@@ -13,7 +13,7 @@ function names = sensorNames()
     %       "crosslink_range_rate"  crosslink range rate of r2 - r3 and r2 - r1
     %       "gnss_position"         lunar PN&T/GNSS position of r1, r2, r3
     %   Selected sensors are always stacked in this order. The sensor table
-    %   (tab:sensor_list) in derivations/ekf_equations.tex lists them.
+    %   (tab:sensor_list) in docs/derivations/ekf_equations.tex lists them.
     names = ["ground_angles", "onboard_angles", "camera_angular_size", ...
              "dsn_range", "dsn_range_rate", "crosslink_range", ...
              "crosslink_range_rate", "gnss_position"];

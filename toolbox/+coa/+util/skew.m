@@ -3,7 +3,7 @@
 function s = skew(v)
     % SKEW Skew-symmetric cross-product matrix.
     %   S = coa.util.skew(v) returns the 3x3 matrix S such that S*w = cross(v, w).
-    %   Implements eq:skew (derivations/nomenclature.tex).
+    %   Implements eq:skew (docs/derivations/nomenclature.tex).
     arguments
         v (3, 1) double
     end

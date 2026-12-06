@@ -9,7 +9,7 @@ function [acceleration, da_dp, da_dv] = pulsatingCr3bp(state, mu, rate, rate_dot
     %   rate (positive) and rate_dot use the time unit of the state.
     %   [a, da_dp, da_dv] = coa.orbit.pulsatingCr3bp(...) also returns the 3x3
     %   partial derivatives with respect to rho and v
-    %   (docs/pulsating_filter_math.md, section 4.2).
+    %   (docs/guides/pulsating_filter_math.md, section 4.2).
     arguments
         state (6, 1) double {mustBeReal, mustBeFinite}
         mu (1, 1) double {mustBeReal, mustBeFinite}

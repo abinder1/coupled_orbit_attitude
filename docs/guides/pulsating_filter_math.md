@@ -1,7 +1,7 @@
 # Mathematics of the pulsating-frame tether filter
 
 This document derives the mathematics used by the ephemeris-truth, CR3BP
-filter in [`tetherFilterDemo.m`](../experiments/tether_filter/tetherFilterDemo.m). It follows
+filter in [`tetherFilterDemo.m`](../../experiments/tether_filter/tetherFilterDemo.m). It follows
 the calculation from ephemeris preparation through propagation, measurements,
 and reporting. Equations are grouped by mathematical dependency, with links
 to the corresponding implementation.
@@ -42,13 +42,13 @@ The relevant code is organized as follows:
 
 | Calculation | Implementation |
 |---|---|
-| Frame scales and coordinate maps | [`+coa/+frame`](../toolbox/+coa/+frame/) |
-| Ephemeris and CR3BP free-body accelerations | [`ephemerisPulsatingAcceleration`](../toolbox/+coa/+orbit/ephemerisPulsatingAcceleration.m), [`pulsatingCr3bp`](../toolbox/+coa/+orbit/pulsatingCr3bp.m), [`cr3bp`](../toolbox/+coa/+orbit/cr3bp.m) |
-| Tether target, correction, and Jacobians | [`coa.tether.radialTarget`](../toolbox/+coa/+tether/radialTarget.m), [`coa.tether.correction`](../toolbox/+coa/+tether/correction.m) |
-| State and covariance propagation | [`coa.tether.threeBodyRhs`](../toolbox/+coa/+tether/threeBodyRhs.m), [`coa.filter.propagate`](../toolbox/+coa/+filter/propagate.m) |
-| Initialization and propagation | [`makeInitialEstimate`](../toolbox/+coa/+sim/makeInitialEstimate.m), [`propagateScenario`](../toolbox/+coa/+sim/propagateScenario.m), [`filterDynamicsFunction`](../toolbox/+coa/+sim/filterDynamicsFunction.m) |
-| Measurement adapter and update | [`pulsatingMeasurementModels`](../toolbox/+coa/+meas/pulsatingMeasurementModels.m), [`measurementModels`](../toolbox/+coa/+meas/measurementModels.m), [`ekfUpdate`](../toolbox/+coa/+filter/ekfUpdate.m) |
-| Reporting and consistency | [`reportingJacobian`](../toolbox/+coa/+sim/reportingJacobian.m), [`runMonteCarlo`](../toolbox/+coa/+sim/runMonteCarlo.m) |
+| Frame scales and coordinate maps | [`+coa/+frame`](../../toolbox/+coa/+frame/) |
+| Ephemeris and CR3BP free-body accelerations | [`ephemerisPulsatingAcceleration`](../../toolbox/+coa/+orbit/ephemerisPulsatingAcceleration.m), [`pulsatingCr3bp`](../../toolbox/+coa/+orbit/pulsatingCr3bp.m), [`cr3bp`](../../toolbox/+coa/+orbit/cr3bp.m) |
+| Tether target, correction, and Jacobians | [`coa.tether.radialTarget`](../../toolbox/+coa/+tether/radialTarget.m), [`coa.tether.correction`](../../toolbox/+coa/+tether/correction.m) |
+| State and covariance propagation | [`coa.tether.threeBodyRhs`](../../toolbox/+coa/+tether/threeBodyRhs.m), [`coa.filter.propagate`](../../toolbox/+coa/+filter/propagate.m) |
+| Initialization and propagation | [`makeInitialEstimate`](../../toolbox/+coa/+sim/makeInitialEstimate.m), [`propagateScenario`](../../toolbox/+coa/+sim/propagateScenario.m), [`filterDynamicsFunction`](../../toolbox/+coa/+sim/filterDynamicsFunction.m) |
+| Measurement adapter and update | [`pulsatingMeasurementModels`](../../toolbox/+coa/+meas/pulsatingMeasurementModels.m), [`measurementModels`](../../toolbox/+coa/+meas/measurementModels.m), [`ekfUpdate`](../../toolbox/+coa/+filter/ekfUpdate.m) |
+| Reporting and consistency | [`reportingJacobian`](../../toolbox/+coa/+sim/reportingJacobian.m), [`runMonteCarlo`](../../toolbox/+coa/+sim/runMonteCarlo.m) |
 
 ## 2. Earth--Moon frame and pulsation
 
@@ -92,7 +92,7 @@ $$
 
 The actual angular velocity can have an $x$ component because the orbital
 plane moves. These expressions match
-[`earthMoonFrameKinematics`](../external/ephem_integrator/toolbox/+emframe/+orbit/earthMoonFrameKinematics.m).
+[`earthMoonFrameKinematics`](../../external/ephem_integrator/toolbox/+emframe/+orbit/earthMoonFrameKinematics.m).
 
 ### 2.2 The Kepler time scale
 
@@ -114,7 +114,7 @@ ephemeris-frame angular velocity or even $\omega_z$. For example, noncircular
 Earth--Moon motion changes $\omega_z/n$, and plane motion can make
 $\omega_x\ne0$. The distinction is essential in both the truth dynamics and
 the interpretation of CR3BP. See
-[`pulsatingFrameScales`](../toolbox/+coa/+frame/pulsatingFrameScales.m).
+[`pulsatingFrameScales`](../../toolbox/+coa/+frame/pulsatingFrameScales.m).
 
 ### 2.3 Physical and solver-scaled frame quantities
 
@@ -137,7 +137,7 @@ $\bar n_\tau=-(3/2)\bar n\bar L_\tau/\bar L$. In the code these five
 quantities are `frame.separation`, `separation_rate`, `separation_accel`,
 `rate`, and `rate_dot`. The ephemeris and force parameters must be prepared
 in the same units; the demo uses
-[`prepareScaledDynamics`](../external/ephem_integrator/toolbox/+emframe/prepareScaledDynamics.m).
+[`prepareScaledDynamics`](../../external/ephem_integrator/toolbox/+emframe/prepareScaledDynamics.m).
 In particular, `rate` is $\bar n$, not physical $n$, in this path.
 For example, the relative ephemeris inputs in solver units are
 
@@ -183,10 +183,10 @@ a_\rho&=\frac{a_r-\ddot L\rho-2\dot Lv}{L}.
 $$
 
 These are the equations in
-[`rotatingToPulsatingState`](../toolbox/+coa/+frame/rotatingToPulsatingState.m),
-[`pulsatingToRotatingState`](../toolbox/+coa/+frame/pulsatingToRotatingState.m),
-[`rotatingToPulsatingAcceleration`](../toolbox/+coa/+frame/rotatingToPulsatingAcceleration.m),
-and [`pulsatingToRotatingAcceleration`](../toolbox/+coa/+frame/pulsatingToRotatingAcceleration.m).
+[`rotatingToPulsatingState`](../../toolbox/+coa/+frame/rotatingToPulsatingState.m),
+[`pulsatingToRotatingState`](../../toolbox/+coa/+frame/pulsatingToRotatingState.m),
+[`rotatingToPulsatingAcceleration`](../../toolbox/+coa/+frame/rotatingToPulsatingAcceleration.m),
+and [`pulsatingToRotatingAcceleration`](../../toolbox/+coa/+frame/pulsatingToRotatingAcceleration.m).
 They do **not** themselves supply Coriolis, centrifugal, or Euler terms:
 $a_r$ already denotes the second derivative of the rotating coordinates.
 They need no Kepler rate.
@@ -209,7 +209,7 @@ J_*^{-1}=\begin{bmatrix}
 \end{bmatrix}.
 $$
 
-[`pulsatingThreeBodyJacobian`](../toolbox/+coa/+frame/pulsatingThreeBodyJacobian.m)
+[`pulsatingThreeBodyJacobian`](../../toolbox/+coa/+frame/pulsatingThreeBodyJacobian.m)
 constructs this map. In dimensional units replace the blocks $\bar L$ and
 $\bar L_\tau$ by $L$ and $\dot L$.
 
@@ -243,8 +243,8 @@ $a_{\mathrm{sc},I}=a_{\mathrm N}+a_{\mathrm{1PN}}$, while
 $a_{\mathrm{EMB},I}$ comes from the prepared ephemeris. These expressions
 describe the implemented force model, not an arbitrary higher-fidelity
 ephemeris force model. See
-[`gravityAcceleration`](../external/ephem_integrator/toolbox/+emframe/+internal/gravityAcceleration.m)
-and [`embSpacecraftAcceleration`](../external/ephem_integrator/toolbox/+emframe/+internal/embSpacecraftAcceleration.m).
+[`gravityAcceleration`](../../external/ephem_integrator/toolbox/+emframe/+internal/gravityAcceleration.m)
+and [`embSpacecraftAcceleration`](../../external/ephem_integrator/toolbox/+emframe/+internal/embSpacecraftAcceleration.m).
 
 For $r=L\rho$ and $\dot r=\dot L\rho+Lv$, the rotating-coordinate
 acceleration is
@@ -256,9 +256,9 @@ $$
 
 Substitute it into the acceleration map in Section 3 to obtain
 $a_{\rho,\mathrm{eph}}$. The public ephemeris routine
-[`pulsatingRotatingDerivative`](../external/ephem_integrator/toolbox/+emframe/pulsatingRotatingDerivative.m)
+[`pulsatingRotatingDerivative`](../../external/ephem_integrator/toolbox/+emframe/pulsatingRotatingDerivative.m)
 takes the same state $[\rho;d\rho/d\tau]$ and returns $d^2\rho/d\tau^2$, so
-[`ephemerisPulsatingAcceleration`](../toolbox/+coa/+orbit/ephemerisPulsatingAcceleration.m)
+[`ephemerisPulsatingAcceleration`](../../toolbox/+coa/+orbit/ephemerisPulsatingAcceleration.m)
 returns its acceleration rows unchanged. Truth propagation uses this
 function; the demo does not use it to compute the filter Jacobian.
 
@@ -296,7 +296,7 @@ a_z&=-(g_E+g_M)z.
 $$
 
 The fixed-time partial derivatives supplied by
-[`cr3bp`](../toolbox/+coa/+orbit/cr3bp.m) are
+[`cr3bp`](../../toolbox/+coa/+orbit/cr3bp.m) are
 
 $$
 \begin{aligned}
@@ -318,7 +318,7 @@ a_{\mathrm C}(\rho,v)=n^2a_{\lambda,\mathrm C}\!\left(\rho,\frac vn\right)
 \frac{\partial a_{\mathrm C}}{\partial v}=nB+\frac{\dot n}{n}I_3.
 $$
 
-[`pulsatingCr3bp`](../toolbox/+coa/+orbit/pulsatingCr3bp.m) evaluates these,
+[`pulsatingCr3bp`](../../toolbox/+coa/+orbit/pulsatingCr3bp.m) evaluates these,
 with $\bar n$ and $\bar n_\tau$ in solver units. This is an exact change of
 variables, so the filter model is unchanged from posing it in $\lambda$.
 
@@ -374,9 +374,9 @@ g\equiv\ddot\ell_{\mathrm{des}}=
 \frac{\ddot D_{\mathrm{des}}-\ddot L\ell-2\dot Lq}{L}.
 $$
 
-[`coa.tether.radialTarget`](../toolbox/+coa/+tether/radialTarget.m)
+[`coa.tether.radialTarget`](../../toolbox/+coa/+tether/radialTarget.m)
 computes $D$, $\dot D$, and $\ddot D_{\mathrm{des}}$;
-[`coa.tether.correction`](../toolbox/+coa/+tether/correction.m)
+[`coa.tether.correction`](../../toolbox/+coa/+tether/correction.m)
 performs the conversion to $g$.
 
 For the demo, the reference is linear in solver time:
@@ -520,7 +520,7 @@ $$
 
 This includes changes in tether direction, curvature, radial target, and
 both free accelerations. It is the calculation in
-[`coa.tether.correction`](../toolbox/+coa/+tether/correction.m).
+[`coa.tether.correction`](../../toolbox/+coa/+tether/correction.m).
 The formulas are valid for consistent physical or fixed-scaled frame
 quantities. The state-only tether helper allows $0\le\eta\le1$; the noise
 model and covariance propagator require $0<\eta<1$.
@@ -617,7 +617,7 @@ $\xi\sim\mathcal N(0,I_{18})$ produces the initial filter estimate
 $x_{\rm truth}+A_x\xi$. Transforming the **full** covariance preserves the
 position--velocity cross terms induced by $\bar L_\tau$. The factor and
 covariance are produced by
-[`tetherInitialCovariance`](../toolbox/+coa/+filter/tetherInitialCovariance.m)
+[`tetherInitialCovariance`](../../toolbox/+coa/+filter/tetherInitialCovariance.m)
 and `coa.sim.makeInitialEstimate`.
 
 The default one-standard-deviation values are 100 km COM position, 10 m
@@ -670,7 +670,7 @@ both endpoints, so it drives COM but not relative acceleration. $G_3$ drives
 only the payload. These channels are assumed mutually independent. The
 direction $e$ is the same in pulsating and fixed-scale rotating coordinates
 because $L>0$. The implementation is
-[`coa.filter.processNoise`](../toolbox/+coa/+filter/processNoise.m).
+[`coa.filter.processNoise`](../../toolbox/+coa/+filter/processNoise.m).
 The fixed-scale helper permits the common channel to be absent; the pulsating
 EKF requires its field explicitly, even when its PSD is zero.
 The direction-dependent $G$ is evaluated at the current estimated state;
@@ -772,7 +772,7 @@ and $\eta=0.5$, the approximate PSDs in $\mathrm{m^2/s^3}$ are
 | Payload $q_3$ | $2.99\times10^{-6}$ |
 | Common $q_C$ | $1.22\times10^{-6}$ |
 
-[`calibratedProcessNoise`](../toolbox/+coa/+sim/calibratedProcessNoise.m)
+[`calibratedProcessNoise`](../../toolbox/+coa/+sim/calibratedProcessNoise.m)
 returns the fixed-scaled PSDs from these precomputed constants; it does not
 recalibrate for a changed trajectory, mass fraction, or averaging interval.
 The white model approximates effective uncertainty; it does not reproduce
@@ -803,7 +803,7 @@ $$
 +\bar L\,\frac{d(\rho_i-\rho_j)}{d\tau}.
 $$
 
-[`pulsatingMeasurementModels`](../toolbox/+coa/+meas/pulsatingMeasurementModels.m)
+[`pulsatingMeasurementModels`](../../toolbox/+coa/+meas/pulsatingMeasurementModels.m)
 implements this chain rule. The following subsections point to the existing
 measurement functions and their fixed-scale Jacobians; applying $J_*$ then
 gives their pulsating-state Jacobians.
@@ -866,7 +866,7 @@ groups, their inputs, and their row order are listed by name in
 `tab:sensor_list` of [`ekf_equations.tex`](../derivations/ekf_equations.tex).
 
 These are the simplified models in
-[`measurementModels`](../toolbox/+coa/+meas/measurementModels.m), not
+[`measurementModels`](../../toolbox/+coa/+meas/measurementModels.m), not
 explicit Earth-station, antenna, light-time, or bias models. The default,
 all eight sensor groups, gives $6+4+1+3+3+2+2+9=30$ rows.
 `measurementGroups` identifies the stacked rows and marks both angle rows
@@ -883,7 +883,7 @@ $$
 
 The selected sensor covariance blocks are stacked block-diagonally. The
 default one-standard-deviation values from
-[`measurementCovariances`](../toolbox/+coa/+meas/measurementCovariances.m)
+[`measurementCovariances`](../../toolbox/+coa/+meas/measurementCovariances.m)
 are listed with each sensor in `tab:sensor_list` of [`ekf_equations.tex`](../derivations/ekf_equations.tex).
 
 Angles use $\pi/(180\cdot3600)$ radians per arcsecond. A range standard
@@ -1012,8 +1012,8 @@ The default configuration is four hours, with six updates at 35, 70, 105,
 It starts at ET 850243598.7593319 s, uses $L_*=384400$ km and
 $T_*=375190.258892627$ s, $\eta=0.5$, and the 200 km tether and 55-minute
 initial spin described above. See
-[`coa.sim.ScenarioConfig`](../toolbox/+coa/+sim/ScenarioConfig.m)
-and [`demoOptions`](../experiments/tether_filter/+tetherFilterDemoSupport/demoOptions.m).
+[`coa.sim.ScenarioConfig`](../../toolbox/+coa/+sim/ScenarioConfig.m)
+and [`demoOptions`](../../experiments/tether_filter/+tetherFilterDemoSupport/demoOptions.m).
 
 The former `examples/tetherFilterComparison.m`, removed from the repository
 but kept at Git tag `pre-reorganization`, ran 100 paired trials with seed 1
@@ -1066,8 +1066,8 @@ The focused checks in the repository include:
   transformations, and state-error NEES invariance.
 - Synthetic ephemeris truth and rendezvous without DE440.
 
-See the unit tests under [`tests/unit`](../tests/unit/) and the
-[`ephem_integrator` documentation](../external/ephem_integrator/docs/) for
+See the unit tests under [`tests/unit`](../../tests/unit/) and the
+[`ephem_integrator` documentation](../../external/ephem_integrator/docs/) for
 the respective public contracts. These checks do not remove the need to
 validate sensor models, process noise, frame ephemerides, numerical
 tolerances, and filter consistency for the user's eventual analysis.

@@ -10,7 +10,7 @@ function [a, da_dp, da_dv, tension] = tetherSpringDamperAccel(t, x1, x2, eta, ..
     %   length_dot, stiffness, damping, accel_fn) returns the stacked 6x1
     %   accelerations [a1; a2] of two masses with states x1 = [p1; v1] and
     %   x2 = [p2; v2]. Instead of enforcing |p2 - p1| = L(t) exactly, as the
-    %   rigid model of derivations/lagrangian_based.tex does, a tension along
+    %   rigid model of docs/derivations/lagrangian_based.tex does, a tension along
     %   the line of sight acts as a spring and damper on the length and
     %   length-rate errors relative to
     %

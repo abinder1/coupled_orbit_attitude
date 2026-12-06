@@ -39,7 +39,7 @@ function [state, covariance, info] = ekfUpdate(prior_state, prior_covariance, ..
     %       nu_i = z - h(eta_i) - H*(x^- - eta_i),   eta_(i+1) = x^- + K*nu_i
     %   with S and K built from that H. x^+ is the last iterate; P^+ uses the
     %   final H and K.
-    %   See derivations/ekf_health_diagnostics.tex for the diagnostics built
+    %   See docs/derivations/ekf_health_diagnostics.tex for the diagnostics built
     %   on info.
     %
     %   Inputs:

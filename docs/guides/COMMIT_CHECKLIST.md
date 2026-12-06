@@ -9,7 +9,7 @@ Use this as a quick pre-flight list before committing.
 
 ## Manual checks
 
-- [ ] Update docs/examples if behavior changed
+- [ ] Update docs/experiments if behavior changed
 - [ ] Add or update tests for new functionality
 - [ ] Update `CHANGELOG.md` / version metadata when applicable
 - [ ] Smoke-test key example(s) when behavior changed

@@ -1,6 +1,9 @@
 # Changelog
 
 ## [Unreleased]
+- Gathered the documentation into one tree: LaTeX in `docs/derivations/`
+  (was `derivations/`), Markdown guides in `docs/guides/`, and the Aaron Liao
+  recommendations in `docs/notes/110226_aaron_liao_recommendations.txt`.
 - Moved `examples/tetherHaloDemo.m` and `examples/tetherSpringDamperAccelDemo.m`
   to `experiments/tether_dynamics/`; `examples/` is gone.
 - The pulsating velocity is now `v = d(rho)/dt` (`d(rho)/d(tau)` in solver

@@ -9,7 +9,7 @@ function acceleration = pulsatingToRotatingAcceleration(pulsating_acceleration, 
     %   pulsating, separation, separation_rate, separation_accel) returns the
     %   rotating coordinate acceleration of r = separation * rho, where
     %   pulsating is [rho; v], v = d(rho)/dt, at the same epoch. All rates use
-    %   one time unit (docs/pulsating_filter_math.md, section 3).
+    %   one time unit (docs/guides/pulsating_filter_math.md, section 3).
     arguments
         pulsating_acceleration (3, 1) double {mustBeReal, mustBeFinite}
         pulsating (6, 1) double {mustBeReal, mustBeFinite}
