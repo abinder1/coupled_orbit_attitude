@@ -9,7 +9,7 @@ packages to install. `--run` also needs `matlab` on `PATH`.
 1. From the repository root, start the report in live mode:
 
    ```powershell
-   python test_results/test_report.py --watch --open
+   python scripts/test_report.py --watch --open
    ```
 
    This opens `test_results/report.html` in your default browser and keeps
@@ -40,9 +40,9 @@ Notes:
 ## Other modes
 
 ```powershell
-python test_results/test_report.py              # write report.html once
-python test_results/test_report.py --open       # ...and open it
-python test_results/test_report.py --run --open # run buildtool test, then open
+python scripts/test_report.py              # write report.html once
+python scripts/test_report.py --open       # ...and open it
+python scripts/test_report.py --run --open # run buildtool test, then open
 ```
 
 Without `--watch`, the page is a snapshot of the results at the time you ran the
@@ -67,7 +67,8 @@ only code under `toolbox/` is measured.
 
 ## Files
 
-`test_results/test_report.py` is the only tracked file in `test_results/`.
-`report.html`, `report_data.js` and the XML results are regenerated and
-git-ignored. `buildtool clean` deletes only the two XML result files; the
+The script lives in `scripts/` (an identical copy is in emframe's
+`scripts/`; `SharedToolingTest` fails if they differ). Everything in
+`test_results/` (`report.html`, `report_data.js` and the XML results) is
+regenerated and git-ignored. `buildtool clean` deletes only the two XML result files; the
 report files remain until the next run of the script overwrites them.

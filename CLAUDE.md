@@ -19,7 +19,8 @@ them before changing public behavior.
 | `docs/notes/` | Research notes and correspondence. |
 | `experiments/tether_dynamics/` | `tetherHaloDemo.m` and `tetherSpringDamperAccelDemo.m`, standalone tether dynamics demos. |
 | `experiments/tether_filter/` | `tetherFilterDemo.m`, `tetherAccelerationComparison.m`, and their configuration and plotting helpers in `+tetherFilterDemoSupport/`. |
-| `test_results/` | Only `test_report.py` is tracked; XML/HTML outputs are generated and ignored. |
+| `scripts/` | Git-hook installers and `test_report.py` (HTML test report). `test_report.py` and `miss_hit.cfg` are shared with emframe; `SharedToolingTest` keeps them identical. |
+| `test_results/` | Generated XML/HTML test outputs (git-ignored). |
 | `CHANGELOG.md` | Changelog (`[Unreleased]`). |
 
 ## Build and test
@@ -35,7 +36,7 @@ runtests('tests/unit', 'IncludeSubfolders', true)   % unit tests directly
 - `setupTask` adds `toolbox/`, `experiments/tether_filter/` and `external/ephem_integrator/toolbox/`
   to the path; tests add any other folder they need.
 - Results go to `test_results/test-results.xml` and `coverage.xml` (coverage
-  measured on `toolbox/` only). HTML report: `python test_results/test_report.py --open`
+  measured on `toolbox/` only). HTML report: `python scripts/test_report.py --open`
   (`--watch` for live updates, `--run` to run MATLAB first).
 - MATLAB may not be available in every environment (e.g. cloud sessions). If you
   cannot run tests, say so explicitly rather than implying they passed.

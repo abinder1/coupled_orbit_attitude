@@ -1,6 +1,5 @@
 # Build and run outputs
-test_results/*
-!test_results/test_report.py
+test_results/
 runs/
 .buildtool/
 *.mltbx

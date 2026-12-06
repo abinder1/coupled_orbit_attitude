@@ -1,6 +1,10 @@
 # Changelog
 
 ## [Unreleased]
+- Moved `test_results/test_report.py` to `scripts/test_report.py`, identical
+  to emframe's copy; `test_results/` is now fully git-ignored.
+  `SharedToolingTest` fails if `scripts/test_report.py` or `miss_hit.cfg`
+  drifts from the submodule's copy.
 - Added `coa.util.splitState` / `joinState` (3xN per-body positions and
   velocities for any `[r1..rN; v1..vN]` state) and
   `coa.filter.packStateCovariance` / `unpackStateCovariance` (replaces
