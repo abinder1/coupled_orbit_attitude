@@ -15,6 +15,8 @@ function filter_run = runFilter(scenario, initial_state, ...
     end
     import coa.sim.*
     import coa.sim.internal.*
+    import coa.filter.packStateCovariance
+    import coa.filter.unpackStateCovariance
     filter_rhs = filterDynamicsFunction(config, ...
                                         config.process_noise);
     abs_tolerance = [1e-10 * ones(18, 1); 1e-24 * ones(324, 1)];
@@ -24,7 +26,7 @@ function filter_run = runFilter(scenario, initial_state, ...
     velocity_scale = length_scale / config.time_scale;
     covariance_fn = @coa.meas.measurementCovariances;
     measurement_covariances = covariance_fn(length_scale, velocity_scale);
-    packed_state = [initial_state; initial_covariance(:)];
+    packed_state = packStateCovariance(initial_state, initial_covariance);
     previous_time = 0;
     filter_run.history = emptyHistory();
 
@@ -45,17 +47,16 @@ function filter_run = runFilter(scenario, initial_state, ...
                                     filter_samples(:, samples), ...
                                     truth_samples(:, samples), config);
 
-        prior_state = filter_solution.y(1:18, end);
-        prior_covariance = ...
-            coa.filter.unpackCovariance(filter_solution.y(19:end, end));
+        [prior_state, prior_covariance] = ...
+            unpackStateCovariance(filter_solution.y(:, end));
         truth_state = deval(scenario.truth_solution, measurement_time);
         update = measurementUpdate(prior_state, prior_covariance, ...
                                    truth_state, ...
                                    measurement_covariances, config, ...
                                    measurement_time);
 
-        packed_state = [update.posterior_state; ...
-                        update.posterior_covariance(:)];
+        packed_state = packStateCovariance(update.posterior_state, ...
+                                           update.posterior_covariance);
         filter_run.updates(k, 1) = ...
             reportingUpdate(update, measurement_time, config);
         filter_run.history = ...
@@ -84,8 +85,8 @@ function filter_run = runFilter(scenario, initial_state, ...
         final_packed = filter_solution.y(:, end);
     end
     J = reportingJacobian(config.duration, config);
-    filter_run.final_state = J * final_packed(1:18);
-    final_covariance = coa.filter.unpackCovariance(final_packed(19:end));
+    [final_state, final_covariance] = unpackStateCovariance(final_packed);
+    filter_run.final_state = J * final_state;
     filter_run.final_covariance = J * final_covariance * J';
 end
 

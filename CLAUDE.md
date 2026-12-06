@@ -64,8 +64,11 @@ runtests('tests/unit', 'IncludeSubfolders', true)   % unit tests directly
 - Compute Jacobians/extra outputs only when requested (`if nargout > 1`).
 - State conventions: nondimensional CR3BP rotating frame (rotates about +z at
   rate 1); measurement models use the 18-element state `[r1; r2; r3; v1; v2; v3]`;
-  tether helpers use `[p1; p2; v1; v2]` or per-body `[p; v]` — check the
-  function help before assuming an ordering.
+  tether helpers use `[p1; p2; v1; v2]` or per-body `[p; v]`. All follow
+  positions-then-velocities, body-major: use `coa.util.splitState` /
+  `joinState` (and `positionRows` / `velocityRows` / `bodyRows`) rather than
+  hand-written index ranges. Packed filter vectors `[x; P(:)]` go through
+  `coa.filter.packStateCovariance` / `unpackStateCovariance`.
 - Filter code is observation-driven and deterministic: random draws for
   simulated measurements belong to the caller (demos, Monte Carlo), not to
   `coa.filter.*`.

@@ -17,7 +17,7 @@ function history = appendPredictionHistory(history, time, packed, truth, config)
     for k = 1:numel(time)
         J = reportingJacobian(time(k), config);
         state_error(:, k) = J * state_error(:, k);
-        covariance = coa.filter.unpackCovariance(packed(19:end, k));
+        [~, covariance] = coa.filter.unpackStateCovariance(packed(:, k));
         variance(:, k) = diag(J * covariance * J');
     end
     position_scale = config.length_scale;

@@ -16,9 +16,10 @@ function tether_state = initialTetherState(config)
                                                  config.tether_direction);
     moon = config.ephemeris_parameters.ephemeris.moon(0);
     [~, frame_rate] = emframe.orbit.earthMoonFrameKinematics(moon);
-    separation = tether_state(4:6) - tether_state(1:3);
-    correction = cross([0; 0; 1] - frame_rate, separation);
+    [positions, velocities] = coa.util.splitState(tether_state);
+    correction = cross([0; 0; 1] - frame_rate, positions(:, 2) - positions(:, 1));
     eta = config.mass_2_fraction;
-    tether_state(7:9) = tether_state(7:9) - eta * correction;
-    tether_state(10:12) = tether_state(10:12) + (1 - eta) * correction;
+    velocities(:, 1) = velocities(:, 1) - eta * correction;
+    velocities(:, 2) = velocities(:, 2) + (1 - eta) * correction;
+    tether_state = coa.util.joinState(positions, velocities);
 end

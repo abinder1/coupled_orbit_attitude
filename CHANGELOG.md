@@ -1,6 +1,16 @@
 # Changelog
 
 ## [Unreleased]
+- Added `coa.util.splitState` / `joinState` (3xN per-body positions and
+  velocities for any `[r1..rN; v1..vN]` state) and
+  `coa.filter.packStateCovariance` / `unpackStateCovariance` (replaces
+  `unpackCovariance`); the tether-state shuffles and filter loops use them
+  instead of hand-written index ranges.
+- `coa.sim` exposes only its entry points (`ScenarioConfig`, `loadEphemeris`,
+  `prepareEphemeris`, `makeInitialEstimate`, `perturbInitialState`,
+  `propagateScenario`, `runFilter`, `runMonteCarlo`, `reportingStates`). The
+  helpers they use moved to `coa.sim.internal`, with error IDs
+  `coa:sim:internal:*`.
 - Bumped `external/ephem_integrator` to `v0.3.0`. The rotating <-> pulsating
   state and acceleration maps moved to `emframe.orbit`
   (`rotatingToPulsating`, `pulsatingToRotating`,
