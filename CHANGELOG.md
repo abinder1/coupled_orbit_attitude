@@ -1,6 +1,10 @@
 # Changelog
 
 ## [Unreleased]
+- Split the demo's `tetherFilterDemoSupport.Analysis` class into one function
+  per report or plot in `tetherFilterDemoSupport.analysis`;
+  `analysis.runAll(monte_carlo, config)` replaces
+  `Analysis.runMonteCarloAnalyses(Analysis.monteCarloAnalyses(), ...)`.
 - Added `coa.util.positionRows`, `coa.util.velocityRows` and
   `coa.util.bodyRows`, which name the rows of the 18-element three-body
   state; the toolbox, demo and tests use them instead of index arithmetic.
