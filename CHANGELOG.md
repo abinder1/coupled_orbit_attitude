@@ -1,6 +1,12 @@
 # Changelog
 
 ## [Unreleased]
+- Renamed the pulsating functions: `pulsatingTetheredThreeBodyEkfPropagation`
+  is now `coa.filter.propagate`, `tetheredThreeBodyProcessNoise` is
+  `coa.filter.processNoise`, `pulsatingTetheredThreeBodyRhs` is
+  `coa.tether.threeBodyRhs`, `pulsatingTetherAccel` is `coa.tether.correction`,
+  and `pulsatingTetherRadialTarget` is `coa.tether.radialTarget`. Their error
+  IDs follow the new names. Behavior is unchanged.
 - Removed the rigid tether model: `coa.tether.tetherAccel`, its test, and the
   halo demo's `use_spring_damper` option. The spring-damper is the only tether
   model; the rigid derivation stays in `derivations/lagrangian_based.tex`.

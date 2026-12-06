@@ -1,7 +1,7 @@
 % Copyright (c) 2026 Andrew Binder
 
-function covariance = tetheredThreeBodyProcessNoise(state, eta, process_noise)
-    % TETHEREDTHREEBODYPROCESSNOISE Fixed-scale acceleration noise covariance.
+function covariance = processNoise(state, eta, process_noise)
+    % PROCESSNOISE Fixed-scale acceleration noise covariance.
     % Returns G*Q*G' in positions-then-velocities ordering per solver time.
     % An optional common_acceleration_psd drives both tether endpoints equally.
     arguments
@@ -18,7 +18,7 @@ function covariance = tetheredThreeBodyProcessNoise(state, eta, process_noise)
     end
     direction = state(4:6) - state(1:3);
     if norm(direction) == 0
-        error('coa:filter:tetheredThreeBodyProcessNoise:Coincident', ...
+        error('coa:filter:processNoise:Coincident', ...
               'Tether endpoints must be distinct.');
     end
     direction = direction / norm(direction);

@@ -37,10 +37,10 @@ acceleration maps. Their pulsating state is `[rho; u]`, where
 The rotating velocity and acceleration are coordinate derivatives. Frame
 quantities must use consistent physical or fixed-scaled length and time units.
 
-`coa.tether.pulsatingTetherRadialTarget` and `coa.tether.pulsatingTetherAccel`
+`coa.tether.radialTarget` and `coa.tether.correction`
 provide the radial prescription and two-endpoint tether correction. The latter
 accepts a free-body acceleration callback and can return fixed-time Jacobians.
-`coa.tether.pulsatingTetheredThreeBodyRhs` provides the corresponding
+`coa.tether.threeBodyRhs` provides the corresponding
 state-only three-body RHS in the supplied time units, with body 3 free.
 `coa.orbit.ephemerisPulsatingAcceleration` adapts the `emframe` ephemeris
 derivative to the same Kepler-scaled pulsating state; it additionally requires

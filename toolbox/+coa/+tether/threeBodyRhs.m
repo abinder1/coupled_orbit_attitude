@@ -1,8 +1,8 @@
 % Copyright (c) 2026 Andrew Binder
 
 function [derivative, jacobian] = ...
-        pulsatingTetheredThreeBodyRhs(time, state, eta, frame, reference, accel_fn)
-    % PULSATINGTETHEREDTHREEBODYRHS State-only tethered pulsating dynamics.
+        threeBodyRhs(time, state, eta, frame, reference, accel_fn)
+    % THREEBODYRHS State-only tethered pulsating dynamics.
     % state is [rho1; rho2; rho3; u1; u2; u3], with u = d(rho)/d(lambda).
     % time, frame, and reference use consistent physical or scaled units.
     % frame.rate = d(lambda)/d(time); accel_fn returns d^2(rho)/d(lambda)^2.
@@ -24,12 +24,12 @@ function [derivative, jacobian] = ...
     x3 = state(coa.util.bodyRows(3));
     if nargout > 1
         [tether, tether_dp, tether_du] = ...
-            coa.tether.pulsatingTetherAccel(time, x1, x2, eta, frame, ...
-                                            reference, accel_fn);
+            coa.tether.correction(time, x1, x2, eta, frame, ...
+                                  reference, accel_fn);
         [a3, a3_dp, a3_du] = accel_fn(time, x3);
     else
-        tether = coa.tether.pulsatingTetherAccel(time, x1, x2, eta, ...
-                                                 frame, reference, accel_fn);
+        tether = coa.tether.correction(time, x1, x2, eta, ...
+                                       frame, reference, accel_fn);
         a3 = accel_fn(time, x3);
     end
     validateattributes(a3, {'double'}, {'real', 'finite', 'size', [3, 1]}, ...

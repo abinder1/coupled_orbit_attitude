@@ -1,8 +1,8 @@
 % Copyright (c) 2026 Andrew Binder
 
 function [acceleration, da_dp, da_du, tension] = ...
-        pulsatingTetherAccel(time, state_1, state_2, eta, frame, reference, accel_fn)
-    % PULSATINGTETHERACCEL Apply a central tether in pulsating coordinates.
+        correction(time, state_1, state_2, eta, frame, reference, accel_fn)
+    % CORRECTION Apply a central tether in pulsating coordinates.
     % States are [rho; u], where u = d(rho)/d(lambda). The callback returns
     % d^2(rho)/d(lambda)^2; when Jacobians are requested it must also return
     % 3-by-3 position and velocity partials at fixed time.
@@ -37,7 +37,7 @@ function [acceleration, da_dp, da_du, tension] = ...
     n = frame.rate;
     n_dot = frame.rate_dot;
     relative = state_2 - state_1;
-    target = @coa.tether.pulsatingTetherRadialTarget;
+    target = @coa.tether.radialTarget;
     [desired, ~, ~, ell, direction, ell_rate] = ...
         target(relative, L, L_dot, n, reference.length, reference.rate, ...
                reference.acceleration, reference.stiffness, reference.damping);

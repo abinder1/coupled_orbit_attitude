@@ -54,7 +54,7 @@ function packed_derivative = tetheredThreeBodyEkfPropagation(normalized_time, ..
     %                         tension_psd, transverse_psd,
     %                         body_3_acceleration_psd, and optional
     %                         common_acceleration_psd (see
-    %                         coa.filter.tetheredThreeBodyProcessNoise).
+    %                         coa.filter.processNoise).
     %                         Required for a 342-element packed_state and
     %                         ignored for an 18-element one.
     %
@@ -122,7 +122,7 @@ function packed_derivative = tetheredThreeBodyEkfPropagation(normalized_time, ..
                          acceleration_velocity_jacobian];
 
     %% Process noise: G*Q*G'
-    noise_fn = @coa.filter.tetheredThreeBodyProcessNoise;
+    noise_fn = @coa.filter.processNoise;
     process_noise_covariance = noise_fn(packed_state(1:18), mass_2_fraction, ...
                                         process_noise);
 
