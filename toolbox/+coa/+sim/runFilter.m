@@ -1,8 +1,18 @@
 % Copyright (c) 2026 Andrew Binder
 
 function filter_run = runFilter(scenario, initial_state, ...
-                                initial_covariance, config)
+                                initial_covariance, config, options)
     % RUNFILTER Propagate to each measurement, update, then continue from the posterior.
+    % filter_run = coa.sim.runFilter(scenario, initial_state, initial_covariance,
+    %     config, 'samples_per_interval', n) records the prediction history at n
+    % evenly spaced times per update interval (default 31), endpoints included.
+    arguments
+        scenario
+        initial_state
+        initial_covariance
+        config (1, 1) coa.sim.ScenarioConfig
+        options.samples_per_interval (1, 1) double {mustBeIntegerAtLeastTwo} = 31
+    end
     import coa.sim.*
     filter_rhs = filterDynamicsFunction(config, ...
                                         config.process_noise);
@@ -17,13 +27,13 @@ function filter_run = runFilter(scenario, initial_state, ...
     previous_time = 0;
     filter_run.history = emptyHistory();
 
-    for k = 1:config.measurement_count
+    for k = 1:numel(config.measurement_times)
         measurement_time = config.measurement_times(k);
         time_span = [previous_time, measurement_time];
         filter_solution = propagateFilter(filter_rhs, time_span, ...
                                           packed_state, filter_options);
         sample_interval = linspace(previous_time, measurement_time, ...
-                                   config.plot_samples_per_interval);
+                                   options.samples_per_interval);
         filter_samples = deval(filter_solution, sample_interval);
         truth_samples = deval(scenario.truth_solution, sample_interval);
         first_sample = 1 + (k > 1);
@@ -61,7 +71,7 @@ function filter_run = runFilter(scenario, initial_state, ...
                                           [previous_time, config.duration], ...
                                           packed_state, filter_options);
         sample_interval = linspace(previous_time, config.duration, ...
-                                   config.plot_samples_per_interval);
+                                   options.samples_per_interval);
         filter_samples = deval(filter_solution, sample_interval);
         truth_samples = deval(scenario.truth_solution, sample_interval);
         samples = 2:numel(sample_interval);
@@ -76,4 +86,9 @@ function filter_run = runFilter(scenario, initial_state, ...
     filter_run.final_state = J * final_packed(1:18);
     final_covariance = unpackCovariance(final_packed(19:end));
     filter_run.final_covariance = J * final_covariance * J';
+end
+
+function mustBeIntegerAtLeastTwo(value)
+    mustBeInteger(value);
+    mustBeGreaterThanOrEqual(value, 2);
 end

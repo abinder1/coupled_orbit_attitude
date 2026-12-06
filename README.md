@@ -57,15 +57,19 @@ pulsating states directly to fixed-scale measurement models.
 After configuring DE440 as described below, a standalone truth run is:
 
 ```matlab
-addpath('toolbox', fullfile('experiments', 'tether_filter'), ...
-        fullfile('external', 'ephem_integrator', 'toolbox'))
-config = tetherFilterDemoSupport.scenarioConfig();
+addpath('toolbox', fullfile('external', 'ephem_integrator', 'toolbox'))
+config = coa.sim.ScenarioConfig();   % or ScenarioConfig('duration_s', 7200, ...)
 config.ephemeris_parameters = coa.sim.loadEphemeris( ...
     config, fullfile('experiments', 'tether_filter', 'ephemeris-truth-config.json'));
 initial = coa.sim.makeInitialState(config);
 scenario = coa.sim.propagateScenario(initial, config);
 ```
 
+`coa.sim.ScenarioConfig` holds the validated scenario, tether, and filter
+settings with their units and defaults (see `help coa.sim.ScenarioConfig`).
+The nondimensional duration, the measurement times, the spring-damper
+parameters, and the process noise are derived from the other settings
+unless set explicitly.
 `coa.sim.makeInitialEstimate` also returns a pulsating covariance
 and sampling factor, and `coa.sim.filterDynamicsFunction` builds a
 CR3BP state-and-covariance propagation RHS.
@@ -378,12 +382,14 @@ zero values cannot appear on a logarithmic axis. The range plot marks
 measurement times, the RMSE plot uses logarithmic y-axes, and relative-state
 corner plots show velocity uncertainty in m/s.
 
-Each plot is controlled by `config.plot_modes` in
-`experiments/tether_filter/+tetherFilterDemoSupport/demoConfig.m`
+The scenario is the default `coa.sim.ScenarioConfig`. Monte Carlo, analysis,
+and plot settings are in
+`experiments/tether_filter/+tetherFilterDemoSupport/demoOptions.m`.
+Each plot is controlled by `options.plot_modes`
 (`prediction_history`, `trajectory`, `anees`, `rmse`, `innovations`, `residuals`, `corner`,
 `relative_corner`). Set a plot to `"off"` to skip it (including its data
-preparation), `"save"` to export it to `config.plot_output_folder` as
-`config.plot_file_format` at `config.plot_resolution` dpi and close it, or
+preparation), `"save"` to export it to `options.plot_output_folder` as
+`options.plot_file_format` at `options.plot_resolution` dpi and close it, or
 `"show"` to display it. For batch or parallel runs, set every mode to `"off"`
 or `"save"`.
 

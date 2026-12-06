@@ -1,9 +1,9 @@
 % Copyright (c) 2026 Andrew Binder
 
-function plotPredictionHistory(history, config)
+function plotPredictionHistory(history, config, options)
     % PLOTPREDICTIONHISTORY Plot XYZ error magnitudes and componentwise 3-sigma bounds.
     import tetherFilterDemoSupport.*
-    if plotMode(config, 'prediction_history') == "off"
+    if plotMode(options, 'prediction_history') == "off"
         return
     end
     time_minutes = history.time * config.time_scale / 60;
@@ -11,8 +11,8 @@ function plotPredictionHistory(history, config)
     component_names = ["x", "y", "z"];
     for body = 1:3
         body_rows = 3 * (body - 1) + (1:3);
-        figure_name = config.body_names(body) + " error magnitudes";
-        fig = newFigure(config, 'prediction_history', 'Name', ...
+        figure_name = options.body_names(body) + " error magnitudes";
+        fig = newFigure(options, 'prediction_history', 'Name', ...
                         figure_name, 'Color', 'w');
         layout = tiledlayout(3, 2, 'TileSpacing', 'compact', ...
                              'Padding', 'compact');
@@ -43,8 +43,8 @@ function plotPredictionHistory(history, config)
         end
 
         xlabel(layout, 'Time [min]');
-        title(layout, config.body_names(body) + ...
+        title(layout, options.body_names(body) + ...
               " component |error| (color) and 3\sigma (shaded)");
-        finishFigure(fig, config, 'prediction_history');
+        finishFigure(fig, options, 'prediction_history');
     end
 end

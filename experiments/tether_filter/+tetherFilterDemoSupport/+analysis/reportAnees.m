@@ -1,9 +1,9 @@
 % Copyright (c) 2026 Andrew Binder
 
-function reportAnees(monte_carlo, config)
+function reportAnees(monte_carlo, options)
     % REPORTANEES Summarize ANEES against its acceptance region for each block.
     fprintf('\nANEES over %d full-EKF Monte Carlo runs (%.0f%% region)\n', ...
-            monte_carlo.run_count, 100 * config.nees_confidence);
+            monte_carlo.run_count, 100 * options.nees_confidence);
     fprintf('%-20s %5s  %9s  %-19s  %s\n', 'Block', 'dof', 'Mean ANEES', ...
             'Acceptance region', 'Steps inside');
 

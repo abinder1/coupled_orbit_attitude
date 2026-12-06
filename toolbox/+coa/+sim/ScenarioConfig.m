@@ -1,0 +1,175 @@
+% Copyright (c) 2026 Andrew Binder
+
+classdef ScenarioConfig
+    % SCENARIOCONFIG Validated scenario, tether, and filter settings for coa.sim.
+    %   config = coa.sim.ScenarioConfig() returns the four-hour Earth-Moon
+    %   halo rendezvous scenario used by the filter experiments.
+    %   config = coa.sim.ScenarioConfig('name', value, ...) overrides any
+    %   settable property, e.g. ScenarioConfig('duration_s', 3600).
+    %
+    %   duration, measurement_times, spring_damper, and process_noise are
+    %   derived from the other properties unless set explicitly; setting
+    %   one stores an override that later changes to the base values do
+    %   not affect. ephemeris_parameters is empty until set from
+    %   coa.sim.loadEphemeris or coa.sim.prepareEphemeris.
+
+    properties
+        % Ephemeris epoch at scenario time 0, ET/TDB [s] (2026-12-11 apogee).
+        ephemeris_start_et (1, 1) double {mustBeFinite} = 850243598.7593319
+        % Earth-Moon length unit [km].
+        length_scale (1, 1) double {mustBePositive, mustBeFinite} = 384400
+        % Earth-Moon time unit [s].
+        time_scale (1, 1) double {mustBePositive, mustBeFinite} = 375190.258892627
+        % Scenario length, ending at payload rendezvous [s].
+        duration_s (1, 1) double {mustBePositive, mustBeFinite} = 4 * 3600
+
+        % Initial tether length [km].
+        tether_length_km (1, 1) double {mustBePositive, mustBeFinite} = 200
+        % Initial inertial tether spin rate [rad/s].
+        spin_rate (1, 1) double {mustBeFinite} = 2 * pi / (55 * 60)
+        % Body 2 (catch mechanism) share of the tether mass [-].
+        mass_2_fraction (1, 1) double {mustBeInRange(mass_2_fraction, 0, 1, ...
+                                                     'exclusive')} = 0.5
+        % Commanded tether length rate [nondimensional length/time].
+        tether_length_rate (1, 1) double {mustBeFinite} = 0
+        % Initial body 1 -> body 2 direction, rotating axes [-].
+        tether_direction (3, 1) double {mustBeFinite} = [1; 0; 0]
+        % Tether center-of-mass state at rendezvous, CR3BP rotating
+        % [nondimensional].
+        halo_state (6, 1) double {mustBeFinite} = ...
+            [0.831987145310294; 0; 0.12575552414079; 0; 0.239887839725451; 0]
+
+        % Number of evenly spaced measurement updates in the default schedule.
+        measurement_count (1, 1) double {mustBeInteger, mustBePositive} = 6
+        % Time between the last default update and rendezvous [min].
+        final_measurement_margin_min (1, 1) double {mustBeNonnegative, ...
+                                                    mustBeFinite} = 30
+        % Bit mask of the sensor groups used in updates (coa.meas).
+        measurement_mask (1, 1) double {mustBeInteger, mustBePositive} = 2^8 - 1
+        % Maximum iterated-EKF iterations per update.
+        ekf_iterations (1, 1) double {mustBeInteger, mustBePositive} = 5
+        % Initial one-sigma errors: com_position, relative_position,
+        % payload_position [km]; com_velocity, relative_velocity,
+        % payload_velocity [m/s].
+        initial_sigma (1, 1) struct {mustHaveSigmaFields} = ...
+            struct('com_position', 100, 'com_velocity', 1, ...
+                   'relative_position', 10 / 1000, 'relative_velocity', 0.1, ...
+                   'payload_position', 100, 'payload_velocity', 1)
+
+        % Scaled DE440 dynamics from coa.sim.loadEphemeris.
+        ephemeris_parameters struct = struct([])
+    end
+
+    properties (Dependent)
+        % Scenario length [nondimensional time]: duration_s / time_scale.
+        duration
+        % Update times [nondimensional]; by default measurement_count evenly
+        % spaced times ending final_measurement_margin_min before rendezvous.
+        measurement_times
+        % Spring-damper tether model with fields initial_length,
+        % stiffness, and damping [nondimensional]; by default critically
+        % damped at the spin rate with the initial tether length.
+        spring_damper
+        % Process-noise PSDs in solver units; by default
+        % coa.sim.calibratedProcessNoise(config).
+        process_noise
+    end
+
+    properties (Access = private)
+        custom_measurement_times = []
+        custom_spring_damper = []
+        custom_process_noise = []
+    end
+
+    methods
+
+        function config = ScenarioConfig(values)
+            arguments
+                values.?coa.sim.ScenarioConfig
+            end
+            for name = string(fieldnames(values))'
+                config.(name) = values.(name);
+            end
+        end
+
+        function value = get.duration(config)
+            value = config.duration_s / config.time_scale;
+        end
+
+        function value = get.measurement_times(config)
+            value = config.custom_measurement_times;
+            if isempty(value)
+                count = config.measurement_count;
+                last_s = config.duration_s - 60 * config.final_measurement_margin_min;
+                value = (1:count) * (last_s / count) / config.time_scale;
+            end
+        end
+
+        function config = set.measurement_times(config, value)
+            arguments
+                config
+                value (1, :) double {mustBeFinite, mustBeNonnegative, ...
+                                     mustBeNonempty}
+            end
+            if any(diff(value) <= 0)
+                error('coa:sim:ScenarioConfig:MeasurementTimes', ...
+                      'Measurement times must be strictly increasing.');
+            end
+            config.custom_measurement_times = value;
+        end
+
+        function value = get.spring_damper(config)
+            value = config.custom_spring_damper;
+            if isempty(value)
+                natural_frequency = config.spin_rate * config.time_scale;
+                value = struct('initial_length', ...
+                               config.tether_length_km / config.length_scale, ...
+                               'stiffness', natural_frequency^2, ...
+                               'damping', 2 * natural_frequency);
+            end
+        end
+
+        function config = set.spring_damper(config, value)
+            arguments
+                config
+                value (1, 1) struct {mustHaveSpringDamperFields}
+            end
+            config.custom_spring_damper = value;
+        end
+
+        function value = get.process_noise(config)
+            value = config.custom_process_noise;
+            if isempty(value)
+                value = coa.sim.calibratedProcessNoise(config);
+            end
+        end
+
+        function config = set.process_noise(config, value)
+            arguments
+                config
+                value (1, 1) struct
+            end
+            config.custom_process_noise = value;
+        end
+
+    end
+end
+
+function mustHaveSigmaFields(value)
+    required = ["com_position", "com_velocity", "relative_position", ...
+                "relative_velocity", "payload_position", "payload_velocity"];
+    mustHaveFields(value, required, 'initial_sigma');
+end
+
+function mustHaveSpringDamperFields(value)
+    mustHaveFields(value, ["initial_length", "stiffness", "damping"], ...
+                   'spring_damper');
+end
+
+function mustHaveFields(value, required, name)
+    missing = required(~isfield(value, required));
+    if ~isempty(missing)
+        error('coa:sim:ScenarioConfig:MissingField', ...
+              '%s requires the field(s) %s.', name, strjoin(missing, ', '));
+    end
+end

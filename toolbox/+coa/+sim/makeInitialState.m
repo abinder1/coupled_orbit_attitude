@@ -3,8 +3,10 @@
 function state = makeInitialState(config)
     % MAKEINITIALSTATE Initial pulsating truth state of the three bodies.
     % The tether is initialized in rotating coordinates, then converted.
+    arguments
+        config (1, 1) coa.sim.ScenarioConfig
+    end
     import coa.sim.*
-    validateConfig(config);
     rotating = initialTetherState(config);
     parameters = config.ephemeris_parameters;
     tether = pulsatingTetherState(rotating, parameters);

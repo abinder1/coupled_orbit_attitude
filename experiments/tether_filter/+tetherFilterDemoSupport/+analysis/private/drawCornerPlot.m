@@ -1,6 +1,6 @@
 % Copyright (c) 2026 Andrew Binder
 
-function drawCornerPlot(config, key, name, errors, covariance, labels, ...
+function drawCornerPlot(options, key, name, errors, covariance, labels, ...
                         colors, ...
                         title_text)
     % DRAWCORNERPLOT Corner plot of sampled errors against a covariance.
@@ -8,12 +8,12 @@ function drawCornerPlot(config, key, name, errors, covariance, labels, ...
     % standardized by predicted sigma. Standardizing gives every axis the same
     % +/-limit range, so cells can be packed edge to edge with tick labels only
     % on the outer border. Labels and colors are per state. The figure is shown
-    % or saved according to config.plot_modes.(key).
+    % or saved according to options.plot_modes.(key).
     %   Diagonal: marginal histogram vs. the predicted N(0,1).
     %   Lower:    samples with the predicted covariance ellipse.
     %   Upper:    sample minus predicted correlation (blue/red = under/over).
     import tetherFilterDemoSupport.*
-    radius = config.corner_ellipse_sigma;
+    radius = options.corner_ellipse_sigma;
     sigma = sqrt(diag(covariance));
     z = errors ./ sigma';
     predicted_corr = covariance ./ (sigma * sigma');
@@ -34,7 +34,7 @@ function drawCornerPlot(config, key, name, errors, covariance, labels, ...
 
     screen = get(0, 'ScreenSize');
     side = 0.9 * min(screen(3:4));
-    fig = newFigure(config, key, 'Name', name, 'Color', 'w', ...
+    fig = newFigure(options, key, 'Name', name, 'Color', 'w', ...
                     'Position', [screen(1) + 20, screen(2) + 40, side, side]);
     extra = 0.1 * (size(labels, 1) > 1);
     margin = struct('left', 0.06 + extra, 'right', 0.10, ...
@@ -110,5 +110,5 @@ function drawCornerPlot(config, key, name, errors, covariance, labels, ...
                            'ellipse | diagonal: histogram vs. N(0,1) | ' ...
                            'upper: correlation mismatch'], radius)}, ...
             'FontSize', 10);
-    finishFigure(fig, config, key);
+    finishFigure(fig, options, key);
 end

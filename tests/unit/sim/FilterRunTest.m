@@ -131,27 +131,23 @@ classdef FilterRunTest < matlab.unittest.TestCase
         function pulsatingFilterAndMonteCarloRunEndToEnd(tc)
             import coa.sim.*
             [~, config] = syntheticScenarioInputs();
-            config.process_noise = calibratedProcessNoise(config);
             config.measurement_mask = 2^7 + 2^4;
             config.ekf_iterations = 1;
-            config.measurement_count = 2;
             config.measurement_times = [0.001, 0.002];
-            config.plot_samples_per_interval = 3;
-            config.monte_carlo_runs = 2;
-            config.nees_confidence = 0.95;
             initial_rng = rng;
             tc.addTeardown(@rng, initial_rng);
             rng(11);
             [state, covariance, factor] = makeInitialEstimate(config);
             scenario = propagateScenario(state, config);
-            run = runFilter(scenario, state, covariance, config);
-            monte_carlo = @runMonteCarlo;
-            result = monte_carlo(scenario, state, covariance, factor, run, config);
+            run = runFilter(scenario, state, covariance, config, ...
+                            'samples_per_interval', 3);
+            result = runMonteCarlo(scenario, state, covariance, factor, run, config, ...
+                                   'run_count', 2);
             tc.verifySize(result.errors, [2, 2, 18]);
             tc.verifyTrue(all(isfinite(result.nees), 'all'));
             tc.verifyFalse(isfield(result, 'nis'));
             tc.verifyFalse(isfield(result, 'anis'));
-            for k = 1:config.measurement_count
+            for k = 1:numel(config.measurement_times)
                 time = config.measurement_times(k);
                 J = reportingJacobian(time, config);
                 expected_truth = J * deval(scenario.truth_solution, time);

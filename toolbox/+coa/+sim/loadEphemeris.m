@@ -5,6 +5,10 @@ function parameters = loadEphemeris(config, config_path)
     % The JSON file at config_path wins; if it is absent, the paths come
     % from the EMFRAME_DE440_HEADER and EMFRAME_DE440_ASCII environment
     % variables.
+    arguments
+        config (1, 1) coa.sim.ScenarioConfig
+        config_path
+    end
     fields = {'EMFRAME_DE440_HEADER', 'EMFRAME_DE440_ASCII'};
     if isfile(config_path)
         settings = jsondecode(fileread(config_path));

@@ -1,11 +1,11 @@
 % Copyright (c) 2026 Andrew Binder
 
-function plotRmse(monte_carlo, config)
+function plotRmse(monte_carlo, config, options)
     % PLOTRMSE Dimensional RMSE over the Monte Carlo runs vs. the filter's predicted
     % sigma at each update. Columns are bodies; rows are position (km) and
     % velocity (m/s) axes. RMSE above the predicted sigma means overconfident.
     import tetherFilterDemoSupport.*
-    if plotMode(config, 'rmse') == "off"
+    if plotMode(options, 'rmse') == "off"
         return
     end
     rmse = squeeze(sqrt(mean(monte_carlo.errors.^2, 1)));   % [update, state]
@@ -19,7 +19,7 @@ function plotRmse(monte_carlo, config)
 
     time = monte_carlo.time_minutes;
     axis_names = ["x", "y", "z"];
-    fig = newFigure(config, 'rmse', 'Name', ...
+    fig = newFigure(options, 'rmse', 'Name', ...
                     'RMSE vs predicted sigma', ...
                     'Color', 'w', 'Position', [80, 40, 1000, 900]);
     layout = tiledlayout(6, 3, 'TileSpacing', 'compact', 'Padding', 'compact');
@@ -48,7 +48,7 @@ function plotRmse(monte_carlo, config)
                                    unit(1 + is_velocity)));
             end
             if row == 1
-                title(ax, config.body_names(body), 'FontSize', 9);
+                title(ax, options.body_names(body), 'FontSize', 9);
             end
             if row < 6
                 set(ax, 'XTickLabel', []);
@@ -62,7 +62,7 @@ function plotRmse(monte_carlo, config)
     title(layout, sprintf(['RMSE over %d runs vs. predicted \\sigma ' ...
                            '(RMSE above \\sigma: overconfident)'], ...
                           monte_carlo.run_count));
-    finishFigure(fig, config, 'rmse');
+    finishFigure(fig, options, 'rmse');
 end
 
 function d = diagBlocks(covariances)

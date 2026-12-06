@@ -2,6 +2,9 @@
 
 function tether_state = initialTetherState(config)
     % INITIALTETHERSTATE Initialize the tether in fixed-scale rotating coordinates.
+    arguments
+        config (1, 1) coa.sim.ScenarioConfig
+    end
     tether_length = config.tether_length_km / config.length_scale;
     spin_rate = config.spin_rate * config.time_scale;
     tether_rate = config.tether_length_rate;

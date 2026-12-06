@@ -27,7 +27,7 @@ addpath(fullfile(root_folder, 'toolbox'));
 addpath(fullfile(root_folder, 'external', 'ephem_integrator', 'toolbox'));
 import tetherFilterDemoSupport.*
 
-config = scenarioConfig();
+config = coa.sim.ScenarioConfig();
 local_config = fullfile(experiment_folder, 'ephemeris-truth-config.json');
 config.ephemeris_parameters = coa.sim.loadEphemeris(config, local_config);
 initial_state = coa.sim.makeInitialEstimate(config);

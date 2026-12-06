@@ -81,7 +81,7 @@ runtests('tests/unit', 'IncludeSubfolders', true)   % unit tests directly
   folder. Promote exploratory code into `toolbox/` only with tests.
 - When behavior changes, update README.md, the relevant example, and the
   `[Unreleased]` section of `CHANGELOG.md` (see `docs/COMMIT_CHECKLIST.md`).
-- `experiments/tether_filter/tetherFilterDemo.m` is configured through `config.plot_modes`
+- `experiments/tether_filter/tetherFilterDemo.m` is configured through `options.plot_modes` (`demoOptions`)
   (`"off"`/`"save"`/`"show"` per plot); use `"off"`/`"save"` for batch runs.
 - Keep commits focused; commit messages are short imperative summaries
   (e.g. "Extract tether-aligned frame construction").

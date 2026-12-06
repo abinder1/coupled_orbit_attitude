@@ -4,6 +4,14 @@ function update = measurementUpdate(prior_state, prior_covariance, ...
                                     truth_state, ...
                                     measurement_covariances, config, time)
     % MEASUREMENTUPDATE Simulate one noisy observation and apply the EKF update.
+    arguments
+        prior_state
+        prior_covariance
+        truth_state
+        measurement_covariances
+        config (1, 1) coa.sim.ScenarioConfig
+        time
+    end
     import coa.sim.*
     mask = config.measurement_mask;
     J = reportingJacobian(time, config);

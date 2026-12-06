@@ -2,6 +2,10 @@
 
 function jacobian = reportingJacobian(time, config)
     % REPORTINGJACOBIAN Map from the pulsating state to fixed-scale rotating.
+    arguments
+        time
+        config (1, 1) coa.sim.ScenarioConfig
+    end
     import coa.sim.*
     parameters = config.ephemeris_parameters;
     frame = frameScales(time, parameters);

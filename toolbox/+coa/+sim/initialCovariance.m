@@ -2,6 +2,9 @@
 
 function [covariance, factor] = initialCovariance(config)
     % INITIALCOVARIANCE Fixed-scale rotating initial covariance and sampling factor.
+    arguments
+        config (1, 1) coa.sim.ScenarioConfig
+    end
     sigma = config.initial_sigma;
     for field = ["com_position", "relative_position", "payload_position"]
         sigma.(field) = sigma.(field) / config.length_scale;

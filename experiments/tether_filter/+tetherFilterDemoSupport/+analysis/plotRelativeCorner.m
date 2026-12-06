@@ -1,11 +1,11 @@
 % Copyright (c) 2026 Andrew Binder
 
-function plotRelativeCorner(monte_carlo, config)
+function plotRelativeCorner(monte_carlo, config, options)
     % PLOTRELATIVECORNER Corner plot of the tether-frame relative state.
     % One 6-D plot per endpoint.
     import tetherFilterDemoSupport.*
     import tetherFilterDemoSupport.analysis.relativeStateDistribution
-    if plotMode(config, 'relative_corner') == "off"
+    if plotMode(options, 'relative_corner') == "off"
         return
     end
     colors = [repmat([0, 0.447, 0.741], 3, 1); ...
@@ -27,7 +27,7 @@ function plotRelativeCorner(monte_carlo, config)
         plot_title = sprintf(['Error of [r_3-r_2; v_3-v_2] in the ' ...
                               'tether frame at %s, %d runs'], ...
                              endpoint.label, monte_carlo.run_count);
-        drawCornerPlot(config, 'relative_corner', name, ...
+        drawCornerPlot(options, 'relative_corner', name, ...
                        relative.errors, relative.covariance, ...
                        labels, colors, plot_title);
     end

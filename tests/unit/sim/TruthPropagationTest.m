@@ -137,12 +137,9 @@ classdef TruthPropagationTest < matlab.unittest.TestCase
                            'AbsTol', 0);
             tc.verifyError(@() rhs(0.5, initial), ...
                            'emframe:validation:PreparedOutOfCoverage');
-            config.duration = 0.5;
+            config.duration_s = 0.5 * config.time_scale;
             tc.verifyError(@() makeInitialState(config), ...
                            'emframe:validation:PreparedOutOfCoverage');
-            config.spring_damper = struct();
-            id = 'coa:sim:validateConfig:SpringDamperRequired';
-            tc.verifyError(@() truthDynamicsFunction(config), id);
         end
 
         function initialTetherSpinUsesActualFrameRate(tc)

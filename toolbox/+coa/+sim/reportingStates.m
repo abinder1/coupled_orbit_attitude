@@ -5,7 +5,7 @@ function rotating = reportingStates(time, states, config)
     arguments
         time (1, :) double {mustBeReal, mustBeFinite}
         states (18, :) double {mustBeReal, mustBeFinite}
-        config (1, 1) struct
+        config (1, 1) coa.sim.ScenarioConfig
     end
     import coa.sim.*
     if size(states, 2) ~= numel(time)

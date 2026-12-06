@@ -2,6 +2,11 @@
 
 function update = reportingUpdate(update, time, config)
     % REPORTINGUPDATE Express a measurement update in fixed-scale rotating coordinates.
+    arguments
+        update
+        time
+        config (1, 1) coa.sim.ScenarioConfig
+    end
     import coa.sim.*
     J = reportingJacobian(time, config);
     update.truth_state = J * update.truth_state;

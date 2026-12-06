@@ -1005,8 +1005,8 @@ The default configuration is four hours, with six updates at 35, 70, 105,
 It starts at ET 850243598.7593319 s, uses $L_*=384400$ km and
 $T_*=375190.258892627$ s, $\eta=0.5$, and the 200 km tether and 55-minute
 initial spin described above. See
-[`scenarioConfig`](../experiments/tether_filter/+tetherFilterDemoSupport/scenarioConfig.m)
-and [`demoConfig`](../experiments/tether_filter/+tetherFilterDemoSupport/demoConfig.m).
+[`coa.sim.ScenarioConfig`](../toolbox/+coa/+sim/ScenarioConfig.m)
+and [`demoOptions`](../experiments/tether_filter/+tetherFilterDemoSupport/demoOptions.m).
 
 The former `examples/tetherFilterComparison.m`, removed from the repository
 but kept at Git tag `pre-reorganization`, ran 100 paired trials with seed 1

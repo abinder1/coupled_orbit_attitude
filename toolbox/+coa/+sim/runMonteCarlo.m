@@ -2,12 +2,27 @@
 
 function monte_carlo = runMonteCarlo(scenario, initial_state, ...
                                      initial_covariance, ...
-                                     initial_factor, filter_run, config)
+                                     initial_factor, filter_run, config, ...
+                                     options)
     % RUNMONTECARLO Run the full EKF repeatedly against the shared truth.
     % Repeat the full EKF against the fixed truth, with a fresh initial estimate
     % sample and measurement noise per run. Every run integrates its
     % own covariance and computes its own gains, so ANEES tests the
     % filter as implemented.
+    % monte_carlo = coa.sim.runMonteCarlo(scenario, initial_state,
+    %     initial_covariance, initial_factor, filter_run, config,
+    %     'run_count', n, 'nees_confidence', p) runs n trials (default 100) and
+    % sets the two-sided ANEES bounds at confidence p (default 0.95).
+    arguments
+        scenario
+        initial_state
+        initial_covariance
+        initial_factor
+        filter_run
+        config (1, 1) coa.sim.ScenarioConfig
+        options.run_count (1, 1) double {mustBeInteger, mustBePositive} = 100
+        options.nees_confidence (1, 1) double {mustBeProbability} = 0.95
+    end
     import coa.sim.*
     filter_rhs = filterDynamicsFunction(config, ...
                                         config.process_noise);
@@ -19,8 +34,8 @@ function monte_carlo = runMonteCarlo(scenario, initial_state, ...
 
     blocks = neesBlocks();
     updates = filter_run.updates;
-    run_count = config.monte_carlo_runs;
-    step_count = config.measurement_count;
+    run_count = options.run_count;
+    step_count = numel(config.measurement_times);
     errors = zeros(run_count, step_count, 18);
     measurement_count = numel(updates(1).innovation);
     innovations = zeros(run_count, step_count, measurement_count);
@@ -105,5 +120,9 @@ function monte_carlo = runMonteCarlo(scenario, initial_state, ...
     monte_carlo.endpoints = [update_endpoint, predicted_endpoint];
     [monte_carlo.bounds.lower, monte_carlo.bounds.upper] = ...
         coa.filter.meanChiSquareBounds(run_count, [blocks.dof], ...
-                                       config.nees_confidence);
+                                       options.nees_confidence);
+end
+
+function mustBeProbability(value)
+    mustBeInRange(value, 0, 1, 'exclusive');
 end

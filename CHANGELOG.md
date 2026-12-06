@@ -1,6 +1,17 @@
 # Changelog
 
 ## [Unreleased]
+- Added the validated `coa.sim.ScenarioConfig` class, which replaces the demo's
+  `scenarioConfig` and `demoConfig` structs. Its properties have units and
+  defaults; `duration`, `measurement_times`, `spring_damper` and
+  `process_noise` are derived unless set. Set `duration_s`, not `duration`.
+  Every `coa.sim` function that takes a config now requires a
+  `ScenarioConfig`; the `validateConfig` check and its
+  `SpringDamperRequired` error are gone. Monte Carlo and plot settings moved to
+  `tetherFilterDemoSupport.demoOptions`: `coa.sim.runFilter` takes
+  `'samples_per_interval'` and `coa.sim.runMonteCarlo` takes `'run_count'` and
+  `'nees_confidence'`, and the demo plotting functions take an `options`
+  argument.
 - The demo's `Visualization` and `PlotOutput` static classes are now
   `tetherFilterDemoSupport` functions (`reportFilterRun`,
   `plotPredictionHistory`, `plotTruthTrajectory`, `preparePlotOutput`,

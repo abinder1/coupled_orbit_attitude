@@ -11,7 +11,7 @@ function [parameters, config] = syntheticScenarioInputs()
     config.spin_rate = 2 * pi / (55 * 60);
     config.tether_direction = [1; 2; 3] / sqrt(14);
     config.halo_state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
-    config.duration = 0.003;
+    config.duration_s = 0.003 * config.time_scale;
     config.spring_damper.initial_length = config.tether_length_km / config.length_scale;
     config.initial_sigma = struct('com_position', 100, 'com_velocity', 1, ...
                                   'relative_position', 0.01, ...

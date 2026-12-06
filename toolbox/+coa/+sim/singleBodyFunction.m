@@ -2,7 +2,9 @@
 
 function rhs = singleBodyFunction(config)
     % SINGLEBODYFUNCTION Free-body RHS for the payload's backward rendezvous leg.
-    validateConfig(config);
+    arguments
+        config (1, 1) coa.sim.ScenarioConfig
+    end
     parameters = config.ephemeris_parameters;
     rhs = @(time, state) ...
         singleBodyDerivative(time, state, parameters);

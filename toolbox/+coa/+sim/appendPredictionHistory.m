@@ -3,6 +3,13 @@
 function history = appendPredictionHistory(history, time, packed, truth, config)
     % APPENDPREDICTIONHISTORY Append reported errors and 1-sigma bounds.
     % Errors are signed Cartesian components; sigmas are componentwise.
+    arguments
+        history
+        time
+        packed
+        truth
+        config (1, 1) coa.sim.ScenarioConfig
+    end
     import coa.sim.*
     state_error = packed(1:18, :) - truth;
     variance = zeros(18, numel(time));

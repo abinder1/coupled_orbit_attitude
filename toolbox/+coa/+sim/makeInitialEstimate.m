@@ -3,6 +3,9 @@
 function [state, covariance, factor] = makeInitialEstimate(config)
     % MAKEINITIALESTIMATE Initial pulsating state, covariance and sampling factor.
     % The rotating-frame uncertainty is transformed to pulsating coordinates.
+    arguments
+        config (1, 1) coa.sim.ScenarioConfig
+    end
     import coa.sim.*
     state = makeInitialState(config);
     [rotating_covariance, rotating_factor] = initialCovariance(config);
