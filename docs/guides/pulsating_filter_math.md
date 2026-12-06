@@ -183,10 +183,11 @@ a_\rho&=\frac{a_r-\ddot L\rho-2\dot Lv}{L}.
 $$
 
 These are the equations in
-[`rotatingToPulsatingState`](../../toolbox/+coa/+frame/rotatingToPulsatingState.m),
-[`pulsatingToRotatingState`](../../toolbox/+coa/+frame/pulsatingToRotatingState.m),
-[`rotatingToPulsatingAcceleration`](../../toolbox/+coa/+frame/rotatingToPulsatingAcceleration.m),
-and [`pulsatingToRotatingAcceleration`](../../toolbox/+coa/+frame/pulsatingToRotatingAcceleration.m).
+`emframe.orbit`'s
+[`rotatingToPulsating`](../../external/ephem_integrator/toolbox/+emframe/+orbit/rotatingToPulsating.m),
+[`pulsatingToRotating`](../../external/ephem_integrator/toolbox/+emframe/+orbit/pulsatingToRotating.m),
+[`rotatingToPulsatingAcceleration`](../../external/ephem_integrator/toolbox/+emframe/+orbit/rotatingToPulsatingAcceleration.m),
+and [`pulsatingToRotatingAcceleration`](../../external/ephem_integrator/toolbox/+emframe/+orbit/pulsatingToRotatingAcceleration.m).
 They do **not** themselves supply Coriolis, centrifugal, or Euler terms:
 $a_r$ already denotes the second derivative of the rotating coordinates.
 They need no Kepler rate.

@@ -36,7 +36,7 @@ classdef PropagateTest < matlab.unittest.TestCase
             jacobian = @coa.frame.pulsatingThreeBodyJacobian;
             J = jacobian(frame.separation, frame.separation_rate);
             rotating = J * state;
-            convert = @coa.frame.pulsatingToRotatingState;
+            convert = @emframe.orbit.pulsatingToRotating;
             for body = 1:3
                 rows = coa.util.bodyRows(body);
                 expected = convert(state(rows), frame.separation, ...

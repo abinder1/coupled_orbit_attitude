@@ -6,9 +6,12 @@ function's full contract.
 
 ## Pulsating-frame utilities
 
-Add `toolbox/` to the MATLAB path to use `coa.frame.pulsatingFrameScales`
-and the `coa.frame` rotating-to-pulsating and pulsating-to-rotating state and
-acceleration maps. Their pulsating state is `[rho; v]`, where
+The rotating-to-pulsating and pulsating-to-rotating state and acceleration
+maps, and the Earth-Moon separation, are in `emframe.orbit`
+(`rotatingToPulsating`, `pulsatingToRotating`, `*Acceleration`,
+`earthMoonSeparation`). `coa.frame.pulsatingFrameScales` adds the Kepler time
+scale the filter's CR3BP model uses, and `coa.frame.pulsatingThreeBodyJacobian`
+maps the 18-element pulsating state. The pulsating state is `[rho; v]`, where
 `v = d(rho)/dt` in the integrator's time unit (`d(rho)/d(tau)` in solver
 units), the same convention as `emframe.dynamics.pulsatingRotating`.
 The rotating velocity and acceleration are coordinate derivatives. Frame

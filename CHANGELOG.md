@@ -1,6 +1,17 @@
 # Changelog
 
 ## [Unreleased]
+- Bumped `external/ephem_integrator` to `v0.3.0`. The rotating <-> pulsating
+  state and acceleration maps moved to `emframe.orbit`
+  (`rotatingToPulsating`, `pulsatingToRotating`,
+  `rotatingToPulsatingAcceleration`, `pulsatingToRotatingAcceleration`); the
+  four `coa.frame` copies are gone. `coa.frame.pulsatingFrameScales` takes the
+  separation from `emframe.orbit.earthMoonSeparation`, so a zero separation
+  raises `emframe:orbit:earthMoonSeparation:ZeroSeparation`.
+  `coa.sim.loadEphemeris` reads the files through `emframe.de440.load`; its
+  configuration errors are now `emframe:de440:readSettings:*`. emframe's
+  struct fields are snake_case (`moon_gm`, `earth_gm`, `constant_values`,
+  ...).
 - Bumped `external/ephem_integrator` to release `v0.2.0` and moved to its
   new names: `emframe.de440.readAscii` and `emframe.de440.constants` (were
   `emframe.interp.readDe440Ascii` and `de440Constants`), and

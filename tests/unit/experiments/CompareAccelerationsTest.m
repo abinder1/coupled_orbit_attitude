@@ -31,8 +31,8 @@ classdef CompareAccelerationsTest < matlab.unittest.TestCase
             scale = 1000 * config.length_scale / config.time_scale^2;
             eta = config.mass_2_fraction;
             force = parameters.force;
-            total_gm = force.earthGm + force.moonGm;
-            mu = force.moonGm / total_gm;
+            total_gm = force.earth_gm + force.moon_gm;
+            mu = force.moon_gm / total_gm;
 
             tc.verifySize(result.ephemeris_free, [3, 5, 3]);
             tc.verifySize(result.cr3bp_free, [3, 5, 3]);

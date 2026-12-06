@@ -37,7 +37,7 @@ classdef FilterRunTest < matlab.unittest.TestCase
             derivative = rhs(time, [state; covariance(:)]);
             frame = frameScales(time, parameters);
             force = parameters.force;
-            mu = force.moonGm / (force.earthGm + force.moonGm);
+            mu = force.moon_gm / (force.earth_gm + force.moon_gm);
             payload = state([7:9, 16:18]);
             expected = coa.orbit.pulsatingCr3bp(payload, mu, frame.rate, ...
                                                 frame.rate_dot);

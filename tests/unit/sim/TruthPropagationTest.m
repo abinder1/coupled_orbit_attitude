@@ -27,9 +27,9 @@ classdef TruthPropagationTest < matlab.unittest.TestCase
             [parameters, config, state] = syntheticEphemerisInputs();
             config.tether_length_rate = 0.01;
             force = parameters.force;
-            total_gm = force.earthGm + force.moonGm;
-            to_pulsating = @rotatingToPulsatingState;
-            to_rotating_accel = @pulsatingToRotatingAcceleration;
+            total_gm = force.earth_gm + force.moon_gm;
+            to_pulsating = @emframe.orbit.rotatingToPulsating;
+            to_rotating_accel = @emframe.orbit.pulsatingToRotatingAcceleration;
             free = @(time, x) ephemerisPulsatingAcceleration(time, x, parameters);
             for time = [0, 0.12, 0.3]
                 relative = parameters.ephemeris.moon(time);
@@ -134,10 +134,10 @@ classdef TruthPropagationTest < matlab.unittest.TestCase
                            single_rhs(config.duration, initial([7:9, 16:18])), ...
                            'AbsTol', 0);
             tc.verifyError(@() rhs(0.5, initial), ...
-                           'emframe:validation:PreparedOutOfCoverage');
+                           'emframe:de440:prepareScalar:PreparedOutOfCoverage');
             config.duration_s = 0.5 * config.time_scale;
             tc.verifyError(@() makeInitialState(config), ...
-                           'emframe:validation:PreparedOutOfCoverage');
+                           'emframe:de440:prepareScalar:PreparedOutOfCoverage');
         end
 
         function initialTetherSpinUsesActualFrameRate(tc)
@@ -202,9 +202,9 @@ function rotating = pulsatingToRotating(state, time, parameters)
     rotating = zeros(18, 1);
     for body = 1:3
         rows = coa.util.bodyRows(body);
-        rotating(rows) = coa.frame.pulsatingToRotatingState(state(rows), ...
-                                                            frame.separation, ...
-                                                            frame.separation_rate);
+        rotating(rows) = emframe.orbit.pulsatingToRotating(state(rows), ...
+                                                           frame.separation, ...
+                                                           frame.separation_rate);
     end
 end
 

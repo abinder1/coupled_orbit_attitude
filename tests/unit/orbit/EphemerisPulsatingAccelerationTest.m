@@ -24,10 +24,10 @@ classdef EphemerisPulsatingAccelerationTest < matlab.unittest.TestCase
             import coa.orbit.ephemerisPulsatingAcceleration
             [parameters, ~, ~] = syntheticEphemerisInputs();
             force = parameters.force;
-            total_gm = force.earthGm + force.moonGm;
+            total_gm = force.earth_gm + force.moon_gm;
             pulsating = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
-            to_rotating = @pulsatingToRotatingState;
-            to_pulsating_accel = @rotatingToPulsatingAcceleration;
+            to_rotating = @emframe.orbit.pulsatingToRotating;
+            to_pulsating_accel = @emframe.orbit.rotatingToPulsatingAcceleration;
             fixture = refinementPointwiseInputs();
             physical_force = emframe.makeForceModel(fixture.constants, ...
                                                     [10, 399, 301], true);
@@ -67,14 +67,14 @@ classdef EphemerisPulsatingAccelerationTest < matlab.unittest.TestCase
             fixture = refinementPointwiseInputs();
             force = emframe.makeForceModel(fixture.constants, ...
                                            [399, 301], false);
-            total_gm = force.earthGm + force.moonGm;
-            mu = force.moonGm / total_gm;
+            total_gm = force.earth_gm + force.moon_gm;
+            mu = force.moon_gm / total_gm;
             radius = 384400;
             rate = sqrt(total_gm / radius^3);
             ephemeris = struct('moon', @(t) circularMoon(t, radius, rate), ...
                                'emb', @(~) zeros(3, 3), ...
-                               'bodyState', @(id, t) circularBody(id, t, radius, ...
-                                                                  rate, mu));
+                               'body_state', @(id, t) circularBody(id, t, radius, ...
+                                                                   rate, mu));
             parameters = struct('force', force, 'ephemeris', ephemeris);
             states = [0.6, 0.8; 0.1, -0.2; 0.12, 0.05; ...
                       rate * [0.02, -0.03; 0.24, 0.1; 0.01, -0.04]];

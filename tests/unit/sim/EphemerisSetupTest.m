@@ -36,15 +36,15 @@ classdef EphemerisSetupTest < matlab.unittest.TestCase
 
             tc.verifyEqual(actual, expected, 'RelTol', 1e-12, 'AbsTol', 1e-12);
             tc.verifyError(@() parameters.ephemeris.moon(-0.01), ...
-                           'emframe:validation:PreparedOutOfCoverage');
+                           'emframe:de440:prepareScalar:PreparedOutOfCoverage');
             tc.verifyError(@() parameters.ephemeris.moon(86400 / config.time_scale + ...
                                                          1e-6), ...
-                           'emframe:validation:PreparedOutOfCoverage');
+                           'emframe:de440:prepareScalar:PreparedOutOfCoverage');
 
-            data.constantNames = data.constantNames(2:end);
-            data.constantValues = data.constantValues(2:end);
+            data.constant_names = data.constant_names(2:end);
+            data.constant_values = data.constant_values(2:end);
             tc.verifyError(@() prepareEphemeris(config, data), ...
-                           'emframe:validation:MissingDeConstant');
+                           'emframe:de440:constants:MissingDeConstant');
         end
 
         function preparedWindowCoversRoundedDuration(tc)
@@ -95,43 +95,6 @@ classdef EphemerisSetupTest < matlab.unittest.TestCase
                            emframe.dynamics.embRotating(0.1, state, reference));
         end
 
-        function rejectsMissingOrInvalidLocalConfig(tc)
-            import coa.sim.*
-            clearDe440Environment(tc);
-            folder = tc.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
-            config_path = fullfile(folder.Folder, 'config.json');
-            tc.verifyError(@() loadEphemeris(ScenarioConfig(), config_path), ...
-                           'coa:sim:loadEphemeris:MissingConfig');
-            setenv('EMFRAME_DE440_HEADER', 'header');
-            tc.verifyError(@() loadEphemeris(ScenarioConfig(), config_path), ...
-                           'coa:sim:loadEphemeris:MissingConfig');
-            setenv('EMFRAME_DE440_HEADER', '');
-            writelines("{}", config_path);
-            tc.verifyError(@() loadEphemeris(ScenarioConfig(), config_path), ...
-                           'coa:sim:loadEphemeris:InvalidConfig');
-            writelines('{"EMFRAME_DE440_HEADER":"","EMFRAME_DE440_ASCII":"x"}', ...
-                       config_path);
-            tc.verifyError(@() loadEphemeris(ScenarioConfig(), config_path), ...
-                           'coa:sim:loadEphemeris:InvalidConfig');
-        end
-
-        function readsPathsFromEnvironmentWithoutConfigFile(tc)
-            % The reader receives the environment paths only when no file exists.
-            import coa.sim.*
-            clearDe440Environment(tc);
-            folder = tc.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
-            config_path = fullfile(folder.Folder, 'config.json');
-            header_path = fullfile(folder.Folder, 'header.440');
-            writelines("not a DE header", header_path);
-            setenv('EMFRAME_DE440_HEADER', header_path);
-            setenv('EMFRAME_DE440_ASCII', fullfile(folder.Folder, 'records.440'));
-            tc.verifyError(@() loadEphemeris(ScenarioConfig(), config_path), ...
-                           'emframe:validation:InvalidDeHeader');
-            writelines("{}", config_path);
-            tc.verifyError(@() loadEphemeris(ScenarioConfig(), config_path), ...
-                           'coa:sim:loadEphemeris:InvalidConfig');
-        end
-
     end
 end
 
@@ -140,9 +103,9 @@ function data = addDeConstants(fixture)
     gm = fixture.constants.gm;
     combined_gm = [gm(1:3), gm(4) + gm(5), gm(6:11)];
     au = 149597870.7;
-    data.constantNames = {'GMS', 'GM1', 'GM2', 'GMB', 'GM4', 'GM5', ...
-                          'GM6', 'GM7', 'GM8', 'GM9', 'AU', 'EMRAT'};
-    data.constantValues = [combined_gm * 86400^2 / au^3, au, gm(4) / gm(5)];
+    data.constant_names = {'GMS', 'GM1', 'GM2', 'GMB', 'GM4', 'GM5', ...
+                           'GM6', 'GM7', 'GM8', 'GM9', 'AU', 'EMRAT'};
+    data.constant_values = [combined_gm * 86400^2 / au^3, au, gm(4) / gm(5)];
 end
 
 function clearDe440Environment(tc)

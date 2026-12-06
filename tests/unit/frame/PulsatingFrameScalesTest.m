@@ -67,7 +67,7 @@ classdef PulsatingFrameScalesTest < matlab.unittest.TestCase
             relative = relativeState(0);
             relative(:, 1) = 0;
             scales = @coa.frame.pulsatingFrameScales;
-            identifier = 'coa:frame:pulsatingFrameScales:ZeroSeparation';
+            identifier = 'emframe:orbit:earthMoonSeparation:ZeroSeparation';
             tc.verifyError(@() scales(relative, 3.2), identifier);
         end
 
