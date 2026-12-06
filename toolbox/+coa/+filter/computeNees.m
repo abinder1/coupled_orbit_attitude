@@ -11,6 +11,7 @@ function nees = computeNees(errors, covariances, blocks)
     %   indices in each rows field. The output has size [run, update, block].
     %   Each selected covariance block is expected to be nonsingular; no
     %   symmetrization or other covariance repair is performed.
+    %   Implements eq:pf-nees, eq:pf-anees (docs/derivations/pulsating_filter.tex).
     arguments
         errors double {mustBeFinite}
         covariances double {mustBeFinite}

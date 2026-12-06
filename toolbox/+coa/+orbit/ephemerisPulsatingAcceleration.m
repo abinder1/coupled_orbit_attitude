@@ -7,7 +7,9 @@ function acceleration = ephemerisPulsatingAcceleration(time, pulsating, paramete
     %   emframe.dynamics.pulsatingRotating for pulsating = [rho; d(rho)/dt].
     %   time, the state's rates, and parameters use the same physical or
     %   solver-scaled units. Requires the ephem_integrator toolbox on the
-    %   MATLAB path (docs/guides/pulsating_filter_math.md, section 4.1).
+    %   MATLAB path.
+    %   Implements eq:pf-rotating-ephemeris-acceleration
+    %   (docs/derivations/pulsating_filter.tex).
     arguments
         time (1, 1) double {mustBeReal, mustBeFinite}
         pulsating (6, 1) double {mustBeReal, mustBeFinite}

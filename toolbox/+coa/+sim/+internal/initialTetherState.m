@@ -2,6 +2,7 @@
 
 function tether_state = initialTetherState(config)
     % INITIALTETHERSTATE Initialize the tether in fixed-scale rotating coordinates.
+    %   Implements eq:pf-tether-initial-state (docs/derivations/pulsating_filter.tex).
     arguments
         config (1, 1) coa.sim.ScenarioConfig
     end

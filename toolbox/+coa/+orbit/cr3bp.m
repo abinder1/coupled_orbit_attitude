@@ -9,6 +9,9 @@ function [acceleration, da_dp, da_dv] = cr3bp(state, mu)
     %   [a, da_dp, da_dv] = coa.orbit.cr3bp(state, mu) also returns the 3x3
     %   partial derivatives of the acceleration with respect to position
     %   and velocity.
+    %   Implements eq:pf-cr3bp-geometry, eq:pf-cr3bp-acceleration,
+    %   eq:pf-cr3bp-components, eq:pf-cr3bp-jacobian
+    %   (docs/derivations/pulsating_filter.tex).
     arguments
         state (6, 1) double
         mu (1, 1) double

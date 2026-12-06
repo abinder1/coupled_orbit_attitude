@@ -12,6 +12,8 @@ function [desired_accel, length, length_rate, pulsating_length, direction, ...
     % reference, gains, and outputs use one consistent length/time system,
     % either physical or fixed-scaled. The reference values are instantaneous.
     % pulsating_rate is d(|rho2-rho1|)/dt.
+    %   Implements eq:pf-tether-dimensional-length, eq:pf-spring-damper-target,
+    %   eq:pf-scaled-tether (docs/derivations/pulsating_filter.tex).
     arguments
         relative (6, 1) double {mustBeReal, mustBeFinite}
         separation (1, 1) double {mustBeReal, mustBeFinite, mustBePositive}

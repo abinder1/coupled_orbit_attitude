@@ -1,6 +1,12 @@
 # Changelog
 
 ## [Unreleased]
+- Ported the pulsating-filter mathematics from
+  `docs/guides/pulsating_filter_math.md` to
+  `docs/derivations/pulsating_filter.tex` (input from `main.tex`), which is now
+  the single source of truth. Its 67 equations carry `eq:pf-*` labels and
+  `% IMPL:` lines; the implementing functions cite the labels in their help,
+  and the Markdown guide is now an equation-to-code map.
 - Moved `test_results/test_report.py` to `scripts/test_report.py`, identical
   to emframe's copy; `test_results/` is now fully git-ignored.
   `SharedToolingTest` fails if `scripts/test_report.py` or `miss_hit.cfg`

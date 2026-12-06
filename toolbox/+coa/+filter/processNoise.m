@@ -4,6 +4,9 @@ function covariance = processNoise(state, eta, process_noise)
     % PROCESSNOISE Fixed-scale acceleration noise covariance.
     % Returns G*Q*G' in positions-then-velocities ordering per solver time.
     % An optional common_acceleration_psd drives both tether endpoints equally.
+    %   Implements eq:pf-noise-tether-inputs, eq:pf-noise-common-inputs,
+    %   eq:pf-fixed-scale-diffusion, eq:pf-noise-psd
+    %   (docs/derivations/pulsating_filter.tex).
     arguments
         state (18, 1) double {mustBeReal, mustBeFinite}
         eta (1, 1) double {mustBeReal, mustBeFinite, ...

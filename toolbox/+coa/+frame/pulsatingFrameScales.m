@@ -10,6 +10,7 @@ function [separation, separation_rate, separation_accel, rate, rate_dot] = ...
     % its derivatives come from emframe.orbit.earthMoonSeparation; rate =
     % sqrt(total_gm / separation^3) is the instantaneous Kepler rate the
     % filter's CR3BP model uses as its time scale, and rate_dot its derivative.
+    %   Implements eq:pf-kepler-rate (docs/derivations/pulsating_filter.tex).
     arguments
         relative (3, 3) double {mustBeReal, mustBeFinite}
         total_gm (1, 1) double {mustBeReal, mustBeFinite, mustBePositive}

@@ -64,7 +64,8 @@ a 55-minute averaging interval, including common-mode tether acceleration.
 These PSDs approximate uncertainty, not the plotted bias or correlation;
 they require reassessment for a different scenario.
 The complete derivation and units are in
-[`pulsating_filter_math.md`](pulsating_filter_math.md).
+[`pulsating_filter.tex`](../derivations/pulsating_filter.tex); [`pulsating_filter_math.md`](pulsating_filter_math.md)
+maps its equations to the code.
 `coa.meas.pulsatingMeasurementModels` evaluates the existing sensors through
 the fixed-time state map and transforms their Jacobians.
 

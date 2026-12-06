@@ -2,6 +2,7 @@
 
 function rotating = reportingStates(time, states, config)
     % REPORTINGSTATES Map pulsating states to fixed-scale rotating coordinates.
+    %   Implements eq:pf-dimensional-reporting (docs/derivations/pulsating_filter.tex).
     arguments
         time (1, :) double {mustBeReal, mustBeFinite}
         states (18, :) double {mustBeReal, mustBeFinite}

@@ -3,6 +3,7 @@
 function history = appendPredictionHistory(history, time, packed, truth, config)
     % APPENDPREDICTIONHISTORY Append reported errors and 1-sigma bounds.
     % Errors are signed Cartesian components; sigmas are componentwise.
+    %   Implements eq:pf-dimensional-reporting (docs/derivations/pulsating_filter.tex).
     arguments
         history
         time

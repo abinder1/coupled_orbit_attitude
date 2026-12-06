@@ -3,6 +3,9 @@
 function noise = calibratedProcessNoise(config)
     % CALIBRATEDPROCESSNOISE Process-noise PSDs calibrated to the four-hour case.
     % Physical units are m^2/s^3; convert to fixed-scaled solver units.
+    %   Implements eq:pf-psd-scaling, eq:pf-mismatch-combinations,
+    %   eq:pf-mismatch-rms-tether, eq:pf-mismatch-rms-body, eq:pf-calibrated-psd
+    %   (docs/derivations/pulsating_filter.tex).
     arguments
         config (1, 1) coa.sim.ScenarioConfig
     end

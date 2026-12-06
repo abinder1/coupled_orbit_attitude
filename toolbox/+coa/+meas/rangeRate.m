@@ -11,6 +11,7 @@ function [z, dz_drho, dz_drho_dot] = rangeRate(rho, rho_dot)
     %   1x3 Jacobians with respect to rho and rho_dot. The model is singular
     %   at rho = 0, where the error coa:meas:rangeRate:Singular is raised.
     % IMPL: eq:measurement-range-rate
+    %   Implements eq:pf-range-partials (docs/derivations/pulsating_filter.tex).
     arguments
         rho (3, 1) double {mustBeFinite}
         rho_dot (3, 1) double {mustBeFinite}

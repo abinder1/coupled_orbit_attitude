@@ -2,6 +2,7 @@
 
 function update = reportingUpdate(update, time, config)
     % REPORTINGUPDATE Express a measurement update in fixed-scale rotating coordinates.
+    %   Implements eq:pf-reporting-map (docs/derivations/pulsating_filter.tex).
     arguments
         update
         time

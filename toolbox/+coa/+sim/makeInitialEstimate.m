@@ -3,6 +3,7 @@
 function [state, covariance, factor] = makeInitialEstimate(config)
     % MAKEINITIALESTIMATE Initial pulsating state, covariance and sampling factor.
     % The rotating-frame uncertainty is transformed to pulsating coordinates.
+    %   Implements eq:pf-initial-covariance (docs/derivations/pulsating_filter.tex).
     arguments
         config (1, 1) coa.sim.ScenarioConfig
     end

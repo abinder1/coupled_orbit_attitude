@@ -2,6 +2,7 @@
 
 function frame = frameScales(time, parameters)
     % FRAMESCALES Earth-Moon separation and Kepler rate, with derivatives, at a time.
+    %   Implements eq:pf-scaled-frame (docs/derivations/pulsating_filter.tex).
     relative = parameters.ephemeris.moon(time);
     force = parameters.force;
     [length, length_rate, length_accel, rate, rate_dot] = ...
