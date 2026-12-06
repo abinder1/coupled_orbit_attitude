@@ -5,7 +5,7 @@ function plotRelativeCorner(monte_carlo, config)
     % One 6-D plot per endpoint.
     import tetherFilterDemoSupport.*
     import tetherFilterDemoSupport.analysis.relativeStateDistribution
-    if PlotOutput.plotMode(config, 'relative_corner') == "off"
+    if plotMode(config, 'relative_corner') == "off"
         return
     end
     colors = [repmat([0, 0.447, 0.741], 3, 1); ...

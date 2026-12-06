@@ -28,7 +28,7 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
 
             existing = findall(groot, 'Type', 'figure');
             tc.addTeardown(@closeNewFigures, existing);
-            Visualization.plotPredictionHistory(history, config);
+            plotPredictionHistory(history, config);
             figures = setdiff(findall(groot, 'Type', 'figure'), existing);
             tc.assertNumElements(figures, 3);
 
@@ -80,7 +80,7 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
             import tetherFilterDemoSupport.*
             existing = findall(groot, 'Type', 'figure');
             config.plot_modes.prediction_history = "off";
-            Visualization.plotPredictionHistory(struct(), config);
+            plotPredictionHistory(struct(), config);
             tc.verifyEqual(findall(groot, 'Type', 'figure'), existing);
         end
 
@@ -102,7 +102,7 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
 
             existing = findall(groot, 'Type', 'figure');
             tc.addTeardown(@closeNewFigures, existing);
-            Visualization.plotPredictionHistory(history, config);
+            plotPredictionHistory(history, config);
             tc.verifyEqual(findall(groot, 'Type', 'figure'), existing);
             images = dir(fullfile(folder.Folder, 'prediction_history_*.png'));
             tc.assertNumElements(images, 3);
@@ -127,7 +127,7 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
             existing = findall(groot, 'Type', 'figure');
             tc.addTeardown(@closeNewFigures, existing);
 
-            Visualization.plotTruthTrajectory(scenario, config);
+            plotTruthTrajectory(scenario, config);
             fig = setdiff(findall(groot, 'Type', 'figure'), existing);
             tc.assertNumElements(fig, 1);
             axes_list = findall(fig, 'Type', 'axes');
@@ -158,7 +158,7 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
             config.length_scale = 2;
             existing = findall(groot, 'Type', 'figure');
             tc.addTeardown(@closeNewFigures, existing);
-            Visualization.plotTruthTrajectory(scenario, config);
+            plotTruthTrajectory(scenario, config);
             fig = setdiff(findall(groot, 'Type', 'figure'), existing);
             tc.assertNumElements(fig, 1);
             axes_list = findall(fig, 'Type', 'axes');

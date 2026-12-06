@@ -3,11 +3,11 @@
 function plotAnees(monte_carlo, config)
     % PLOTANEES Plot per-body ANEES versus time with its acceptance region.
     import tetherFilterDemoSupport.*
-    if PlotOutput.plotMode(config, 'anees') == "off"
+    if plotMode(config, 'anees') == "off"
         return
     end
-    fig = PlotOutput.newFigure(config, 'anees', 'Name', ...
-                               'ANEES consistency', 'Color', 'w');
+    fig = newFigure(config, 'anees', 'Name', ...
+                    'ANEES consistency', 'Color', 'w');
     body_blocks = 2:numel(monte_carlo.blocks);
     layout = tiledlayout(1, numel(body_blocks), ...
                          'TileSpacing', 'compact', 'Padding', 'compact');
@@ -42,5 +42,5 @@ function plotAnees(monte_carlo, config)
           sprintf(['Normalized ANEES over %d runs with %.0f%% acceptance ' ...
                    'region (dashed: expected value 1)'],  ...
                   monte_carlo.run_count, 100 * config.nees_confidence));
-    PlotOutput.finishFigure(fig, config, 'anees');
+    finishFigure(fig, config, 'anees');
 end

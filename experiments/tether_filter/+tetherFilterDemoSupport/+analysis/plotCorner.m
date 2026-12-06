@@ -3,7 +3,7 @@
 function plotCorner(monte_carlo, config)
     % PLOTCORNER Corner plot of the 18 state errors at each endpoint.
     import tetherFilterDemoSupport.*
-    if PlotOutput.plotMode(config, 'corner') == "off"
+    if plotMode(config, 'corner') == "off"
         return
     end
     colors = lines(3);

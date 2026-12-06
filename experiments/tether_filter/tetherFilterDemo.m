@@ -39,21 +39,21 @@ rng(1, 'twister');
 config = demoConfig();
 local_config = fullfile(experiment_folder, 'ephemeris-truth-config.json');
 config.ephemeris_parameters = coa.sim.loadEphemeris(config, local_config);
-PlotOutput.preparePlotOutput(config);
+preparePlotOutput(config);
 
 %% Initialize and propagate the shared truth
 [initial_state, initial_covariance, initial_factor] = ...
     coa.sim.makeInitialEstimate(config);
 scenario = coa.sim.propagateScenario(initial_state, config);
-Visualization.plotTruthTrajectory(scenario, config);
+plotTruthTrajectory(scenario, config);
 
 %% Run and display one filter realization
 % Truth is the nominal initial condition; each trial's estimate is a sample
 % drawn around it with the initial covariance.
 sampled_state = coa.sim.perturbInitialState(initial_state, initial_factor);
 filter_run = coa.sim.runFilter(scenario, sampled_state, initial_covariance, config);
-Visualization.reportFilterRun(filter_run, config);
-Visualization.plotPredictionHistory(filter_run.history, config);
+reportFilterRun(filter_run, config);
+plotPredictionHistory(filter_run.history, config);
 
 %% Repeat the filter and analyze its consistency
 fprintf(['\nReference filter run complete. Starting %d Monte Carlo ' ...

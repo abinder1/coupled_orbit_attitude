@@ -1,6 +1,10 @@
 # Changelog
 
 ## [Unreleased]
+- The demo's `Visualization` and `PlotOutput` static classes are now
+  `tetherFilterDemoSupport` functions (`reportFilterRun`,
+  `plotPredictionHistory`, `plotTruthTrajectory`, `preparePlotOutput`,
+  `plotMode`, `newFigure`, `finishFigure`).
 - Replaced the static classes `coa.sim.Scenario`, `PulsatingScenario`,
   `Filter`, `MonteCarlo`, `Coordinates` and `Ephemeris` with plain package
   functions, e.g. `coa.sim.makeInitialEstimate`, `coa.sim.runFilter`.
