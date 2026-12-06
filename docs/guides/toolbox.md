@@ -1,0 +1,200 @@
+# Toolbox guide
+
+How to use the `coa` packages and run the tether filter demo. Run the
+snippets from the repository root. `help <function>` gives each
+function's full contract.
+
+## Pulsating-frame utilities
+
+Add `toolbox/` to the MATLAB path to use `coa.frame.pulsatingFrameScales`
+and the `coa.frame` rotating-to-pulsating and pulsating-to-rotating state and
+acceleration maps. Their pulsating state is `[rho; v]`, where
+`v = d(rho)/dt` in the integrator's time unit (`d(rho)/d(tau)` in solver
+units), the same convention as `emframe.pulsatingRotatingDerivative`.
+The rotating velocity and acceleration are coordinate derivatives. Frame
+quantities must use consistent physical or fixed-scaled length and time units.
+
+`coa.tether.radialTarget` and `coa.tether.correction`
+provide the radial prescription and two-endpoint tether correction. The latter
+accepts a free-body acceleration callback and can return fixed-time Jacobians.
+`coa.tether.threeBodyRhs` provides the corresponding
+state-only three-body RHS in the supplied time units, with body 3 free.
+`coa.orbit.ephemerisPulsatingAcceleration` returns the `emframe` ephemeris
+acceleration for the same pulsating state; it additionally requires
+`external/ephem_integrator/toolbox/` on the MATLAB path.
+`coa.orbit.pulsatingCr3bp` is the filter's free-body model: the CR3BP posed
+in Kepler-scaled time, rewritten exactly for this state.
+
+The `coa.sim` functions
+initialize and propagate ephemeris truth in pulsating coordinates with the
+spring-damper tether. It uses fixed-scaled solver time, preserves the physical
+reference length and rate, and performs forward/backward rendezvous at the
+scenario's absolute times. The filter demo uses this path. Do not pass
+pulsating states directly to fixed-scale measurement models.
+After configuring DE440 ([ephemeris_setup.md](ephemeris_setup.md)), a
+standalone truth run is:
+
+```matlab
+addpath('toolbox', fullfile('external', 'ephem_integrator', 'toolbox'))
+config = coa.sim.ScenarioConfig();   % or ScenarioConfig('duration_s', 7200, ...)
+config.ephemeris_parameters = coa.sim.loadEphemeris( ...
+    config, fullfile('experiments', 'tether_filter', 'ephemeris-truth-config.json'));
+initial = coa.sim.makeInitialState(config);
+scenario = coa.sim.propagateScenario(initial, config);
+```
+
+`coa.sim.ScenarioConfig` holds the validated scenario, tether, and filter
+settings with their units and defaults (see `help coa.sim.ScenarioConfig`).
+The nondimensional duration, the measurement times, the spring-damper
+parameters, and the process noise are derived from the other settings
+unless set explicitly.
+`coa.sim.makeInitialEstimate` also returns a pulsating covariance
+and sampling factor, and `coa.sim.filterDynamicsFunction` builds a
+CR3BP state-and-covariance propagation RHS.
+`coa.sim.calibratedProcessNoise(config)` supplies effective
+white-noise PSDs calibrated against the default four-hour DE440 mismatch with
+a 55-minute averaging interval, including common-mode tether acceleration.
+These PSDs approximate uncertainty, not the plotted bias or correlation;
+they require reassessment for a different scenario.
+The complete derivation and units are in
+[`pulsating_filter_math.md`](pulsating_filter_math.md).
+`coa.meas.pulsatingMeasurementModels` evaluates the existing sensors through
+the fixed-time state map and transforms their Jacobians.
+
+## Tether initial state
+
+`coa.tether.tetherInitialState(com_state, length_nd, mass_2_fraction, ...
+spin_rate_nd, length_dot, direction)` constructs the rotating-frame state
+`[p1; p2; v1; v2]` from a center-of-mass state. The direction is a unit vector
+from the center of mass toward body 1 and is used without normalization. The
+spin is inertial about +z; the nondimensional frame rotates about +z at rate 1.
+See the function help for the input conventions.
+
+`coa.tether.tetherFrame(relative_position, relative_velocity)` constructs a
+right-handed tether-aligned orientation using relative vectors in the same
+coordinate frame. Its rows are the frame axes; it does not transform velocities
+or covariances or add rotating-frame transport terms.
+
+## Measurement models
+
+The `coa.meas` package models measurements for the 18-element Cartesian state
+`[r1; r2; r3; v1; v2; v3]`, in the same frame and nondimensional units used
+by the dynamics. `coa.meas.measurementModels(state, sensors)` returns the
+predicted measurements of the named sensor groups (default: all); optional second and third outputs are
+the state Jacobian and measurement-noise covariance, respectively. The
+Jacobian is evaluated only when requested. Noise covariances are needed and
+validated only when the third output is requested.
+
+`sensors` is a string array of names from `coa.meas.sensorNames()`, for
+example `["dsn_range", "crosslink_range"]`:
+
+| Sensor | Measurement rows |
+|---|---|
+| `ground_angles` | Ground angles for bodies 1-3 (6) |
+| `onboard_angles` | Relative camera and star-tracker angles (4) |
+| `camera_angular_size` | Tether angular size (1) |
+| `dsn_range` | DSN ranges for bodies 1-3 (3) |
+| `dsn_range_rate` | DSN range rates for bodies 1-3 (3) |
+| `crosslink_range` | Crosslink ranges, `r2-r3` then `r2-r1` (2) |
+| `crosslink_range_rate` | Crosslink range rates, `r2-r3` then `r2-r1` (2) |
+| `gnss_position` | Lunar PN&T/GNSS position for bodies 1-3 (9) |
+
+Selected groups are always stacked in the table's order, whatever the order
+of `sensors`; rows within each group follow the order above and the
+corresponding function documentation. An empty `sensors` (`strings(1, 0)`)
+returns no measurement rows, and an unknown name is an error.
+The third output is block diagonal across
+selected rows/groups; covariance fields are required only for selected groups
+and must be finite, real, symmetric, positive definite matrices of the
+documented size.
+
+`[groups, angle_rows] = coa.meas.measurementGroups(sensors)` returns the
+selected sensor names, display labels, and stacked row indices, plus the angular rows to
+wrap during an EKF update. It uses the same group order as `measurementModels`.
+
+`coa.meas.measurementCovariances(length_scale, speed_scale)` supplies nominal
+measurement-noise covariances using characteristic scales in km and km/s.
+Both scales must be finite and positive. These covariances describe sample
+noise, not sensor bias or drift. The sensor table in
+`docs/derivations/ekf_equations.tex` lists every implemented sensor by group
+name, with these nominal noise values.
+
+## Filter update
+
+`coa.filter.ekfUpdate(prior_state, prior_covariance, observation, measurement_model, angle_rows, max_iterations)`
+applies a Joseph-form EKF measurement update to a prior estimate. The optional
+`max_iterations` (default 1) relinearizes the model about the latest iterate for
+an iterated EKF, with early exit on a small Mahalanobis step. It is
+deterministic and takes an *observation*, not truth, so the same function serves
+simulated and real data; simulated observations (and their random numbers) are
+generated by the caller. `measurement_model` is a handle returning
+`[h, H, R]` for a state, for example
+`@(x) coa.meas.measurementModels(x, sensors, covs)`. `angle_rows` lists the
+angular measurement rows to wrap to `[-pi, pi)`.
+
+Besides the posterior state and covariance, an `info` struct returns the
+innovation, innovation covariance, gain, and post-fit residual and its
+covariance. See `help coa.filter.ekfUpdate` for the full contract, and
+`docs/derivations/ekf_health_diagnostics.tex` for the mathematical background.
+
+`coa.filter.computeNees(errors, covariances, blocks)` computes normalized
+estimation error squared for each trial, update, and caller-defined state
+block. Errors have shape `[run, update, state]`; covariances have shape
+`[state, state, update, run]` and use each trial's own covariance. Each block
+is a struct with a `rows` vector of state indices. Selected covariance blocks
+must be nonsingular.
+
+`coa.filter.meanChiSquareBounds(run_count, dof, confidence)` returns two-sided
+acceptance bounds for the mean of independent chi-square statistics, such as
+ANEES. Degrees of freedom may be supplied as a scalar or matrix.
+
+Run `experiments/tether_filter/tetherFilterDemo.m` in MATLAB for an example that propagates the
+tethered three-body estimate and covariance for four hours, applying six noisy
+measurement updates, with the last update 30 minutes before the end. The
+iterated EKF uses Joseph-form covariance updates and all eight implemented
+measurement groups. The script holds the high-level workflow. The scenario,
+filter, Monte Carlo, coordinate, and ephemeris functions are in `coa.sim`; the
+configuration, analysis, and plotting helpers are in
+`experiments/tether_filter/+tetherFilterDemoSupport`.
+
+The demo displays the truth trajectories of the three bodies, alongside the
+payload-to-catch range and inbound speed. The prediction history creates one
+figure per body, with absolute componentwise position and velocity errors and
+shaded regions below the positive 3-sigma bounds on logarithmic y-axes. Exact
+zero values cannot appear on a logarithmic axis. The range plot marks
+measurement times, the RMSE plot uses logarithmic y-axes, and relative-state
+corner plots show velocity uncertainty in m/s.
+
+The scenario is the default `coa.sim.ScenarioConfig`. Monte Carlo, analysis,
+and plot settings are in
+`experiments/tether_filter/+tetherFilterDemoSupport/demoOptions.m`.
+Each plot is controlled by `options.plot_modes`
+(`prediction_history`, `trajectory`, `anees`, `rmse`, `innovations`, `residuals`, `corner`,
+`relative_corner`). Set a plot to `"off"` to skip it (including its data
+preparation), `"save"` to export it to `options.plot_output_folder` as
+`options.plot_file_format` at `options.plot_resolution` dpi and close it, or
+`"show"` to display it. For batch or parallel runs, set every mode to `"off"`
+or `"save"`.
+
+## Run the filter demo
+
+After configuring DE440 ([ephemeris_setup.md](ephemeris_setup.md)), run from
+the repository root:
+
+```powershell
+matlab -batch "run(fullfile('experiments', 'tether_filter', 'tetherFilterDemo.m'))"
+```
+
+For a standalone comparison of free-body ephemeris and CR3BP accelerations
+along the same ephemeris truth trajectory, run
+`experiments/tether_filter/tetherAccelerationComparison.m`. It propagates the demo's pulsating
+truth and maps it to fixed-scale rotating coordinates before comparing. The
+truth propagation retains tether
+coupling, but the comparison excludes tether forces. It uses the shared scenario
+configuration and DE440 setup, without running the filter or Monte Carlo trials.
+CR3BP is evaluated using the DE440 Earth--Moon mass ratio, instantaneous
+Earth--Moon separation, and Kepler rate `sqrt((GM_Earth + GM_Moon) / separation^3)`.
+The inverse transformation includes separation and Kepler-rate derivatives.
+Differences are rotating-coordinate accelerations, including frame-motion
+terms, rather than gravity alone. This comparison does not change the filter's
+CR3BP model.

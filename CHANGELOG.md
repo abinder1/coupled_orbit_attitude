@@ -1,6 +1,9 @@
 # Changelog
 
 ## [Unreleased]
+- Shortened the README to an overview and quick start; its sections moved to
+  `docs/guides/toolbox.md`, `ephemeris_setup.md`, `test_report.md` and
+  `developer_setup.md`.
 - Gathered the documentation into one tree: LaTeX in `docs/derivations/`
   (was `derivations/`), Markdown guides in `docs/guides/`, and the Aaron Liao
   recommendations in `docs/notes/110226_aaron_liao_recommendations.txt`.

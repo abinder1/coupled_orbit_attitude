@@ -12,7 +12,7 @@
 %   v = d(rho)/d(tau), the pulsating velocity in solver time tau.
 %   Ephemeris truth uses all 11 supported attractors and solar 1PN over the
 %   configured window starting at ET 850243598.7593319 s. It requires local
-%   DE440 files configured as described in the repository README.
+%   DE440 files configured as in docs/guides/ephemeris_setup.md.
 %   The 55-minute inertial tether spin is an initial condition, corrected for
 %   the frame rate at the initial epoch, not a prescribed spin history.
 %   The tether truth and EKF use the critically damped spring-damper model;

@@ -2,8 +2,9 @@
 
 MATLAB simulation code and LaTeX derivations for coupled orbit-attitude
 dynamics: a tethered three-body system in the CR3BP, its measurement models,
-and an (iterated) EKF with consistency diagnostics. README.md is the
-authoritative user-facing reference; read it before changing public behavior.
+and an (iterated) EKF with consistency diagnostics. README.md and the guides
+in `docs/guides/` (chiefly `toolbox.md`) are the user-facing reference; read
+them before changing public behavior.
 
 ## Layout
 
@@ -14,7 +15,7 @@ authoritative user-facing reference; read it before changing public behavior.
 | `tests/support/` | Shared test fixtures (e.g. `syntheticScenarioInputs`); tests add it to the path. |
 | `tests/reference/` | Independent reference implementations that tests compare against (e.g. the fixed-scale `tetheredThreeBodyEkfPropagation`); not used by production code. |
 | `docs/derivations/` | LaTeX derivations (`main.tex` + topic files, `.bib`s). `nomenclature.tex` is the symbol ↔ code-name ↔ units source of truth. |
-| `docs/guides/` | Markdown guides (`pulsating_filter_math.md`, `HOOKS.md`, `COMMIT_CHECKLIST.md`). |
+| `docs/guides/` | Markdown guides: `toolbox.md`, `ephemeris_setup.md`, `pulsating_filter_math.md`, `test_report.md`, `developer_setup.md`, `HOOKS.md`, `COMMIT_CHECKLIST.md`. |
 | `docs/notes/` | Research notes and correspondence. |
 | `experiments/tether_dynamics/` | `tetherHaloDemo.m` and `tetherSpringDamperAccelDemo.m`, standalone tether dynamics demos. |
 | `experiments/tether_filter/` | `tetherFilterDemo.m`, `tetherAccelerationComparison.m`, and their configuration and plotting helpers in `+tetherFilterDemoSupport/`. |
@@ -82,7 +83,7 @@ runtests('tests/unit', 'IncludeSubfolders', true)   % unit tests directly
 
 - New toolbox functionality needs tests in the matching `tests/unit/<package>/`
   folder. Promote exploratory code into `toolbox/` only with tests.
-- When behavior changes, update README.md, the relevant experiment, and the
+- When behavior changes, update README.md or the relevant guide, the experiment, and the
   `[Unreleased]` section of `CHANGELOG.md` (see `docs/guides/COMMIT_CHECKLIST.md`).
 - `experiments/tether_filter/tetherFilterDemo.m` is configured through `options.plot_modes` (`demoOptions`)
   (`"off"`/`"save"`/`"show"` per plot); use `"off"`/`"save"` for batch runs.
