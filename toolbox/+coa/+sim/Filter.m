@@ -140,12 +140,14 @@ classdef Filter
             position_scale = config.length_scale;
             velocity_scale = config.length_scale / config.time_scale * 1000;
             history.time = [history.time, time];
-            position_error = state_error(config.position_rows, :) * position_scale;
-            velocity_error = state_error(config.velocity_rows, :) * velocity_scale;
+            position_rows = coa.util.positionRows();
+            velocity_rows = coa.util.velocityRows();
+            position_error = state_error(position_rows, :) * position_scale;
+            velocity_error = state_error(velocity_rows, :) * velocity_scale;
             history.position_error = [history.position_error, position_error];
             history.velocity_error = [history.velocity_error, velocity_error];
-            position_sigma = sqrt(max(variance(config.position_rows, :), 0));
-            velocity_sigma = sqrt(max(variance(config.velocity_rows, :), 0));
+            position_sigma = sqrt(max(variance(position_rows, :), 0));
+            velocity_sigma = sqrt(max(variance(velocity_rows, :), 0));
             history.position_sigma = [history.position_sigma, ...
                                       position_sigma * position_scale];
             history.velocity_sigma = [history.velocity_sigma, ...

@@ -37,10 +37,10 @@ classdef PulsatingTetheredThreeBodyEkfPropagationTest < matlab.unittest.TestCase
             rotating = J * state;
             convert = @coa.frame.pulsatingToRotatingState;
             for body = 1:3
-                rows = (3 * body - 2):(3 * body);
-                expected = convert([state(rows); state(rows + 9)], frame.separation, ...
+                rows = coa.util.bodyRows(body);
+                expected = convert(state(rows), frame.separation, ...
                                    frame.separation_rate, frame.rate);
-                tc.verifyEqual(rotating([rows, rows + 9]), expected, 'AbsTol', 1e-14);
+                tc.verifyEqual(rotating(rows), expected, 'AbsTol', 1e-14);
             end
             A = reshape(sin(1:324), 18, 18);
             P = A * A';

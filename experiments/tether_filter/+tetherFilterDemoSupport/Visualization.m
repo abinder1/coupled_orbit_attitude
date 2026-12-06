@@ -18,8 +18,8 @@ classdef Visualization
             for k = 1:numel(updates)
                 prior_error = updates(k).prior_state - updates(k).truth_state;
                 posterior_error = updates(k).posterior_state - updates(k).truth_state;
-                pos_rows = config.position_rows;
-                vel_rows = config.velocity_rows;
+                pos_rows = coa.util.positionRows();
+                vel_rows = coa.util.velocityRows();
                 fprintf('%6d  %10.2f  %15.3g  %14.3g -> %-8.3g  %14.3g -> %-8.3g\n', ...
                         k, config.measurement_times(k) * config.time_scale / 60, ...
                         norm(updates(k).innovation), ...
@@ -122,8 +122,9 @@ classdef Visualization
             sample_time = linspace(0, config.duration, sample_count);
             truth = deval(scenario.truth_solution, sample_time);
             truth = coa.sim.Coordinates.reportingStates(sample_time, truth, config);
-            position = truth(1:9, :) * config.length_scale;
-            velocity = truth(10:18, :) * config.length_scale / config.time_scale;
+            position = truth(coa.util.positionRows(), :) * config.length_scale;
+            velocity = truth(coa.util.velocityRows(), :) * config.length_scale / ...
+                       config.time_scale;
             time_minutes = sample_time * config.time_scale / 60;
 
             relative_position = position(7:9, :) - position(4:6, :);

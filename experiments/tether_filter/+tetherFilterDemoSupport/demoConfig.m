@@ -26,8 +26,6 @@ function config = demoConfig()
                                          'tetherFilterDemo');
     config.plot_file_format = "png";
     config.plot_resolution = 150;
-    config.position_rows = 1:9;
-    config.velocity_rows = 10:18;
     config.body_names = ["Counterweight (1)", ...
                          "Catch mechanism (2)", "Payload (3)"];
 end

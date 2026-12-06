@@ -1,6 +1,10 @@
 # Changelog
 
 ## [Unreleased]
+- Added `coa.util.positionRows`, `coa.util.velocityRows` and
+  `coa.util.bodyRows`, which name the rows of the 18-element three-body
+  state; the toolbox, demo and tests use them instead of index arithmetic.
+  The demo config no longer has `position_rows` and `velocity_rows`.
 - Split `coa.orbit`: the tether functions (`tetherAccel`,
   `tetherSpringDamperAccel`, `tetherFrame`, `tetherInitialState`,
   `pulsatingTetherAccel`, `pulsatingTetherRadialTarget`,

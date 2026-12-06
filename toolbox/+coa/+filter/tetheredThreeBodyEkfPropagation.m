@@ -98,16 +98,9 @@ function packed_derivative = tetheredThreeBodyEkfPropagation(normalized_time, ..
     end
 
     %% Unpack the state
-    position_1 = packed_state(1:3);
-    position_2 = packed_state(4:6);
-    position_3 = packed_state(7:9);
-    velocity_1 = packed_state(10:12);
-    velocity_2 = packed_state(13:15);
-    velocity_3 = packed_state(16:18);
-
-    state_1 = [position_1; velocity_1];  % Counterweight
-    state_2 = [position_2; velocity_2];  % Catch mechanism
-    state_3 = [position_3; velocity_3];  % External payload
+    state_1 = packed_state(coa.util.bodyRows(1));  % Counterweight
+    state_2 = packed_state(coa.util.bodyRows(2));  % Catch mechanism
+    state_3 = packed_state(coa.util.bodyRows(3));  % External payload
 
     %% State propagation: x_dot = f(t, x)
     % Acceleration Jacobians are only evaluated when covariance is propagated.
@@ -143,7 +136,7 @@ function packed_derivative = tetheredThreeBodyEkfPropagation(normalized_time, ..
         acceleration_3 = accel_fn(normalized_time, state_3);
     end
 
-    state_derivative = [velocity_1; velocity_2; velocity_3; ...
+    state_derivative = [packed_state(coa.util.velocityRows()); ...
                         tether_acceleration; acceleration_3];
 
     if ~propagate_covariance

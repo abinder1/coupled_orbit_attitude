@@ -113,7 +113,12 @@ classdef Analysis
                 for body = 1:3
                     is_velocity = row > 3;
                     axis_index = row - 3 * is_velocity;
-                    state = 9 * is_velocity + 3 * (body - 1) + axis_index;
+                    if is_velocity
+                        body_rows = coa.util.velocityRows(body);
+                    else
+                        body_rows = coa.util.positionRows(body);
+                    end
+                    state = body_rows(axis_index);
                     ax = nexttile(layout);
                     hold(ax, 'on');
                     plot(ax, time, sigma(:, state), 'k--', 'LineWidth', 1.1);
@@ -378,14 +383,16 @@ classdef Analysis
             % d is linear in the state, so errors and covariance map exactly:
             % e_d = M e, P_d = M P M'. No new samples are needed.
             state = endpoint.reference_state;
-            frame = coa.tether.tetherFrame(state(4:6) - state(1:3), ...
-                                           state(13:15) - state(10:12));
+            position = @coa.util.positionRows;
+            velocity = @coa.util.velocityRows;
+            frame = coa.tether.tetherFrame(state(position(2)) - state(position(1)), ...
+                                           state(velocity(2)) - state(velocity(1)));
 
             difference = zeros(6, 18);
-            difference(1:3, 4:6) = -eye(3);
-            difference(1:3, 7:9) = eye(3);
-            difference(4:6, 13:15) = -eye(3);
-            difference(4:6, 16:18) = eye(3);
+            difference(1:3, position(2)) = -eye(3);
+            difference(1:3, position(3)) = eye(3);
+            difference(4:6, velocity(2)) = -eye(3);
+            difference(4:6, velocity(3)) = eye(3);
 
             units = [config.length_scale * 1e3 * ones(3, 1); ...
                      config.length_scale / config.time_scale * 1e6 * ones(3, 1)];

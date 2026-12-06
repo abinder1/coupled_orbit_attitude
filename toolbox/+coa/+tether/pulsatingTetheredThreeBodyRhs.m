@@ -19,9 +19,9 @@ function [derivative, jacobian] = ...
         accel_fn (1, 1) function_handle
     end
 
-    x1 = [state(1:3); state(10:12)];
-    x2 = [state(4:6); state(13:15)];
-    x3 = [state(7:9); state(16:18)];
+    x1 = state(coa.util.bodyRows(1));
+    x2 = state(coa.util.bodyRows(2));
+    x3 = state(coa.util.bodyRows(3));
     if nargout > 1
         [tether, tether_dp, tether_du] = ...
             coa.tether.pulsatingTetherAccel(time, x1, x2, eta, frame, ...
@@ -34,7 +34,7 @@ function [derivative, jacobian] = ...
     end
     validateattributes(a3, {'double'}, {'real', 'finite', 'size', [3, 1]}, ...
                        mfilename, 'body 3 free acceleration');
-    derivative = frame.rate * [state(10:18); tether; a3];
+    derivative = frame.rate * [state(coa.util.velocityRows()); tether; a3];
     if nargout > 1
         validateattributes(a3_dp, {'double'}, {'real', 'finite', 'size', [3, 3]}, ...
                            mfilename, 'body 3 position Jacobian');

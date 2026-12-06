@@ -28,8 +28,7 @@ function comparison = compareAccelerations(config, time, truth)
             coa.frame.pulsatingFrameScales(relative(:, 1:3), total_gm);
         kepler_rate(k) = rate / config.time_scale;
         for body = 1:3
-            rows = 3 * (body - 1) + (1:3);
-            body_state = [state(rows); state(rows + 9)];
+            body_state = state(coa.util.bodyRows(body));
             derivative = emframe.embRotatingDerivative(time(k), body_state, ...
                                                        config.ephemeris_parameters);
             ephemeris_free(:, body, k) = derivative(4:6);

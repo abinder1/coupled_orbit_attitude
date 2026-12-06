@@ -50,8 +50,7 @@ classdef CompareAccelerationsTest < matlab.unittest.TestCase
                 rate_dot = -1.5 * rate * separation_rate / separation;
                 tc.verifyEqual(result.kepler_rate(k), rate / config.time_scale);
                 for body = 1:3
-                    rows = 3 * (body - 1) + (1:3);
-                    body_state = [x(rows); x(rows + 9)];
+                    body_state = x(coa.util.bodyRows(body));
                     free = emframe.embRotatingDerivative(times(k), body_state, ...
                                                          parameters);
                     tc.verifyEqual(result.ephemeris_free(:, body, k), ...

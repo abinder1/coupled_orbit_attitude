@@ -276,8 +276,7 @@ classdef PulsatingSimulationTest < matlab.unittest.TestCase
             rot_nees = rot_error' * (reported.posterior_covariance \ rot_error);
             tc.verifyEqual(puls_nees, rot_nees, 'RelTol', 1e-7);
             for body = 1:3
-                rows = (3 * body - 2):(3 * body);
-                rows = [rows, rows + 9];
+                rows = coa.util.bodyRows(body);
                 a = puls_error(rows)' * ...
                     (update.posterior_covariance(rows, rows) \ puls_error(rows));
                 b = rot_error(rows)' * ...
@@ -290,8 +289,6 @@ classdef PulsatingSimulationTest < matlab.unittest.TestCase
             import coa.sim.*
             [parameters, config, state] = inputs();
             config.ephemeris_parameters = parameters;
-            config.position_rows = 1:9;
-            config.velocity_rows = 10:18;
             config.length_scale = 384400;
             config.time_scale = 375190.258892627;
             times = [0, 0.12];
@@ -333,8 +330,6 @@ classdef PulsatingSimulationTest < matlab.unittest.TestCase
             config.measurement_count = 2;
             config.measurement_times = [0.001, 0.002];
             config.plot_samples_per_interval = 3;
-            config.position_rows = 1:9;
-            config.velocity_rows = 10:18;
             config.monte_carlo_runs = 2;
             config.nees_confidence = 0.95;
             initial_rng = rng;
@@ -523,12 +518,11 @@ function rotating = pulsatingToRotating(state, time, parameters)
     frame = coa.sim.PulsatingScenario.frameScales(time, parameters);
     rotating = zeros(18, 1);
     for body = 1:3
-        rows = (3 * body - 2):(3 * body);
-        x = coa.frame.pulsatingToRotatingState([state(rows); state(rows + 9)], ...
-                                               frame.separation, ...
-                                               frame.separation_rate, frame.rate);
-        rotating(rows) = x(1:3);
-        rotating(rows + 9) = x(4:6);
+        rows = coa.util.bodyRows(body);
+        rotating(rows) = coa.frame.pulsatingToRotatingState(state(rows), ...
+                                                            frame.separation, ...
+                                                            frame.separation_rate, ...
+                                                            frame.rate);
     end
 end
 
