@@ -1,63 +1,73 @@
 % Copyright (c) 2026 Andrew Binder
 
-function [h, dh_dstate, noise_cov] = measurementModels(state, mask, meas_covs)
+function [h, dh_dstate, noise_cov] = measurementModels(state, sensors, meas_covs)
     % MEASUREMENTMODELS Stacked measurements and Jacobian for selected sensor groups.
-    %   h = coa.meas.measurementModels(state, mask) evaluates every sensor
-    %   group selected by the bit mask at the 18x1 EKF state
-    %   [r1; r2; r3; v1; v2; v3] and returns the measurements stacked in group
-    %   order (lowest bit first, bodies in order within a group).
+    %   h = coa.meas.measurementModels(state, sensors) evaluates every sensor
+    %   group named in the string array sensors (default: all) at the 18x1
+    %   EKF state [r1; r2; r3; v1; v2; v3] and returns the measurements
+    %   stacked in the order of coa.meas.sensorNames (bodies in order within
+    %   a group), whatever the order of sensors.
     %
-    %   [h, dh_dstate] = coa.meas.measurementModels(state, mask) also returns
+    %   [h, dh_dstate] = coa.meas.measurementModels(state, sensors) also returns
     %   the stacked measurement Jacobian dh/dstate (numel(h)-by-18).
-    %   The Jacobian is computed only when requested. A zero mask returns
+    %   The Jacobian is computed only when requested. An empty sensors returns
     %   empty measurements, a 0x18 Jacobian, and (if requested) a 0x0
     %   covariance.
     %
-    %   [h, dh_dstate, noise_cov] = coa.meas.measurementModels(state, mask, meas_covs)
+    %   [h, dh_dstate, noise_cov] = ...
+    %       coa.meas.measurementModels(state, sensors, meas_covs)
     %   also returns the measurement noise covariance (numel(h)-by-numel(h)),
     %   block diagonal over the selected groups and rows. Sample noise outside
     %   the function, e.g. h + mvnrnd(zeros(1, numel(h)), noise_cov)'. meas_covs
     %   is a struct with one covariance per sensor, applied to each measurement
     %   that sensor makes:
-    %       ground_angles       2x2  [alpha; delta] noise, rad^2 (group 1)
-    %       camera_angles       2x2  [alpha; delta] noise, rad^2 (group 2, rows 1-2)
-    %       star_tracker_angles 2x2  [alpha; delta] noise, rad^2 (group 2, rows 3-4)
-    %       camera_angular_size 1x1  angular size noise, rad^2 (group 3)
-    %       dsn_range           1x1  range noise, state length units^2 (group 4)
-    %       dsn_range_rate      1x1  range-rate noise, state speed units^2 (group 5)
-    %       crosslink_range     1x1  range noise, state length units^2 (group 6)
-    %       crosslink_range_rate 1x1  range-rate noise, state speed units^2 (group 7)
-    %       gnss_position       3x3  position noise, state length units^2 (group 8)
+    %       ground_angles       2x2  [alpha; delta] noise, rad^2
+    %       camera_angles       2x2  [alpha; delta] noise, rad^2 (onboard_angles
+    %                                rows 1-2)
+    %       star_tracker_angles 2x2  [alpha; delta] noise, rad^2 (onboard_angles
+    %                                rows 3-4)
+    %       camera_angular_size 1x1  angular size noise, rad^2
+    %       dsn_range           1x1  range noise, state length units^2
+    %       dsn_range_rate      1x1  range-rate noise, state speed units^2
+    %       crosslink_range     1x1  range noise, state length units^2
+    %       crosslink_range_rate 1x1  range-rate noise, state speed units^2
+    %       gnss_position       3x3  position noise, state length units^2
     %   Only the fields needed by the selected groups must be present.
     %   Requested covariances must be finite, real, symmetric, and positive
     %   definite.
     %   Covariances are checked only when noise_cov is requested.
     %
-    %   Sensor groups (bit k of mask selects group k + 1, e.g. 2^0 for group 1):
-    %       1  Ground optical angles of r1, r2, r3 (6 rows)
-    %       2  Onboard camera angles of r2 - r3 and star-tracker angles of
-    %          r2 - r1 (4 rows)
-    %       3  Onboard camera angular size of the tether (1 row)
-    %       4  DSN ground radar range of r1, r2, r3 (3 rows)
-    %       5  DSN ground radar range rate of r1, r2, r3 (3 rows)
-    %       6  RF crosslink range of r2 - r3 and r2 - r1 (2 rows)
-    %       7  RF crosslink Doppler (range rate) of r2 - r3 and r2 - r1 (2 rows)
-    %       8  Lunar PN&T/GNSS position of r1, r2, r3 (9 rows)
+    %   Sensor groups, in stacked order:
+    %       ground_angles         Ground optical angles of r1, r2, r3 (6 rows)
+    %       onboard_angles        Onboard camera angles of r2 - r3 and
+    %                             star-tracker angles of r2 - r1 (4 rows)
+    %       camera_angular_size   Onboard camera angular size of the tether
+    %                             (1 row)
+    %       dsn_range             DSN ground radar range of r1, r2, r3 (3 rows)
+    %       dsn_range_rate        DSN ground radar range rate of r1, r2, r3
+    %                             (3 rows)
+    %       crosslink_range       RF crosslink range of r2 - r3 and r2 - r1
+    %                             (2 rows)
+    %       crosslink_range_rate  RF crosslink Doppler (range rate) of r2 - r3
+    %                             and r2 - r1 (2 rows)
+    %       gnss_position         Lunar PN&T/GNSS position of r1, r2, r3
+    %                             (9 rows)
     %
     %   Every group is a local function with the signature
     %       [h, dh_dstate, noise_cov] = ...
     %           groupName(state, meas_covs, compute_jacobian)
     %   where noise_cov is the covariance of that group's rows of h. Groups are
     %   built from the primitives in this package. To add a group, write its
-    %   function, append its handle to groupFunctions, and add its metadata to
-    %   coa.meas.measurementGroups in the same order.
+    %   function, add its handle to groupFunctions, append its name to
+    %   coa.meas.sensorNames, and add its metadata to coa.meas.measurementGroups
+    %   in the same order.
     %
     %   Sensor numbers in the group comments below are the rows of the sensor
     %   table (tab:sensor_list) in derivations/ekf_equations.tex, which lists
     %   the groups in this order.
     arguments
         state (18, 1) double {mustBeFinite}
-        mask (1, 1) double {mustBeInteger, mustBeNonnegative}
+        sensors string = coa.meas.sensorNames()
         meas_covs (1, 1) struct = struct()
     end
 
@@ -68,13 +78,7 @@ function [h, dh_dstate, noise_cov] = measurementModels(state, mask, meas_covs)
     compute_jacobian = nargout > 1;
 
     group_functions = groupFunctions();
-
-    if mask >= 2^numel(group_functions)
-        error('coa:meas:measurementModels:UnknownGroup', ...
-              'mask selects a group beyond the %d defined groups.', ...
-              numel(group_functions));
-    end
-    groups = coa.meas.measurementGroups(mask);
+    groups = coa.meas.measurementGroups(sensors);
 
     h = zeros(0, 1);
     dh_dstate = zeros(0, 18);
@@ -82,10 +86,10 @@ function [h, dh_dstate, noise_cov] = measurementModels(state, mask, meas_covs)
 
     for group = groups
         [group_h, group_dh_dstate, group_cov] = ...
-            group_functions{group.index}(state, meas_covs, compute_jacobian);
+            group_functions.(group.name)(state, meas_covs, compute_jacobian);
         if numel(group_h) ~= numel(group.rows)
             error('coa:meas:measurementModels:GroupSizeMismatch', ...
-                  'Measurement group %d does not match its metadata.', group.index);
+                  'Measurement group %s does not match its metadata.', group.name);
         end
         h = [h; group_h]; %#ok<AGROW>
         dh_dstate = [dh_dstate; group_dh_dstate]; %#ok<AGROW>
@@ -94,16 +98,21 @@ function [h, dh_dstate, noise_cov] = measurementModels(state, mask, meas_covs)
 end
 
 function group_functions = groupFunctions()
-    % Position in this list is the group number, i.e. the mask bit.
-    group_functions = {@groundAngles, @spaceAngles, @tetherAngularSize, ...
-                       @dsnRange, @dsnRangeRate, @crosslinkRange, ...
-                       @crosslinkRangeRate, @gnssPosition};
+    % Group function for each name in coa.meas.sensorNames.
+    group_functions = struct('ground_angles', @groundAngles, ...
+                             'onboard_angles', @spaceAngles, ...
+                             'camera_angular_size', @tetherAngularSize, ...
+                             'dsn_range', @dsnRange, ...
+                             'dsn_range_rate', @dsnRangeRate, ...
+                             'crosslink_range', @crosslinkRange, ...
+                             'crosslink_range_rate', @crosslinkRangeRate, ...
+                             'gnss_position', @gnssPosition);
 end
 
 %% Sensor groups
 
 function [h, dh_dstate, noise_cov] = groundAngles(state, meas_covs, compute_jacobian)
-    % Group 1: right ascension and declination of each body's position
+    % ground_angles: right ascension and declination of each body's position
     % (Eq. eq:measurement-angles, sensors 1-3).
     h = zeros(6, 1);
     dh_dstate = zeros(6, 18);
@@ -121,7 +130,7 @@ function [h, dh_dstate, noise_cov] = groundAngles(state, meas_covs, compute_jaco
 end
 
 function [h, dh_dstate, noise_cov] = spaceAngles(state, meas_covs, compute_jacobian)
-    % Group 2: relative-geometry angles (Eq. eq:measurement-angles,
+    % onboard_angles: relative-geometry angles (Eq. eq:measurement-angles,
     % sensors 4-5).
     %   Rows 1-2: onboard camera angles of the catch mechanism seen from the
     %             payload, r2 - r3.
@@ -150,7 +159,8 @@ end
 
 function [h, dh_dstate, noise_cov] = ...
         tetherAngularSize(state, meas_covs, compute_jacobian)
-    % Group 3: onboard camera angular size of the tether in the payload's sky
+    % camera_angular_size: onboard camera angular size of the tether in the
+    % payload's sky
     % (Eq. eq:measurement-angular-size, sensor 6), the angle between the
     % lines of sight to the tether ends, r1 - r3 and r2 - r3.
     selector_1 = positionSelector(1) - positionSelector(3);
@@ -167,7 +177,7 @@ function [h, dh_dstate, noise_cov] = ...
 end
 
 function [h, dh_dstate, noise_cov] = dsnRange(state, meas_covs, compute_jacobian)
-    % Group 4: DSN ground radar range to each body's position
+    % dsn_range: DSN ground radar range to each body's position
     % (Eq. eq:measurement-range, sensors 7-9).
     h = zeros(3, 1);
     dh_dstate = zeros(3, 18);
@@ -185,7 +195,7 @@ end
 
 function [h, dh_dstate, noise_cov] = ...
         dsnRangeRate(state, meas_covs, compute_jacobian)
-    % Group 5: DSN ground radar range rate of each body
+    % dsn_range_rate: DSN ground radar range rate of each body
     % (Eq. eq:measurement-range-rate, sensors 10-12).
     h = zeros(3, 1);
     dh_dstate = zeros(3, 18);
@@ -208,7 +218,7 @@ end
 
 function [h, dh_dstate, noise_cov] = ...
         crosslinkRange(state, meas_covs, compute_jacobian)
-    % Group 6: RF crosslink range (Eq. eq:measurement-range, sensors 13-14).
+    % crosslink_range: RF crosslink range (Eq. eq:measurement-range, sensors 13-14).
     %   Row 1: payload to catch mechanism, |r2 - r3|.
     %   Row 2: catch mechanism to tether end, |r2 - r1|.
     h = zeros(2, 1);
@@ -234,7 +244,7 @@ end
 
 function [h, dh_dstate, noise_cov] = ...
         crosslinkRangeRate(state, meas_covs, compute_jacobian)
-    % Group 7: RF crosslink Doppler, i.e. range rate
+    % crosslink_range_rate: RF crosslink Doppler, i.e. range rate
     % (Eq. eq:measurement-range-rate, sensors 15-16).
     %   Row 1: payload to catch mechanism, using r2 - r3 and v2 - v3.
     %   Row 2: catch mechanism to tether end, using r2 - r1 and v2 - v1.
@@ -271,7 +281,7 @@ end
 
 function [h, dh_dstate, noise_cov] = ...
         gnssPosition(state, meas_covs, compute_jacobian)
-    % Group 8: lunar PN&T/GNSS position fix of each body (sensors 17-19).
+    % gnss_position: lunar PN&T/GNSS position fix of each body (sensors 17-19).
     h = zeros(9, 1);
     dh_dstate = zeros(9, 18);
     for body = 1:3

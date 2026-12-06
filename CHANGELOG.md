@@ -1,6 +1,14 @@
 # Changelog
 
 ## [Unreleased]
+- Sensors are selected by name instead of a bit mask:
+  `coa.meas.measurementModels(state, sensors, meas_covs)`,
+  `coa.meas.pulsatingMeasurementModels` and `coa.meas.measurementGroups` take
+  a string array such as `["dsn_range", "crosslink_range"]` (default: all),
+  and `ScenarioConfig.measurement_mask` is now `measurement_sensors`. The new
+  `coa.meas.sensorNames()` lists the eight names in stacked order, which is
+  unchanged. `measurementGroups` returns `name`, `label` and `rows`, and an
+  unknown name raises `coa:meas:measurementGroups:UnknownSensor`.
 - Renamed the pulsating functions: `pulsatingTetheredThreeBodyEkfPropagation`
   is now `coa.filter.propagate`, `tetheredThreeBodyProcessNoise` is
   `coa.filter.processNoise`, `pulsatingTetheredThreeBodyRhs` is

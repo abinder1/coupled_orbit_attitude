@@ -48,7 +48,6 @@ classdef FilterRunTest < matlab.unittest.TestCase
             import coa.sim.*
             [parameters, config, rotating_truth] = syntheticEphemerisInputs();
             config.ephemeris_parameters = parameters;
-            config.measurement_mask = 255;
             config.ekf_iterations = 1;
             time = 0.12;
             J = reportingJacobian(time, config);
@@ -131,7 +130,7 @@ classdef FilterRunTest < matlab.unittest.TestCase
         function pulsatingFilterAndMonteCarloRunEndToEnd(tc)
             import coa.sim.*
             [~, config] = syntheticScenarioInputs();
-            config.measurement_mask = 2^7 + 2^4;
+            config.measurement_sensors = ["dsn_range_rate", "gnss_position"];
             config.ekf_iterations = 1;
             config.measurement_times = [0.001, 0.002];
             initial_rng = rng;
@@ -163,12 +162,12 @@ function update = fixedFrameUpdate(prior_state, prior_covariance, truth_state, .
                                    covariances, config)
     % measurementUpdate with the sensors applied directly to fixed-scale
     % rotating states, as the former fixed-frame demo option did.
-    mask = config.measurement_mask;
-    model = @(state) coa.meas.measurementModels(state, mask, covariances);
+    sensors = config.measurement_sensors;
+    model = @(state) coa.meas.measurementModels(state, sensors, covariances);
     [true_measurement, ~, noise_covariance] = model(truth_state);
     noise_chol = chol(noise_covariance, 'lower');
     observation = true_measurement + noise_chol * randn(size(true_measurement));
-    [~, angle_rows] = coa.meas.measurementGroups(mask);
+    [~, angle_rows] = coa.meas.measurementGroups(sensors);
     [posterior_state, posterior_covariance, update] = ...
         coa.filter.ekfUpdate(prior_state, prior_covariance, observation, model, ...
                              angle_rows, config.ekf_iterations);

@@ -853,15 +853,14 @@ D_y\theta(P_a y,P_b y)&=(D_a\theta)P_a+(D_b\theta)P_b.
 \end{aligned}
 $$
 
-Selected groups are stacked in increasing bit order. The groups, their
-inputs, and their row order are listed in `tab:sensor_list` of
-[`ekf_equations.tex`](../derivations/ekf_equations.tex), where bit $k$ is
-group $k+1$.
+Selected groups are stacked in the order of `coa.meas.sensorNames`. The
+groups, their inputs, and their row order are listed by name in
+`tab:sensor_list` of [`ekf_equations.tex`](../derivations/ekf_equations.tex).
 
 These are the simplified models in
 [`measurementModels`](../toolbox/+coa/+meas/measurementModels.m), not
-explicit Earth-station, antenna, light-time, or bias models. The mask
-$2^8-1=255$ selects all groups and gives $6+4+1+3+3+2+2+9=30$ rows.
+explicit Earth-station, antenna, light-time, or bias models. The default,
+all eight sensor groups, gives $6+4+1+3+3+2+2+9=30$ rows.
 `measurementGroups` identifies the stacked rows and marks both angle rows
 of each group 0 and group 1 vector for wrapping; angular size is not wrapped.
 

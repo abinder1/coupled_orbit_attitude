@@ -31,13 +31,12 @@ classdef EkfUpdateTest < matlab.unittest.TestCase
         end
 
         function matchesInlineJosephUpdateForMeasurementModels(tc)
-            mask = 2^8 - 1;
             covs = coa.meas.measurementCovariances(1, 1);
             prior_covariance = diag(1e-4 * (1:18));
             truth = tc.state + 1e-3 * (1:18)';
             prior = tc.state;
 
-            model = @(x) coa.meas.measurementModels(x, mask, covs);
+            model = @(x) coa.meas.measurementModels(x, coa.meas.sensorNames(), covs);
             observation = model(truth);
             angle_rows = (1:10)';
 
@@ -126,9 +125,8 @@ classdef EkfUpdateTest < matlab.unittest.TestCase
         end
 
         function singleIterationMatchesDefault(tc)
-            mask = 2^8 - 1;
             covs = coa.meas.measurementCovariances(1, 1);
-            model = @(x) coa.meas.measurementModels(x, mask, covs);
+            model = @(x) coa.meas.measurementModels(x, coa.meas.sensorNames(), covs);
             prior_covariance = diag(1e-4 * (1:18));
             observation = model(tc.state + 1e-3 * (1:18)');
             angle_rows = (1:10)';

@@ -23,6 +23,7 @@ classdef ScenarioConfigTest < matlab.unittest.TestCase
             tc.verifyEqual(spring.initial_length, 0.1);
             tc.verifyEqual(spring.stiffness, 0.25, 'RelTol', 1e-15);
             tc.verifyEqual(spring.damping, 1, 'RelTol', 1e-15);
+            tc.verifyEqual(config.measurement_sensors, coa.meas.sensorNames());
         end
 
         function derivedValuesFollowBaseValues(tc)
@@ -61,6 +62,11 @@ classdef ScenarioConfigTest < matlab.unittest.TestCase
             tc.verifyError(@() coa.sim.ScenarioConfig('halo_state', zeros(5, 1)), ...
                            ?MException);
             tc.verifyError(@() coa.sim.ScenarioConfig('duration_s', 0), ?MException);
+            tc.verifyError(@() coa.sim.ScenarioConfig('measurement_sensors', ...
+                                                      "laser"), ...
+                           'coa:meas:measurementGroups:UnknownSensor');
+            tc.verifyError(@() coa.sim.ScenarioConfig('measurement_sensors', ...
+                                                      strings(1, 0)), ?MException);
             tc.verifyError(@() coa.sim.ScenarioConfig('unknown_setting', 1), ...
                            ?MException);
         end

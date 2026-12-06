@@ -44,8 +44,8 @@ classdef ScenarioConfig
         % Time between the last default update and rendezvous [min].
         final_measurement_margin_min (1, 1) double {mustBeNonnegative, ...
                                                     mustBeFinite} = 30
-        % Bit mask of the sensor groups used in updates (coa.meas).
-        measurement_mask (1, 1) double {mustBeInteger, mustBePositive} = 2^8 - 1
+        % Sensor groups used in updates, by name (coa.meas.sensorNames).
+        measurement_sensors (1, :) string {mustBeSensorList} = coa.meas.sensorNames()
         % Maximum iterated-EKF iterations per update.
         ekf_iterations (1, 1) double {mustBeInteger, mustBePositive} = 5
         % Initial one-sigma errors: com_position, relative_position,
@@ -153,6 +153,11 @@ classdef ScenarioConfig
         end
 
     end
+end
+
+function mustBeSensorList(value)
+    mustBeNonempty(value);
+    coa.meas.measurementGroups(value);
 end
 
 function mustHaveSigmaFields(value)

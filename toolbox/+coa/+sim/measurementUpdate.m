@@ -13,14 +13,14 @@ function update = measurementUpdate(prior_state, prior_covariance, ...
         time
     end
     import coa.sim.*
-    mask = config.measurement_mask;
+    sensors = config.measurement_sensors;
     J = reportingJacobian(time, config);
     adapter = @coa.meas.pulsatingMeasurementModels;
-    model = @(state) adapter(state, J, mask, measurement_covariances);
+    model = @(state) adapter(state, J, sensors, measurement_covariances);
     [true_measurement, ~, noise_covariance] = model(truth_state);
     noise_chol = chol(noise_covariance, 'lower');
     observation = true_measurement + noise_chol * randn(size(true_measurement));
-    [~, angle_rows] = coa.meas.measurementGroups(mask);
+    [~, angle_rows] = coa.meas.measurementGroups(sensors);
 
     [posterior_state, posterior_covariance, info] = ...
         coa.filter.ekfUpdate(prior_state, prior_covariance, observation, ...
