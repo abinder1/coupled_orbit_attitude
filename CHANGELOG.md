@@ -1,6 +1,9 @@
 # Changelog
 
 ## [Unreleased]
+- Fixed `coa.sim.loadEphemeris`, which called `prepareEphemeris` without its
+  package name after the move to package functions; a test now runs the
+  loader end to end with a stub DE440 reader.
 - Sensors are selected by name instead of a bit mask:
   `coa.meas.measurementModels(state, sensors, meas_covs)`,
   `coa.meas.pulsatingMeasurementModels` and `coa.meas.measurementGroups` take

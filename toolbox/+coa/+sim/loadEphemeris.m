@@ -38,5 +38,5 @@ function parameters = loadEphemeris(config, config_path)
     data = emframe.interp.readDe440Ascii(settings.EMFRAME_DE440_HEADER, ...
                                          settings.EMFRAME_DE440_ASCII);
     parameters = ...
-        prepareEphemeris(config, data);
+        coa.sim.prepareEphemeris(config, data);
 end

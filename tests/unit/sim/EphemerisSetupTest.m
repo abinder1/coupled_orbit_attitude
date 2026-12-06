@@ -62,6 +62,39 @@ classdef EphemerisSetupTest < matlab.unittest.TestCase
             tc.verifyWarningFree(@() parameters.ephemeris.moon(final_time));
         end
 
+        function loadsConfiguredFilesAndPreparesTheScenario(tc)
+            % A stub reader stands in for the DE440 files; the loader must
+            % pass it the configured paths and prepare what it returns.
+            import coa.sim.*
+            clearDe440Environment(tc);
+            folder = tc.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
+            data = addDeConstants(refinementPointwiseInputs());
+            header = fullfile(folder.Folder, 'header.440');
+            ascii = fullfile(folder.Folder, 'records.440');
+            save(fullfile(folder.Folder, 'de440.mat'), 'data', 'header', 'ascii');
+            reader_folder = fullfile(folder.Folder, '+emframe', '+interp');
+            mkdir(reader_folder);
+            writelines(["function data = readDe440Ascii(header, ascii)", ...
+                        "    here = mfilename('fullpath');", ...
+                        "    root = fileparts(fileparts(fileparts(here)));", ...
+                        "    stored = load(fullfile(root, 'de440.mat'));", ...
+                        "    assert(strcmp(header, stored.header));", ...
+                        "    assert(strcmp(ascii, stored.ascii));", ...
+                        "    data = stored.data;", ...
+                        "end"], fullfile(reader_folder, 'readDe440Ascii.m'));
+            addpath(folder.Folder);
+            config_path = fullfile(folder.Folder, 'config.json');
+            writelines(jsonencode(struct('EMFRAME_DE440_HEADER', header, ...
+                                         'EMFRAME_DE440_ASCII', ascii)), config_path);
+            config = ScenarioConfig('ephemeris_start_et', 0, 'duration_s', 86400);
+
+            parameters = loadEphemeris(config, config_path);
+            reference = prepareEphemeris(config, data);
+            state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
+            tc.verifyEqual(emframe.embRotatingDerivative(0.1, state, parameters), ...
+                           emframe.embRotatingDerivative(0.1, state, reference));
+        end
+
         function rejectsMissingOrInvalidLocalConfig(tc)
             import coa.sim.*
             clearDe440Environment(tc);
