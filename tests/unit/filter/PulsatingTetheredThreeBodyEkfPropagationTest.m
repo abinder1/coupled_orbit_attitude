@@ -7,6 +7,7 @@ classdef PulsatingTetheredThreeBodyEkfPropagationTest < matlab.unittest.TestCase
             root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
             original_path = path;
             addpath(fullfile(root, 'toolbox'));
+            addpath(fullfile(root, 'tests', 'reference'));
             tc.addTeardown(@path, original_path);
         end
 
@@ -56,8 +57,11 @@ classdef PulsatingTetheredThreeBodyEkfPropagationTest < matlab.unittest.TestCase
             J = jacobian(frame.separation, frame.separation_rate, frame.rate);
             rotating = J * state;
             P = zeros(18);
-            old_fn = @coa.filter.tetheredThreeBodyEkfPropagation;
-            old = old_fn(0.3, [rotating; P(:)], eta, 0, free, noise);
+            spring = struct('initial_length', reference.length, ...
+                            'stiffness', reference.stiffness, ...
+                            'damping', reference.damping);
+            old_fn = @tetheredThreeBodyEkfPropagation;
+            old = old_fn(0.3, [rotating; P(:)], eta, 0, free, spring, noise);
             fixed_noise = reshape(old(19:end), 18, 18);
             new_fn = @coa.filter.pulsatingTetheredThreeBodyEkfPropagation;
             new = new_fn(0.3, [state; P(:)], eta, frame, reference, free, noise);
@@ -96,8 +100,8 @@ classdef PulsatingTetheredThreeBodyEkfPropagationTest < matlab.unittest.TestCase
                             'stiffness', reference.stiffness, ...
                             'damping', reference.damping);
             P = 1e-5 * eye(18);
-            old_fn = @coa.filter.tetheredThreeBodyEkfPropagation;
-            old_rhs = @(t, x) old_fn(t, x, eta, reference.rate, free, noise, spring);
+            old_fn = @tetheredThreeBodyEkfPropagation;
+            old_rhs = @(t, x) old_fn(t, x, eta, reference.rate, free, spring, noise);
             new_rhs = @(t, x) matchedRhs(t, x, eta, frame, reference, free, noise);
             old = ode113(old_rhs, [0, time], [state; P(:)], ...
                          odeset('RelTol', 1e-10, 'AbsTol', 1e-12));

@@ -12,6 +12,7 @@ authoritative user-facing reference; read it before changing public behavior.
 | `toolbox/+coa/` | Production code. Namespaces `coa.frame`, `coa.orbit` (free-body accelerations), `coa.tether` (tether models), `coa.meas`, `coa.filter` (propagation and updates), `coa.sim`, `coa.util`. |
 | `tests/unit/<package>/` | `matlab.unittest` class tests mirroring the toolbox packages (plus `experiments/`). |
 | `tests/support/` | Shared test fixtures (e.g. `syntheticScenarioInputs`); tests add it to the path. |
+| `tests/reference/` | Independent reference implementations that tests compare against (e.g. the fixed-scale `tetheredThreeBodyEkfPropagation`); not used by production code. |
 | `derivations/` | LaTeX derivations (`main.tex` + topic files, `.bib`s). `nomenclature.tex` is the symbol ↔ code-name ↔ units source of truth. |
 | `examples/` | Short runnable demo scripts. |
 | `experiments/tether_filter/` | `tetherFilterDemo.m`, `tetherAccelerationComparison.m`, and their configuration and plotting helpers in `+tetherFilterDemoSupport/`. |
@@ -54,7 +55,7 @@ runtests('tests/unit', 'IncludeSubfolders', true)   % unit tests directly
   (e.g. `length_dot`, `accel_fn`).
 - Every source and test file starts with `% Copyright (c) 2026 Andrew Binder`.
 - Function help: `NAME One-line summary.` followed by usage lines written with the
-  fully qualified name (`coa.tether.tetherAccel(...)`), inputs/outputs with sizes
+  fully qualified name (`coa.tether.tetherSpringDamperAccel(...)`), inputs/outputs with sizes
   and units, and a pointer to the derivation section implemented.
 - Validate inputs with `arguments` blocks (or `validateattributes`).
 - Compute Jacobians/extra outputs only when requested (`if nargout > 1`).

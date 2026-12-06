@@ -1,7 +1,7 @@
 % Copyright (c) 2026 Andrew Binder
 
 classdef TetheredThreeBodyEkfPropagationTest < matlab.unittest.TestCase
-    % Tests for coa.filter.tetheredThreeBodyEkfPropagation
+    % Tests for the fixed-scale reference tetheredThreeBodyEkfPropagation
 
     properties (TestParameter)
         mass_2_fraction = {0.1, 0.5, 0.9}
@@ -17,6 +17,18 @@ classdef TetheredThreeBodyEkfPropagationTest < matlab.unittest.TestCase
                             struct("x", zeros(18, 1))}
         bad_scalar = {[0.1; 0.2], [], struct("a", 1), {0.1}}
         missing_field = {"tension_psd", "transverse_psd", "body_3_acceleration_psd"}
+    end
+
+    methods (TestMethodSetup)
+
+        function addPaths(tc)
+            root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
+            original_path = path;
+            addpath(fullfile(root, 'toolbox'));
+            addpath(fullfile(root, 'tests', 'reference'));
+            tc.addTeardown(@path, original_path);
+        end
+
     end
 
     methods (Test)
@@ -42,8 +54,9 @@ classdef TetheredThreeBodyEkfPropagationTest < matlab.unittest.TestCase
         end
 
         function rejectsTooFewInputs(tc)
-            x = defaultInputs();
-            tc.verifyError(@() ekf(0, x, 0.3, 0.1), ?MException);
+            [x, ~, fn] = defaultInputs();
+            propagate = @tetheredThreeBodyEkfPropagation;
+            tc.verifyError(@() propagate(0, x, 0.3, 0.1, fn), ?MException);
         end
 
         function rejectsNonStructProcessNoise(tc)
@@ -86,10 +99,11 @@ classdef TetheredThreeBodyEkfPropagationTest < matlab.unittest.TestCase
         end
 
         function timeIndependentAccelerationIgnoresTime(tc, state)
+            % With a constant reference length, nothing depends on time.
             [~, P, fn, noise] = defaultInputs();
             packed = [state; P(:)];
-            d0 = ekf(0, packed, 0.3, 0.1, fn, noise);
-            d1 = ekf(7.5, packed, 0.3, 0.1, fn, noise);
+            d0 = ekf(0, packed, 0.3, 0, fn, noise);
+            d1 = ekf(7.5, packed, 0.3, 0, fn, noise);
             tc.verifyEqual(d1, d0);
         end
 
@@ -97,26 +111,20 @@ classdef TetheredThreeBodyEkfPropagationTest < matlab.unittest.TestCase
             [state, ~, ~, ~, no_noise] = defaultInputs();
             fn = @timeDependentAccel;
             eta = 0.3;
-            models = {struct(), struct("initial_length", 0.1, ...
-                                       "stiffness", 3, "damping", 4)};
             [x1, x2, x3] = bodyStates(state);
-            for model = models
-                spring = model{1};
-                for t = [0.2, 0.7]
-                    d = ekf(t, state, eta, 0.05, fn, struct(), spring);
-                    free = (1 - eta) * fn(t, x1) + eta * fn(t, x2);
-                    tc.verifyEqual((1 - eta) * d(10:12) + eta * d(13:15), ...
-                                   free, "AbsTol", 1e-12);
-                    tc.verifyEqual(d(16:18), fn(t, x3), "AbsTol", 1e-12);
+            for t = [0.2, 0.7]
+                d = ekf(t, state, eta, 0.05, fn);
+                free = (1 - eta) * fn(t, x1) + eta * fn(t, x2);
+                tc.verifyEqual((1 - eta) * d(10:12) + eta * d(13:15), ...
+                               free, "AbsTol", 1e-12);
+                tc.verifyEqual(d(16:18), fn(t, x3), "AbsTol", 1e-12);
 
-                    packed = [state; reshape(eye(18), [], 1)];
-                    packed_derivative = ekf(t, packed, eta, 0.05, fn, ...
-                                            no_noise, spring);
-                    state_rhs = @(x) ekf(t, x, eta, 0.05, fn, struct(), spring);
-                    jacobian = centralDifferenceJacobian(state_rhs, state);
-                    tc.verifyEqual(reshape(packed_derivative(19:end), [18, 18]), ...
-                                   jacobian + jacobian', "AbsTol", 1e-8);
-                end
+                packed = [state; reshape(eye(18), [], 1)];
+                packed_derivative = ekf(t, packed, eta, 0.05, fn, no_noise);
+                state_rhs = @(x) ekf(t, x, eta, 0.05, fn);
+                jacobian = centralDifferenceJacobian(state_rhs, state);
+                tc.verifyEqual(reshape(packed_derivative(19:end), [18, 18]), ...
+                               jacobian + jacobian', "AbsTol", 1e-8);
             end
         end
 
@@ -131,8 +139,7 @@ classdef TetheredThreeBodyEkfPropagationTest < matlab.unittest.TestCase
 
         function springDamperDerivativeMatchesTetherModel(tc, state)
             [~, ~, fn] = defaultInputs();
-            model = struct("initial_length", 0.1, "stiffness", 3, "damping", 4);
-            d = ekf(0.2, state, 0.3, 0.05, fn, struct(), model);
+            d = ekf(0.2, state, 0.3, 0.05, fn);
 
             [x1, x2, x3] = bodyStates(state);
             expected = coa.tether.tetherSpringDamperAccel(0.2, x1, x2, 0.3, 0.1, ...
@@ -146,9 +153,8 @@ classdef TetheredThreeBodyEkfPropagationTest < matlab.unittest.TestCase
             % With zero noise and P = I, P_dot = F + F', so the symmetric part
             % of the numerical Jacobian of the state derivative must match.
             [~, ~, fn, ~, no_noise] = defaultInputs();
-            model = struct("initial_length", 0.1, "stiffness", 3, "damping", 4);
             packed = [state; reshape(eye(18), [], 1)];
-            d = ekf(0.2, packed, 0.3, 0.05, fn, no_noise, model);
+            d = ekf(0.2, packed, 0.3, 0.05, fn, no_noise);
             actual = reshape(d(19:end), [18, 18]);
 
             step = 1e-6;
@@ -156,20 +162,12 @@ classdef TetheredThreeBodyEkfPropagationTest < matlab.unittest.TestCase
             for k = 1:18
                 shift = zeros(18, 1);
                 shift(k) = step;
-                jacobian(:, k) = (ekf(0.2, state + shift, 0.3, 0.05, fn, ...
-                                      struct(), model) - ...
-                                  ekf(0.2, state - shift, 0.3, 0.05, fn, ...
-                                      struct(), model)) / (2 * step);
+                jacobian(:, k) = (ekf(0.2, state + shift, 0.3, 0.05, fn) - ...
+                                  ekf(0.2, state - shift, 0.3, 0.05, fn)) / (2 * step);
             end
             expected = jacobian + jacobian';
             tc.verifyEqual(actual, expected, ...
                            "AbsTol", 1e-5 * max(abs(expected(:))));
-        end
-
-        function emptySpringDamperKeepsRigidTether(tc, state)
-            [~, ~, fn] = defaultInputs();
-            tc.verifyEqual(ekf(0.2, state, 0.3, 0.05, fn, struct(), struct()), ...
-                           ekf(0.2, state, 0.3, 0.05, fn));
         end
 
         % (3) State derivative
@@ -180,9 +178,13 @@ classdef TetheredThreeBodyEkfPropagationTest < matlab.unittest.TestCase
             d = ekf(0, state, mass_2_fraction, tether_length_rate, fn);
 
             [x1, x2, x3] = bodyStates(state);
-            tether_acceleration = coa.tether.tetherAccel(0, x1, x2, ...
-                                                         mass_2_fraction, ...
-                                                         tether_length_rate, fn);
+            spring = defaultSpring();
+            tether_acceleration = ...
+                coa.tether.tetherSpringDamperAccel(0, x1, x2, mass_2_fraction, ...
+                                                   spring.initial_length, ...
+                                                   tether_length_rate, ...
+                                                   spring.stiffness, ...
+                                                   spring.damping, fn);
 
             tc.verifyEqual(d(1:9), state(10:18));
             tc.verifyEqual(d(10:15), tether_acceleration);
@@ -357,9 +359,15 @@ classdef TetheredThreeBodyEkfPropagationTest < matlab.unittest.TestCase
     end
 end
 
-function d = ekf(varargin)
-    % Short alias that keeps the test call sites within the line-length limit.
-    d = coa.filter.tetheredThreeBodyEkfPropagation(varargin{:});
+function d = ekf(time, packed, eta, rate, fn, varargin)
+    % Short alias with the default spring-damper; an optional sixth input is
+    % the process noise.
+    d = tetheredThreeBodyEkfPropagation(time, packed, eta, rate, fn, ...
+                                        defaultSpring(), varargin{:});
+end
+
+function spring = defaultSpring()
+    spring = struct("initial_length", 0.1, "stiffness", 3, "damping", 4);
 end
 
 function [x, covariance, fn, noise, no_noise] = defaultInputs()

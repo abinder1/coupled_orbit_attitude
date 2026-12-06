@@ -1,6 +1,12 @@
 # Changelog
 
 ## [Unreleased]
+- Removed the rigid tether model: `coa.tether.tetherAccel`, its test, and the
+  halo demo's `use_spring_damper` option. The spring-damper is the only tether
+  model; the rigid derivation stays in `derivations/lagrangian_based.tex`.
+- Moved the fixed-scale `coa.filter.tetheredThreeBodyEkfPropagation`, used
+  only by tests, to `tests/reference/tetheredThreeBodyEkfPropagation`. Its
+  spring-damper argument is now required and comes before `process_noise`.
 - Added the validated `coa.sim.ScenarioConfig` class, which replaces the demo's
   `scenarioConfig` and `demoConfig` structs. Its properties have units and
   defaults; `duration`, `measurement_times`, `spring_damper` and

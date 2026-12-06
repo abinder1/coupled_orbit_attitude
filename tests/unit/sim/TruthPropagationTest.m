@@ -9,6 +9,7 @@ classdef TruthPropagationTest < matlab.unittest.TestCase
             original_path = path;
             addpath(fullfile(root, 'toolbox'));
             addpath(fullfile(root, 'tests', 'support'));
+            addpath(fullfile(root, 'tests', 'reference'));
             addpath(fullfile(root, 'external', 'ephem_integrator', 'toolbox'));
             addpath(fullfile(root, 'external', 'ephem_integrator', 'tests', 'support'));
             tc.addTeardown(@path, original_path);
@@ -215,10 +216,10 @@ function derivative = fixedFrameTruth(time, state, config, parameters)
     % Fixed-scale rotating ephemeris truth, the former demo option, kept as a
     % reference for the pulsating truth.
     accel_fn = @(t, body_state) rotatingAcceleration(t, body_state, parameters);
-    propagate = @coa.filter.tetheredThreeBodyEkfPropagation;
-    derivative = propagate(time, state, config.mass_2_fraction, ...
-                           config.tether_length_rate, accel_fn, struct(), ...
-                           config.spring_damper);
+    derivative = tetheredThreeBodyEkfPropagation(time, state, ...
+                                                 config.mass_2_fraction, ...
+                                                 config.tether_length_rate, ...
+                                                 accel_fn, config.spring_damper);
 end
 
 function acceleration = rotatingAcceleration(time, state, parameters)

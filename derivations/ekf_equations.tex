@@ -252,9 +252,10 @@ density $q_T(t)$:
   \mathbb{E}\!\left[\xi_T(t)\xi_T(\tau)\right]
   =q_T(t)\delta(t-\tau).
 \end{equation}
-For the rigid-tether option, the deterministic accelerations include the
-correction $\mathbf{q}$ from the rigid-tether reference derivation. For the
-spring-damper option, they are instead computed from the feedback law above.
+For the rigid-tether reference model (not implemented in the code), the
+deterministic accelerations include the correction $\mathbf{q}$ from the
+rigid-tether derivation. For the implemented spring-damper model, they are
+instead computed from the feedback law above.
 In either case, the stochastic radial acceleration is added to the resulting
 deterministic acceleration as a separate process-noise input.
 
@@ -374,7 +375,7 @@ $\x=[\mathbf{p}_1^\top,\mathbf{p}_2^\top,
   \dot{\Pm}=\Fm\Pm+\Pm\Fm^\top
     +\Gm_\perp(q_\perp\mathbf{I}_3)\Gm_\perp^\top.
 \end{equation}
-For the rigid-tether option, passing the unconstrained acceleration noise
+For the rigid-tether reference model, passing the unconstrained acceleration noise
 through the acceleration map in equation~13 gives the same result:
 the map corrects only the relative component parallel to $\mathbf{d}$, and
 $\mathbf{P}_\perp$ has no such component. With an initially constraint-

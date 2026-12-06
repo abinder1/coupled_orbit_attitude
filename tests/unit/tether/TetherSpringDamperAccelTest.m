@@ -27,11 +27,11 @@ classdef TetherSpringDamperAccelTest < matlab.unittest.TestCase
         end
 
         function matchesRigidConstraintWhenOnReference(tc, eta)
-            % Zero gains, correct length, rate and spin: identical to tetherAccel.
+            % Zero gains, correct length, rate and spin: the rigid constraint.
             [x1, x2] = spinningPair(2, 0.7, 0.4);
             fn = @(~, x) -x(1:3);
             length = 2;
-            expected = coa.tether.tetherAccel(0, x1, x2, eta, 0, fn);
+            expected = rigidConstraintAccel(x1, x2, eta, fn);
             actual = coa.tether.tetherSpringDamperAccel(0, x1, x2, eta, length, ...
                                                         0, 0, 0, fn);
             tc.verifyEqual(actual, expected, 'AbsTol', 1e-12);
@@ -184,4 +184,17 @@ function [x1, x2, fn] = defaultInputs()
     x1 = [0.3; 0.2; 0.1; 0.01; -0.03; 0.04];
     x2 = [0.35; 0.1; 0.15; -0.02; 0.05; 0.0];
     fn = @(~, x) -x(1:3);
+end
+
+function a = rigidConstraintAccel(x1, x2, eta, fn)
+    % Fixed-length constraint accelerations from the 7x7 system of
+    % derivations/lagrangian_based.tex, Sec. 2.3 (zero length rate).
+    d = x2(1:3) - x1(1:3);
+    d_dot = x2(4:6) - x1(4:6);
+    A = [(1 - eta) * eye(3), zeros(3), 2 * d; ...
+         zeros(3), eta * eye(3), -2 * d; ...
+         -2 * d', 2 * d', 0];
+    rhs = [(1 - eta) * fn(0, x1); eta * fn(0, x2); -2 * (d_dot' * d_dot)];
+    solution = A \ rhs;
+    a = solution(1:6);
 end
