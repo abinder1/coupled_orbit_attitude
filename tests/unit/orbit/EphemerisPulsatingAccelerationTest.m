@@ -42,7 +42,7 @@ classdef EphemerisPulsatingAccelerationTest < matlab.unittest.TestCase
                 [length, length_rate, length_accel] = ...
                     pulsatingFrameScales(relative(:, 1:3), total_gm);
                 rotating = to_rotating(pulsating, length, length_rate);
-                derivative = emframe.embRotatingDerivative(time, rotating, parameters);
+                derivative = emframe.dynamics.embRotating(time, rotating, parameters);
                 expected = to_pulsating_accel(derivative(4:6), pulsating, length, ...
                                               length_rate, length_accel);
                 actual = ephemerisPulsatingAcceleration(time, pulsating, parameters);

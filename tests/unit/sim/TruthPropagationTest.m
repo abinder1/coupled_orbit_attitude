@@ -64,8 +64,8 @@ classdef TruthPropagationTest < matlab.unittest.TestCase
             for tether_rate = [0, -0.001]
                 config.tether_length_rate = tether_rate;
                 fixed_rhs = @(time, x) fixedFrameTruth(time, x, config, parameters);
-                payload_rhs = @(time, x) emframe.embRotatingDerivative(time, x, ...
-                                                                       parameters);
+                payload_rhs = @(time, x) emframe.dynamics.embRotating(time, x, ...
+                                                                      parameters);
                 initial = makeInitialState(config);
                 rotating_tether = initialTetherState(config);
                 rotating_initial = rendezvousState(rotating_tether, ...
@@ -219,6 +219,6 @@ function derivative = fixedFrameTruth(time, state, config, parameters)
 end
 
 function acceleration = rotatingAcceleration(time, state, parameters)
-    derivative = emframe.embRotatingDerivative(time, state, parameters);
+    derivative = emframe.dynamics.embRotating(time, state, parameters);
     acceleration = derivative(4:6);
 end

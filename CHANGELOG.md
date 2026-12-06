@@ -1,6 +1,11 @@
 # Changelog
 
 ## [Unreleased]
+- Bumped `external/ephem_integrator` to release `v0.2.0` and moved to its
+  new names: `emframe.de440.readAscii` and `emframe.de440.constants` (were
+  `emframe.interp.readDe440Ascii` and `de440Constants`), and
+  `emframe.dynamics.embRotating` and `pulsatingRotating` (were
+  `emframe.embRotatingDerivative` and `pulsatingRotatingDerivative`).
 - Shortened the README to an overview and quick start; its sections moved to
   `docs/guides/toolbox.md`, `ephemeris_setup.md`, `test_report.md` and
   `developer_setup.md`.

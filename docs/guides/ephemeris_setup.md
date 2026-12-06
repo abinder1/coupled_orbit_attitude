@@ -1,8 +1,8 @@
 # Ephemeris truth and setup
 
 The filter demo uses ephemeris truth from the `emframe` library tracked as a
-Git submodule at `external/ephem_integrator`. This repository pins the exact
-library commit; initialize the submodule before running the demo. The former
+Git submodule at `external/ephem_integrator`. This repository pins a release
+tag of the library (currently `v0.2.0`); initialize the submodule before running the demo. The former
 CR3BP-truth and fixed-scale ephemeris options were removed; they remain at Git
 tag `pre-reorganization`.
 
@@ -66,15 +66,15 @@ dependency version.
 
 ## Update ephem_integrator
 
-To move the pin to a newer `ephem_integrator` commit, check it out in the
-submodule, run the tests, and commit the new gitlink:
+To move the pin to a newer `ephem_integrator` release, check its tag out in
+the submodule (its `CHANGELOG.md` lists renamed functions), run the tests, and commit the new gitlink:
 
 ```powershell
-git -C external/ephem_integrator fetch origin
-git -C external/ephem_integrator checkout <commit>
+git -C external/ephem_integrator fetch origin --tags
+git -C external/ephem_integrator checkout <tag>
 matlab -batch "buildtool clean test"
 git add external/ephem_integrator
-git commit -m "Bump ephem_integrator to <short commit>"
+git commit -m "Bump ephem_integrator to <tag>"
 ```
 
 Pin only commits that are reachable from a branch or tag on the

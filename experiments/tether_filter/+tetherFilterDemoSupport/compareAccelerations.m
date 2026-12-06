@@ -29,8 +29,8 @@ function comparison = compareAccelerations(config, time, truth)
         kepler_rate(k) = rate / config.time_scale;
         for body = 1:3
             body_state = state(coa.util.bodyRows(body));
-            derivative = emframe.embRotatingDerivative(time(k), body_state, ...
-                                                       config.ephemeris_parameters);
+            derivative = emframe.dynamics.embRotating(time(k), body_state, ...
+                                                      config.ephemeris_parameters);
             ephemeris_free(:, body, k) = derivative(4:6);
             pulsating = to_pulsating(body_state, separation, separation_rate);
             pulsating_accel = coa.orbit.pulsatingCr3bp(pulsating, mu, rate, rate_dot);

@@ -6,7 +6,7 @@ function parameters = prepareEphemeris(config, data)
         config (1, 1) coa.sim.ScenarioConfig
         data
     end
-    constants = emframe.interp.de440Constants(data);
+    constants = emframe.de440.constants(data);
     force = emframe.makeForceModel(constants);
     window = [config.ephemeris_start_et, ...
               config.ephemeris_start_et + config.duration_s];

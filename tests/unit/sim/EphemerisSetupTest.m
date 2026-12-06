@@ -31,8 +31,8 @@ classdef EphemerisSetupTest < matlab.unittest.TestCase
             reference = emframe.prepareScaledDynamics(data, [0, 86400], force, scales);
             tau = 0.1;
             state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
-            actual = emframe.embRotatingDerivative(tau, state, parameters);
-            expected = emframe.embRotatingDerivative(tau, state, reference);
+            actual = emframe.dynamics.embRotating(tau, state, parameters);
+            expected = emframe.dynamics.embRotating(tau, state, reference);
 
             tc.verifyEqual(actual, expected, 'RelTol', 1e-12, 'AbsTol', 1e-12);
             tc.verifyError(@() parameters.ephemeris.moon(-0.01), ...
@@ -72,16 +72,16 @@ classdef EphemerisSetupTest < matlab.unittest.TestCase
             header = fullfile(folder.Folder, 'header.440');
             ascii = fullfile(folder.Folder, 'records.440');
             save(fullfile(folder.Folder, 'de440.mat'), 'data', 'header', 'ascii');
-            reader_folder = fullfile(folder.Folder, '+emframe', '+interp');
+            reader_folder = fullfile(folder.Folder, '+emframe', '+de440');
             mkdir(reader_folder);
-            writelines(["function data = readDe440Ascii(header, ascii)", ...
+            writelines(["function data = readAscii(header, ascii)", ...
                         "    here = mfilename('fullpath');", ...
                         "    root = fileparts(fileparts(fileparts(here)));", ...
                         "    stored = load(fullfile(root, 'de440.mat'));", ...
                         "    assert(strcmp(header, stored.header));", ...
                         "    assert(strcmp(ascii, stored.ascii));", ...
                         "    data = stored.data;", ...
-                        "end"], fullfile(reader_folder, 'readDe440Ascii.m'));
+                        "end"], fullfile(reader_folder, 'readAscii.m'));
             addpath(folder.Folder);
             config_path = fullfile(folder.Folder, 'config.json');
             writelines(jsonencode(struct('EMFRAME_DE440_HEADER', header, ...
@@ -91,8 +91,8 @@ classdef EphemerisSetupTest < matlab.unittest.TestCase
             parameters = loadEphemeris(config, config_path);
             reference = prepareEphemeris(config, data);
             state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
-            tc.verifyEqual(emframe.embRotatingDerivative(0.1, state, parameters), ...
-                           emframe.embRotatingDerivative(0.1, state, reference));
+            tc.verifyEqual(emframe.dynamics.embRotating(0.1, state, parameters), ...
+                           emframe.dynamics.embRotating(0.1, state, reference));
         end
 
         function rejectsMissingOrInvalidLocalConfig(tc)

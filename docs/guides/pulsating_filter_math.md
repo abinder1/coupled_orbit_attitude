@@ -256,7 +256,7 @@ $$
 
 Substitute it into the acceleration map in Section 3 to obtain
 $a_{\rho,\mathrm{eph}}$. The public ephemeris routine
-[`pulsatingRotatingDerivative`](../../external/ephem_integrator/toolbox/+emframe/pulsatingRotatingDerivative.m)
+[`emframe.dynamics.pulsatingRotating`](../../external/ephem_integrator/toolbox/+emframe/+dynamics/pulsatingRotating.m)
 takes the same state $[\rho;d\rho/d\tau]$ and returns $d^2\rho/d\tau^2$, so
 [`ephemerisPulsatingAcceleration`](../../toolbox/+coa/+orbit/ephemerisPulsatingAcceleration.m)
 returns its acceleration rows unchanged. Truth propagation uses this
