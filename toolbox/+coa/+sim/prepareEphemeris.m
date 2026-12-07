@@ -10,10 +10,8 @@ function parameters = prepareEphemeris(config, data)
     force = emframe.makeForceModel(constants);
     window = [config.ephemeris_start_et, ...
               config.ephemeris_start_et + config.duration_s];
-    % Rounding at ET magnitude can leave window(2) - window(1) just
-    % under duration_s, which puts the solver's final time outside
-    % the prepared window. One ulp of padding keeps it inside.
-    window(2) = window(2) + eps(window(2));
+    % emframe pads window(2) by one ulp, so the solver's final time
+    % duration stays inside the prepared window despite ET rounding.
     scales = struct('length', config.length_scale, 'time', config.time_scale);
     parameters = emframe.prepareScaledDynamics(data, window, force, scales);
 end

@@ -1,6 +1,9 @@
 # Changelog
 
 ## [Unreleased]
+- Updated the ephem_integrator submodule to emframe 0.3.1, whose
+  `prepareScaledDynamics` pads the window end by one ulp;
+  `coa.sim.prepareEphemeris` no longer pads it itself.
 - **Breaking:** `coa.sim.ScenarioConfig` no longer holds the loaded DE440
   dynamics (`ephemeris_parameters` is gone). Pass `coa.sim.loadEphemeris`
   output as a new `ephemeris` argument: `makeInitialEstimate(config,
