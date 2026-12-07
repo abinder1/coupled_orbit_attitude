@@ -9,6 +9,7 @@ function [state, covariance] = unpackStateCovariance(packed)
     arguments
         packed (342, 1) double
     end
+
     state = packed(1:18);
     covariance = reshape(packed(19:end), [18, 18]);
     covariance = (covariance + covariance') / 2;

@@ -13,6 +13,9 @@ function monte_carlo = runMonteCarlo(scenario, initial_state, ...
     %     initial_covariance, initial_factor, filter_run, config, ephemeris,
     %     'run_count', n, 'nees_confidence', p) runs n trials (default 100) and
     % sets the two-sided ANEES bounds at confidence p (default 0.95).
+    % filter_run is the coa.sim.runFilter reference run; its updates fix the
+    % measurement size and supply the plotted reference covariances.
+    % Measurement noise and initial errors use the global random stream.
     arguments
         scenario (1, 1) struct
         initial_state (18, 1) double
@@ -24,6 +27,7 @@ function monte_carlo = runMonteCarlo(scenario, initial_state, ...
         options.run_count (1, 1) double {mustBeInteger, mustBePositive} = 100
         options.nees_confidence (1, 1) double {mustBeProbability} = 0.95
     end
+
     blocks = coa.sim.internal.neesBlocks();
     updates = filter_run.updates;
     run_count = options.run_count;
@@ -35,6 +39,7 @@ function monte_carlo = runMonteCarlo(scenario, initial_state, ...
     run_covariances = zeros(18, 18, step_count, run_count);
     final_errors = zeros(run_count, 18);
 
+    % Every run starts from its own sample but shares the truth trajectory.
     timer = tic;
     for run = 1:run_count
         sampled_state = coa.sim.perturbInitialState(initial_state, initial_factor);
@@ -47,10 +52,13 @@ function monte_carlo = runMonteCarlo(scenario, initial_state, ...
             residuals(run, k, :) = pass.updates(k).residual;
             run_covariances(:, :, k, run) = reported.posterior_covariance;
         end
+
+        % Prediction-only error at the end, in fixed-scale rotating units.
         J = coa.sim.internal.reportingJacobian(config.duration, ephemeris);
         final_errors(run, :) = J * (scenario.truth_solution.y(:, end) - ...
                                     pass.final_packed(1:18));
 
+        % Report progress at each further 10% of the runs.
         if run == run_count || floor(10 * run / run_count) > ...
                 floor(10 * (run - 1) / run_count)
             elapsed = toc(timer);
@@ -74,6 +82,7 @@ function monte_carlo = runMonteCarlo(scenario, initial_state, ...
     monte_carlo.time_minutes = ...
         config.measurement_times * config.time_scale / 60;
     monte_carlo.run_count = run_count;
+
     % Final-time snapshots: the last measurement update, then the
     % prediction-only end of the scenario. Corner-type analyses loop over these.
     to_minutes = config.time_scale / 60;
@@ -89,11 +98,14 @@ function monte_carlo = runMonteCarlo(scenario, initial_state, ...
                                       filter_run.final_covariance, ...
                                       filter_run.final_state);
     monte_carlo.endpoints = [update_endpoint, predicted_endpoint];
+
+    % ANEES acceptance bounds per block: the mean of run_count chi-square(dof).
     [monte_carlo.bounds.lower, monte_carlo.bounds.upper] = ...
         coa.filter.meanChiSquareBounds(run_count, [blocks.dof], ...
                                        options.nees_confidence);
 end
 
 function mustBeProbability(value)
+    % Confidence strictly between 0 and 1.
     mustBeInRange(value, 0, 1, 'exclusive');
 end

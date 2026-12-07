@@ -23,6 +23,7 @@ function nees = computeNees(errors, covariances, blocks)
         error('coa:filter:computeNees:InvalidErrors', ...
               'errors must be a nonempty [run, update, state] array.');
     end
+
     if ndims(covariances) > 4 || ...
             ~isequal(size(covariances, 1), state_count) || ...
             ~isequal(size(covariances, 2), state_count) || ...
@@ -31,10 +32,12 @@ function nees = computeNees(errors, covariances, blocks)
         error('coa:filter:computeNees:SizeMismatch', ...
               'covariances must have size [state, state, update, run].');
     end
+
     if isempty(blocks) || ~isfield(blocks, 'rows')
         error('coa:filter:computeNees:InvalidBlocks', ...
               'blocks must be a nonempty struct array with a rows field.');
     end
+
     for b = 1:numel(blocks)
         rows = blocks(b).rows;
         if ~isnumeric(rows) || ~isreal(rows) || ~isvector(rows) || ...
@@ -45,6 +48,7 @@ function nees = computeNees(errors, covariances, blocks)
         end
     end
 
+    % A backslash solve avoids forming the inverse covariance.
     nees = zeros(run_count, step_count, numel(blocks));
     for run = 1:run_count
         for k = 1:step_count

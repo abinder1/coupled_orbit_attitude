@@ -8,6 +8,8 @@ function rows = velocityRows(body)
     arguments
         body (1, 1) double {mustBeMember(body, [1, 2, 3])} = 1
     end
+
+    % The default body = 1 is unused when no argument is given.
     if nargin == 0
         rows = 10:18;
     else

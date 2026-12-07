@@ -9,9 +9,12 @@ function state = joinState(positions, velocities)
         positions (3, :) double
         velocities (3, :) double
     end
+
     if size(positions, 2) ~= size(velocities, 2)
         error('coa:util:joinState:BodyCountMismatch', ...
               'positions and velocities must have the same number of bodies.');
     end
+
+    % Column-major (:) stacks the bodies in order.
     state = [positions(:); velocities(:)];
 end

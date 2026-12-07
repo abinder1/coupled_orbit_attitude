@@ -3,6 +3,10 @@
 function state = rendezvousState(tether_state, duration, ...
                                  tether_rhs, payload_rhs)
     % RENDEZVOUSSTATE Use absolute solver times for both legs of rendezvous.
+    % Propagates the tether forward to duration, then propagates the catch
+    % mechanism's final state backward to time 0 as a free body. That gives
+    % a payload initial state that meets body 2 exactly at duration.
+    % Returns the 18x1 pulsating state with the payload as body 3.
 
     % Body 3 is a placeholder here; it does not affect the tether dynamics.
     % Body 2 doubles as a placeholder payload until the rendezvous time.
@@ -17,6 +21,7 @@ function state = rendezvousState(tether_state, duration, ...
     end
     final_tether_state = tether_solution.y(:, end);
 
+    % Backward leg: from the catch state at duration to time 0.
     [final_positions, final_velocities] = coa.util.splitState(final_tether_state);
     catch_state = [final_positions(:, 2); final_velocities(:, 2)];
     payload_state = coa.sim.internal.propagateSingleBody(catch_state, [duration, 0], ...

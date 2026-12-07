@@ -21,7 +21,7 @@ function [acceleration, da_dp, da_dv] = cr3bp(state, mu)
     r = state(1:3);
     v = state(4:6);
 
-    % Compute distances to primary and secondary bodies
+    % Positions relative to the primary (at x = -mu) and secondary (at 1 - mu)
     re = r + [mu; 0; 0];
     rm = r - [1 - mu; 0; 0];
 
@@ -31,6 +31,8 @@ function [acceleration, da_dp, da_dv] = cr3bp(state, mu)
     reh = re / ren;
     rmh = rm / rmn;
 
+    % The frame rotates at unit rate about +z: Wx^2 r is the centrifugal
+    % term and 2 Wx v the Coriolis term.
     Wx = coa.util.skew([0; 0; 1]);
     Wx2 = Wx * Wx;
 
@@ -39,6 +41,7 @@ function [acceleration, da_dp, da_dv] = cr3bp(state, mu)
 
     % Derivative outputs are only computed when requested.
     if nargout > 1
+        % Gravity-gradient tensors of each primary.
         I3 = eye(3);
         TE = (I3 - 3 * (reh * reh')) / ren^3;
         TM = (I3 - 3 * (rmh * rmh')) / rmn^3;

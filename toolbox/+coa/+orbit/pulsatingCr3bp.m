@@ -17,8 +17,11 @@ function [acceleration, da_dp, da_dv] = pulsatingCr3bp(state, mu, rate, rate_dot
         rate_dot (1, 1) double {mustBeReal, mustBeFinite}
     end
 
+    % Velocity in Kepler time is d(rho)/d(lambda) = v / rate.
     v = state(4:6);
     kepler_state = [state(1:3); v / rate];
+
+    % Chain rule: d/dv = (1 / rate) d/du, so rate^2 * kepler_du / rate.
     if nargout > 1
         [kepler_accel, kepler_dp, kepler_du] = coa.orbit.cr3bp(kepler_state, mu);
         da_dp = rate^2 * kepler_dp;
@@ -26,5 +29,6 @@ function [acceleration, da_dp, da_dv] = pulsatingCr3bp(state, mu, rate, rate_dot
     else
         kepler_accel = coa.orbit.cr3bp(kepler_state, mu);
     end
+
     acceleration = rate^2 * kepler_accel + (rate_dot / rate) * v;
 end

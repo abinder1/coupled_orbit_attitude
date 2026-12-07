@@ -17,6 +17,9 @@ function [lower, upper] = meanChiSquareBounds(run_count, dof, confidence)
                                   mustBeLessThan(confidence, 1)}
     end
 
+    % The sum of run_count chi-square(dof) values is chi-square(run_count * dof),
+    % and chi-square(k) quantiles are 2 * gammaincinv(p, k / 2). Dividing by
+    % run_count turns the sum into the mean.
     tail = (1 - confidence) / 2;
     total_dof = run_count * dof;
     lower = 2 * gammaincinv(tail, total_dof / 2) / run_count;

@@ -10,11 +10,13 @@ function [positions, velocities] = splitState(state)
     arguments
         state (:, 1) double
     end
+
     count = numel(state) / 6;
     if count < 1 || count ~= fix(count)
         error('coa:util:splitState:InvalidLength', ...
               'state must hold 6 elements per body, not %d.', numel(state));
     end
+
     positions = reshape(state(1:3 * count), 3, count);
     velocities = reshape(state(3 * count + 1:end), 3, count);
 end

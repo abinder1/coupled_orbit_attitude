@@ -3,7 +3,12 @@
 function history = appendPredictionHistory(history, time, packed, truth, config, ...
                                            ephemeris)
     % APPENDPREDICTIONHISTORY Append reported errors and 1-sigma bounds.
-    % Errors are signed Cartesian components; sigmas are componentwise.
+    %   history = coa.sim.internal.appendPredictionHistory(history, time, ...
+    %       packed, truth, config, ephemeris)
+    % packed is 342xN [x; P(:)] pulsating and truth is 18xN pulsating, at the
+    % 1xN nondimensional times. Errors (estimate - truth) are signed
+    % Cartesian components in km and m/s; sigmas are componentwise, in the
+    % same units. Both are mapped to fixed-scale rotating coordinates first.
     %   Implements eq:pf-dimensional-reporting (docs/derivations/pulsating_filter.tex).
     arguments
         history (1, 1) struct
@@ -14,6 +19,7 @@ function history = appendPredictionHistory(history, time, packed, truth, config,
         ephemeris (1, 1) struct
     end
     import coa.sim.internal.reportingJacobian
+
     state_error = packed(1:18, :) - truth;
     variance = zeros(18, numel(time));
     for k = 1:numel(time)
@@ -22,6 +28,8 @@ function history = appendPredictionHistory(history, time, packed, truth, config,
         [~, covariance] = coa.filter.unpackStateCovariance(packed(:, k));
         variance(:, k) = diag(J * covariance * J');
     end
+
+    % Nondimensional to km and m/s.
     position_scale = config.length_scale;
     velocity_scale = config.length_scale / config.time_scale * 1000;
     history.time = [history.time, time];
@@ -31,6 +39,8 @@ function history = appendPredictionHistory(history, time, packed, truth, config,
     velocity_error = state_error(velocity_rows, :) * velocity_scale;
     history.position_error = [history.position_error, position_error];
     history.velocity_error = [history.velocity_error, velocity_error];
+
+    % max(., 0) guards against tiny negative variances from roundoff.
     position_sigma = sqrt(max(variance(position_rows, :), 0));
     velocity_sigma = sqrt(max(variance(velocity_rows, :), 0));
     history.position_sigma = [history.position_sigma, ...

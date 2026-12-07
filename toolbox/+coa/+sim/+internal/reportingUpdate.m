@@ -9,6 +9,8 @@ function update = reportingUpdate(update, time, ephemeris)
         ephemeris (1, 1) struct
     end
     import coa.sim.internal.reportingJacobian
+
+    % States map by J, covariances by J P J', and the gain's state rows by J.
     J = reportingJacobian(time, ephemeris);
     update.truth_state = J * update.truth_state;
     update.prior_state = J * update.prior_state;

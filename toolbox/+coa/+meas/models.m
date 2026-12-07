@@ -84,6 +84,7 @@ function [h, dh_dstate, noise_cov] = models(state, sensors, meas_covs)
     dh_dstate = zeros(0, 18);
     noise_cov = zeros(0, 0);
 
+    % Stack each group's observations and grow the block-diagonal noise.
     for group = groups
         group_size = 0;
         for observation = table.(group.name)
@@ -96,6 +97,8 @@ function [h, dh_dstate, noise_cov] = models(state, sensors, meas_covs)
                                                   numel(observation_h)));
             group_size = group_size + numel(observation_h);
         end
+
+        % Guards against a table edit that is not mirrored in coa.meas.groups.
         if group_size ~= numel(group.rows)
             error('coa:meas:models:GroupSizeMismatch', ...
                   'Measurement group %s does not match its metadata.', group.name);
@@ -155,12 +158,16 @@ end
 
 function entry = observation(primitive, covariance, varargin)
     % One primitive applied to the selected inputs, with its noise field.
+    % primitive is a handle such as @coa.meas.range; covariance names the
+    % meas_covs field; varargin holds one selector matrix per input.
     entry = struct('primitive', primitive, 'covariance', covariance, ...
                    'selectors', {varargin});
 end
 
 function [h, dh_dstate] = evaluate(entry, state, compute_jacobian)
     % Evaluate one observation and, if requested, its chain-rule Jacobian.
+    % entry comes from observation; returns the measurement and its rows of
+    % dh/dstate (zeros when compute_jacobian is false).
     inputs = cellfun(@(selector) selector * state, entry.selectors, ...
                      'UniformOutput', false);
     if ~compute_jacobian
@@ -168,6 +175,8 @@ function [h, dh_dstate] = evaluate(entry, state, compute_jacobian)
         dh_dstate = zeros(numel(h), 18);
         return
     end
+
+    % One partial per input, then dh/dstate = sum_k dh/dinput_k * S_k.
     partials = cell(1, numel(inputs));
     [h, partials{:}] = entry.primitive(inputs{:});
     dh_dstate = partials{1} * entry.selectors{1};
@@ -203,11 +212,14 @@ function covariance = requireCovariance(meas_covs, field, dimension)
         covariance = zeros(dimension);
         return
     end
+
     if ~isfield(meas_covs, field)
         error('coa:meas:models:MissingCovariance', ...
               'meas_covs.%s is required by the selected groups.', field);
     end
     covariance = meas_covs.(field);
+
+    % chol succeeds (flag 0) only for a positive-definite matrix.
     valid = isequal(size(covariance), [dimension, dimension]) && ...
             isfloat(covariance) && isreal(covariance) && ...
             all(isfinite(covariance), 'all');
@@ -219,6 +231,7 @@ function covariance = requireCovariance(meas_covs, field, dimension)
             valid = false;
         end
     end
+
     if ~valid
         error('coa:meas:models:InvalidCovariance', ...
               ['meas_covs.%s must be a finite, real, symmetric positive ' ...
