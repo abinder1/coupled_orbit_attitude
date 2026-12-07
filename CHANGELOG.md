@@ -1,6 +1,11 @@
 # Changelog
 
 ## [Unreleased]
+- Folded `coa.sim`'s two `private/` folders into `coa.sim.internal`
+  (`makeEndpoint`, `neesBlocks`, `filterDerivative`, `truthDerivative`,
+  `singleBodyDerivative`, `propagateSingleBody`, `pulsatingTetherState`,
+  `tetherReference`), so coa hides helpers only with `+internal`, like
+  emframe. Behavior is unchanged.
 - Ported the pulsating-filter mathematics from
   `docs/guides/pulsating_filter_math.md` to
   `docs/derivations/pulsating_filter.tex` (input from `main.tex`), which is now

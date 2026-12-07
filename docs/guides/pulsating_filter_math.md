@@ -84,7 +84,7 @@ in the derivation.
 | `eq:pf-radial-identity` | [`coa.tether.correction`](../../toolbox/+coa/+tether/correction.m) |
 | `eq:pf-spring-damper-target` | [`coa.tether.radialTarget`](../../toolbox/+coa/+tether/radialTarget.m) |
 | `eq:pf-pulsating-radial-target` | [`coa.tether.correction`](../../toolbox/+coa/+tether/correction.m) |
-| `eq:pf-reference-length` | [`coa.sim.internal.tetherReference`](../../toolbox/+coa/+sim/+internal/private/tetherReference.m) |
+| `eq:pf-reference-length` | [`coa.sim.internal.tetherReference`](../../toolbox/+coa/+sim/+internal/tetherReference.m) |
 | `eq:pf-scaled-tether` | [`coa.tether.radialTarget`](../../toolbox/+coa/+tether/radialTarget.m) |
 
 ## 6. Central correction and its complete Jacobians

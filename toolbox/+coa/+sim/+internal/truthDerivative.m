@@ -6,7 +6,7 @@ function derivative = truthDerivative(time, state, config)
     import coa.sim.internal.*
     parameters = config.ephemeris_parameters;
     frame = frameScales(time, parameters);
-    reference = tetherReference(time, config);
+    reference = coa.sim.internal.tetherReference(time, config);
     free = @(t, x) coa.orbit.ephemerisPulsatingAcceleration(t, x, parameters);
     propagate = @coa.tether.threeBodyRhs;
     derivative = propagate(time, state, config.mass_2_fraction, frame, ...
