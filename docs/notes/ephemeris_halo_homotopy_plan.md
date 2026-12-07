@@ -251,12 +251,13 @@ patches = coa.shooting.unpackVariables(variables, template)
 [residual, d_unknowns, d_epsilon, info] = coa.shooting.kktResidual(unknowns, epsilon, problem)
 ```
 - `problem` fields: `template`, `reference` (X_ref), `weights` (sparse diagonal 𝒲), `parameters`, `options`.
-- Computes residual = [𝒲(X−X_ref) + Dcᵀγ; c], `d_unknowns` = [𝒲 Dcᵀ; Dc 0] (sparse, Gauss–Newton), and `d_epsilon` = [0; ∂c/∂ε].
+- Computes residual = [𝒲(X−X_ref) + Dcᵀγ; c], `d_unknowns` = [𝒲 Dcᵀ; Dc 0] (sparse, Gauss–Newton), and `d_epsilon` = [0; ∂c/∂ε] (Gauss–Newton; deliberately omits `(∂Dc/∂ε)ᵀγ`).
 - `info` holds the cost J, ‖c‖∞ and the stationarity norm.
 - Implements `eq:hh-kkt`.
 - **Test** `tests/unit/shooting/KktResidualTest.m`:
   - The residual is ≈ 0 at (X_ref, γ = 0, ε = 0).
   - Block structure and sizes are right.
+  - On an ε-dependent linear constraint with nonzero γ, verify the returned `d_epsilon` is the declared Gauss–Newton approximation `[0; ∂c/∂ε]`, while finite differences of the exact residual expose the omitted upper block `(∂Dc/∂ε)ᵀγ`.
   - The weighted-projection identity holds on a random linear toy, with c replaced by a handle. To allow that, `problem.constraint_fn` is an optional override that defaults to `continuityConstraints`; tests use it. Keep it only if needed.
 
 ### 5.10 `coa.shooting.newtonCorrect`

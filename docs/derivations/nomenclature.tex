@@ -54,6 +54,38 @@ NEES, ANEES & \texttt{coa.filter.computeNees} & -- & Normalized estimation error
 \end{longtable}
 }
 
+\subsection*{Ephemeris halo homotopy
+  (Section~\ref{sec:ephemeris-halo-homotopy})}
+
+{\small
+\begin{longtable}{>{\raggedright}p{0.15\linewidth}>{\raggedright}p{0.36\linewidth}%
+>{\raggedright}p{0.11\linewidth}>{\raggedright\arraybackslash}p{0.26\linewidth}}
+\toprule
+Symbol & Code name & Units & Meaning \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+$\epsilon$ & \texttt{epsilon} & -- & Homotopy parameter, from CR3BP (0) to ephemeris (1) \\
+$f_{\mathrm C}$, $f_{\mathrm P}$ & -- & solver & Kepler-rate CR3BP and ephemeris pulsating dynamics \\
+$x_i$ & \texttt{patches.states(:, i)} & solver & State at patch $i$, $[\rho;v]$ \\
+$\tau_i$ & \texttt{patches.epochs(i)} & solver & Patch epoch; $\tau_1$ is fixed \\
+$\Delta\tau_i$ & \texttt{patches.durations(i)} & solver & Duration of segment $i$ \\
+$X$ & \texttt{variables} & mixed & Packed patch states, durations, and free epochs \\
+$c$, $D c$ & \texttt{constraints}, \texttt{constraint\_jacobian} & mixed & Continuity constraints and their Jacobian \\
+$\mathcal W$ & \texttt{weights} & mixed & Diagonal cost weights \\
+$\gamma$ & \texttt{multipliers} & mixed & KKT multipliers for continuity constraints \\
+$Z$ & \texttt{unknowns} & mixed & KKT unknowns $[X;\gamma]$ \\
+$\mathcal G$ & \texttt{residual} & mixed & KKT residual \\
+$\Delta s$ & \texttt{step} & -- & Pseudo-arclength step \\
+$\psi$ & \texttt{tangent} & mixed & Unit continuation tangent in the arclength metric \\
+$S$ & \texttt{metric\_mask} & -- & Arclength metric; excludes the KKT multipliers \\
+$P_K$ & \texttt{period} & Kepler time & Corrected CR3BP halo period \\
+$N$, $m$ & \texttt{revolutions}, \texttt{per\_revolution} & -- & Padded revolutions and patches per revolution \\
+\bottomrule
+\end{longtable}
+}
+
 \begin{equation}\label{eq:skew}
   [\mathbf{v}]^\times \mathbf{w} = \mathbf{v} \times \mathbf{w}
 \end{equation}
