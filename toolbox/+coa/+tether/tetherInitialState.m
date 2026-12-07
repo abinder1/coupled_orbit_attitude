@@ -13,6 +13,7 @@ function state = tetherInitialState(com_state, length_nd, mass_2_fraction, ...
     %   initial tether length, and length_dot is its nondimensional rate.
     %   mass_2_fraction is m2 / (m1 + m2). spin_rate_nd is the inertial spin
     %   rate about +z; the frame rotates about +z at nondimensional rate 1.
+    %   Implements eq:pf-tether-initial-state (docs/derivations/pulsating_filter.tex).
     arguments
         com_state (6, 1) double {mustBeFinite}
         length_nd (1, 1) double {mustBePositive, mustBeFinite}
@@ -34,6 +35,6 @@ function state = tetherInitialState(com_state, length_nd, mass_2_fraction, ...
     velocity_2 = cross(relative_spin, offset_2) - ...
                  (1 - mass_2_fraction) * length_dot * direction;
 
-    state = [com_state(1:3) + offset_1; com_state(1:3) + offset_2; ...
-             com_state(4:6) + velocity_1; com_state(4:6) + velocity_2];
+    state = coa.util.joinState(com_state(1:3) + [offset_1, offset_2], ...
+                               com_state(4:6) + [velocity_1, velocity_2]);
 end

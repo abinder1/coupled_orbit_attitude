@@ -71,7 +71,7 @@ classdef ScenarioConfig
         % damped at the spin rate with the initial tether length.
         spring_damper
         % Process-noise PSDs in solver units; by default
-        % coa.sim.calibratedProcessNoise(config).
+        % coa.sim.internal.calibratedProcessNoise(config).
         process_noise
     end
 
@@ -140,7 +140,7 @@ classdef ScenarioConfig
         function value = get.process_noise(config)
             value = config.custom_process_noise;
             if isempty(value)
-                value = coa.sim.calibratedProcessNoise(config);
+                value = coa.sim.internal.calibratedProcessNoise(config);
             end
         end
 

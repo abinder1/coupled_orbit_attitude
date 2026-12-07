@@ -33,6 +33,8 @@ function [covariance, factor] = tetherInitialCovariance(mass_2_fraction, sigma)
     %     factor           18x18 matrix A with P = A * A'; the columns are
     %                      ordered [c; r; p3; vc; vr; v3] (positions then
     %                      velocities).
+    %   Implements eq:pf-initial-error-map, eq:pf-initial-covariance
+    %   (docs/derivations/pulsating_filter.tex).
     arguments
         mass_2_fraction (1, 1) double {mustBeFinite}
         sigma (1, 1) struct

@@ -7,6 +7,7 @@ function [lower, upper] = meanChiSquareBounds(run_count, dof, confidence)
     %   of run_count independent chi-square statistics, each with dof degrees
     %   of freedom. dof may be a scalar or matrix; both outputs have its size.
     %   confidence is strictly between 0 and 1.
+    %   Implements eq:pf-anees-bounds (docs/derivations/pulsating_filter.tex).
     arguments
         run_count (1, 1) double {mustBeFinite, mustBeInteger, mustBePositive}
         dof (:, :) double {mustBeNonempty, mustBeFinite, ...

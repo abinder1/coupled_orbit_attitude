@@ -1,7 +1,8 @@
 % Copyright (c) 2026 Andrew Binder
 
 classdef StateRowsTest < matlab.unittest.TestCase
-    % Tests for coa.util.positionRows, velocityRows and bodyRows.
+    % Tests for coa.util.positionRows, velocityRows, bodyRows, splitState and
+    % joinState.
     methods (Test)
 
         function returnsAllRowsWithoutBody(tc)
@@ -23,6 +24,28 @@ classdef StateRowsTest < matlab.unittest.TestCase
         function rejectsUnknownBody(tc)
             tc.verifyError(@() coa.util.positionRows(4), ?MException);
             tc.verifyError(@() coa.util.bodyRows(0), ?MException);
+        end
+
+        function splitAndJoinAreInverses(tc)
+            for state = {(1:6)', (1:12)', (1:18)'}
+                [positions, velocities] = coa.util.splitState(state{1});
+                count = numel(state{1}) / 6;
+                tc.verifyEqual(positions(:, end), (3 * count - 2:3 * count)');
+                tc.verifyEqual(velocities(:, 1), (3 * count + 1:3 * count + 3)');
+                tc.verifyEqual(coa.util.joinState(positions, velocities), state{1});
+            end
+            [positions, velocities] = coa.util.splitState((1:18)');
+            tc.verifyEqual(positions(:, 2), (coa.util.positionRows(2))');
+            tc.verifyEqual(velocities(:, 3), (coa.util.velocityRows(3))');
+        end
+
+        function rejectsMalformedStates(tc)
+            tc.verifyError(@() coa.util.splitState(1:7), ...
+                           'coa:util:splitState:InvalidLength');
+            tc.verifyError(@() coa.util.splitState(zeros(0, 1)), ...
+                           'coa:util:splitState:InvalidLength');
+            tc.verifyError(@() coa.util.joinState(zeros(3, 2), zeros(3, 1)), ...
+                           'coa:util:joinState:BodyCountMismatch');
         end
 
     end

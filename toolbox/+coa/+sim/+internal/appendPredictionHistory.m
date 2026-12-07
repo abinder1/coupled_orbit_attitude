@@ -3,6 +3,7 @@
 function history = appendPredictionHistory(history, time, packed, truth, config)
     % APPENDPREDICTIONHISTORY Append reported errors and 1-sigma bounds.
     % Errors are signed Cartesian components; sigmas are componentwise.
+    %   Implements eq:pf-dimensional-reporting (docs/derivations/pulsating_filter.tex).
     arguments
         history
         time
@@ -11,12 +12,13 @@ function history = appendPredictionHistory(history, time, packed, truth, config)
         config (1, 1) coa.sim.ScenarioConfig
     end
     import coa.sim.*
+    import coa.sim.internal.*
     state_error = packed(1:18, :) - truth;
     variance = zeros(18, numel(time));
     for k = 1:numel(time)
         J = reportingJacobian(time(k), config);
         state_error(:, k) = J * state_error(:, k);
-        covariance = unpackCovariance(packed(19:end, k));
+        [~, covariance] = coa.filter.unpackStateCovariance(packed(:, k));
         variance(:, k) = diag(J * covariance * J');
     end
     position_scale = config.length_scale;

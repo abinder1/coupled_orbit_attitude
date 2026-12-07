@@ -65,6 +65,7 @@ function [h, dh_dstate, noise_cov] = measurementModels(state, sensors, meas_covs
     %   Sensor numbers in the group comments below are the rows of the sensor
     %   table (tab:sensor_list) in docs/derivations/ekf_equations.tex, which lists
     %   the groups in this order.
+    %   Implements eq:pf-sensor-group-jacobians (docs/derivations/pulsating_filter.tex).
     arguments
         state (18, 1) double {mustBeFinite}
         sensors string = coa.meas.sensorNames()

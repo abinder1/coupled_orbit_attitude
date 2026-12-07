@@ -45,7 +45,7 @@ matlab -batch "run(fullfile('experiments', 'tether_filter', 'tetherFilterDemo.m'
 |---|---|
 | [`toolbox.md`](docs/guides/toolbox.md) | Using `coa.frame`, `coa.tether`, `coa.sim`, `coa.meas` and `coa.filter`; the filter demo and its plot settings |
 | [`ephemeris_setup.md`](docs/guides/ephemeris_setup.md) | The `ephem_integrator` submodule, the truth and filter frame, and DE440 configuration |
-| [`pulsating_filter_math.md`](docs/guides/pulsating_filter_math.md) | The complete mathematics of the pulsating-frame filter |
+| [`pulsating_filter_math.md`](docs/guides/pulsating_filter_math.md) | Map from the pulsating-filter equations (`docs/derivations/pulsating_filter.tex`) to the code |
 | [`test_report.md`](docs/guides/test_report.md) | The interactive HTML test and coverage report |
 | [`developer_setup.md`](docs/guides/developer_setup.md) | Git hooks, MISS_HIT, and local checks on Windows |
 | [`docs/derivations/`](docs/derivations/) | LaTeX derivations (`main.tex`) |

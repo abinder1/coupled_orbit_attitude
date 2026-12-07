@@ -38,7 +38,8 @@ from 55.6 at the first update to 2.62e11 at the sixth (95% region approximately
 16.8--19.2).
 This is a specific comparison, not a validated performance guarantee. The
 separate matched four-hour assessment and its limitations are documented in
-[`pulsating_filter_math.md`](pulsating_filter_math.md).
+[`pulsating_filter.tex`](../derivations/pulsating_filter.tex)
+(section `sec:pf-default-scenario-earlier`).
 
 ## First clone
 

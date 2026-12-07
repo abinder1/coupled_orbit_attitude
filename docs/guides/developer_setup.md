@@ -21,7 +21,7 @@ The MATLAB pre-commit pipeline is defined in `.pre-commit-config.yaml` and uses:
 
 Project defaults for MISS_HIT are in `miss_hit.cfg`.
 
-The test/coverage report (`test_results/test_report.py`) needs Python 3 on
+The test/coverage report (`scripts/test_report.py`) needs Python 3 on
 `PATH` (already required above for `pre-commit`) and no additional packages.
 Its `--run` option also needs `matlab` on `PATH`.
 

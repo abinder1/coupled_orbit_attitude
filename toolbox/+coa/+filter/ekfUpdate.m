@@ -88,6 +88,8 @@ function [state, covariance, info] = ekfUpdate(prior_state, prior_covariance, ..
     %       model = @(x) coa.meas.measurementModels(x, sensors, covs);
     %       [x_post, P_post, info] = coa.filter.ekfUpdate(x_prior, P_prior, ...
     %                                                     z, model, 1:6);
+    %   Implements eq:pf-iekf-iteration, eq:pf-iekf-stop, eq:pf-joseph-update
+    %   (docs/derivations/pulsating_filter.tex).
     arguments
         prior_state (:, 1) double {mustBeFinite}
         prior_covariance (:, :) double {mustBeFinite}

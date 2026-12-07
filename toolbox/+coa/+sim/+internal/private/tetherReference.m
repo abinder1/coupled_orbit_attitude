@@ -2,6 +2,7 @@
 
 function reference = tetherReference(time, config)
     % TETHERREFERENCE Spring-damper reference length, rate and gains at a time.
+    %   Implements eq:pf-reference-length (docs/derivations/pulsating_filter.tex).
     spring = config.spring_damper;
     reference = struct('length', spring.initial_length + ...
                        time * config.tether_length_rate, ...

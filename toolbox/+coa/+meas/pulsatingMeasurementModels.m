@@ -7,6 +7,8 @@ function [measurement, jacobian, covariance] = ...
     % at the measurement epoch. sensors selects sensor groups by name, as in
     % coa.meas.measurementModels (default: all). Measurement values and
     % covariances keep the units of coa.meas.measurementModels.
+    %   Implements eq:pf-measurement-chain-rule, eq:pf-relative-scaled-state
+    %   (docs/derivations/pulsating_filter.tex).
     arguments
         state (18, 1) double {mustBeReal, mustBeFinite}
         rotating_jacobian (18, 18) double {mustBeReal, mustBeFinite}

@@ -18,8 +18,8 @@ classdef CorrectionTest < matlab.unittest.TestCase
             [x1, x2, eta, frame, reference, mu] = inputs();
             free = @(~, x) coa.orbit.cr3bp(x, mu);
             tether = @coa.tether.correction;
-            to_state = @coa.frame.pulsatingToRotatingState;
-            to_accel = @coa.frame.pulsatingToRotatingAcceleration;
+            to_state = @emframe.orbit.pulsatingToRotating;
+            to_accel = @emframe.orbit.pulsatingToRotatingAcceleration;
             acceleration = tether(0.3, x1, x2, eta, frame, reference, free);
             r1 = to_state(x1, frame.separation, frame.separation_rate);
             r2 = to_state(x2, frame.separation, frame.separation_rate);
@@ -49,8 +49,8 @@ classdef CorrectionTest < matlab.unittest.TestCase
             reference.acceleration = 0;
             free = @(~, x) coa.orbit.cr3bp(x, mu);
             tether = @coa.tether.correction;
-            to_state = @coa.frame.pulsatingToRotatingState;
-            to_accel = @coa.frame.pulsatingToRotatingAcceleration;
+            to_state = @emframe.orbit.pulsatingToRotating;
+            to_accel = @emframe.orbit.pulsatingToRotatingAcceleration;
             acceleration = tether(0.3, x1, x2, eta, frame, reference, free);
             r1 = to_state(x1, frame.separation, frame.separation_rate);
             r2 = to_state(x2, frame.separation, frame.separation_rate);
@@ -195,8 +195,8 @@ function acceleration = packedAcceleration(packed, eta, frame, reference, free)
 end
 
 function acceleration = rotatingFree(time, rotating, frame, free)
-    to_state = @coa.frame.rotatingToPulsatingState;
-    to_accel = @coa.frame.pulsatingToRotatingAcceleration;
+    to_state = @emframe.orbit.rotatingToPulsating;
+    to_accel = @emframe.orbit.pulsatingToRotatingAcceleration;
     pulsating = to_state(rotating, frame.separation, frame.separation_rate);
     acceleration = to_accel(free(time, pulsating), pulsating, frame.separation, ...
                             frame.separation_rate, frame.separation_accel);

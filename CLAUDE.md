@@ -15,11 +15,12 @@ them before changing public behavior.
 | `tests/support/` | Shared test fixtures (e.g. `syntheticScenarioInputs`); tests add it to the path. |
 | `tests/reference/` | Independent reference implementations that tests compare against (e.g. the fixed-scale `tetheredThreeBodyEkfPropagation`); not used by production code. |
 | `docs/derivations/` | LaTeX derivations (`main.tex` + topic files, `.bib`s). `nomenclature.tex` is the symbol ↔ code-name ↔ units source of truth. |
-| `docs/guides/` | Markdown guides: `toolbox.md`, `ephemeris_setup.md`, `pulsating_filter_math.md`, `test_report.md`, `developer_setup.md`, `HOOKS.md`, `COMMIT_CHECKLIST.md`. |
+| `docs/guides/` | Markdown guides: `toolbox.md`, `ephemeris_setup.md`, `pulsating_filter_math.md` (equation-to-code map for `pulsating_filter.tex`), `test_report.md`, `developer_setup.md`, `HOOKS.md`, `COMMIT_CHECKLIST.md`. |
 | `docs/notes/` | Research notes and correspondence. |
 | `experiments/tether_dynamics/` | `tetherHaloDemo.m` and `tetherSpringDamperAccelDemo.m`, standalone tether dynamics demos. |
 | `experiments/tether_filter/` | `tetherFilterDemo.m`, `tetherAccelerationComparison.m`, and their configuration and plotting helpers in `+tetherFilterDemoSupport/`. |
-| `test_results/` | Only `test_report.py` is tracked; XML/HTML outputs are generated and ignored. |
+| `scripts/` | Git-hook installers and `test_report.py` (HTML test report). `test_report.py` and `miss_hit.cfg` are shared with emframe; `SharedToolingTest` keeps them identical. |
+| `test_results/` | Generated XML/HTML test outputs (git-ignored). |
 | `CHANGELOG.md` | Changelog (`[Unreleased]`). |
 
 ## Build and test
@@ -35,7 +36,7 @@ runtests('tests/unit', 'IncludeSubfolders', true)   % unit tests directly
 - `setupTask` adds `toolbox/`, `experiments/tether_filter/` and `external/ephem_integrator/toolbox/`
   to the path; tests add any other folder they need.
 - Results go to `test_results/test-results.xml` and `coverage.xml` (coverage
-  measured on `toolbox/` only). HTML report: `python test_results/test_report.py --open`
+  measured on `toolbox/` only). HTML report: `python scripts/test_report.py --open`
   (`--watch` for live updates, `--run` to run MATLAB first).
 - MATLAB may not be available in every environment (e.g. cloud sessions). If you
   cannot run tests, say so explicitly rather than implying they passed.
@@ -64,8 +65,11 @@ runtests('tests/unit', 'IncludeSubfolders', true)   % unit tests directly
 - Compute Jacobians/extra outputs only when requested (`if nargout > 1`).
 - State conventions: nondimensional CR3BP rotating frame (rotates about +z at
   rate 1); measurement models use the 18-element state `[r1; r2; r3; v1; v2; v3]`;
-  tether helpers use `[p1; p2; v1; v2]` or per-body `[p; v]` — check the
-  function help before assuming an ordering.
+  tether helpers use `[p1; p2; v1; v2]` or per-body `[p; v]`. All follow
+  positions-then-velocities, body-major: use `coa.util.splitState` /
+  `joinState` (and `positionRows` / `velocityRows` / `bodyRows`) rather than
+  hand-written index ranges. Packed filter vectors `[x; P(:)]` go through
+  `coa.filter.packStateCovariance` / `unpackStateCovariance`.
 - Filter code is observation-driven and deterministic: random draws for
   simulated measurements belong to the caller (demos, Monte Carlo), not to
   `coa.filter.*`.

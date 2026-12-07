@@ -6,9 +6,12 @@ function's full contract.
 
 ## Pulsating-frame utilities
 
-Add `toolbox/` to the MATLAB path to use `coa.frame.pulsatingFrameScales`
-and the `coa.frame` rotating-to-pulsating and pulsating-to-rotating state and
-acceleration maps. Their pulsating state is `[rho; v]`, where
+The rotating-to-pulsating and pulsating-to-rotating state and acceleration
+maps, and the Earth-Moon separation, are in `emframe.orbit`
+(`rotatingToPulsating`, `pulsatingToRotating`, `*Acceleration`,
+`earthMoonSeparation`). `coa.frame.pulsatingFrameScales` adds the Kepler time
+scale the filter's CR3BP model uses, and `coa.frame.pulsatingThreeBodyJacobian`
+maps the 18-element pulsating state. The pulsating state is `[rho; v]`, where
 `v = d(rho)/dt` in the integrator's time unit (`d(rho)/d(tau)` in solver
 units), the same convention as `emframe.dynamics.pulsatingRotating`.
 The rotating velocity and acceleration are coordinate derivatives. Frame
@@ -39,7 +42,7 @@ addpath('toolbox', fullfile('external', 'ephem_integrator', 'toolbox'))
 config = coa.sim.ScenarioConfig();   % or ScenarioConfig('duration_s', 7200, ...)
 config.ephemeris_parameters = coa.sim.loadEphemeris( ...
     config, fullfile('experiments', 'tether_filter', 'ephemeris-truth-config.json'));
-initial = coa.sim.makeInitialState(config);
+initial = coa.sim.makeInitialEstimate(config);
 scenario = coa.sim.propagateScenario(initial, config);
 ```
 
@@ -48,16 +51,21 @@ settings with their units and defaults (see `help coa.sim.ScenarioConfig`).
 The nondimensional duration, the measurement times, the spring-damper
 parameters, and the process noise are derived from the other settings
 unless set explicitly.
-`coa.sim.makeInitialEstimate` also returns a pulsating covariance
-and sampling factor, and `coa.sim.filterDynamicsFunction` builds a
-CR3BP state-and-covariance propagation RHS.
-`coa.sim.calibratedProcessNoise(config)` supplies effective
+`coa.sim.makeInitialEstimate` also returns a pulsating covariance and
+sampling factor; `coa.sim.runFilter` and `coa.sim.runMonteCarlo` run the EKF
+against the scenario, and `coa.sim.reportingStates` maps pulsating states to
+fixed-scale rotating coordinates for plots. The public API is these functions
+plus `ScenarioConfig`, `loadEphemeris`, `prepareEphemeris`,
+`propagateScenario` and `perturbInitialState`; the helpers they use live in
+`coa.sim.internal` and may change without notice.
+The default process noise (`ScenarioConfig.process_noise`) uses effective
 white-noise PSDs calibrated against the default four-hour DE440 mismatch with
 a 55-minute averaging interval, including common-mode tether acceleration.
 These PSDs approximate uncertainty, not the plotted bias or correlation;
 they require reassessment for a different scenario.
 The complete derivation and units are in
-[`pulsating_filter_math.md`](pulsating_filter_math.md).
+[`pulsating_filter.tex`](../derivations/pulsating_filter.tex); [`pulsating_filter_math.md`](pulsating_filter_math.md)
+maps its equations to the code.
 `coa.meas.pulsatingMeasurementModels` evaluates the existing sensors through
 the fixed-time state map and transforms their Jacobians.
 

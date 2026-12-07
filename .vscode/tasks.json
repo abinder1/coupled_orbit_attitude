@@ -4,7 +4,7 @@
     {
       "label": "Test report (live)",
       "type": "shell",
-      "command": "python test_results/test_report.py --watch --open",
+      "command": "python scripts/test_report.py --watch --open",
       "isBackground": true,
       "problemMatcher": [],
       "presentation": { "panel": "dedicated", "reveal": "silent" }

@@ -14,6 +14,12 @@ function [acceleration, da_dp, da_du, tension] = ...
     % Outputs are [a1; a2], its 6-by-6 partials with respect to [rho1; rho2]
     % and [v1; v2], and signed relative acceleration tension. Tension is not
     % clipped: it is positive for a pull and negative for a push.
+    %   Implements eq:pf-tether-geometry, eq:pf-radial-identity,
+    %   eq:pf-pulsating-radial-target, eq:pf-tension, eq:pf-corrected-accelerations,
+    %   eq:pf-rate-partials, eq:pf-curvature-partials, eq:pf-effective-gains,
+    %   eq:pf-target-partials, eq:pf-tension-geometry-partials, eq:pf-tension-partials,
+    %   eq:pf-correction-partials, eq:pf-endpoint-jacobians
+    %   (docs/derivations/pulsating_filter.tex).
     arguments
         time (1, 1) double {mustBeReal, mustBeFinite}
         state_1 (6, 1) double {mustBeReal, mustBeFinite}

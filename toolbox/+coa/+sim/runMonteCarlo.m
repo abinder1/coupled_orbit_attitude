@@ -24,6 +24,9 @@ function monte_carlo = runMonteCarlo(scenario, initial_state, ...
         options.nees_confidence (1, 1) double {mustBeProbability} = 0.95
     end
     import coa.sim.*
+    import coa.sim.internal.*
+    import coa.filter.packStateCovariance
+    import coa.filter.unpackStateCovariance
     filter_rhs = filterDynamicsFunction(config, ...
                                         config.process_noise);
     abs_tolerance = [1e-10 * ones(18, 1); 1e-24 * ones(324, 1)];
@@ -48,7 +51,7 @@ function monte_carlo = runMonteCarlo(scenario, initial_state, ...
         truth_solution = scenario.truth_solution;
         sampled_state = perturbInitialState(initial_state, ...
                                             initial_factor);
-        packed_state = [sampled_state; initial_covariance(:)];
+        packed_state = packStateCovariance(sampled_state, initial_covariance);
         previous_time = 0;
 
         for k = 1:step_count
@@ -56,13 +59,12 @@ function monte_carlo = runMonteCarlo(scenario, initial_state, ...
             solution = propagateFilter(filter_rhs, [previous_time, time], ...
                                        packed_state, filter_options);
             truth_state = deval(truth_solution, time);
-            prior_covariance = unpackCovariance(solution.y(19:end, end));
-            prior = solution.y(1:18, end);
+            [prior, prior_covariance] = unpackStateCovariance(solution.y(:, end));
             update_fn = @measurementUpdate;
             update = update_fn(prior, prior_covariance, truth_state, ...
                                measurement_covariances, config, time);
-            packed_state = [update.posterior_state; ...
-                            update.posterior_covariance(:)];
+            packed_state = packStateCovariance(update.posterior_state, ...
+                                               update.posterior_covariance);
             previous_time = time;
 
             reported = reportingUpdate(update, time, config);

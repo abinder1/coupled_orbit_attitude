@@ -7,6 +7,8 @@ function derivative = ...
     % packed is [state; P(:)] and frame uses fixed-scaled solver units.
     % process_noise PSDs are in fixed-scaled units per solver time, including
     % common_acceleration_psd for equal acceleration of the tether endpoints.
+    %   Implements eq:pf-covariance-propagation, eq:pf-covariance-propagation-physical
+    %   (docs/derivations/pulsating_filter.tex).
     arguments
         time (1, 1) double {mustBeReal, mustBeFinite}
         packed (342, 1) double {mustBeReal, mustBeFinite}

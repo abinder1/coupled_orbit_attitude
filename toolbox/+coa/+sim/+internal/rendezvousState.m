@@ -6,22 +6,24 @@ function state = rendezvousState(tether_state, duration, ...
     import coa.sim.*
 
     % Body 3 is a placeholder here; it does not affect the tether dynamics.
-    placeholder_state = [tether_state(1:6); tether_state(4:6); ...
-                         tether_state(7:12); tether_state(10:12)];
+    % Body 2 doubles as a placeholder payload until the rendezvous time.
+    [positions, velocities] = coa.util.splitState(tether_state);
+    placeholder_state = coa.util.joinState([positions, positions(:, 2)], ...
+                                           [velocities, velocities(:, 2)]);
     tether_solution = ode113(tether_rhs, [0, duration], placeholder_state, ...
                              odeset('RelTol', 1e-10, 'AbsTol', 1e-12));
     if tether_solution.x(end) ~= duration
-        error('coa:sim:rendezvousState:TetherIncomplete', ...
+        error('coa:sim:internal:rendezvousState:TetherIncomplete', ...
               'Tether propagation did not reach the rendezvous time.');
     end
     final_tether_state = tether_solution.y(:, end);
 
-    catch_state = [final_tether_state(4:6); final_tether_state(13:15)];
+    [final_positions, final_velocities] = coa.util.splitState(final_tether_state);
+    catch_state = [final_positions(:, 2); final_velocities(:, 2)];
     payload_state = propagateSingleBody(catch_state, [duration, 0], ...
                                         payload_rhs);
 
     % Reorder [p1; p2; v1; v2; p3; v3] as [p1; p2; p3; v1; v2; v3].
-    combined_state = [tether_state; payload_state];
-    state = [combined_state(1:6); combined_state(13:15); ...
-             combined_state(7:12); combined_state(16:18)];
+    state = coa.util.joinState([positions, payload_state(1:3)], ...
+                               [velocities, payload_state(4:6)]);
 end

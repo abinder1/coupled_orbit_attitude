@@ -20,6 +20,7 @@ classdef FilterRunTest < matlab.unittest.TestCase
 
         function pulsatingEstimateAndFilterUseScaledFrame(tc)
             import coa.sim.*
+            import coa.sim.internal.*
             [parameters, config] = syntheticScenarioInputs();
             [state, covariance, factor] = makeInitialEstimate(config);
             [rotating_covariance, rotating_factor] = initialCovariance(config);
@@ -37,7 +38,7 @@ classdef FilterRunTest < matlab.unittest.TestCase
             derivative = rhs(time, [state; covariance(:)]);
             frame = frameScales(time, parameters);
             force = parameters.force;
-            mu = force.moonGm / (force.earthGm + force.moonGm);
+            mu = force.moon_gm / (force.earth_gm + force.moon_gm);
             payload = state([7:9, 16:18]);
             expected = coa.orbit.pulsatingCr3bp(payload, mu, frame.rate, ...
                                                 frame.rate_dot);
@@ -47,6 +48,7 @@ classdef FilterRunTest < matlab.unittest.TestCase
 
         function pulsatingMeasurementUpdateAndStatisticsAreFrameInvariant(tc)
             import coa.sim.*
+            import coa.sim.internal.*
             [parameters, config, rotating_truth] = syntheticEphemerisInputs();
             config.ephemeris_parameters = parameters;
             config.ekf_iterations = 1;
@@ -94,6 +96,7 @@ classdef FilterRunTest < matlab.unittest.TestCase
 
         function reportingUsesCompleteTimeDependentCovariance(tc)
             import coa.sim.*
+            import coa.sim.internal.*
             [parameters, config, state] = syntheticEphemerisInputs();
             config.ephemeris_parameters = parameters;
             config.length_scale = 384400;
@@ -130,6 +133,7 @@ classdef FilterRunTest < matlab.unittest.TestCase
 
         function pulsatingFilterAndMonteCarloRunEndToEnd(tc)
             import coa.sim.*
+            import coa.sim.internal.*
             [~, config] = syntheticScenarioInputs();
             config.measurement_sensors = ["dsn_range_rate", "gnss_position"];
             config.ekf_iterations = 1;

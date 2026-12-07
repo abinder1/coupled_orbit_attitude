@@ -8,6 +8,8 @@ function [derivative, jacobian] = ...
     % accel_fn returns d^2(rho)/dt^2.
     % Bodies 1 and 2 are tethered; body 3 is free. The optional Jacobian is
     % with respect to the complete state at fixed time.
+    %   Implements eq:pf-state-derivative, eq:pf-state-jacobian
+    %   (docs/derivations/pulsating_filter.tex).
     arguments
         time (1, 1) double {mustBeReal, mustBeFinite}
         state (18, 1) double {mustBeReal, mustBeFinite}

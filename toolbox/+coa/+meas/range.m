@@ -9,6 +9,7 @@ function [z, dz_drho] = range(rho)
     %   dz/drho = rho' / |rho|. The range value is defined at rho = 0, but its
     %   Jacobian is singular there and raises coa:meas:range:Singular.
     % IMPL: eq:measurement-range
+    %   Implements eq:pf-range-partials (docs/derivations/pulsating_filter.tex).
     arguments
         rho (3, 1) double {mustBeFinite}
     end

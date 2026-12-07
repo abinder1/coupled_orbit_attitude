@@ -5,10 +5,10 @@ Reads the JUnit test results and Cobertura coverage produced by
 third-party packages needed).
 
 Usage (from the project root):
-    python test_results/test_report.py                 # write report.html
-    python test_results/test_report.py --open          # ...and open it
-    python test_results/test_report.py --run --open    # run buildtool test first
-    python test_results/test_report.py --watch --open  # live: the page updates
+    python scripts/test_report.py                 # write report.html
+    python scripts/test_report.py --open          # ...and open it
+    python scripts/test_report.py --run --open    # run buildtool test first
+    python scripts/test_report.py --watch --open  # live: the page updates
                                                        # after every test run
 """
 
@@ -407,7 +407,7 @@ def watch_results(results_dir, output, interval=1.0):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--results", type=Path, default=HERE,
+    parser.add_argument("--results", type=Path, default=ROOT / "test_results",
                         help="folder with test-results.xml and coverage.xml")
     parser.add_argument("--output", type=Path,
                         help="HTML file to write (default: <results>/report.html)")

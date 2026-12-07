@@ -119,7 +119,7 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
                                             'duration_s', 240, ...
                                             'measurement_times', [0.5, 1.5]);
             ephemeris = struct('moon', @varyingMoon);
-            force = struct('earthGm', 0.9, 'moonGm', 0.1);
+            force = struct('earth_gm', 0.9, 'moon_gm', 0.1);
             config.ephemeris_parameters = struct('ephemeris', ephemeris, ...
                                                  'force', force);
             options.plot_modes.trajectory = "show";
@@ -151,7 +151,7 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
                                             'duration_s', 240, ...
                                             'measurement_times', [0.5, 1.5]);
             ephemeris = struct('moon', @varyingMoon);
-            force = struct('earthGm', 0.9, 'moonGm', 0.1);
+            force = struct('earth_gm', 0.9, 'moon_gm', 0.1);
             config.ephemeris_parameters = struct('ephemeris', ephemeris, ...
                                                  'force', force);
             options.plot_modes.trajectory = "show";

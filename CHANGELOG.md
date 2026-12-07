@@ -1,6 +1,37 @@
 # Changelog
 
 ## [Unreleased]
+- Ported the pulsating-filter mathematics from
+  `docs/guides/pulsating_filter_math.md` to
+  `docs/derivations/pulsating_filter.tex` (input from `main.tex`), which is now
+  the single source of truth. Its 67 equations carry `eq:pf-*` labels and
+  `% IMPL:` lines; the implementing functions cite the labels in their help,
+  and the Markdown guide is now an equation-to-code map.
+- Moved `test_results/test_report.py` to `scripts/test_report.py`, identical
+  to emframe's copy; `test_results/` is now fully git-ignored.
+  `SharedToolingTest` fails if `scripts/test_report.py` or `miss_hit.cfg`
+  drifts from the submodule's copy.
+- Added `coa.util.splitState` / `joinState` (3xN per-body positions and
+  velocities for any `[r1..rN; v1..vN]` state) and
+  `coa.filter.packStateCovariance` / `unpackStateCovariance` (replaces
+  `unpackCovariance`); the tether-state shuffles and filter loops use them
+  instead of hand-written index ranges.
+- `coa.sim` exposes only its entry points (`ScenarioConfig`, `loadEphemeris`,
+  `prepareEphemeris`, `makeInitialEstimate`, `perturbInitialState`,
+  `propagateScenario`, `runFilter`, `runMonteCarlo`, `reportingStates`). The
+  helpers they use moved to `coa.sim.internal`, with error IDs
+  `coa:sim:internal:*`.
+- Bumped `external/ephem_integrator` to `v0.3.0`. The rotating <-> pulsating
+  state and acceleration maps moved to `emframe.orbit`
+  (`rotatingToPulsating`, `pulsatingToRotating`,
+  `rotatingToPulsatingAcceleration`, `pulsatingToRotatingAcceleration`); the
+  four `coa.frame` copies are gone. `coa.frame.pulsatingFrameScales` takes the
+  separation from `emframe.orbit.earthMoonSeparation`, so a zero separation
+  raises `emframe:orbit:earthMoonSeparation:ZeroSeparation`.
+  `coa.sim.loadEphemeris` reads the files through `emframe.de440.load`; its
+  configuration errors are now `emframe:de440:readSettings:*`. emframe's
+  struct fields are snake_case (`moon_gm`, `earth_gm`, `constant_values`,
+  ...).
 - Bumped `external/ephem_integrator` to release `v0.2.0` and moved to its
   new names: `emframe.de440.readAscii` and `emframe.de440.constants` (were
   `emframe.interp.readDe440Ascii` and `de440Constants`), and
