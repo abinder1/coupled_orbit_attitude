@@ -65,8 +65,9 @@ without the saltation/epoch-jump formula (old §4.3).
 | BFGS/L-BFGS, fidelity staging, epoch-jump formula, fourth-order evaluator | Deferred (D3–D6) |
 
 Still valid, and carried forward: the KKT formulation (cost, constraints, Gauss–Newton),
-pseudo-arclength (tangent, bordered corrector, step-size table, landing at ε = 1),
+pseudo-arclength (tangent, bordered corrector, landing at ε = 1),
 the eight-epoch apsis sweep, the validation checks, the risks, and the sources [1]–[5].
+For now, use a small fixed continuation step instead of the old adaptive step-size table.
 
 ---
 
@@ -275,16 +276,17 @@ patches = coa.shooting.unpackVariables(variables, template)
 ```
 path = coa.shooting.pseudoArclength(residual_fn, unknowns, epsilon, options)
 ```
-- `options` fields: `metric_mask` (logical, which unknowns count in the arclength: X, not γ), `initial_step` 0.02, `max_step` 0.2, `min_step` 1e-5, `max_corrector_iterations` 6, `target` 1.
+- `options` fields: `metric_mask` (logical, which unknowns count in the arclength: X, not γ), `initial_step` 0.02 (fixed nominal step), `max_corrector_iterations` 6, `target` 1.
 - Algorithm (old §6, with the renamed symbols):
   - Initial tangent: solve 𝒢_Z b = −𝒢_ε, set ψ ∝ (b, 1) and normalize in the masked metric.
-  - Then repeat: predict, run the bordered Newton (sparse LU via `\`), take the new tangent by the bordered solve reusing the matrix, and apply the step-size table (old §6.6), including rejection with halving.
-  - Landing: when the predictor would pass `target`, shorten Δs to land on it. Then call `newtonCorrect` at ε = `target`.
+  - Then repeat: predict, run the bordered Newton (sparse LU via `\`), and take the new tangent by the bordered solve reusing the matrix. Use the fixed nominal step for now; if a corrector fails, stop and report rather than adapt the step.
+  - Landing: when the predictor crosses `target` in either direction, shorten Δs to land on it. Then call `newtonCorrect` at ε = `target`.
 - Returns a struct array of accepted points (unknowns, ε, ψ, Δs, iterations, ϑ) and a `log` table of every attempt, including rejected ones.
 - Implements `eq:hh-tangent`, `eq:hh-arclength`.
 - **Test** `tests/unit/shooting/PseudoArclengthTest.m`:
-  - The scalar fold toy 𝒢(z, ε) = ε − 4z(1−z), started at (0, 0) with target 1, is traversed. The path keeps going when ψ_ε changes sign: it reaches the fold at z = ½ and lands on ε = 1.
+  - The scalar fold toy 𝒢(z, ε) = ε − 4z(1−z), started at (0, 0) with target −1, is traversed. With the specified positive-ε initial tangent, the path passes the fold at z = ½, continues when ψ_ε changes sign, and lands on ε = −1.
   - A linear toy lands exactly on the target.
+  - The fold toy cannot both traverse the fold and land on ε = 1: ε = 1 is its maximum, where the fixed-ε Jacobian is singular.
 
 ### 5.12 `coa.shooting.continueHomotopy`
 ```
