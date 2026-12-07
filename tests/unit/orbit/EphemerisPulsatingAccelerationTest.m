@@ -1,7 +1,8 @@
 % Copyright (c) 2026 Andrew Binder
 
 classdef EphemerisPulsatingAccelerationTest < matlab.unittest.TestCase
-    % Tests for coa.orbit.ephemerisPulsatingAcceleration.
+    % Tests for coa.orbit.ephemerisPulsatingAcceleration
+    % (eq:pf-rotating-ephemeris-acceleration)
     methods (TestMethodSetup)
 
         function addDependencyPaths(tc)

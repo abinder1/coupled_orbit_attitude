@@ -1,6 +1,7 @@
 % Copyright (c) 2026 Andrew Binder
 
 classdef PulsatingFrameScalesTest < matlab.unittest.TestCase
+    % Tests for coa.frame.pulsatingFrameScales (eq:pf-kepler-rate)
     methods (TestMethodSetup)
 
         function addToolboxPath(tc)

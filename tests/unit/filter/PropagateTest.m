@@ -1,6 +1,11 @@
 % Copyright (c) 2026 Andrew Binder
 
 classdef PropagateTest < matlab.unittest.TestCase
+    % Tests for coa.filter.propagate, coa.filter.processNoise and
+    % coa.tether.threeBodyRhs (eq:pf-covariance-propagation,
+    % eq:pf-covariance-propagation-physical, eq:pf-noise-tether-inputs,
+    % eq:pf-noise-common-inputs, eq:pf-fixed-scale-diffusion, eq:pf-noise-psd,
+    % eq:pf-state-derivative, eq:pf-state-jacobian)
     methods (TestMethodSetup)
 
         function addPaths(tc)

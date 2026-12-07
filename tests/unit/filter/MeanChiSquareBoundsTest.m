@@ -1,7 +1,7 @@
 % Copyright (c) 2026 Andrew Binder
 
 classdef MeanChiSquareBoundsTest < matlab.unittest.TestCase
-    % Tests for coa.filter.meanChiSquareBounds.
+    % Tests for coa.filter.meanChiSquareBounds (eq:pf-anees-bounds)
 
     methods (Test)
 

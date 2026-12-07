@@ -1,7 +1,7 @@
 % Copyright (c) 2026 Andrew Binder
 
 classdef ScenarioConfigTest < matlab.unittest.TestCase
-    % Tests for coa.sim.ScenarioConfig
+    % Tests for coa.sim.ScenarioConfig (eq:pf-calibrated-psd)
 
     methods (Test)
 

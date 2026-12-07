@@ -3,8 +3,10 @@
 The mathematics of the ephemeris-truth, CR3BP-filter path in
 [`tetherFilterDemo.m`](../../experiments/tether_filter/tetherFilterDemo.m) is
 derived in [`docs/derivations/pulsating_filter.tex`](../derivations/pulsating_filter.tex),
-which is the single source of truth. Build it with
-`latexmk -pdf main.tex` in `docs/derivations/`.
+which is the single source of truth. Build it in `docs/derivations/`: first
+the standalone papers it cites (`latexmk -pdf ekf_equations.tex` and
+`iekf_notes.tex`; `main.tex` links all seven with the `xr` package, which
+reads their `.aux` files), then `latexmk -pdf main.tex`.
 
 This page maps each equation label to the code that implements it. In the
 LaTeX each equation is followed by `% IMPL:` lines naming the same files, and
@@ -84,7 +86,7 @@ in the derivation.
 | `eq:pf-radial-identity` | [`coa.tether.correction`](../../toolbox/+coa/+tether/correction.m) |
 | `eq:pf-spring-damper-target` | [`coa.tether.radialTarget`](../../toolbox/+coa/+tether/radialTarget.m) |
 | `eq:pf-pulsating-radial-target` | [`coa.tether.correction`](../../toolbox/+coa/+tether/correction.m) |
-| `eq:pf-reference-length` | [`coa.sim.internal.tetherReference`](../../toolbox/+coa/+sim/+internal/private/tetherReference.m) |
+| `eq:pf-reference-length` | [`coa.sim.internal.tetherReference`](../../toolbox/+coa/+sim/+internal/tetherReference.m) |
 | `eq:pf-scaled-tether` | [`coa.tether.radialTarget`](../../toolbox/+coa/+tether/radialTarget.m) |
 
 ## 6. Central correction and its complete Jacobians

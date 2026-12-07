@@ -358,7 +358,7 @@ For the demo, the reference is linear in solver time:
 +\tau\,\bar D_{\mathrm{ref},\tau},\qquad
 \bar D_{\mathrm{ref},\tau\tau}=0.
 \end{equation}
-% IMPL: toolbox/+coa/+sim/+internal/private/tetherReference.m
+% IMPL: toolbox/+coa/+sim/+internal/tetherReference.m
 The helper itself also accepts instantaneous nonzero reference acceleration.
 The scaled values supplied to it obey
 \begin{equation}\label{eq:pf-scaled-tether}
@@ -783,10 +783,10 @@ fixed-scale primitives and the adapter's chain rule.
 \subsubsection{Primitive functions and partial derivatives}\label{sec:pf-primitive-functions-partial}
 
 The primitive measurement functions and their fixed-scale Jacobians are
-derived in \texttt{ekf\_equations.tex}, section \texttt{sec:sensors}: angles
-(\texttt{eq:measurement-angles}), angular size (\texttt{eq:measurement-angular-size}),
-range (\texttt{eq:measurement-range}), range rate (\texttt{eq:measurement-range-rate}),
-and position fix (\texttt{eq:measurement-pnt}). There they take generic rotating
+derived in \texttt{ekf\_equations.tex}, Section~\ref{ekf-sec:sensors}: angles
+\eqref{ekf-eq:measurement-angles}, angular size \eqref{ekf-eq:measurement-angular-size},
+range \eqref{ekf-eq:measurement-range}, range rate \eqref{ekf-eq:measurement-range-rate},
+and position fix \eqref{ekf-eq:measurement-pnt}. There they take generic rotating
 position and velocity vectors; here those are fixed-scale rotating vectors
 built from $y$. The angles are of vectors in the modeled rotating axes, not
 a station-dependent inertial observation model. Below, $D_pR$, $D_pR_\tau$
@@ -812,7 +812,7 @@ D_y\theta(P_a y,P_b y)&=(D_a\theta)P_a+(D_b\theta)P_b.
 % IMPL: toolbox/+coa/+meas/measurementModels.m
 Selected groups are stacked in the order of \texttt{coa.meas.sensorNames}. The
 groups, their inputs, and their row order are listed by name in
-\texttt{tab:sensor\_list} of \texttt{ekf\_equations.tex}.
+Table~\ref{ekf-tab:sensor_list} of \texttt{ekf\_equations.tex}.
 
 These are the simplified models in
 \texttt{measurementModels}, not
@@ -832,7 +832,7 @@ z_k=h_x(x_{{\rm truth},k})+\epsilon_k,\qquad
 The selected sensor covariance blocks are stacked block-diagonally. The
 default one-standard-deviation values from
 \texttt{measurementCovariances}
-are listed with each sensor in \texttt{tab:sensor\_list} of \texttt{ekf\_equations.tex}.
+are listed with each sensor in Table~\ref{ekf-tab:sensor_list} of \texttt{ekf\_equations.tex}.
 
 Angles use $\pi/(180\cdot3600)$ radians per arcsecond. A range standard
 deviation in metres is divided by $1000L_*$ when $L_*$ is in kilometres;
@@ -843,8 +843,8 @@ describe sample noise, not sensor bias or drift.
 \subsection{Discrete iterated EKF update}\label{sec:pf-discrete-iterated-ekf}
 
 The general iterated EKF is derived in
-\texttt{iekf\_notes.tex} (\texttt{eq:iekf-update},
-\texttt{eq:joseph}). This section states the variant the code implements, which
+\texttt{iekf\_notes.tex}, equations \eqref{iekf-eq:iekf-update}
+and \eqref{iekf-eq:joseph}. This section states the variant the code implements, which
 keeps the last linearization and uses a Mahalanobis stopping test.
 
 At a measurement time let $x^-,P^-$ be the propagated prior, and let

@@ -4,6 +4,21 @@
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{xr}
+
+%%%%%%%%%%%%% Standalone papers in this folder %%%%%%%%%%%%%
+% Each paper compiles on its own (latexmk -pdf <paper>.tex). xr reads its
+% labels from <paper>.aux, so build the papers before main.tex; refer to them
+% here as \ref{<prefix>-<label>}, e.g. \eqref{ekf-eq:measurement-range}.
+\externaldocument[ekf-]{ekf_equations}
+\externaldocument[iekf-]{iekf_notes}
+\externaldocument[sensors-]{sensor_analyses}
+\externaldocument[lagrangian-]{lagrangian_based}
+\externaldocument[tethercov-]{tether_covariance_effects}
+\externaldocument[health-]{ekf_health_diagnostics}
+\externaldocument[motivation-]{paper_motivation}
 \usepackage[margin=1in]{geometry}
 \setlength{\emergencystretch}{3em}  % long \texttt names
 
@@ -19,7 +34,7 @@
 \input{nomenclature}
 \input{pulsating_filter}
 
-% Add one file per model and \input it here, e.g.
+% Topics without a standalone paper are \input here, e.g.
 % \input{orbit_dynamics}
 % \input{attitude_dynamics}
 % \input{coupling}

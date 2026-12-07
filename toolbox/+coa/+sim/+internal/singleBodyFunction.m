@@ -7,5 +7,5 @@ function rhs = singleBodyFunction(config)
     end
     parameters = config.ephemeris_parameters;
     rhs = @(time, state) ...
-        singleBodyDerivative(time, state, parameters);
+        coa.sim.internal.singleBodyDerivative(time, state, parameters);
 end

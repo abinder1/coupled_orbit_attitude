@@ -10,7 +10,7 @@ function state = makeInitialState(config)
     import coa.sim.internal.*
     rotating = initialTetherState(config);
     parameters = config.ephemeris_parameters;
-    tether = pulsatingTetherState(rotating, parameters);
+    tether = coa.sim.internal.pulsatingTetherState(rotating, parameters);
     tether_rhs = truthDynamicsFunction(config);
     payload_rhs = singleBodyFunction(config);
     state = rendezvousState(tether, config.duration, tether_rhs, ...

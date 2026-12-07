@@ -8,5 +8,5 @@ function rhs = filterDynamicsFunction(config, process_noise)
         process_noise
     end
     rhs = @(time, packed) ...
-        filterDerivative(time, packed, config, process_noise);
+        coa.sim.internal.filterDerivative(time, packed, config, process_noise);
 end

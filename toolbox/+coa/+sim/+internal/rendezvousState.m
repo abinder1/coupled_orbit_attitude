@@ -20,10 +20,10 @@ function state = rendezvousState(tether_state, duration, ...
 
     [final_positions, final_velocities] = coa.util.splitState(final_tether_state);
     catch_state = [final_positions(:, 2); final_velocities(:, 2)];
-    payload_state = propagateSingleBody(catch_state, [duration, 0], ...
-                                        payload_rhs);
+    payload_state = coa.sim.internal.propagateSingleBody(catch_state, [duration, 0], ...
+                                                         payload_rhs);
 
-    % Reorder [p1; p2; v1; v2; p3; v3] as [p1; p2; p3; v1; v2; v3].
+    % Append the payload as body 3.
     state = coa.util.joinState([positions, payload_state(1:3)], ...
                                [velocities, payload_state(4:6)]);
 end

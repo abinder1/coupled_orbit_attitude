@@ -1,7 +1,8 @@
 % Copyright (c) 2026 Andrew Binder
 
 classdef TruthPropagationTest < matlab.unittest.TestCase
-    % Tests for coa.sim initialization and pulsating ephemeris truth propagation.
+    % Tests for coa.sim initialization and pulsating ephemeris truth propagation
+    % (eq:pf-scaled-frame, eq:pf-tether-initial-state, eq:pf-reference-length)
     methods (TestMethodSetup)
 
         function addDependencyPaths(tc)

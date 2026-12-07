@@ -5,5 +5,5 @@ function rhs = truthDynamicsFunction(config)
     arguments
         config (1, 1) coa.sim.ScenarioConfig
     end
-    rhs = @(time, state) truthDerivative(time, state, config);
+    rhs = @(time, state) coa.sim.internal.truthDerivative(time, state, config);
 end

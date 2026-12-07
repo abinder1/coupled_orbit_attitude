@@ -1,6 +1,11 @@
 % Copyright (c) 2026 Andrew Binder
 
 classdef CorrectionTest < matlab.unittest.TestCase
+    % Tests for coa.tether.correction (eq:pf-tether-geometry, eq:pf-radial-identity,
+    % eq:pf-pulsating-radial-target, eq:pf-tension, eq:pf-corrected-accelerations,
+    % eq:pf-rate-partials, eq:pf-curvature-partials, eq:pf-effective-gains,
+    % eq:pf-target-partials, eq:pf-tension-geometry-partials, eq:pf-tension-partials,
+    % eq:pf-correction-partials, eq:pf-endpoint-jacobians)
     methods (TestMethodSetup)
 
         function addPaths(tc)
