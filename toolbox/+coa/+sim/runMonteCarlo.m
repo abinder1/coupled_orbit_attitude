@@ -23,18 +23,6 @@ function monte_carlo = runMonteCarlo(scenario, initial_state, ...
         options.run_count (1, 1) double {mustBeInteger, mustBePositive} = 100
         options.nees_confidence (1, 1) double {mustBeProbability} = 0.95
     end
-    import coa.sim.*
-    import coa.sim.internal.*
-    import coa.filter.packStateCovariance
-    import coa.filter.unpackStateCovariance
-    filter_rhs = filterDynamicsFunction(config, ...
-                                        config.process_noise);
-    abs_tolerance = [1e-10 * ones(18, 1); 1e-24 * ones(324, 1)];
-    filter_options = odeset('RelTol', 1e-9, 'AbsTol', abs_tolerance);
-    velocity_scale = config.length_scale / config.time_scale;
-    measurement_covariances = ...
-        coa.meas.measurementCovariances(config.length_scale, velocity_scale);
-
     blocks = coa.sim.internal.neesBlocks();
     updates = filter_run.updates;
     run_count = options.run_count;
@@ -48,39 +36,19 @@ function monte_carlo = runMonteCarlo(scenario, initial_state, ...
 
     timer = tic;
     for run = 1:run_count
-        truth_solution = scenario.truth_solution;
-        sampled_state = perturbInitialState(initial_state, ...
-                                            initial_factor);
-        packed_state = packStateCovariance(sampled_state, initial_covariance);
-        previous_time = 0;
-
+        sampled_state = coa.sim.perturbInitialState(initial_state, initial_factor);
+        pass = coa.sim.internal.filterPass(scenario, sampled_state, ...
+                                           initial_covariance, config);
         for k = 1:step_count
-            time = config.measurement_times(k);
-            solution = propagateFilter(filter_rhs, [previous_time, time], ...
-                                       packed_state, filter_options);
-            truth_state = deval(truth_solution, time);
-            [prior, prior_covariance] = unpackStateCovariance(solution.y(:, end));
-            update_fn = @measurementUpdate;
-            update = update_fn(prior, prior_covariance, truth_state, ...
-                               measurement_covariances, config, time);
-            packed_state = packStateCovariance(update.posterior_state, ...
-                                               update.posterior_covariance);
-            previous_time = time;
-
-            reported = reportingUpdate(update, time, config);
+            reported = pass.reported(k);
             errors(run, k, :) = reported.truth_state - reported.posterior_state;
-            innovations(run, k, :) = update.innovation;
-            residuals(run, k, :) = update.residual;
+            innovations(run, k, :) = pass.updates(k).innovation;
+            residuals(run, k, :) = pass.updates(k).residual;
             run_covariances(:, :, k, run) = reported.posterior_covariance;
         end
-
-        % Coast (no update) to the end of the scenario.
-        time_span = [previous_time, config.duration];
-        solution = propagateFilter(filter_rhs, time_span, packed_state, ...
-                                   filter_options);
-        J = reportingJacobian(config.duration, config);
-        final_errors(run, :) = J * (truth_solution.y(:, end) - ...
-                                    solution.y(1:18, end));
+        J = coa.sim.internal.reportingJacobian(config.duration, config);
+        final_errors(run, :) = J * (scenario.truth_solution.y(:, end) - ...
+                                    pass.final_packed(1:18));
 
         if run == run_count || floor(10 * run / run_count) > ...
                 floor(10 * (run - 1) / run_count)
