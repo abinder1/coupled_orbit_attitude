@@ -1,0 +1,365 @@
+# Ephemeris Halo Homotopy: Implementation Plan (v2)
+
+Replaces the Artifact "Ephemeris Halo Homotopy: Implementation Plan" (Nov 24,
+2026, checked against coa e83f8cb / emframe 6207edb). This version is checked
+against coa `main` 9965be1 and emframe `main` 4da1729 (v0.3.1+docs).
+
+**Audience:** an implementing agent. Read `CLAUDE.md` in both repositories first.
+Their conventions bind every step: help format, `arguments` blocks, extra outputs
+only `if nargout > 1`, `snake_case` parameters, the copyright line, and MISS_HIT
+clean at 88 columns. Also: `eq:` labels in LaTeX with `% IMPL:` lines, tests
+citing labels, and atomic commits after the user approves. **The LaTeX is the
+math authority.** Step 1 writes the derivation, and the code follows it.
+
+---
+
+## 0. Decisions (approved 2026-12-07)
+
+The user approved the recommended option for every decision, D1–D7. The
+alternatives column is kept for reference; take an alternative only when a
+gate in §6 sends you to it, and ask the user first.
+
+| # | Question | Recommended | Alternative | Effect of the alternative |
+|---|---|---|---|---|
+| D1 | Homotopy-parameter symbol. `pulsating_filter.tex` already uses λ for Kepler time. | ε (code: `epsilon`) | Rename the Kepler time | Edits to the published filter section |
+| D2 | CR3BP end f_C | **Kepler-rate pulsating CR3BP**, the filter's own model (`coa.orbit.pulsatingCr3bp` with `coa.sim.internal.frameScales`) | The autonomous CR3BP in τ (old plan) | Old plan §1–2. f_C becomes autonomous and the reference halo is sampled, not propagated. The path then has to absorb the ±11% frame-rate swing (old §12 risk 1). |
+| D3 | Source of the ephemeris Jacobian A_P and the epoch partial | **coa-side finite differences:** central differences of `emframe.dynamics.pulsatingRotating` for A_P, and central differences of the segment propagation for ∂x_f/∂τ_i. **No emframe changes.** | Analytic partials in emframe (old §3.2, §4): Moon at nd = 4, EMB at nd = 3, Sun acceleration, breakpoints, left limits, ω̈ and ℓ⃛, plus new outputs on four functions | About 600 lines across both repos. A new public emframe signature, which emframe's CLAUDE.md says to design with you. Kept as the upgrade path (Step 13). |
+| D4 | Hessian | Gauss–Newton only (H = W) | Staged GN → BFGS → L-BFGS (old §5.4) | Only if GN visibly stalls |
+| D5 | Path stalls | No fidelity-staging code. If a path stalls, stop and report. | Staged f_P with a second parameter (old §6.8) | Added only after a real stall |
+| D6 | Granule breakpoints (integrator restarts at DE440 granule edges) | Not up front. Step 11 measures whether ode113 at 1e-12 loses accuracy across granule edges. | Expose `prepared.breakpoints` from emframe now | Small emframe API addition (Step 13b) |
+| D7 | Feeding the result into the tether filter demo | Out of scope here. The experiment saves the rotating solver-unit state at the start epoch in the form `ScenarioConfig.halo_state` uses. | Wire it into `tetherFilterDemo` now | A separate change after the sweep |
+
+Why D2 is recommended: with f_C = n̄²·a_CR3BP(ρ, v/n̄) + (n̄_τ/n̄)·v, the
+λ-start reference is still an exact f_C trajectory, since the CR3BP halo is
+periodic in Kepler time. It already follows the ephemeris Earth–Moon distance
+and its rate. The homotopy then carries only what the filter model misses:
+ω ≠ n e_z, out-of-plane frame motion, the Sun and planets, and 1PN. That is a
+shorter path than the old plan's, and it reuses code the filter already
+tests. The cost is that f_C now depends on τ, so the epoch partial is nonzero
+at ε = 0. D3 handles that.
+
+Why D3 is recommended: Newton and the tangent only need Jacobians accurate to
+about 1e-8 relative, and the converged solution does not depend on Jacobian
+error. All of the Jacobian code sits behind one coa function,
+`coa.orbit.ephemerisPulsatingJacobian`, so switching to analytic partials later
+changes that one function plus emframe. Also, the epoch partial taken from
+finite differences of the propagation crosses DE440 granule jumps correctly
+without the saltation/epoch-jump formula (old §4.3).
+
+---
+
+## 1. What changed since the old plan
+
+| Old plan says | Now |
+|---|---|
+| `ephem_integrator` functions `pulsatingRotatingDerivative`, `+interp/prepareScalarDe440`, `prepareDe440BodyStates` | Namespace `emframe`: `emframe.dynamics.pulsatingRotating`, `emframe.de440.prepareScalar`, `emframe.de440.prepareBodyStates`, `emframe.de440.prepareDynamicsEphemeris` |
+| Plumbing missing: coa → emframe dependency, DE440 paths | Done. The submodule is at `external/ephem_integrator`, and `buildfile` adds it to the path. DE440 is read through `emframe.de440.load(config_path)` with a JSON config (see `experiments/tether_filter/ephemeris-truth-config.example.json`). |
+| "Freeze and pin the submodule" step | Normal submodule bump, needed only if emframe changes (D3/D6 alternatives) |
+| Moon at nd = 3 is the evaluator's cap | Still true; nd = 4 is needed only for analytic partials |
+| `examples/ephemerisHaloHomotopy.m` | coa has no `examples/`. Experiments live in `experiments/<topic>/`, with support packages `+<topic>Support/`, and outputs go to the git-ignored `runs/`. |
+| τ₁ = 0 at the start epoch | `prepareScaledDynamics` puts τ = 0 at `window(1)`. With a margin before ET₀, τ₁ = (ET₀ − window(1))/T*. |
+| f_C autonomous in τ | D2: the Kepler-rate model the filter already uses |
+| 54 equations per segment (state, STM, λ, epoch) | 48 (state, STM, ε). The epoch partial comes from two extra state-only propagations. |
+| Synthetic circular ephemeris helper in emframe | coa test fixture built from function handles. emframe's `prepared` struct is just handles, so emframe needs no change. |
+| Symbols λ, ν, T_i, W, F, t, G | Clash with `nomenclature.tex` (Kepler time λ, innovation ν, tension T, diffusion W_*, filter Jacobian F, time t). New symbols are in §2. |
+| BFGS/L-BFGS, fidelity staging, epoch-jump formula, fourth-order evaluator | Deferred (D3–D6) |
+
+Still valid, and carried forward: the KKT formulation (cost, constraints, Gauss–Newton),
+pseudo-arclength (tangent, bordered corrector, step-size table, landing at ε = 1),
+the eight-epoch apsis sweep, the validation checks, the risks, and the sources [1]–[5].
+
+---
+
+## 2. Symbols (add to `nomenclature.tex`, new subsection)
+
+| Symbol | Code name | Meaning |
+|---|---|---|
+| ε | `epsilon` | Homotopy parameter, 0 (CR3BP) → 1 (ephemeris) |
+| f_C, f_P | — | Kepler-rate CR3BP and ephemeris pulsating RHSs, state [ρ; v], v = dρ/dτ |
+| x_i, τ_i, Δτ_i | `patches.states(:, i)`, `patches.epochs(i)`, `patches.durations(i)` | Patch state, epoch (solver time), segment duration |
+| X | `variables` | [x_1; …; x_n; Δτ_1; …; Δτ_{n−1}; τ_2; …; τ_n] |
+| c(X; ε), Dc | `constraints`, `constraint_jacobian` | Continuity: 6(n−1) state rows and (n−1) epoch rows |
+| 𝒲 | `weights` (sparse diagonal) | Cost weights: I₆ per state, 0 per Δτ_i, w_τ per τ_i |
+| γ | `multipliers` | KKT multipliers |
+| Z | `unknowns` | [X; γ] |
+| 𝒢(Z; ε) | `residual` | KKT residual [𝒲(X − X_ref) + Dcᵀγ; c] |
+| Δs, ψ, ϑ | `step`, `tangent`, `turn_angle` | Arclength step, unit tangent, angle between tangents |
+| P_K, N, m | `period`, `revolutions`, `per_revolution` | Halo period in Kepler time, padded revolutions, patches per revolution |
+
+---
+
+## 3. Mathematics to write first (`docs/derivations/ephemeris_halo_homotopy.tex`)
+
+Add `\input{ephemeris_halo_homotopy}` to `main.tex` after `pulsating_filter`.
+Use `\section{Ephemeris halo homotopy}\label{sec:ephemeris-halo-homotopy}` and the
+label prefix `eq:hh-`. Reuse `eq:pf-*` by `\eqref` and do not restate them.
+Every label below gets `% IMPL:` lines naming the function that implements it.
+
+| Label | Content |
+|---|---|
+| `eq:hh-dynamics` | f = (1−ε)f_C(τ, x) + εf_P(τ, x). Both have kinematic rows v. f_C is `eq:pf-pulsating-cr3bp` with n̄(τ) and n̄_τ(τ) from `eq:pf-kepler-rate`/`eq:pf-scaled-frame`; f_P is `emframe.dynamics.pulsatingRotating`. |
+| `eq:hh-jacobian` | A(τ, x; ε) = (1−ε)A_C + εA_P. A_C comes from `eq:pf-pulsating-cr3bp`. |
+| `eq:hh-ephemeris-jacobian` | A_P lower blocks by central differences in ρ and v, with step h_j = δ·max(1, \|x_j\|), δ = 1e-6. State the O(h²) truncation error. |
+| `eq:hh-variational` | Φ' = AΦ, Φ(0) = I; w_ε' = A w_ε + (f_P − f_C), w_ε(0) = 0. |
+| `eq:hh-segment-partials` | ∂x_f/∂x_i = Φ; ∂x_f/∂Δτ_i = f(τ_i+Δτ_i, x_f; ε); ∂x_f/∂ε = w_ε; ∂x_f/∂τ_i ≈ [x_f(τ_i+h) − x_f(τ_i−h)]/2h (shift the epoch, keep the duration) |
+| `eq:hh-variables` | X; τ₁ fixed |
+| `eq:hh-cost` | J = ½(X − X_ref)ᵀ𝒲(X − X_ref) |
+| `eq:hh-constraints` | c_i = [x_f,i − x_{i+1}; τ_i + Δτ_i − τ_{i+1}] |
+| `eq:hh-constraint-jacobian` | Banded Dc (old §5.2, with the τ₁ column removed) |
+| `eq:hh-kkt` | 𝒢(Z; ε) = 0; 𝒢_Z = [𝒲 Dcᵀ; Dc 0] (Gauss–Newton); 𝒢_ε = [0; ∂c/∂ε] |
+| `eq:hh-newton` | Fixed-ε Newton: 𝒢_Z δZ = −𝒢 |
+| `eq:hh-tangent` | Bordered tangent: [𝒢_Z 𝒢_ε; ψ_{k,Z}ᵀS ψ_{k,ε}] ψ = [0; 1], then normalize in the S-metric on (X, ε) |
+| `eq:hh-arclength` | N = (Z − Z_k)ᵀSψ_{k,Z} + (ε − ε_k)ψ_{k,ε} − Δs = 0, with the bordered Newton step |
+| `eq:hh-reference` | The reference: propagate f_C from [ρ₀; n̄(τ₁)u₀], where (ρ₀, u₀) is the corrected CR3BP halo state. Stop when the Kepler time ∫n̄ dτ reaches N·P_K, and sample n points evenly in τ. |
+| `eq:hh-apsides` | Perigee and apogee as zeros of RᵀV, with the eight-epoch spacing (old §7.1) |
+| `eq:hh-halo-correction` | Symmetric single shooting in the CR3BP: unknowns (z₀, ẏ₀, P_K/2) with x₀ fixed; targets y = ẋ = ż = 0 at P_K/2 |
+
+---
+
+## 4. Code layout
+
+**emframe: no changes** under D3/D6 as recommended.
+
+**coa: new package `toolbox/+coa/+shooting/`**, with tests in `tests/unit/shooting/`.
+Two functions go in existing packages, plus one new experiment folder.
+
+```
+toolbox/+coa/+orbit/correctHalo.m                  (new)
+toolbox/+coa/+orbit/ephemerisPulsatingJacobian.m   (new)
+toolbox/+coa/+frame/lunarApsides.m                 (new)
+toolbox/+coa/+shooting/homotopyDynamics.m
+toolbox/+coa/+shooting/propagateSegment.m
+toolbox/+coa/+shooting/discretizeReference.m
+toolbox/+coa/+shooting/packVariables.m
+toolbox/+coa/+shooting/unpackVariables.m
+toolbox/+coa/+shooting/continuityConstraints.m
+toolbox/+coa/+shooting/kktResidual.m
+toolbox/+coa/+shooting/newtonCorrect.m             (generic in the residual)
+toolbox/+coa/+shooting/pseudoArclength.m           (generic in the residual)
+toolbox/+coa/+shooting/continueHomotopy.m          (wires the pieces for one epoch)
+tests/support/circularEphemerisInputs.m            (new fixture)
+experiments/ephemeris_halo/ephemerisHaloHomotopy.m
+experiments/ephemeris_halo/+ephemerisHaloSupport/homotopyOptions.m
+experiments/ephemeris_halo/+ephemerisHaloSupport/prepareEpochParameters.m
+experiments/ephemeris_halo/+ephemerisHaloSupport/validateResult.m
+experiments/ephemeris_halo/+ephemerisHaloSupport/plotHomotopy.m
+docs/derivations/ephemeris_halo_homotopy.tex
+docs/guides/ephemeris_halo_homotopy.md             (usage + label → code map)
+```
+
+Design rule: `newtonCorrect` and `pseudoArclength` take a handle
+`residual_fn(unknowns, epsilon)` that returns `[residual, d_unknowns, d_epsilon]`.
+They know nothing about orbits, so they can be tested on a scalar toy.
+`kktResidual` is the only function that knows the KKT structure.
+
+---
+
+## 5. Function-by-function specification
+
+Sizes are for n patches; units are solver units (lengths / L*, times / T*)
+unless stated. Each function's help ends with `Implements eq:hh-... (docs/derivations/ephemeris_halo_homotopy.tex)`.
+
+### 5.1 `coa.orbit.correctHalo`
+```
+[state_0, period, info] = coa.orbit.correctHalo(guess, period_guess, mu, options)
+```
+- `guess` 6×1 CR3BP state at the x–z plane crossing (y = ẋ = ż = 0). `period_guess` is the nondimensional period and `mu` the mass fraction. Options: `tolerance` = 1e-12, `max_iterations` = 20.
+- Unknowns: z₀, ẏ₀, half-period. Fix x₀. Propagate state + STM (42 equations) in a **local** RHS built on `coa.orbit.cr3bp` (it already returns `da_dp`, `da_dv`), using `ode113` with RelTol = AbsTol = 1e-13. Fixed-duration propagation to the half period; no events.
+- Newton on the 3×3 system [y; ẋ; ż](P/2) = 0. The columns come from the STM rows (2, 4, 6), columns (3, 5), plus f at P/2 for the half-period column.
+- `info`: iterations, final residual. Error `coa:orbit:correctHalo:NotConverged`.
+- Implements `eq:hh-halo-correction`.
+- **Test** `tests/unit/orbit/CorrectHaloTest.m`: seed `ScenarioConfig().halo_state` (JPL μ = 0.012150585609624) with period 2.78261469. Check that it converges, that the full-period return error is < 1e-10, and that the period is within 1e-6 of the seed. A run at the DE440 μ also converges.
+
+### 5.2 `coa.orbit.ephemerisPulsatingJacobian`
+```
+[da_drho, da_dv] = coa.orbit.ephemerisPulsatingJacobian(time, pulsating, parameters)
+```
+- Central differences of `coa.orbit.ephemerisPulsatingAcceleration` in each of the 6 state entries, at fixed `time`. Step h_j = 1e-6·max(1, |x_j|).
+- Add the comment `% shortcut: central differences (~1e-10 relative, 12 RHS calls); replace with analytic partials in emframe (plan Step 13) if correction stalls or runtime dominates.`
+- Implements `eq:hh-ephemeris-jacobian`.
+- **Test** in `tests/unit/orbit/EphemerisPulsatingAccelerationTest.m`, extended:
+  - On `circularEphemerisInputs`, it equals the `coa.orbit.pulsatingCr3bp` Jacobian to 1e-8.
+  - On `syntheticEphemerisInputs`, it agrees with a 4th-order stencil to 1e-7.
+
+### 5.3 `coa.frame.lunarApsides`
+```
+[perigee_times, apogee_times] = coa.frame.lunarApsides(parameters, time_window)
+```
+- Scans RᵀV (from `parameters.ephemeris.moon(t)`) on a grid of 0.5-day spacing over `time_window` (solver τ), and refines each sign change with `fzero`. A minus-to-plus crossing is perigee and plus-to-minus is apogee.
+- Implements `eq:hh-apsides`.
+- **Test** `tests/unit/frame/LunarApsidesTest.m`: an analytic eccentric Kepler ephemeris in a handle fixture, built inline in the test, gives the known apsis times to 1e-8.
+
+### 5.4 `coa.shooting.homotopyDynamics`
+```
+[derivative, jacobian, d_depsilon] = coa.shooting.homotopyDynamics(time, state, epsilon, parameters)
+```
+- `frame = coa.sim.internal.frameScales(time, parameters)` and `mu` from `parameters.force` work exactly as in `coa.sim.internal.filterDerivative`. f_C = [v; pulsatingCr3bp(state, mu, frame.rate, frame.rate_dot)], and f_P = `emframe.dynamics.pulsatingRotating(time, state, parameters)`.
+- `jacobian` (6×6) and `d_depsilon` = f_P − f_C are computed only when `nargout > 1`.
+- Requires 0 ≤ ε ≤ 1, except that `pseudoArclength` may evaluate slightly past 1. Validate `epsilon` as real and finite only.
+- Implements `eq:hh-dynamics`, `eq:hh-jacobian`.
+- **Test** `tests/unit/shooting/HomotopyDynamicsTest.m`:
+  - ε = 0 equals `filterDerivative`'s free-body model and ε = 1 equals `pulsatingRotating`.
+  - `d_depsilon` = f_P − f_C, and the Jacobian matches central differences.
+  - On the circular fixture f_C = f_P.
+
+### 5.5 `coa.shooting.propagateSegment`
+```
+segment = coa.shooting.propagateSegment(start_time, duration, state_0, epsilon, parameters, options)
+```
+- Integrates 48 equations (state, Φ(:), w_ε) with `ode113` (`options.ode` default RelTol = AbsTol = 1e-12) from `start_time` to `start_time + duration`.
+- The epoch partial comes from two state-only `ode113` runs starting at `start_time ± h`, h = `options.epoch_step` (default 1e-5), each over the same `duration`. Use a central difference.
+- Returns the struct fields `final_state`, `stm`, `d_depsilon`, `d_dduration` (f at the end) and `d_dstart`.
+- Implements `eq:hh-variational`, `eq:hh-segment-partials`.
+- **Test** `tests/unit/shooting/PropagateSegmentTest.m` on `syntheticEphemerisInputs`, ε = 0.5:
+  - Every partial matches finite differences of `final_state`.
+  - On the circular fixture at ε = 0, `d_dstart` ≈ 0 (f_C is autonomous when ℓ is constant).
+
+### 5.6 `coa.shooting.discretizeReference`
+```
+patches = coa.shooting.discretizeReference(halo_state, period, revolutions, per_revolution, start_time, parameters)
+```
+- Converts CR3BP velocity to pulsating velocity: v = n̄(start_time)·u (`frameScales`).
+- Propagates [state; Kepler time] at ε = 0 with dK/dτ = n̄(τ), and stops on the `ode113` event K = revolutions·period.
+- Samples n = revolutions·per_revolution + 1 points evenly in τ with `deval`. Returns `states` 6×n, `epochs` 1×n, `durations` 1×(n−1), `kepler_times` 1×n, `start_time`.
+- Implements `eq:hh-reference`.
+- **Test** `tests/unit/shooting/DiscretizeReferenceTest.m`:
+  - Patch count and epoch ordering are right.
+  - Continuity of consecutive patches at ε = 0 holds to 1e-10.
+  - On the circular fixture the states equal the CR3BP halo sampled at the Kepler times.
+
+### 5.7 `coa.shooting.packVariables` / `unpackVariables`
+```
+variables = coa.shooting.packVariables(patches)
+patches = coa.shooting.unpackVariables(variables, template)
+```
+- The layout of `eq:hh-variables`. `template` is a patches struct that supplies n and `start_time` (τ₁).
+- **Test** `tests/unit/shooting/PackVariablesTest.m`: a round trip, and the length 8n − 2.
+
+### 5.8 `coa.shooting.continuityConstraints`
+```
+[constraints, constraint_jacobian, d_depsilon] = coa.shooting.continuityConstraints(variables, epsilon, template, parameters, options)
+```
+- Calls `propagateSegment` for each segment. Use a `for` loop; a `parfor` swap is a one-word change later.
+- Assembles `constraints` 7(n−1)×1 and a sparse `constraint_jacobian` 7(n−1)×(8n−2), banded as in `eq:hh-constraint-jacobian`. There is no τ₁ column. `d_depsilon` is 7(n−1)×1 and is zero on the epoch rows.
+- Implements `eq:hh-constraints`, `eq:hh-constraint-jacobian`.
+- **Test** `tests/unit/shooting/ContinuityConstraintsTest.m`:
+  - At the reference with ε = 0 the constraints are ≤ 1e-10.
+  - The Jacobian and `d_depsilon` match finite differences with 4 patches on `syntheticEphemerisInputs`.
+
+### 5.9 `coa.shooting.kktResidual`
+```
+[residual, d_unknowns, d_epsilon, info] = coa.shooting.kktResidual(unknowns, epsilon, problem)
+```
+- `problem` fields: `template`, `reference` (X_ref), `weights` (sparse diagonal 𝒲), `parameters`, `options`.
+- Computes residual = [𝒲(X−X_ref) + Dcᵀγ; c], `d_unknowns` = [𝒲 Dcᵀ; Dc 0] (sparse, Gauss–Newton), and `d_epsilon` = [0; ∂c/∂ε].
+- `info` holds the cost J, ‖c‖∞ and the stationarity norm.
+- Implements `eq:hh-kkt`.
+- **Test** `tests/unit/shooting/KktResidualTest.m`:
+  - The residual is ≈ 0 at (X_ref, γ = 0, ε = 0).
+  - Block structure and sizes are right.
+  - The weighted-projection identity holds on a random linear toy, with c replaced by a handle. To allow that, `problem.constraint_fn` is an optional override that defaults to `continuityConstraints`; tests use it. Keep it only if needed.
+
+### 5.10 `coa.shooting.newtonCorrect`
+```
+[unknowns, info] = coa.shooting.newtonCorrect(residual_fn, unknowns, epsilon, options)
+```
+- Each step solves δ = −d_unknowns \ residual. MATLAB's sparse `\` on a symmetric indefinite matrix uses LDLᵀ.
+- If ‖residual‖ grows, halve the step, at most 10 times.
+- Stops when ‖residual‖∞ < `residual_tolerance` (1e-11) and ‖δ‖∞ < `step_tolerance` (1e-10). At most `max_iterations` (10).
+- `info`: iterations, residual history, converged flag. This is the fixed-ε corrector of old §5, used at the start and at the finish.
+- Implements `eq:hh-newton`.
+- **Test** `tests/unit/shooting/NewtonCorrectTest.m`: a 2-D nonlinear toy with a known root converges quadratically. A non-convergent toy returns `converged = false` and does not error.
+
+### 5.11 `coa.shooting.pseudoArclength`
+```
+path = coa.shooting.pseudoArclength(residual_fn, unknowns, epsilon, options)
+```
+- `options` fields: `metric_mask` (logical, which unknowns count in the arclength: X, not γ), `initial_step` 0.02, `max_step` 0.2, `min_step` 1e-5, `max_corrector_iterations` 6, `target` 1.
+- Algorithm (old §6, with the renamed symbols):
+  - Initial tangent: solve 𝒢_Z b = −𝒢_ε, set ψ ∝ (b, 1) and normalize in the masked metric.
+  - Then repeat: predict, run the bordered Newton (sparse LU via `\`), take the new tangent by the bordered solve reusing the matrix, and apply the step-size table (old §6.6), including rejection with halving.
+  - Landing: when the predictor would pass `target`, shorten Δs to land on it. Then call `newtonCorrect` at ε = `target`.
+- Returns a struct array of accepted points (unknowns, ε, ψ, Δs, iterations, ϑ) and a `log` table of every attempt, including rejected ones.
+- Implements `eq:hh-tangent`, `eq:hh-arclength`.
+- **Test** `tests/unit/shooting/PseudoArclengthTest.m`:
+  - The scalar fold toy 𝒢(z, ε) = ε − 4z(1−z), started at (0, 0) with target 1, is traversed. The path keeps going when ψ_ε changes sign: it reaches the fold at z = ½ and lands on ε = 1.
+  - A linear toy lands exactly on the target.
+
+### 5.12 `coa.shooting.continueHomotopy`
+```
+result = coa.shooting.continueHomotopy(patches, parameters, options)
+```
+- Builds `problem` and Z₀ = [packVariables(patches); zeros(7(n−1), 1)].
+- Start check: `newtonCorrect` at ε = 0 must converge in ≤ 1 iteration. Otherwise error `coa:shooting:continueHomotopy:BadReference`.
+- Runs `pseudoArclength` to ε = 1, then unpacks the final patches.
+- `result` fields: `patches`, `multipliers`, `path`, `log`, `converged`, `options`. `options` holds the weights (`epoch_weight` w_τ = 1e-3), tolerances, the pseudo-arclength options and the ODE options.
+- **Test** `tests/unit/shooting/ContinueHomotopyTest.m`:
+  - On the circular fixture (f_P = f_C), the patches stay at the reference for every ε (max deviation ≤ 1e-9) and ε = 1 is reached in ≤ 10 steps. Use 1 revolution with 4 patches to keep it fast.
+
+### 5.13 `tests/support/circularEphemerisInputs.m`
+```
+[parameters, mu] = circularEphemerisInputs()
+```
+- An **unscaled, nondimensional** `parameters` struct, so that `validateDynamicsScales` passes with no `scales` field:
+  - `force = emframe.makeForceModel(constants, [399, 301], false)`, where `constants` holds all eleven IDs, the Earth GM 1−μ, the Moon GM μ, and placeholders for the others.
+  - `ephemeris` holds handles: `moon(t)` = 3×4 [R V A J] of a unit circle at unit rate; `emb(t)` = zeros(3, 3); `body_state(id, t)` returns the Earth at −μR and the Moon at (1−μ)R; `earth_acceleration` likewise.
+- In this fixture f_P = f_C exactly. It is the ground truth for 5.2, 5.4, 5.5, 5.6 and 5.12.
+
+### 5.14 Experiment `experiments/ephemeris_halo/`
+- `+ephemerisHaloSupport/homotopyOptions.m`: modeled on `tetherFilterDemoSupport.demoOptions`, it returns a struct with:
+  - `config_path` (reuse `experiments/tether_filter/ephemeris-truth-config.json`), `search_start_et`, `length_scale` and `time_scale` (the filter's values), the halo seed and period, `revolutions` 4, `per_revolution` 8, `retained_revolutions` 2, `epoch_margin_days` 5;
+  - the continuation and ODE options, `plot_modes` and `output_folder` (`runs/ephemeris_halo/<timestamp>`).
+- `prepareEpochParameters(data, start_et, span_s, options)`: window = [start_et − margin, start_et + span_s + margin]. Calls `emframe.prepareScaledDynamics(data, window, emframe.makeForceModel(emframe.de440.constants(data)), scales)`, the same force model as `coa.sim.prepareEphemeris`, and returns parameters and τ₁.
+- `validateResult(result, parameters, options)` (old §8):
+  - Independent re-propagation of every segment at ε = 1 with plain `ode113` on `pulsatingRotating`.
+  - Ballistic re-propagation from the first retained patch over the retained span: max deviation in km and m/s.
+  - A frame cross-check through `emframe.orbit.pulsatingToEmbInertial` + `emframe.dynamics.embInertial`.
+  - Returns a summary row.
+- `plotHomotopy(results, options)`: path plots (J, max deviation and Δs against ε) and the geometry against the CR3BP halo, following `plot_modes`.
+- `ephemerisHaloHomotopy.m` script:
+  1. Load DE440, correct the halo at the DE440 μ, and find the apsides (§5.3) over one anomalistic month after `search_start_et`.
+  2. Form the eight epochs.
+  3. For each epoch: prepare the parameters, discretize, continue, validate, and save a MAT file. The MAT file holds patches (τ, ET, pulsating and EMB-J2000 km/km·s⁻¹ states), the dense trajectory, the log, the reproducibility metadata (`git rev-parse HEAD` of both repos, DE440 file names, μ, L*, T*, N, m, weights, tolerances), and the rotating solver-unit state at the first retained epoch from `emframe.orbit.pulsatingToRotating` (D7).
+  4. Write the summary table.
+- **Test**: `tests/unit/experiments/EphemerisHaloSupportTest.m`. `validateResult` on the circular fixture returns a zero deviation, and `homotopyOptions` returns every field.
+
+---
+
+## 6. Implementation order (one commit per step, each with its tests; stop at each gate)
+
+| Step | Work | Gate |
+|---|---|---|
+| 1 | LaTeX section, nomenclature subsection, `main.tex` input | `latexmk -pdf main.tex` builds; user reviews the math |
+| 2 | `circularEphemerisInputs` + `ephemerisPulsatingJacobian` | 5.2 tests pass |
+| 3 | `correctHalo` | 5.1 tests pass |
+| 4 | `homotopyDynamics` + `propagateSegment` | 5.4, 5.5 tests pass. **Benchmark one 1.4-day segment on real DE440 at ε = 1 and report seconds.** If it takes more than about 30 s, stop and ask (go to Step 13 or `parfor`). |
+| 5 | `discretizeReference`, pack/unpack, `continuityConstraints` | 5.6–5.8 tests pass |
+| 6 | `kktResidual`, `newtonCorrect` | 5.9, 5.10 tests pass |
+| 7 | `pseudoArclength` | The fold toy is traversed |
+| 8 | `continueHomotopy` | The circular path stays at the reference |
+| 9 | `lunarApsides` | 5.3 test passes |
+| 10 | Experiment support + script; first real run at the perigee epoch only | ε = 1 reached; §5.14 validation passes; user reviews the plots |
+| 11 | Granule-jump measurement (decides D6): along the converged arc, compare the segment end states from (a) plain `ode113` and (b) `ode113` restarted at each granule edge, where the edges are computed locally in the experiment from `data.record_start_jd` and the pointer granule counts | If the difference is < 1e-11, D6 stays "no". Otherwise go to Step 13b. |
+| 12 | Eight-epoch sweep | Summary table; MAT outputs with metadata |
+| 13 | *Only if a gate sent you here:* analytic partials in emframe (old §3.2–4.3, renamed to the emframe API) behind the same `ephemerisPulsatingJacobian` signature. 13b: `prepared.breakpoints`. Design the emframe public signature with the user first, then release emframe (CHANGELOG, tag) and bump the submodule. | Analytic partials match the step-2 finite differences |
+| 14 | Docs: `docs/guides/ephemeris_halo_homotopy.md` (usage + label → code map), `toolbox.md` section for `coa.shooting`, README feature list, the CLAUDE.md layout table (`coa.shooting`, `experiments/ephemeris_halo/`), CHANGELOG `[Unreleased]` | `grep -r "eq:hh-"` finds the equation, the implementation and the tests for every label |
+
+Runs are slow (see memory: demos are slow). Unit tests use the circular and
+synthetic fixtures only, and real DE440 runs happen only at Steps 4, 10, 11 and 12.
+
+---
+
+## 7. Risks
+
+- **Cost.** Finite-difference A_P is about 13 RHS calls per step, and each RHS evaluates up to 11 bodies. The Step 4 benchmark decides between `parfor` over segments and analytic partials.
+- **Jacobian accuracy.** The finite-difference error is about 1e-10 relative. This slows Newton only near convergence, and the converged solution is unaffected. The epoch partial from propagation finite differences is accurate to about tol/h ≈ 1e-7, which is enough for Newton but limits the precision of the tangent. Watch the corrector iteration counts.
+- **Folds in ε.** Pseudo-arclength handles them.
+- **Path stall.** Stop and report (D5).
+- **Window.** It must cover the padded span plus epoch drift; the margin defaults to 5 days. Prepared queries error outside the window, by design.
+- **Singular 𝒢_Z at ε = 0.** It is singular if 𝒲 is not positive definite on null(Dc). The 5.12 circular test and the start check catch this; the fix is a small weight on Δτ_i.
+
+## Sources
+
+[1] Howell & Pernicka 1988; [2] Marchand, Howell & Wilson 2007; [3] Pavlak 2013,
+§3.2.3.2; [4] Zimovan 2017; [5] Allgower & Georg 2003. Full citations are in the old
+Artifact; the analytic-partial derivation (old §3.2–4.3) stays there for Step 13.
