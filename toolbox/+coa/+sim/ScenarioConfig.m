@@ -32,7 +32,8 @@ classdef ScenarioConfig
                                                      'exclusive')} = 0.5
         % Commanded tether length rate [nondimensional length/time].
         tether_length_rate (1, 1) double {mustBeFinite} = 0
-        % Initial body 1 -> body 2 direction, rotating axes [-].
+        % Initial unit direction from body 2 toward body 1 (from the center
+        % of mass toward body 1), rotating axes [-].
         tether_direction (3, 1) double {mustBeFinite} = [1; 0; 0]
         % Tether center-of-mass state at rendezvous, CR3BP rotating
         % [nondimensional].
