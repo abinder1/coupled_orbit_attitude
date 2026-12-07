@@ -64,7 +64,7 @@ classdef CorrectionTest < matlab.unittest.TestCase
                       to_accel(acceleration(4:6), x2, frame.separation, ...
                                frame.separation_rate, frame.separation_accel)];
             rotating_free = @(t, x) rotatingFree(t, x, frame, free);
-            legacy = @coa.tether.tetherSpringDamperAccel;
+            legacy = @coa.tether.springDamperAccel;
             expected = legacy(0, r1, r2, eta, reference.length, reference.rate, ...
                               reference.stiffness, reference.damping, rotating_free);
 

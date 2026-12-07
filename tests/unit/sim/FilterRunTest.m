@@ -58,7 +58,7 @@ classdef FilterRunTest < matlab.unittest.TestCase
             rotating_prior = rotating_truth + (1:18)' * 1e-5;
             A = eye(18) + 0.01 * reshape(sin(1:324), 18, 18);
             rotating_P = 1e-5 * (A * A');
-            covariances = coa.meas.measurementCovariances(1, 1);
+            covariances = coa.meas.covariances(1, 1);
             initial_rng = rng;
             tc.addTeardown(@rng, initial_rng);
             rng(12);
@@ -169,11 +169,11 @@ function update = fixedFrameUpdate(prior_state, prior_covariance, truth_state, .
     % measurementUpdate with the sensors applied directly to fixed-scale
     % rotating states, as the former fixed-frame demo option did.
     sensors = config.measurement_sensors;
-    model = @(state) coa.meas.measurementModels(state, sensors, covariances);
+    model = @(state) coa.meas.models(state, sensors, covariances);
     [true_measurement, ~, noise_covariance] = model(truth_state);
     noise_chol = chol(noise_covariance, 'lower');
     observation = true_measurement + noise_chol * randn(size(true_measurement));
-    [~, angle_rows] = coa.meas.measurementGroups(sensors);
+    [~, angle_rows] = coa.meas.groups(sensors);
     [posterior_state, posterior_covariance, update] = ...
         coa.filter.ekfUpdate(prior_state, prior_covariance, observation, model, ...
                              angle_rows, config.ekf_iterations);

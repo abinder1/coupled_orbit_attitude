@@ -1,8 +1,8 @@
 % Copyright (c) 2026 Andrew Binder
 
-function [groups, angle_rows] = measurementGroups(sensors)
-    % MEASUREMENTGROUPS Metadata for the selected measurement-model sensors.
-    %   [groups, angle_rows] = coa.meas.measurementGroups(sensors) returns
+function [selected, angle_rows] = groups(sensors)
+    % GROUPS Metadata for the selected measurement-model sensors.
+    %   [selected, angle_rows] = coa.meas.groups(sensors) returns
     %   the selected sensor groups in the stacked order of
     %   coa.meas.sensorNames, whatever the order of the string array
     %   sensors (default: all). Each struct has fields name (sensor name),
@@ -22,17 +22,17 @@ function [groups, angle_rows] = measurementGroups(sensors)
     angle_counts = [6, 4, 0, 0, 0, 0, 0, 0];
     unknown = sensors(~ismember(sensors, names));
     if ~isempty(unknown)
-        error('coa:meas:measurementGroups:UnknownSensor', ...
+        error('coa:meas:groups:UnknownSensor', ...
               'Unknown sensor(s) %s; valid sensors are %s.', ...
               strjoin(unknown, ', '), strjoin(names, ', '));
     end
 
-    groups = struct('name', {}, 'label', {}, 'rows', {});
+    selected = struct('name', {}, 'label', {}, 'rows', {});
     angle_rows = zeros(0, 1);
     offset = 0;
     for group = find(ismember(names, sensors))
-        groups(end + 1) = struct('name', names(group), 'label', labels(group), ...
-                                 'rows', offset + (1:sizes(group))); %#ok<AGROW>
+        selected(end + 1) = struct('name', names(group), 'label', labels(group), ...
+                                   'rows', offset + (1:sizes(group))); %#ok<AGROW>
         angle_rows = [angle_rows; ...
                       (offset + (1:angle_counts(group)))']; %#ok<AGROW>
         offset = offset + sizes(group);

@@ -59,7 +59,7 @@ runtests('tests/unit', 'IncludeSubfolders', true)   % unit tests directly
   (e.g. `length_dot`, `accel_fn`).
 - Every source and test file starts with `% Copyright (c) 2026 Andrew Binder`.
 - Function help: `NAME One-line summary.` followed by usage lines written with the
-  fully qualified name (`coa.tether.tetherSpringDamperAccel(...)`), inputs/outputs with sizes
+  fully qualified name (`coa.tether.springDamperAccel(...)`), inputs/outputs with sizes
   and units, and a pointer to the derivation section implemented.
 - Validate inputs with `arguments` blocks (or `validateattributes`).
 - Compute Jacobians/extra outputs only when requested (`if nargout > 1`).

@@ -2,7 +2,7 @@
 
 % tetherSpringDamperAccelDemo
 %   States-only comparison of a critically damped spring-damper tether
-%   (coa.tether.tetherSpringDamperAccel, zeta = 1, c = 2 * sqrt(k)) against the
+%   (coa.tether.springDamperAccel, zeta = 1, c = 2 * sqrt(k)) against the
 %   same tether with no spring or damper (k = c = 0).
 %
 %   Both tethers start with the same broken constraint: extra length and
@@ -229,17 +229,17 @@ function [state_derivative, tension] = springDamperDynamics(t, state, problem, .
             case_args.damping, problem.accel_fn};
     spring_args = [{t, body_1, body_2}, args];
     [acceleration, ~, ~, tension] = ...
-        coa.tether.tetherSpringDamperAccel(spring_args{:});
+        coa.tether.springDamperAccel(spring_args{:});
     state_derivative = [state(7:12); acceleration];
 end
 
 function state = initialState(config, problem, rate)
     % Tether state whose length and length rate are off from the reference.
-    state = coa.tether.tetherInitialState(config.halo_state, ...
-                                          problem.length + problem.length_error, ...
-                                          problem.eta, problem.spin_rate, ...
-                                          rate + problem.rate_error, ...
-                                          config.tether_direction);
+    state = coa.tether.initialState(config.halo_state, ...
+                                    problem.length + problem.length_error, ...
+                                    problem.eta, problem.spin_rate, ...
+                                    rate + problem.rate_error, ...
+                                    config.tether_direction);
 end
 
 %% Report

@@ -1,6 +1,6 @@
 % Copyright (c) 2026 Andrew Binder
 
-classdef MeasurementModelsTest < matlab.unittest.TestCase
+classdef ModelsTest < matlab.unittest.TestCase
     % Tests for coa.meas measurement models and primitives
     % (eq:pf-measurement-chain-rule, eq:pf-relative-scaled-state, eq:pf-range-partials,
     % eq:pf-sensor-group-jacobians)
@@ -67,8 +67,8 @@ classdef MeasurementModelsTest < matlab.unittest.TestCase
         end
 
         function allMeasurementJacobiansMatchFiniteDifferences(tc, state)
-            covariances = coa.meas.measurementCovariances(1, 1);
-            model = @coa.meas.measurementModels;
+            covariances = coa.meas.covariances(1, 1);
+            model = @coa.meas.models;
             [h, dh_dstate, noise_cov] = model(state, coa.meas.sensorNames(), ...
                                               covariances);
 
@@ -76,7 +76,7 @@ classdef MeasurementModelsTest < matlab.unittest.TestCase
             tc.verifySize(dh_dstate, [30, 18]);
             tc.verifySize(noise_cov, [30, 30]);
 
-            model_of_state = @(x) coa.meas.measurementModels(x);
+            model_of_state = @(x) coa.meas.models(x);
             numeric_jacobian = centralDifferenceJacobian(model_of_state, state);
             tc.verifyEqual(dh_dstate, numeric_jacobian, ...
                            "AbsTol", 2e-6, "RelTol", 2e-6);
@@ -84,9 +84,9 @@ classdef MeasurementModelsTest < matlab.unittest.TestCase
 
         function pulsatingMeasurementsMatchRotatingModelsAndJacobians(tc, state)
             J = coa.frame.pulsatingThreeBodyJacobian(1.3, 0.08);
-            covariances = coa.meas.measurementCovariances(1, 1);
+            covariances = coa.meas.covariances(1, 1);
             adapter = @coa.meas.pulsatingMeasurementModels;
-            rotating_model = @coa.meas.measurementModels;
+            rotating_model = @coa.meas.models;
             names = coa.meas.sensorNames();
             selections = [{strings(1, 0)}, num2cell(names), {names}];
             for selection = selections
@@ -114,7 +114,7 @@ classdef MeasurementModelsTest < matlab.unittest.TestCase
         function nominalMeasurementCovariancesUseConfiguredSensorAccuracies(tc)
             length_scale = 384400;
             speed_scale = 2;
-            covariances = coa.meas.measurementCovariances(length_scale, speed_scale);
+            covariances = coa.meas.covariances(length_scale, speed_scale);
             arcsec = pi / 180 / 3600;
             meter = 1e-3 / length_scale;
             meter_per_sec = 1e-3 / speed_scale;
@@ -139,23 +139,23 @@ classdef MeasurementModelsTest < matlab.unittest.TestCase
                       "Camera angular size", "DSN range", "DSN range rate", ...
                       "Crosslink range", "Crosslink range rate", "GNSS position"];
             tc.verifyEqual(coa.meas.sensorNames(), names);
-            covariances = coa.meas.measurementCovariances(1, 1);
+            covariances = coa.meas.covariances(1, 1);
             single_h = cell(1, 8);
             single_jacobian = cell(1, 8);
             single_covariance = cell(1, 8);
             for group = 1:8
                 [single_h{group}, single_jacobian{group}, ...
                  single_covariance{group}] = ...
-                    coa.meas.measurementModels(state, names(group), covariances);
+                    coa.meas.models(state, names(group), covariances);
             end
 
             for subset = 0:255
                 active = find(bitget(subset, 1:8));
                 % Reverse the request to check that order does not matter.
                 sensors = names(fliplr(active));
-                [groups, angle_rows] = coa.meas.measurementGroups(sensors);
+                [groups, angle_rows] = coa.meas.groups(sensors);
                 [h, jacobian, covariance] = ...
-                    coa.meas.measurementModels(state, sensors, covariances);
+                    coa.meas.models(state, sensors, covariances);
                 tc.verifyEqual(reshape(string({groups.name}), 1, []), names(active));
                 tc.verifyEqual(angle_rows, ...
                                (1:(6 * bitget(subset, 1) + 4 * bitget(subset, 2)))');
@@ -177,29 +177,29 @@ classdef MeasurementModelsTest < matlab.unittest.TestCase
         end
 
         function unknownSensorNamesAreRejected(tc, state)
-            tc.verifyError(@() coa.meas.measurementGroups("laser_range"), ...
-                           'coa:meas:measurementGroups:UnknownSensor');
-            tc.verifyError(@() coa.meas.measurementGroups(255), ...
-                           'coa:meas:measurementGroups:UnknownSensor');
-            tc.verifyError(@() coa.meas.measurementModels(state, ...
-                                                          ["dsn_range", "laser"]), ...
-                           'coa:meas:measurementGroups:UnknownSensor');
+            tc.verifyError(@() coa.meas.groups("laser_range"), ...
+                           'coa:meas:groups:UnknownSensor');
+            tc.verifyError(@() coa.meas.groups(255), ...
+                           'coa:meas:groups:UnknownSensor');
+            tc.verifyError(@() coa.meas.models(state, ...
+                                               ["dsn_range", "laser"]), ...
+                           'coa:meas:groups:UnknownSensor');
         end
 
         function measurementGroupsOnlyValidateRequestedCovariances(tc, state)
-            [h, dh_dstate] = coa.meas.measurementModels(state, "gnss_position");
+            [h, dh_dstate] = coa.meas.models(state, "gnss_position");
             tc.verifySize(h, [9, 1]);
             tc.verifySize(dh_dstate, [9, 18]);
 
             gnss_cov = struct("gnss_position", eye(3));
-            model = @coa.meas.measurementModels;
+            model = @coa.meas.models;
             [h, dh_dstate, noise_cov] = model(state, "gnss_position", gnss_cov);
             tc.verifySize(h, [9, 1]);
             tc.verifySize(dh_dstate, [9, 18]);
             tc.verifyEqual(noise_cov, eye(9));
 
             [h_empty, dh_empty, cov_empty] = ...
-                coa.meas.measurementModels(state, strings(1, 0));
+                coa.meas.models(state, strings(1, 0));
             tc.verifyEmpty(h_empty);
             tc.verifySize(dh_empty, [0, 18]);
             tc.verifySize(cov_empty, [0, 0]);
@@ -207,7 +207,7 @@ classdef MeasurementModelsTest < matlab.unittest.TestCase
 
         function measurementValueOnlyCallDoesNotRequireJacobian(tc, state)
             state(1:3) = 0;
-            range_measurements = coa.meas.measurementModels(state, "dsn_range");
+            range_measurements = coa.meas.models(state, "dsn_range");
             tc.verifyEqual(range_measurements(1), 0);
             tc.verifyError(@() requestRangeMeasurementJacobian(state), ...
                            'coa:meas:range:Singular');
@@ -218,18 +218,18 @@ classdef MeasurementModelsTest < matlab.unittest.TestCase
             bad_cov_1 = struct("gnss_position", [1, 1, 0; 0, 1, 0; 0, 0, 1]);
             bad_cov_2 = struct("gnss_position", diag([1, 1, 0]));
             tc.verifyError(@() requestMeasurementCovariance(state, gnss, struct()), ...
-                           'coa:meas:measurementModels:MissingCovariance');
+                           'coa:meas:models:MissingCovariance');
             tc.verifyError(@() requestMeasurementCovariance(state, gnss, bad_cov_1), ...
-                           'coa:meas:measurementModels:InvalidCovariance');
+                           'coa:meas:models:InvalidCovariance');
             tc.verifyError(@() requestMeasurementCovariance(state, gnss, bad_cov_2), ...
-                           'coa:meas:measurementModels:InvalidCovariance');
+                           'coa:meas:models:InvalidCovariance');
         end
 
         function invalidInputsAreRejected(tc, state)
             tc.verifyError(@() coa.meas.angles([1; 2; NaN]), ?MException);
-            tc.verifyError(@() coa.meas.measurementModels(zeros(17, 1)), ...
+            tc.verifyError(@() coa.meas.models(zeros(17, 1)), ...
                            ?MException);
-            tc.verifyError(@() coa.meas.measurementCovariances(0, 1), ...
+            tc.verifyError(@() coa.meas.covariances(0, 1), ...
                            ?MException);
         end
 
@@ -257,9 +257,9 @@ function requestAngularSizeJacobianAtAlignment()
 end
 
 function requestMeasurementCovariance(state, sensors, meas_covs)
-    [~, ~, ~] = coa.meas.measurementModels(state, sensors, meas_covs);
+    [~, ~, ~] = coa.meas.models(state, sensors, meas_covs);
 end
 
 function requestRangeMeasurementJacobian(state)
-    [~, ~] = coa.meas.measurementModels(state, "dsn_range");
+    [~, ~] = coa.meas.models(state, "dsn_range");
 end

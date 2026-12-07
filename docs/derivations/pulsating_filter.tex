@@ -533,7 +533,7 @@ v_2&=v_c-(1-\eta)\big[\dot D_0\hat d+
 D_0(\omega_s-\omega_0)\times\hat d\big].
 \end{aligned}
 \end{equation}
-% IMPL: toolbox/+coa/+tether/tetherInitialState.m
+% IMPL: toolbox/+coa/+tether/initialState.m
 % IMPL: toolbox/+coa/+sim/+internal/initialTetherState.m
 $\omega_0$ is the actual ephemeris frame rate at initialization. The
 configured COM state itself is used numerically in the fixed-scale rotating
@@ -809,16 +809,16 @@ D_y\operatorname{ang}(Py)&=D_{\rm ang}\,P,\\
 D_y\theta(P_a y,P_b y)&=(D_a\theta)P_a+(D_b\theta)P_b.
 \end{aligned}
 \end{equation}
-% IMPL: toolbox/+coa/+meas/measurementModels.m
+% IMPL: toolbox/+coa/+meas/models.m
 Selected groups are stacked in the order of \texttt{coa.meas.sensorNames}. The
 groups, their inputs, and their row order are listed by name in
 Table~\ref{ekf-tab:sensor_list} of \texttt{ekf\_equations.tex}.
 
 These are the simplified models in
-\texttt{measurementModels}, not
+\texttt{coa.meas.models}, not
 explicit Earth-station, antenna, light-time, or bias models. The default,
 all eight sensor groups, gives $6+4+1+3+3+2+2+9=30$ rows.
-\texttt{measurementGroups} identifies the stacked rows and marks both angle rows
+\texttt{coa.meas.groups} identifies the stacked rows and marks both angle rows
 of each group 0 and group 1 vector for wrapping; angular size is not wrapped.
 
 \subsubsection{Measurement covariance and units}\label{sec:pf-measurement-covariance-units}
@@ -831,7 +831,7 @@ z_k=h_x(x_{{\rm truth},k})+\epsilon_k,\qquad
 % IMPL: toolbox/+coa/+sim/+internal/measurementUpdate.m
 The selected sensor covariance blocks are stacked block-diagonally. The
 default one-standard-deviation values from
-\texttt{measurementCovariances}
+\texttt{coa.meas.covariances}
 are listed with each sensor in Table~\ref{ekf-tab:sensor_list} of \texttt{ekf\_equations.tex}.
 
 Angles use $\pi/(180\cdot3600)$ radians per arcsecond. A range standard

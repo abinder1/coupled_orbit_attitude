@@ -157,7 +157,7 @@ end
 
 function mustBeSensorList(value)
     mustBeNonempty(value);
-    coa.meas.measurementGroups(value);
+    coa.meas.groups(value);
 end
 
 function mustHaveSigmaFields(value)

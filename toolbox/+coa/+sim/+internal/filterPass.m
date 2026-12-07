@@ -27,8 +27,8 @@ function pass = filterPass(scenario, initial_state, initial_covariance, config)
     abs_tolerance = [1e-10 * ones(18, 1); 1e-24 * ones(324, 1)];
     filter_options = odeset('RelTol', 1e-9, 'AbsTol', abs_tolerance);
     measurement_covariances = ...
-        coa.meas.measurementCovariances(config.length_scale, ...
-                                        config.length_scale / config.time_scale);
+        coa.meas.covariances(config.length_scale, ...
+                             config.length_scale / config.time_scale);
 
     times = config.measurement_times;
     pass.segments = cell(1, numel(times) + 1);

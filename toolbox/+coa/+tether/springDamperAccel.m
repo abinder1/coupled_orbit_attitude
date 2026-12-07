@@ -1,12 +1,12 @@
 % Copyright (c) 2026 Andrew Binder
 
-function [a, da_dp, da_dv, tension] = tetherSpringDamperAccel(t, x1, x2, eta, ...
-                                                              initial_length, ...
-                                                              length_dot, ...
-                                                              stiffness, damping, ...
-                                                              accel_fn)
-    % TETHERSPRINGDAMPERACCEL Two masses driven toward a prescribed tether length.
-    %   a = coa.tether.tetherSpringDamperAccel(t, x1, x2, eta, initial_length, ...
+function [a, da_dp, da_dv, tension] = springDamperAccel(t, x1, x2, eta, ...
+                                                        initial_length, ...
+                                                        length_dot, ...
+                                                        stiffness, damping, ...
+                                                        accel_fn)
+    % SPRINGDAMPERACCEL Two masses driven toward a prescribed tether length.
+    %   a = coa.tether.springDamperAccel(t, x1, x2, eta, initial_length, ...
     %   length_dot, stiffness, damping, accel_fn) returns the stacked 6x1
     %   accelerations [a1; a2] of two masses with states x1 = [p1; v1] and
     %   x2 = [p2; v2]. Instead of enforcing |p2 - p1| = L(t) exactly, as the
@@ -24,14 +24,14 @@ function [a, da_dp, da_dv, tension] = tetherSpringDamperAccel(t, x1, x2, eta, ..
     %   that term the spring would have to carry the full spin load and the
     %   system becomes very stiff.
     %
-    %   [a, da_dp, da_dv] = coa.tether.tetherSpringDamperAccel(...) also returns
+    %   [a, da_dp, da_dv] = coa.tether.springDamperAccel(...) also returns
     %   the 6x6 partials of [a1; a2] with respect to [p1; p2] and [v1; v2].
     %   accel_fn must then return its own Jacobians,
     %   [a, da_dp, da_dv] = accel_fn(t, x). Unlike the rigid model, the
     %   length rate is the measured |d|-dot rather than the constant length_dot,
     %   so the Jacobian is exact for the off-constraint states this model allows.
     %
-    %   [a, da_dp, da_dv, tension] = coa.tether.tetherSpringDamperAccel(...)
+    %   [a, da_dp, da_dv, tension] = coa.tether.springDamperAccel(...)
     %   also returns the scalar tension, the relative acceleration (force
     %   divided by reduced mass) the tether applies along the line of sight. It
     %   is positive when the tether pulls the masses together. Request fewer

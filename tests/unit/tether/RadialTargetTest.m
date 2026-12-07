@@ -124,7 +124,7 @@ classdef RadialTargetTest < matlab.unittest.TestCase
             state_1 = [position_1; velocity_1];
             state_2 = [position_1 + delta_position; velocity_1 + delta_velocity];
             free_accel = @(~, ~) zeros(3, 1);
-            tether_accel = @coa.tether.tetherSpringDamperAccel;
+            tether_accel = @coa.tether.springDamperAccel;
             acceleration = tether_accel(0, state_1, state_2, 0.3, ...
                                         reference, reference_rate, stiffness, ...
                                         damping, free_accel);

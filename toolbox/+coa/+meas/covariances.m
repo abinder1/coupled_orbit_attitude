@@ -1,17 +1,17 @@
 % Copyright (c) 2026 Andrew Binder
 
-function meas_covs = measurementCovariances(length_scale, speed_scale)
-    % MEASUREMENTCOVARIANCES Nominal sensor noise covariances for measurementModels.
-    %   meas_covs = coa.meas.measurementCovariances(length_scale, speed_scale)
+function meas_covs = covariances(length_scale, speed_scale)
+    % COVARIANCES Nominal sensor noise covariances for coa.meas.models.
+    %   meas_covs = coa.meas.covariances(length_scale, speed_scale)
     %   returns the struct of noise covariances consumed by
-    %   coa.meas.measurementModels, built from nominal 1-sigma sensor accuracies.
+    %   coa.meas.models, built from nominal 1-sigma sensor accuracies.
     %   length_scale (km) and speed_scale (km/s) are the characteristic scales
     %   that nondimensionalize the EKF state. The returned fields are variances
     %   or covariance matrices: angular fields are in rad^2, range fields in
     %   squared nondimensional length units, and range-rate fields in squared
     %   nondimensional speed units. These are measurement-noise covariances;
     %   they do not model sensor bias or bias drift. Only selected groups'
-    %   fields need to be passed to coa.meas.measurementModels.
+    %   fields need to be passed to coa.meas.models.
     %
     %   Fields and nominal 1-sigma values:
     %       ground_angles         2x2  2 arcsec, ground optical telescope

@@ -127,7 +127,7 @@ in the derivation.
 
 | Label | Implementation |
 |---|---|
-| `eq:pf-tether-initial-state` | [`coa.tether.tetherInitialState`](../../toolbox/+coa/+tether/tetherInitialState.m), [`coa.sim.internal.initialTetherState`](../../toolbox/+coa/+sim/+internal/initialTetherState.m) |
+| `eq:pf-tether-initial-state` | [`coa.tether.initialState`](../../toolbox/+coa/+tether/initialState.m), [`coa.sim.internal.initialTetherState`](../../toolbox/+coa/+sim/+internal/initialTetherState.m) |
 
 ### 8.2 Initial covariance and sampling factor
 
@@ -177,7 +177,7 @@ in the derivation.
 
 | Label | Implementation |
 |---|---|
-| `eq:pf-sensor-group-jacobians` | [`coa.meas.measurementModels`](../../toolbox/+coa/+meas/measurementModels.m) |
+| `eq:pf-sensor-group-jacobians` | [`coa.meas.models`](../../toolbox/+coa/+meas/models.m) |
 
 ### 10.3 Measurement covariance and units
 

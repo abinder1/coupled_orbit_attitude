@@ -1,6 +1,17 @@
 # Changelog
 
 ## [Unreleased]
+- **Breaking:** dropped the package name repeated in function names:
+  `coa.tether.tetherFrame`, `tetherInitialState` and `tetherSpringDamperAccel`
+  are now `coa.tether.frame`, `initialState` and `springDamperAccel`;
+  `coa.meas.measurementModels`, `measurementGroups` and
+  `measurementCovariances` are now `coa.meas.models`, `groups` and
+  `covariances`. Their error identifiers follow (e.g.
+  `coa:meas:groups:UnknownSensor`). Behavior is unchanged.
+- `coa.meas.models` builds each sensor group from a table of observation
+  primitives instead of one branch per sensor, and `coa.sim.runFilter` and
+  `runMonteCarlo` share one EKF pass (`coa.sim.internal.filterPass`).
+  Outputs are bit-identical.
 - `docs/derivations/main.tex` links the seven standalone papers with `xr`
   (prefixes `ekf-`, `iekf-`, `sensors-`, `lagrangian-`, `tethercov-`,
   `health-`, `motivation-`), so `pulsating_filter.tex` cites their equations

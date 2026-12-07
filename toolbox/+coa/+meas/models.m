@@ -1,21 +1,21 @@
 % Copyright (c) 2026 Andrew Binder
 
-function [h, dh_dstate, noise_cov] = measurementModels(state, sensors, meas_covs)
-    % MEASUREMENTMODELS Stacked measurements and Jacobian for selected sensor groups.
-    %   h = coa.meas.measurementModels(state, sensors) evaluates every sensor
+function [h, dh_dstate, noise_cov] = models(state, sensors, meas_covs)
+    % MODELS Stacked measurements and Jacobian for selected sensor groups.
+    %   h = coa.meas.models(state, sensors) evaluates every sensor
     %   group named in the string array sensors (default: all) at the 18x1
     %   EKF state [r1; r2; r3; v1; v2; v3] and returns the measurements
     %   stacked in the order of coa.meas.sensorNames (bodies in order within
     %   a group), whatever the order of sensors.
     %
-    %   [h, dh_dstate] = coa.meas.measurementModels(state, sensors) also returns
+    %   [h, dh_dstate] = coa.meas.models(state, sensors) also returns
     %   the stacked measurement Jacobian dh/dstate (numel(h)-by-18).
     %   The Jacobian is computed only when requested. An empty sensors returns
     %   empty measurements, a 0x18 Jacobian, and (if requested) a 0x0
     %   covariance.
     %
     %   [h, dh_dstate, noise_cov] = ...
-    %       coa.meas.measurementModels(state, sensors, meas_covs)
+    %       coa.meas.models(state, sensors, meas_covs)
     %   also returns the measurement noise covariance (numel(h)-by-numel(h)),
     %   block diagonal over the selected groups and rows. Sample noise outside
     %   the function, e.g. h + mvnrnd(zeros(1, numel(h)), noise_cov)'. meas_covs
@@ -59,7 +59,7 @@ function [h, dh_dstate, noise_cov] = measurementModels(state, sensors, meas_covs
     %   input_k = S_k * state, so its Jacobian is sum_k dz/dinput_k * S_k; it
     %   names the meas_covs field of its noise. To add a group, add its
     %   observations to sensorTable, append its name to coa.meas.sensorNames,
-    %   and add its metadata to coa.meas.measurementGroups in the same order.
+    %   and add its metadata to coa.meas.groups in the same order.
     %
     %   Sensor numbers in the group comments below are the rows of the sensor
     %   table (tab:sensor_list) in docs/derivations/ekf_equations.tex, which lists
@@ -78,7 +78,7 @@ function [h, dh_dstate, noise_cov] = measurementModels(state, sensors, meas_covs
     compute_jacobian = nargout > 1;
 
     table = sensorTable();
-    groups = coa.meas.measurementGroups(sensors);
+    groups = coa.meas.groups(sensors);
 
     h = zeros(0, 1);
     dh_dstate = zeros(0, 18);
@@ -97,7 +97,7 @@ function [h, dh_dstate, noise_cov] = measurementModels(state, sensors, meas_covs
             group_size = group_size + numel(observation_h);
         end
         if group_size ~= numel(group.rows)
-            error('coa:meas:measurementModels:GroupSizeMismatch', ...
+            error('coa:meas:models:GroupSizeMismatch', ...
                   'Measurement group %s does not match its metadata.', group.name);
         end
     end
@@ -204,7 +204,7 @@ function covariance = requireCovariance(meas_covs, field, dimension)
         return
     end
     if ~isfield(meas_covs, field)
-        error('coa:meas:measurementModels:MissingCovariance', ...
+        error('coa:meas:models:MissingCovariance', ...
               'meas_covs.%s is required by the selected groups.', field);
     end
     covariance = meas_covs.(field);
@@ -220,7 +220,7 @@ function covariance = requireCovariance(meas_covs, field, dimension)
         end
     end
     if ~valid
-        error('coa:meas:measurementModels:InvalidCovariance', ...
+        error('coa:meas:models:InvalidCovariance', ...
               ['meas_covs.%s must be a finite, real, symmetric positive ' ...
                'definite %dx%d matrix.'], ...
               field, dimension, dimension);
