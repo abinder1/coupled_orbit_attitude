@@ -1,6 +1,12 @@
 # Changelog
 
 ## [Unreleased]
+- `docs/derivations/main.tex` links the seven standalone papers with `xr`
+  (prefixes `ekf-`, `iekf-`, `sensors-`, `lagrangian-`, `tethercov-`,
+  `health-`, `motivation-`), so `pulsating_filter.tex` cites their equations
+  with `\eqref` instead of plain text. Build the papers before `main.tex`.
+  `nomenclature.tex` lists the pulsating-filter symbols, and the tests cite
+  the `eq:pf-*` labels they exercise.
 - Folded `coa.sim`'s two `private/` folders into `coa.sim.internal`
   (`makeEndpoint`, `neesBlocks`, `filterDerivative`, `truthDerivative`,
   `singleBodyDerivative`, `propagateSingleBody`, `pulsatingTetherState`,
