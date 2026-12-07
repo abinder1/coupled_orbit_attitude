@@ -18,6 +18,7 @@ function [state_0, period, info] = correctHalo(guess, period_guess, mu, options)
     state_0 = [guess(1); 0; guess(3); 0; guess(5); 0];
     half_period = period_guess / 2;
     solver_options = odeset('AbsTol', 1e-13, 'RelTol', 1e-13);
+    residual_history = nan(max_iterations + 1, 1);
     residual_norm = Inf;
 
     for iteration = 0:max_iterations
@@ -30,10 +31,13 @@ function [state_0, period, info] = correctHalo(guess, period_guess, mu, options)
         stm_half = reshape(augmented_final(7:end), 6, 6);
         residual = state_half([2, 4, 6]);
         residual_norm = norm(residual, Inf);
+        residual_history(iteration + 1) = residual_norm;
 
         if residual_norm <= tolerance
             info = struct('iterations', iteration, ...
-                          'final_residual', residual_norm);
+                          'final_residual', residual_norm, ...
+                          'residual_history', ...
+                          residual_history(1:iteration + 1));
             period = 2 * half_period;
             return
         end

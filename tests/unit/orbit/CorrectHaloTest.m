@@ -26,6 +26,8 @@ classdef CorrectHaloTest < matlab.unittest.TestCase
             tc.verifyEqual(state_0(1), guess(1));
             tc.verifyEqual(state_0([2, 4, 6]), zeros(3, 1));
             tc.verifyLessThan(info.final_residual, 1e-12);
+            tc.verifySize(info.residual_history, [info.iterations + 1, 1]);
+            tc.verifyEqual(info.residual_history(end), info.final_residual);
             tc.verifyLessThan(abs(period - period_guess), 1e-6);
 
             solver_options = odeset('AbsTol', 1e-13, 'RelTol', 1e-13);
