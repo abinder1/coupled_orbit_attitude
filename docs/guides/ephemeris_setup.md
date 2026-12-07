@@ -32,14 +32,13 @@ The configured truth window starts at ET 850243598.7593319 seconds
 attractors and solar 1PN. The filter remains CR3BP.
 
 In an earlier 24-hour run with the former fixed-scale option and 100 Monte
-Carlo runs,
-the ephemeris truth case was strongly inconsistent: whole-state ANEES rose
-from 55.6 at the first update to 2.62e11 at the sixth (95% region approximately
-16.8--19.2).
-This is a specific comparison, not a validated performance guarantee. The
-separate matched four-hour assessment and its limitations are documented in
-[`pulsating_filter.tex`](../derivations/pulsating_filter.tex)
-(section `sec:pf-default-scenario-earlier`).
+Carlo runs, the ephemeris truth case was strongly inconsistent: whole-state
+ANEES rose from 55.6 at the first update to 2.62e11 at the sixth (95% region
+approximately 16.8--19.2). This is a specific comparison, not a validated
+performance guarantee. The separate matched four-hour assessment and its
+limitations are documented in
+[`pulsating_filter.tex`](../derivations/pulsating_filter.tex) (section
+`sec:pf-default-scenario-earlier`).
 
 ## First clone
 

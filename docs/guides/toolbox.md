@@ -157,14 +157,14 @@ must be nonsingular.
 acceptance bounds for the mean of independent chi-square statistics, such as
 ANEES. Degrees of freedom may be supplied as a scalar or matrix.
 
-Run `experiments/tether_filter/tetherFilterDemo.m` in MATLAB for an example that propagates the
-tethered three-body estimate and covariance for four hours, applying six noisy
-measurement updates, with the last update 30 minutes before the end. The
-iterated EKF uses Joseph-form covariance updates and all eight implemented
-measurement groups. The script holds the high-level workflow. The scenario,
-filter, Monte Carlo, coordinate, and ephemeris functions are in `coa.sim`; the
-configuration, analysis, and plotting helpers are in
-`experiments/tether_filter/+tetherFilterDemoSupport`.
+Run `experiments/tether_filter/tetherFilterDemo.m` in MATLAB for an example
+that propagates the tethered three-body estimate and covariance for four
+hours, applying six noisy measurement updates, with the last update 30 minutes
+before the end. The iterated EKF uses Joseph-form covariance updates and all
+eight implemented measurement groups. The script holds the high-level
+workflow. The scenario, filter, Monte Carlo, coordinate, and ephemeris
+functions are in `coa.sim`; the configuration, analysis, and plotting helpers
+are in `experiments/tether_filter/+tetherFilterDemoSupport`.
 
 The demo displays the truth trajectories of the three bodies, alongside the
 payload-to-catch range and inbound speed. The prediction history creates one
@@ -196,14 +196,13 @@ matlab -batch "run(fullfile('experiments', 'tether_filter', 'tetherFilterDemo.m'
 
 For a standalone comparison of free-body ephemeris and CR3BP accelerations
 along the same ephemeris truth trajectory, run
-`experiments/tether_filter/tetherAccelerationComparison.m`. It propagates the demo's pulsating
-truth and maps it to fixed-scale rotating coordinates before comparing. The
-truth propagation retains tether
-coupling, but the comparison excludes tether forces. It uses the shared scenario
-configuration and DE440 setup, without running the filter or Monte Carlo trials.
-CR3BP is evaluated using the DE440 Earth--Moon mass ratio, instantaneous
-Earth--Moon separation, and Kepler rate `sqrt((GM_Earth + GM_Moon) / separation^3)`.
-The inverse transformation includes separation and Kepler-rate derivatives.
-Differences are rotating-coordinate accelerations, including frame-motion
-terms, rather than gravity alone. This comparison does not change the filter's
-CR3BP model.
+`experiments/tether_filter/tetherAccelerationComparison.m`. It propagates the
+demo's pulsating truth and maps it to fixed-scale rotating coordinates before
+comparing. The truth propagation retains tether coupling, but the comparison
+excludes tether forces. It uses the shared scenario configuration and DE440
+setup, without running the filter or Monte Carlo trials. CR3BP is evaluated
+using the DE440 Earth--Moon mass ratio, instantaneous Earth--Moon separation,
+and Kepler rate `sqrt((GM_Earth + GM_Moon) / separation^3)`. The inverse
+transformation includes separation and Kepler-rate derivatives. Differences
+are rotating-coordinate accelerations, including frame-motion terms, rather
+than gravity alone. This comparison does not change the filter's CR3BP model.
