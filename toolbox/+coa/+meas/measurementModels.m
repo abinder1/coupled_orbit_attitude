@@ -53,14 +53,13 @@ function [h, dh_dstate, noise_cov] = measurementModels(state, sensors, meas_covs
     %       gnss_position         Lunar PN&T/GNSS position of r1, r2, r3
     %                             (9 rows)
     %
-    %   Every group is a local function with the signature
-    %       [h, dh_dstate, noise_cov] = ...
-    %           groupName(state, meas_covs, compute_jacobian)
-    %   where noise_cov is the covariance of that group's rows of h. Groups are
-    %   built from the primitives in this package. To add a group, write its
-    %   function, add its handle to groupFunctions, append its name to
-    %   coa.meas.sensorNames, and add its metadata to coa.meas.measurementGroups
-    %   in the same order.
+    %   Each group is a list of observations in sensorTable below. An
+    %   observation applies one primitive of this package (angles, range,
+    %   rangeRate, angularSize or pnt) to linear selections of the state,
+    %   input_k = S_k * state, so its Jacobian is sum_k dz/dinput_k * S_k; it
+    %   names the meas_covs field of its noise. To add a group, add its
+    %   observations to sensorTable, append its name to coa.meas.sensorNames,
+    %   and add its metadata to coa.meas.measurementGroups in the same order.
     %
     %   Sensor numbers in the group comments below are the rows of the sensor
     %   table (tab:sensor_list) in docs/derivations/ekf_equations.tex, which lists
@@ -78,7 +77,7 @@ function [h, dh_dstate, noise_cov] = measurementModels(state, sensors, meas_covs
     end
     compute_jacobian = nargout > 1;
 
-    group_functions = groupFunctions();
+    table = sensorTable();
     groups = coa.meas.measurementGroups(sensors);
 
     h = zeros(0, 1);
@@ -86,216 +85,95 @@ function [h, dh_dstate, noise_cov] = measurementModels(state, sensors, meas_covs
     noise_cov = zeros(0, 0);
 
     for group = groups
-        [group_h, group_dh_dstate, group_cov] = ...
-            group_functions.(group.name)(state, meas_covs, compute_jacobian);
-        if numel(group_h) ~= numel(group.rows)
+        group_size = 0;
+        for observation = table.(group.name)
+            [observation_h, observation_dh] = ...
+                evaluate(observation, state, compute_jacobian);
+            h = [h; observation_h]; %#ok<AGROW>
+            dh_dstate = [dh_dstate; observation_dh]; %#ok<AGROW>
+            noise_cov = blkdiag(noise_cov, ...
+                                requireCovariance(meas_covs, observation.covariance, ...
+                                                  numel(observation_h)));
+            group_size = group_size + numel(observation_h);
+        end
+        if group_size ~= numel(group.rows)
             error('coa:meas:measurementModels:GroupSizeMismatch', ...
                   'Measurement group %s does not match its metadata.', group.name);
         end
-        h = [h; group_h]; %#ok<AGROW>
-        dh_dstate = [dh_dstate; group_dh_dstate]; %#ok<AGROW>
-        noise_cov = blkdiag(noise_cov, group_cov);
     end
 end
 
-function group_functions = groupFunctions()
-    % Group function for each name in coa.meas.sensorNames.
-    group_functions = struct('ground_angles', @groundAngles, ...
-                             'onboard_angles', @spaceAngles, ...
-                             'camera_angular_size', @tetherAngularSize, ...
-                             'dsn_range', @dsnRange, ...
-                             'dsn_range_rate', @dsnRangeRate, ...
-                             'crosslink_range', @crosslinkRange, ...
-                             'crosslink_range_rate', @crosslinkRangeRate, ...
-                             'gnss_position', @gnssPosition);
+%% Sensor table
+% Sensor numbers are the rows of tab:sensor_list in
+% docs/derivations/ekf_equations.tex.
+
+function table = sensorTable()
+    % Observations of each group, in coa.meas.sensorNames order.
+    P = @positionSelector;
+    V = @velocitySelector;
+    angles = @coa.meas.angles;
+    range = @coa.meas.range;
+    range_rate = @coa.meas.rangeRate;
+
+    table = struct();
+    % Ground optical angles of r1, r2, r3 (eq:measurement-angles, sensors 1-3).
+    table.ground_angles = [observation(angles, 'ground_angles', P(1)), ...
+                           observation(angles, 'ground_angles', P(2)), ...
+                           observation(angles, 'ground_angles', P(3))];
+    % Onboard camera angles of the catch mechanism seen from the payload,
+    % r2 - r3, and star-tracker angles of the tether, r2 - r1 (sensors 4-5).
+    table.onboard_angles = ...
+        [observation(angles, 'camera_angles', P(2) - P(3)), ...
+         observation(angles, 'star_tracker_angles', P(2) - P(1))];
+    % Angle between the lines of sight from the payload to the tether ends,
+    % r1 - r3 and r2 - r3 (eq:measurement-angular-size, sensor 6).
+    table.camera_angular_size = observation(@coa.meas.angularSize, ...
+                                            'camera_angular_size', ...
+                                            P(1) - P(3), P(2) - P(3));
+    % DSN range and range rate of each body (eq:measurement-range,
+    % eq:measurement-range-rate, sensors 7-12).
+    table.dsn_range = [observation(range, 'dsn_range', P(1)), ...
+                       observation(range, 'dsn_range', P(2)), ...
+                       observation(range, 'dsn_range', P(3))];
+    table.dsn_range_rate = [observation(range_rate, 'dsn_range_rate', P(1), V(1)), ...
+                            observation(range_rate, 'dsn_range_rate', P(2), V(2)), ...
+                            observation(range_rate, 'dsn_range_rate', P(3), V(3))];
+    % RF crosslink range and Doppler, payload to catch mechanism (r2 - r3)
+    % and catch mechanism to tether end (r2 - r1) (sensors 13-16).
+    table.crosslink_range = ...
+        [observation(range, 'crosslink_range', P(2) - P(3)), ...
+         observation(range, 'crosslink_range', P(2) - P(1))];
+    table.crosslink_range_rate = ...
+        [observation(range_rate, 'crosslink_range_rate', P(2) - P(3), V(2) - V(3)), ...
+         observation(range_rate, 'crosslink_range_rate', P(2) - P(1), V(2) - V(1))];
+    % Lunar PN&T/GNSS position fix of each body (eq:measurement-pnt,
+    % sensors 17-19).
+    table.gnss_position = [observation(@coa.meas.pnt, 'gnss_position', P(1)), ...
+                           observation(@coa.meas.pnt, 'gnss_position', P(2)), ...
+                           observation(@coa.meas.pnt, 'gnss_position', P(3))];
 end
 
-%% Sensor groups
-
-function [h, dh_dstate, noise_cov] = groundAngles(state, meas_covs, compute_jacobian)
-    % ground_angles: right ascension and declination of each body's position
-    % (Eq. eq:measurement-angles, sensors 1-3).
-    h = zeros(6, 1);
-    dh_dstate = zeros(6, 18);
-    for body = 1:3
-        rows = 2 * body - 1:2 * body;
-        selector = positionSelector(body);
-        if compute_jacobian
-            [h(rows), dh_drho] = coa.meas.angles(selector * state);
-            dh_dstate(rows, :) = dh_drho * selector;
-        else
-            h(rows) = coa.meas.angles(selector * state);
-        end
-    end
-    noise_cov = kron(eye(3), requireCovariance(meas_covs, 'ground_angles', 2));
+function entry = observation(primitive, covariance, varargin)
+    % One primitive applied to the selected inputs, with its noise field.
+    entry = struct('primitive', primitive, 'covariance', covariance, ...
+                   'selectors', {varargin});
 end
 
-function [h, dh_dstate, noise_cov] = spaceAngles(state, meas_covs, compute_jacobian)
-    % onboard_angles: relative-geometry angles (Eq. eq:measurement-angles,
-    % sensors 4-5).
-    %   Rows 1-2: onboard camera angles of the catch mechanism seen from the
-    %             payload, r2 - r3.
-    %   Rows 3-4: star-tracker angles of the tether orientation, r2 - r1.
-    h = zeros(4, 1);
-    dh_dstate = zeros(4, 18);
-
-    selector = positionSelector(2) - positionSelector(3);
-    if compute_jacobian
-        [h(1:2), dh_drho] = coa.meas.angles(selector * state);
-        dh_dstate(1:2, :) = dh_drho * selector;
-    else
-        h(1:2) = coa.meas.angles(selector * state);
+function [h, dh_dstate] = evaluate(entry, state, compute_jacobian)
+    % Evaluate one observation and, if requested, its chain-rule Jacobian.
+    inputs = cellfun(@(selector) selector * state, entry.selectors, ...
+                     'UniformOutput', false);
+    if ~compute_jacobian
+        h = entry.primitive(inputs{:});
+        dh_dstate = zeros(numel(h), 18);
+        return
     end
-
-    selector = positionSelector(2) - positionSelector(1);
-    if compute_jacobian
-        [h(3:4), dh_drho] = coa.meas.angles(selector * state);
-        dh_dstate(3:4, :) = dh_drho * selector;
-    else
-        h(3:4) = coa.meas.angles(selector * state);
+    partials = cell(1, numel(inputs));
+    [h, partials{:}] = entry.primitive(inputs{:});
+    dh_dstate = partials{1} * entry.selectors{1};
+    for k = 2:numel(partials)
+        dh_dstate = dh_dstate + partials{k} * entry.selectors{k};
     end
-    noise_cov = blkdiag(requireCovariance(meas_covs, 'camera_angles', 2), ...
-                        requireCovariance(meas_covs, 'star_tracker_angles', 2));
-end
-
-function [h, dh_dstate, noise_cov] = ...
-        tetherAngularSize(state, meas_covs, compute_jacobian)
-    % camera_angular_size: onboard camera angular size of the tether in the
-    % payload's sky
-    % (Eq. eq:measurement-angular-size, sensor 6), the angle between the
-    % lines of sight to the tether ends, r1 - r3 and r2 - r3.
-    selector_1 = positionSelector(1) - positionSelector(3);
-    selector_2 = positionSelector(2) - positionSelector(3);
-    dh_dstate = zeros(1, 18);
-    if compute_jacobian
-        [h, dh_drho_1, dh_drho_2] = ...
-            coa.meas.angularSize(selector_1 * state, selector_2 * state);
-        dh_dstate = dh_drho_1 * selector_1 + dh_drho_2 * selector_2;
-    else
-        h = coa.meas.angularSize(selector_1 * state, selector_2 * state);
-    end
-    noise_cov = requireCovariance(meas_covs, 'camera_angular_size', 1);
-end
-
-function [h, dh_dstate, noise_cov] = dsnRange(state, meas_covs, compute_jacobian)
-    % dsn_range: DSN ground radar range to each body's position
-    % (Eq. eq:measurement-range, sensors 7-9).
-    h = zeros(3, 1);
-    dh_dstate = zeros(3, 18);
-    for body = 1:3
-        selector = positionSelector(body);
-        if compute_jacobian
-            [h(body), dh_drho] = coa.meas.range(selector * state);
-            dh_dstate(body, :) = dh_drho * selector;
-        else
-            h(body) = coa.meas.range(selector * state);
-        end
-    end
-    noise_cov = kron(eye(3), requireCovariance(meas_covs, 'dsn_range', 1));
-end
-
-function [h, dh_dstate, noise_cov] = ...
-        dsnRangeRate(state, meas_covs, compute_jacobian)
-    % dsn_range_rate: DSN ground radar range rate of each body
-    % (Eq. eq:measurement-range-rate, sensors 10-12).
-    h = zeros(3, 1);
-    dh_dstate = zeros(3, 18);
-    for body = 1:3
-        position_selector = positionSelector(body);
-        velocity_selector = velocitySelector(body);
-        position = position_selector * state;
-        velocity = velocity_selector * state;
-        if compute_jacobian
-            [h(body), dh_drho, dh_drho_dot] = ...
-                coa.meas.rangeRate(position, velocity);
-            dh_dstate(body, :) = dh_drho * position_selector + ...
-                                 dh_drho_dot * velocity_selector;
-        else
-            h(body) = coa.meas.rangeRate(position, velocity);
-        end
-    end
-    noise_cov = kron(eye(3), requireCovariance(meas_covs, 'dsn_range_rate', 1));
-end
-
-function [h, dh_dstate, noise_cov] = ...
-        crosslinkRange(state, meas_covs, compute_jacobian)
-    % crosslink_range: RF crosslink range (Eq. eq:measurement-range, sensors 13-14).
-    %   Row 1: payload to catch mechanism, |r2 - r3|.
-    %   Row 2: catch mechanism to tether end, |r2 - r1|.
-    h = zeros(2, 1);
-    dh_dstate = zeros(2, 18);
-
-    selector = positionSelector(2) - positionSelector(3);
-    if compute_jacobian
-        [h(1), dh_drho] = coa.meas.range(selector * state);
-        dh_dstate(1, :) = dh_drho * selector;
-    else
-        h(1) = coa.meas.range(selector * state);
-    end
-
-    selector = positionSelector(2) - positionSelector(1);
-    if compute_jacobian
-        [h(2), dh_drho] = coa.meas.range(selector * state);
-        dh_dstate(2, :) = dh_drho * selector;
-    else
-        h(2) = coa.meas.range(selector * state);
-    end
-    noise_cov = kron(eye(2), requireCovariance(meas_covs, 'crosslink_range', 1));
-end
-
-function [h, dh_dstate, noise_cov] = ...
-        crosslinkRangeRate(state, meas_covs, compute_jacobian)
-    % crosslink_range_rate: RF crosslink Doppler, i.e. range rate
-    % (Eq. eq:measurement-range-rate, sensors 15-16).
-    %   Row 1: payload to catch mechanism, using r2 - r3 and v2 - v3.
-    %   Row 2: catch mechanism to tether end, using r2 - r1 and v2 - v1.
-    h = zeros(2, 1);
-    dh_dstate = zeros(2, 18);
-
-    position_selector = positionSelector(2) - positionSelector(3);
-    velocity_selector = velocitySelector(2) - velocitySelector(3);
-    position = position_selector * state;
-    velocity = velocity_selector * state;
-    if compute_jacobian
-        [h(1), dh_drho, dh_drho_dot] = ...
-            coa.meas.rangeRate(position, velocity);
-        dh_dstate(1, :) = dh_drho * position_selector + ...
-                          dh_drho_dot * velocity_selector;
-    else
-        h(1) = coa.meas.rangeRate(position, velocity);
-    end
-
-    position_selector = positionSelector(2) - positionSelector(1);
-    velocity_selector = velocitySelector(2) - velocitySelector(1);
-    position = position_selector * state;
-    velocity = velocity_selector * state;
-    if compute_jacobian
-        [h(2), dh_drho, dh_drho_dot] = ...
-            coa.meas.rangeRate(position, velocity);
-        dh_dstate(2, :) = dh_drho * position_selector + ...
-                          dh_drho_dot * velocity_selector;
-    else
-        h(2) = coa.meas.rangeRate(position, velocity);
-    end
-    noise_cov = kron(eye(2), requireCovariance(meas_covs, 'crosslink_range_rate', 1));
-end
-
-function [h, dh_dstate, noise_cov] = ...
-        gnssPosition(state, meas_covs, compute_jacobian)
-    % gnss_position: lunar PN&T/GNSS position fix of each body (sensors 17-19).
-    h = zeros(9, 1);
-    dh_dstate = zeros(9, 18);
-    for body = 1:3
-        rows = 3 * body - 2:3 * body;
-        selector = positionSelector(body);
-        if compute_jacobian
-            [h(rows), dh_drho] = coa.meas.pnt(selector * state);
-            dh_dstate(rows, :) = dh_drho * selector;
-        else
-            h(rows) = coa.meas.pnt(selector * state);
-        end
-    end
-    noise_cov = kron(eye(3), requireCovariance(meas_covs, 'gnss_position', 3));
 end
 
 %% State selectors
