@@ -2,6 +2,7 @@
 
 function reportFilterRun(filter_run, config)
     % REPORTFILTERRUN Print prior and posterior errors at every measurement.
+    % Error norms are over all three bodies, in km and m/s.
     updates = filter_run.updates;
     fprintf(['EKF demonstration: %.0f-second propagation with %d evenly ' ...
              'spaced measurement updates\n'], config.duration_s, ...
@@ -31,7 +32,9 @@ end
 
 function value = stateNorm(state_error, rows, config, quantity)
     % STATENORM Convert a state-error norm to km or m/s.
+    % rows selects the components; quantity is 'position' or 'velocity'.
     value = norm(state_error(rows));
+
     if strcmp(quantity, 'position')
         value = value * config.length_scale;
     else

@@ -2,12 +2,14 @@
 
 function plotTruthTrajectory(scenario, config, ephemeris, options)
     % PLOTTRUTHTRAJECTORY Plot the nominal truth paths, range and inbound speed.
-    % The range and inbound speed are payload to catch mechanism.
+    % The range and inbound speed are payload to catch mechanism. Positions
+    % are in km in fixed-scale rotating coordinates.
     import tetherFilterDemoSupport.*
     if string(options.plot_modes.trajectory) == "off"
         return
     end
 
+    % Sample the truth as densely as the prediction-history plots.
     sample_count = numel(config.measurement_times) * ...
                    options.plot_samples_per_interval + 1;
     sample_time = linspace(0, config.duration, sample_count);
@@ -18,6 +20,8 @@ function plotTruthTrajectory(scenario, config, ephemeris, options)
                config.time_scale;
     time_minutes = sample_time * config.time_scale / 60;
 
+    % Payload (rows 7-9) relative to the catch mechanism (rows 4-6). Inbound
+    % speed is minus the range rate, in m/s.
     relative_position = position(7:9, :) - position(4:6, :);
     relative_velocity = velocity(7:9, :) - velocity(4:6, :);
     payload_to_catch_range = vecnorm(relative_position);
@@ -43,6 +47,7 @@ function plotTruthTrajectory(scenario, config, ephemeris, options)
               position(rows(3), :), 'Color', colors(body, :), ...
               'LineWidth', 1.2);
     end
+
     grid(trajectory_axes, 'on');
     axis(trajectory_axes, 'equal');
     view(trajectory_axes, 3);

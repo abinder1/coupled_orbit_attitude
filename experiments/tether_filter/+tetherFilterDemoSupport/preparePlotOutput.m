@@ -4,6 +4,7 @@ function preparePlotOutput(options)
     % PREPAREPLOTOUTPUT Check options.plot_modes and create the output folder.
     % Fail before the long run on a mistyped plot setting; create the output
     % folder if any plot is saved.
+
     given = string(fieldnames(options.plot_modes))';
     unknown = setdiff(given, plotKeys());
     missing = setdiff(plotKeys(), given);
@@ -21,6 +22,7 @@ function preparePlotOutput(options)
               'Plot modes must be "off", "save", or "show"; invalid: %s.', ...
               strjoin(given(invalid'), ', '));
     end
+
     if any(modes == "save") && ~isfolder(options.plot_output_folder)
         mkdir(options.plot_output_folder);
     end

@@ -3,11 +3,17 @@
 function options = demoOptions()
     % DEMOOPTIONS Monte Carlo, analysis, and plotting settings for the demo.
     % The scenario itself is coa.sim.ScenarioConfig.
+
+    % Monte Carlo size and the ANEES confidence level.
     options.monte_carlo_runs = 100;
     options.nees_confidence = 0.95;
+
+    % Post-fit sigmas are floored at this fraction of the sensor sigma.
     options.residual_sigma_floor = 0.1;
     options.corner_ellipse_sigma = 3;
     options.plot_samples_per_interval = 31;
+
+    % Each plot is "show" (on screen), "save" (to file, hidden) or "off".
     options.plot_modes = struct('prediction_history', "show", ...
                                 'trajectory', "show", ...
                                 'anees', "show", ...
@@ -16,6 +22,8 @@ function options = demoOptions()
                                 'residuals', "show", ...
                                 'corner', "off", ...
                                 'relative_corner', "show");
+
+    % Saved plots go to runs/tetherFilterDemo at the repository root.
     experiment_folder = fileparts(fileparts(mfilename('fullpath')));
     options.plot_output_folder = fullfile(experiment_folder, '..', '..', 'runs', ...
                                           'tetherFilterDemo');

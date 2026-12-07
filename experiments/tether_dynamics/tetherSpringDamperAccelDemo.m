@@ -20,13 +20,17 @@
 %     - how far apart the two trajectories, spin rates, and orientations drift,
 %     - the separation vector in the plane, and
 %     - solver cost (ode113 steps, function evaluations, wall time).
+%   Settings are in demoConfig below; set show_plots = false for the printed
+%   table only.
 
 %% Run the comparison
+
 clear;
 clc;
 close('all');
 addpath(fullfile(fileparts(mfilename('fullpath')), '..', '..', 'toolbox'));
 
+% The work is in the local functions below, in this order.
 config = demoConfig();
 problem = makeProblem(config);
 runs = runCases(config, problem);
@@ -42,6 +46,8 @@ end
 %% Configuration
 function config = demoConfig()
     % Physical, numerical, and comparison parameters for this example.
+
+    % Earth-Moon CR3BP and the tether, as in tetherHaloDemo.
     config.length_scale = 384400;             % Earth-Moon length unit [km]
     config.time_scale = 375190.258892627;     % Earth-Moon time unit [s]
     config.mu = 0.012150585;                  % Moon's mass fraction
@@ -49,7 +55,7 @@ function config = demoConfig()
     config.tether_length_km = 200;
     config.spin_rate = 2 * pi / (55 * 60);    % Inertial rate [rad/s]
     config.mass_2_fraction = 0.5;
-    config.tether_direction = [1; 0; 0];
+    config.tether_direction = [1; 0; 0];      % From the center of mass to m1
     config.halo_state = [0.831987145310294; 0; 0.12575552414079; ...
                          0; 0.239887839725451; 0];
     config.duration_s = 24 * 3600;
@@ -65,6 +71,7 @@ function config = demoConfig()
     config.length_rate_values_mps = [-0.5, -0.25, 0, 0.25, 0.5];
     config.settle_tolerance_m = 1;
 
+    % Sampling and solver settings.
     config.early_hours = 3;                   % Window for transient plots
     config.sample_count = 1441;
     config.ode_options = odeset('RelTol', 1e-9, 'AbsTol', 1e-12);
@@ -81,10 +88,13 @@ function problem = makeProblem(config)
     problem.accel_fn = @(~, x) coa.orbit.cr3bp(x, config.mu);
     problem.spin_rate = config.spin_rate * config.time_scale;
 
+    % Conversions: m/s to nondimensional speed, and nondimensional
+    % acceleration to m/s^2.
     problem.rate_scale = 1e-3 * config.time_scale / config.length_scale;
     problem.accel_scale = 1e3 * config.length_scale / config.time_scale^2;
     problem.length_error = config.initial_length_error_km / config.length_scale;
     problem.rate_error = config.initial_length_rate_error_mps * problem.rate_scale;
+
     problem.omega_n = config.frequency_ratio * problem.spin_rate;
 end
 
@@ -97,6 +107,7 @@ function runs = runCases(config, problem)
     runs.uncorrected = cell(numel(rates), 1);
     runs.critical = cell(numel(rates), 1);
 
+    % Same Ldot and initial error for both gain pairs.
     fprintf('Integrating %d cases over %g hours...\n', 2 * numel(rates), ...
             config.duration_s / 3600);
     for r = 1:numel(rates)
@@ -113,6 +124,8 @@ function run = integrateCase(config, problem, rate_mps, stiffness, damping)
     rhs = @(t, x) springDamperDynamics(t, x, problem, case_args);
     state_0 = initialState(config, problem, rate);
 
+    % The uncorrected tether may fail to integrate; silence solver warnings
+    % and record completion instead.
     warning_state = warning('off', 'all');
     restore_warnings = onCleanup(@() warning(warning_state));
     timer = tic;
@@ -120,6 +133,7 @@ function run = integrateCase(config, problem, rate_mps, stiffness, damping)
     run.wall_time = toc(timer);
     clear restore_warnings;
 
+    % Solver cost and the gains used.
     run.completed = solution.x(end) >= config.duration;
     run.steps = numel(solution.x) - 1;
     run.function_evaluations = solution.stats.nfevals;
@@ -144,7 +158,9 @@ function run = sampleHistory(run, config, problem, times, states, case_args)
     length_value = zeros(1, sample_count);
     tension = zeros(1, sample_count);
     spin = zeros(1, sample_count);
+
     for k = 1:sample_count
+        % Length and length-rate errors against the reference L(t).
         state = states(:, k);
         separation = state(4:6) - state(1:3);
         relative_velocity = state(10:12) - state(7:9);
@@ -153,6 +169,7 @@ function run = sampleHistory(run, config, problem, times, states, case_args)
         reference = problem.length + case_args.rate * times(k);
         length_error(k) = length_value(k) - reference;
         rate_error(k) = dot(line_of_sight, relative_velocity) - case_args.rate;
+
         [~, tension(k)] = springDamperDynamics(times(k), state, problem, case_args);
 
         % Inertial spin about z: rotating-frame rate plus the frame rate of 1.
@@ -160,6 +177,7 @@ function run = sampleHistory(run, config, problem, times, states, case_args)
         spin(k) = angular_momentum(3) / sum(separation(1:2).^2) + 1;
     end
 
+    % Histories in hours, km, m, m/s and m/s^2.
     run.hours = times * config.time_scale / 3600;
     run.length_km = length_value * config.length_scale;
     run.separation_km = (states(4:6, :) - states(1:3, :)) * config.length_scale;
@@ -180,6 +198,8 @@ function run = sampleHistory(run, config, problem, times, states, case_args)
     run.feedforward_mps2 = (tension - spring - damper) * problem.accel_scale;
     run.correction_mps2 = run.spring_mps2 + run.damper_mps2;
 
+    % Summary metrics. Overshoot is how far the error crosses to the other
+    % side of zero, as a percentage of the initial error.
     initial_error = run.length_error_m(1);
     same_side = run.length_error_m * sign(initial_error);
     run.overshoot_percent = 100 * max(0, -min(same_side)) / abs(initial_error);
@@ -209,6 +229,7 @@ function error_m = theoryError(run, omega_n_per_s)
     % Exact length error of e_ddot + c * e_dot + k * e = 0 from the sampled
     % initial error. A zero omega_n_per_s means no spring and no damper.
     seconds = run.hours * 3600;
+
     e_0 = run.length_error_m(1);
     e_dot_0 = run.rate_error_mps(1);
     if omega_n_per_s == 0
@@ -223,11 +244,14 @@ end
 function [state_derivative, tension] = springDamperDynamics(t, state, problem, ...
                                                             case_args)
     % Dynamics of [p1; p2; v1; v2] with the spring-damper tether.
+    % Also returns the tension, for sampleHistory.
     body_1 = [state(1:3); state(7:9)];
     body_2 = [state(4:6); state(10:12)];
     args = {problem.eta, problem.length, case_args.rate, case_args.stiffness, ...
             case_args.damping, problem.accel_fn};
     spring_args = [{t, body_1, body_2}, args];
+
+    % Four outputs also run the Jacobian work; the demo is not cost-critical.
     [acceleration, ~, ~, tension] = ...
         coa.tether.springDamperAccel(spring_args{:});
     state_derivative = [state(7:12); acceleration];
@@ -253,6 +277,8 @@ function printComparison(config, runs)
              'k = %.4g 1/s^2, c = %.4g 1/s\n'], ...
             config.frequency_ratio, omega, omega^2, 2 * omega);
     fprintf('Settle tolerance: %g m\n\n', config.settle_tolerance_m);
+
+    % One uncorrected and one critical row per Ldot.
     fprintf(['  Ldot   case          settle [h]  peak |e| [m]  final e [m]' ...
              '  final edot [m/s]  peak T [m/s^2]   steps  fevals  wall [s]\n']);
 
@@ -264,6 +290,7 @@ function printComparison(config, runs)
                       theoryError(runs.critical{r}, omega)));
         max_theory_gap = max(max_theory_gap, gap);
     end
+
     fprintf('\nMax |simulation - exact critical-damping theory|: %.3g m\n', ...
             max_theory_gap);
     fprintf('Critical-damping overshoot: %.3g %% at worst\n', ...
@@ -273,6 +300,7 @@ function printComparison(config, runs)
 end
 
 function printRow(rate, name, run)
+    % One table row: Ldot [m/s], case name and the run's metrics.
     fprintf(['  %+5.2f  %-12s  %10.3g  %12.4g  %12.4g  %16.4g  %14.4g' ...
              '  %6d  %6d  %8.3g\n'], ...
             rate, name, run.settle_hours, run.peak_error_m, run.final_error_m, ...
@@ -354,6 +382,7 @@ function plotErrorHistories(config, problem, runs)
     colorbar('Ticks', linspace(0, 1, numel(rates)), ...
              'TickLabels', compose('%+g', rates));
 
+    % Reference length in km: L_0 + Ldot t.
     nexttile;
     reference = problem.length * config.length_scale + ...
                 config.plot_length_rate_mps * 1e-3 * critical.hours * 3600;
@@ -478,6 +507,7 @@ function plotTrajectoryDifference(config, runs)
     legend('no spring/damper', 'critically damped', 'Location', 'best');
     grid on;
 
+    % Angle between the two separation vectors.
     nexttile;
     cosine = sum(critical.separation_km .* uncorrected.separation_km) ./ ...
              (critical.length_km .* uncorrected.length_km);
@@ -496,6 +526,7 @@ function plotGeometry(config, runs)
     angle = linspace(0, 2 * pi, 361);
     reference_km = config.tether_length_km;
 
+    % Left: the first early_hours; right: the last early_hours.
     figure('Name', 'Separation vector geometry');
     layout = tiledlayout(1, 2, 'TileSpacing', 'compact');
     title(layout, sprintf('Prescribed Ldot = %g m/s', config.plot_length_rate_mps));
@@ -543,6 +574,8 @@ function plotCost(config, runs)
     figure('Name', 'Solver cost');
     layout = tiledlayout(1, numel(metrics), 'TileSpacing', 'compact');
     title(layout, 'Solver cost (no spring/damper vs critically damped)');
+
+    % Grouped bars: one pair per Ldot.
     for m = 1:numel(metrics)
         nexttile;
         values = [cellfun(@(run) run.(metrics{m}), runs.uncorrected), ...

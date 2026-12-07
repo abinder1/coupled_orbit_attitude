@@ -2,13 +2,16 @@
 
 function plotPredictionHistory(history, config, options)
     % PLOTPREDICTIONHISTORY Plot XYZ error magnitudes and componentwise 3-sigma bounds.
+    % One figure per body; history is coa.sim.runFilter output, in km and m/s.
     import tetherFilterDemoSupport.*
     if string(options.plot_modes.prediction_history) == "off"
         return
     end
+
     time_minutes = history.time * config.time_scale / 60;
     component_colors = lines(3);
     component_names = ["x", "y", "z"];
+
     for body = 1:3
         body_rows = 3 * (body - 1) + (1:3);
         figure_name = options.body_names(body) + " error magnitudes";

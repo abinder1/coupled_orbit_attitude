@@ -13,6 +13,8 @@ function drawCornerPlot(options, key, name, errors, covariance, labels, ...
     %   Lower:    samples with the predicted covariance ellipse.
     %   Upper:    sample minus predicted correlation (blue/red = under/over).
     import tetherFilterDemoSupport.*
+
+    % Standardize by the predicted sigmas.
     radius = options.corner_ellipse_sigma;
     sigma = sqrt(diag(covariance));
     z = errors ./ sigma';
@@ -22,6 +24,8 @@ function drawCornerPlot(options, key, name, errors, covariance, labels, ...
     font_size = max(6, min(10, 60 / n));
     marker_size = max(3, min(10, 54 / n));
 
+    % Axes span +/-4 sigma; the colormap runs blue-white-red over
+    % +/-corr_limit, and larger mismatches are clipped to the end colors.
     limit = 4;
     corr_limit = 0.5;
     cmap = [linspace(0, 1, 32)', linspace(0, 1, 32)', ones(32, 1); ...
@@ -30,8 +34,10 @@ function drawCornerPlot(options, key, name, errors, covariance, labels, ...
     unit_circle = [cos(angle); sin(angle)];
     edges = linspace(-limit, limit, 17);
     grid_points = linspace(-limit, limit, 200);
+    % Patch x-coordinates of every histogram bar at once.
     bar_x = [edges(1:end - 1); edges(2:end); edges(2:end); edges(1:end - 1)];
 
+    % A square figure, with room on the left for two-line labels.
     screen = get(0, 'ScreenSize');
     side = 0.9 * min(screen(3:4));
     fig = newFigure(options, key, 'Name', name, 'Color', 'w', ...
@@ -42,6 +48,7 @@ function drawCornerPlot(options, key, name, errors, covariance, labels, ...
     cell_w = (1 - margin.left - margin.right) / n;
     cell_h = (1 - margin.bottom - margin.top) / n;
 
+    % Cell (i, j): row i from the top, column j from the left.
     for i = 1:n
         for j = 1:n
             position = [margin.left + (j - 1) * cell_w, ...
@@ -63,12 +70,16 @@ function drawCornerPlot(options, key, name, errors, covariance, labels, ...
             elseif i > j
                 scatter(ax, z(:, j), z(:, i), marker_size, colors(i, :), ...
                         'filled', 'MarkerFaceAlpha', 0.5);
+
+                % chol of the 2x2 correlation maps the unit circle to the
+                % predicted radius-sigma contour.
                 pair = [j, i];
                 ellipse = radius * chol(predicted_corr(pair, pair), ...
                                         'lower') * ...
                           unit_circle;
                 plot(ax, ellipse(1, :), ellipse(2, :), 'k-', 'LineWidth', 0.7);
             else
+                % Color the cell by the clipped correlation mismatch.
                 difference = sample_corr(i, j) - predicted_corr(i, j);
                 level = (min(max(difference, -corr_limit), corr_limit) + ...
                          corr_limit) / (2 * corr_limit);
@@ -79,6 +90,7 @@ function drawCornerPlot(options, key, name, errors, covariance, labels, ...
                      'FontSize', font_size, 'HorizontalAlignment', 'center');
             end
 
+            % Tick labels and axis labels only on the outer border.
             if i < n
                 set(ax, 'XTickLabel', []);
             end
@@ -97,6 +109,7 @@ function drawCornerPlot(options, key, name, errors, covariance, labels, ...
         end
     end
 
+    % A hidden axes carries the colorbar for the upper-triangle colors.
     colormap(fig, cmap);
     colorbar_ax = axes(fig, 'Position', [0, 0, 1e-3, 1e-3], 'Visible', 'off');
     caxis(colorbar_ax, [-corr_limit, corr_limit]);

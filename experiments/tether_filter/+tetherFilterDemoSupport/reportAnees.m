@@ -11,6 +11,8 @@ function reportAnees(monte_carlo, options)
         anees = monte_carlo.anees(:, b);
         lower = monte_carlo.bounds.lower(b);
         upper = monte_carlo.bounds.upper(b);
+
+        % Fraction of update times whose ANEES is inside the region.
         inside = mean(anees >= lower & anees <= upper);
         fprintf('%-20s %5d  %9.3g  [%7.3g, %7.3g]  %5.1f%%\n', ...
                 monte_carlo.blocks(b).name, monte_carlo.blocks(b).dof, ...

@@ -8,6 +8,8 @@ function plotRmse(monte_carlo, config, options)
     if string(options.plot_modes.rmse) == "off"
         return
     end
+
+    % RMSE over runs and the reference run's predicted sigma, [update, state].
     rmse = squeeze(sqrt(mean(monte_carlo.errors.^2, 1)));   % [update, state]
     sigma = sqrt(max(reshape(diagBlocks(monte_carlo.covariances), ...
                              18, []), 0))';
@@ -17,6 +19,7 @@ function plotRmse(monte_carlo, config, options)
     rmse = rmse .* scale;
     sigma = sigma .* scale;
 
+    % 6 x 3 grid: rows x, y, z position then velocity; columns are bodies.
     time = monte_carlo.time_minutes;
     axis_names = ["x", "y", "z"];
     fig = newFigure(options, 'rmse', 'Name', ...
@@ -33,6 +36,7 @@ function plotRmse(monte_carlo, config, options)
                 body_rows = coa.util.positionRows(body);
             end
             state = body_rows(axis_index);
+
             ax = nexttile(layout);
             hold(ax, 'on');
             plot(ax, time, sigma(:, state), 'k--', 'LineWidth', 1.1);
@@ -40,6 +44,8 @@ function plotRmse(monte_carlo, config, options)
                  'MarkerSize', 3, 'Color', [0, 0.447, 0.741]);
             set(ax, 'FontSize', 7, 'YScale', 'log', 'XScale', 'linear');
             grid(ax, 'on');
+
+            % Label only the outer row and column.
             if body == 1
                 prefix = ["p", "v"];
                 unit = ["km", "m/s"];
@@ -55,6 +61,7 @@ function plotRmse(monte_carlo, config, options)
             end
         end
     end
+
     lg = legend(nexttile(1), {'predicted \sigma', 'RMSE'});
     lg.Layout.Tile = 'east';
     lg.FontSize = 8;

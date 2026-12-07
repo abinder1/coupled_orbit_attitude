@@ -23,17 +23,25 @@
 %
 %   Truth is the nominal initial condition; each Monte Carlo run starts its
 %   filter from an estimate sampled from the initial covariance.
+%
+%   Settings: the scenario is coa.sim.ScenarioConfig; Monte Carlo and plot
+%   settings are in tetherFilterDemoSupport.demoOptions. Saved plots go to
+%   runs/tetherFilterDemo.
 
 %% Setup
 clear;
 clc;
 close('all');
+
+% Paths: this folder (support package), the coa toolbox and emframe.
 experiment_folder = fileparts(mfilename('fullpath'));
 root_folder = fullfile(experiment_folder, '..', '..');
 addpath(experiment_folder);
 addpath(fullfile(root_folder, 'toolbox'));
 addpath(fullfile(root_folder, 'external', 'ephem_integrator', 'toolbox'));
 import tetherFilterDemoSupport.*
+
+% A fixed seed makes the sampled estimates and noise repeatable.
 rng(1, 'twister');
 
 config = coa.sim.ScenarioConfig();
@@ -43,12 +51,14 @@ ephemeris = coa.sim.loadEphemeris(config, local_config);
 preparePlotOutput(options);
 
 %% Initialize and propagate the shared truth
+
 [initial_state, initial_covariance, initial_factor] = ...
     coa.sim.makeInitialEstimate(config, ephemeris);
 scenario = coa.sim.propagateScenario(initial_state, config, ephemeris);
 plotTruthTrajectory(scenario, config, ephemeris, options);
 
 %% Run and display one filter realization
+
 % Truth is the nominal initial condition; each trial's estimate is a sample
 % drawn around it with the initial covariance.
 sampled_state = coa.sim.perturbInitialState(initial_state, initial_factor);
@@ -59,6 +69,7 @@ reportFilterRun(filter_run, config);
 plotPredictionHistory(filter_run.history, config, options);
 
 %% Repeat the filter and analyze its consistency
+
 fprintf(['\nReference filter run complete. Starting %d Monte Carlo ' ...
          'runs...\n'], options.monte_carlo_runs);
 monte_carlo = coa.sim.runMonteCarlo(scenario, initial_state, initial_covariance, ...
