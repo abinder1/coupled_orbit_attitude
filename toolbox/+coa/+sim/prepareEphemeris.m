@@ -4,7 +4,7 @@ function parameters = prepareEphemeris(config, data)
     % PREPAREEPHEMERIS Build the force model and scaled dynamics from DE440 data.
     arguments
         config (1, 1) coa.sim.ScenarioConfig
-        data
+        data (1, 1) struct
     end
     constants = emframe.de440.constants(data);
     force = emframe.makeForceModel(constants);

@@ -8,8 +8,7 @@ function rotating = reportingStates(time, states, config)
         states (18, :) double {mustBeReal, mustBeFinite}
         config (1, 1) coa.sim.ScenarioConfig
     end
-    import coa.sim.*
-    import coa.sim.internal.*
+    import coa.sim.internal.reportingJacobian
     if size(states, 2) ~= numel(time)
         error('coa:sim:reportingStates:SampleCount', ...
               'Each sample time must have one state.');

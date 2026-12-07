@@ -5,14 +5,13 @@ function history = appendPredictionHistory(history, time, packed, truth, config)
     % Errors are signed Cartesian components; sigmas are componentwise.
     %   Implements eq:pf-dimensional-reporting (docs/derivations/pulsating_filter.tex).
     arguments
-        history
-        time
-        packed
-        truth
+        history (1, 1) struct
+        time (1, :) double
+        packed (342, :) double
+        truth (18, :) double
         config (1, 1) coa.sim.ScenarioConfig
     end
-    import coa.sim.*
-    import coa.sim.internal.*
+    import coa.sim.internal.reportingJacobian
     state_error = packed(1:18, :) - truth;
     variance = zeros(18, numel(time));
     for k = 1:numel(time)

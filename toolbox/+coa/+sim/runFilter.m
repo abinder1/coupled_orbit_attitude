@@ -7,9 +7,9 @@ function filter_run = runFilter(scenario, initial_state, ...
     %     config, 'samples_per_interval', n) records the prediction history at n
     % evenly spaced times per update interval (default 31), endpoints included.
     arguments
-        scenario
-        initial_state
-        initial_covariance
+        scenario (1, 1) struct
+        initial_state (18, 1) double
+        initial_covariance (18, 18) double
         config (1, 1) coa.sim.ScenarioConfig
         options.samples_per_interval (1, 1) double {mustBeIntegerAtLeastTwo} = 31
     end

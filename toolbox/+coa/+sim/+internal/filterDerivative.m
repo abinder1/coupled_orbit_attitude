@@ -2,8 +2,7 @@
 
 function derivative = filterDerivative(time, packed, config, process_noise)
     % FILTERDERIVATIVE CR3BP state and covariance derivative for the filter.
-    import coa.sim.*
-    import coa.sim.internal.*
+    import coa.sim.internal.frameScales
     parameters = config.ephemeris_parameters;
     frame = frameScales(time, parameters);
     force = parameters.force;

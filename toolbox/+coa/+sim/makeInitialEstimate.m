@@ -7,8 +7,9 @@ function [state, covariance, factor] = makeInitialEstimate(config)
     arguments
         config (1, 1) coa.sim.ScenarioConfig
     end
-    import coa.sim.*
-    import coa.sim.internal.*
+    import coa.sim.internal.frameScales
+    import coa.sim.internal.initialCovariance
+    import coa.sim.internal.makeInitialState
     state = makeInitialState(config);
     [rotating_covariance, rotating_factor] = initialCovariance(config);
     frame = frameScales(0, config.ephemeris_parameters);

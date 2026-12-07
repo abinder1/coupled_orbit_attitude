@@ -14,11 +14,11 @@ function monte_carlo = runMonteCarlo(scenario, initial_state, ...
     %     'run_count', n, 'nees_confidence', p) runs n trials (default 100) and
     % sets the two-sided ANEES bounds at confidence p (default 0.95).
     arguments
-        scenario
-        initial_state
-        initial_covariance
-        initial_factor
-        filter_run
+        scenario (1, 1) struct
+        initial_state (18, 1) double
+        initial_covariance (18, 18) double
+        initial_factor (18, 18) double
+        filter_run (1, 1) struct
         config (1, 1) coa.sim.ScenarioConfig
         options.run_count (1, 1) double {mustBeInteger, mustBePositive} = 100
         options.nees_confidence (1, 1) double {mustBeProbability} = 0.95

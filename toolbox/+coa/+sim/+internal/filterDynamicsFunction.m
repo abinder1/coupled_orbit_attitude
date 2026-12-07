@@ -5,7 +5,7 @@ function rhs = filterDynamicsFunction(config, process_noise)
     % Pulsating coordinates, fixed-scaled solver time.
     arguments
         config (1, 1) coa.sim.ScenarioConfig
-        process_noise
+        process_noise (1, 1) struct
     end
     rhs = @(time, packed) ...
         coa.sim.internal.filterDerivative(time, packed, config, process_noise);

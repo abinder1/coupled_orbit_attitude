@@ -6,15 +6,14 @@ function update = measurementUpdate(prior_state, prior_covariance, ...
     % MEASUREMENTUPDATE Simulate one noisy observation and apply the EKF update.
     %   Implements eq:pf-simulated-measurement (docs/derivations/pulsating_filter.tex).
     arguments
-        prior_state
-        prior_covariance
-        truth_state
-        measurement_covariances
+        prior_state (18, 1) double
+        prior_covariance (18, 18) double
+        truth_state (18, 1) double
+        measurement_covariances (1, 1) struct
         config (1, 1) coa.sim.ScenarioConfig
-        time
+        time (1, 1) double
     end
-    import coa.sim.*
-    import coa.sim.internal.*
+    import coa.sim.internal.reportingJacobian
     sensors = config.measurement_sensors;
     J = reportingJacobian(time, config);
     adapter = @coa.meas.pulsatingMeasurementModels;

@@ -20,8 +20,11 @@ classdef FilterRunTest < matlab.unittest.TestCase
     methods (Test)
 
         function pulsatingEstimateAndFilterUseScaledFrame(tc)
-            import coa.sim.*
-            import coa.sim.internal.*
+            import coa.sim.makeInitialEstimate
+            import coa.sim.internal.calibratedProcessNoise
+            import coa.sim.internal.filterDynamicsFunction
+            import coa.sim.internal.frameScales
+            import coa.sim.internal.initialCovariance
             [parameters, config] = syntheticScenarioInputs();
             [state, covariance, factor] = makeInitialEstimate(config);
             [rotating_covariance, rotating_factor] = initialCovariance(config);
@@ -48,8 +51,9 @@ classdef FilterRunTest < matlab.unittest.TestCase
         end
 
         function pulsatingMeasurementUpdateAndStatisticsAreFrameInvariant(tc)
-            import coa.sim.*
-            import coa.sim.internal.*
+            import coa.sim.internal.measurementUpdate
+            import coa.sim.internal.reportingJacobian
+            import coa.sim.internal.reportingUpdate
             [parameters, config, rotating_truth] = syntheticEphemerisInputs();
             config.ephemeris_parameters = parameters;
             config.ekf_iterations = 1;
@@ -96,8 +100,10 @@ classdef FilterRunTest < matlab.unittest.TestCase
         end
 
         function reportingUsesCompleteTimeDependentCovariance(tc)
-            import coa.sim.*
-            import coa.sim.internal.*
+            import coa.sim.reportingStates
+            import coa.sim.internal.appendPredictionHistory
+            import coa.sim.internal.emptyHistory
+            import coa.sim.internal.reportingJacobian
             [parameters, config, state] = syntheticEphemerisInputs();
             config.ephemeris_parameters = parameters;
             config.length_scale = 384400;
@@ -133,8 +139,11 @@ classdef FilterRunTest < matlab.unittest.TestCase
         end
 
         function pulsatingFilterAndMonteCarloRunEndToEnd(tc)
-            import coa.sim.*
-            import coa.sim.internal.*
+            import coa.sim.makeInitialEstimate
+            import coa.sim.propagateScenario
+            import coa.sim.runFilter
+            import coa.sim.runMonteCarlo
+            import coa.sim.internal.reportingJacobian
             [~, config] = syntheticScenarioInputs();
             config.measurement_sensors = ["dsn_range_rate", "gnss_position"];
             config.ekf_iterations = 1;

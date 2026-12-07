@@ -20,8 +20,7 @@ classdef EphemerisPulsatingAccelerationTest < matlab.unittest.TestCase
     methods (Test)
 
         function pulsatingAccelerationMatchesRotatingDerivative(tc)
-            import coa.sim.*
-            import coa.frame.*
+            import coa.frame.pulsatingFrameScales
             import coa.orbit.ephemerisPulsatingAcceleration
             [parameters, ~, ~] = syntheticEphemerisInputs();
             force = parameters.force;
@@ -63,7 +62,6 @@ classdef EphemerisPulsatingAccelerationTest < matlab.unittest.TestCase
         function circularEphemerisAccelerationMatchesPulsatingCr3bp(tc)
             % A circular two-body Moon makes the Kepler rate constant, so the
             % truth is the CR3BP in Kepler-scaled time.
-            import coa.sim.*
             import coa.orbit.ephemerisPulsatingAcceleration
             fixture = refinementPointwiseInputs();
             force = emframe.makeForceModel(fixture.constants, ...

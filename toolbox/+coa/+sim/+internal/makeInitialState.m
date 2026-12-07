@@ -6,8 +6,10 @@ function state = makeInitialState(config)
     arguments
         config (1, 1) coa.sim.ScenarioConfig
     end
-    import coa.sim.*
-    import coa.sim.internal.*
+    import coa.sim.internal.initialTetherState
+    import coa.sim.internal.rendezvousState
+    import coa.sim.internal.singleBodyFunction
+    import coa.sim.internal.truthDynamicsFunction
     rotating = initialTetherState(config);
     parameters = config.ephemeris_parameters;
     tether = coa.sim.internal.pulsatingTetherState(rotating, parameters);

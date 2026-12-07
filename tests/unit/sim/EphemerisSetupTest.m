@@ -19,7 +19,8 @@ classdef EphemerisSetupTest < matlab.unittest.TestCase
     methods (Test)
 
         function preparesScaledDefaultForceFromDeConstants(tc)
-            import coa.sim.*
+            import coa.sim.ScenarioConfig
+            import coa.sim.prepareEphemeris
             fixture = refinementPointwiseInputs();
             data = addDeConstants(fixture);
             config = ScenarioConfig('ephemeris_start_et', 0, 'duration_s', 86400, ...
@@ -49,7 +50,8 @@ classdef EphemerisSetupTest < matlab.unittest.TestCase
 
         function preparedWindowCoversRoundedDuration(tc)
             % At this start, start + duration_s - start rounds below duration_s.
-            import coa.sim.*
+            import coa.sim.ScenarioConfig
+            import coa.sim.prepareEphemeris
             data = addDeConstants(refinementPointwiseInputs());
             config = ScenarioConfig('ephemeris_start_et', 43200.1, ...
                                     'duration_s', 3600.1, ...
@@ -65,7 +67,9 @@ classdef EphemerisSetupTest < matlab.unittest.TestCase
         function loadsConfiguredFilesAndPreparesTheScenario(tc)
             % A stub reader stands in for the DE440 files; the loader must
             % pass it the configured paths and prepare what it returns.
-            import coa.sim.*
+            import coa.sim.ScenarioConfig
+            import coa.sim.loadEphemeris
+            import coa.sim.prepareEphemeris
             clearDe440Environment(tc);
             folder = tc.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
             data = addDeConstants(refinementPointwiseInputs());
