@@ -5,6 +5,11 @@ function result = haloCorrectionDemo()
     %   result = haloCorrectionDemo() corrects and propagates the configured
     %   halo seed for both mass ratios, plots their residual histories and
     %   full-period orbits, and returns both correction results.
+    %   Clears its local workspace and command window and closes open figures.
+    clear;
+    clc;
+    close('all');
+
     experiment_folder = fileparts(mfilename('fullpath'));
     root_folder = fileparts(fileparts(experiment_folder));
     addpath(fullfile(root_folder, 'toolbox'));

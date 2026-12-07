@@ -7,6 +7,12 @@ function result = homotopySegmentDemo(config_path)
     %   epsilon = 1 segment sensitivities with independent state-only central
     %   differences. Pass a DE440 JSON config path to override the default.
     %   Requires the local DE440 files described in docs/guides/ephemeris_setup.md.
+    %   Clears its local workspace except config_path and the command window,
+    %   and closes open figures.
+    clearvars -except config_path;
+    clc;
+    close('all');
+
     experiment_folder = fileparts(mfilename('fullpath'));
     root = fileparts(fileparts(experiment_folder));
     if nargin < 1
