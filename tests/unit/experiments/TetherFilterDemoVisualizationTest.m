@@ -4,6 +4,7 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
     methods (TestMethodSetup)
 
         function addExamplePath(tc)
+            % Put the code under test on the path for this class.
             root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
             original_path = path;
             addpath(fullfile(root, 'experiments', 'tether_filter'));
@@ -15,7 +16,9 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
     methods (Test)
 
         function plotsComponentMagnitudesAndBounds(tc)
+            % Check that it plots component magnitudes and bounds.
             import tetherFilterDemoSupport.*
+
             history.time = [0, 1, 1, 2];
             history.position_error = (1:9)' * [-1e4, -1, 0, 1e-5];
             history.velocity_error = (1:9)' * [100, -0.1, 0, -1e-7];
@@ -30,6 +33,7 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
             tc.addTeardown(@closeNewFigures, existing);
             plotPredictionHistory(history, config, options);
             figures = setdiff(findall(groot, 'Type', 'figure'), existing);
+
             tc.assertNumElements(figures, 3);
 
             for body = 1:3
@@ -37,10 +41,13 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
                                      options.body_names(body) + " error magnitudes"));
                 tc.assertNumElements(fig, 1);
                 axes_list = findall(fig, 'Type', 'axes');
+
                 tc.assertNumElements(axes_list, 6);
+
                 for ax = reshape(axes_list, 1, [])
                     tile = ax.Layout.Tile;
                     row = 3 * (body - 1) + ceil(tile / 2);
+
                     if mod(tile, 2) == 1
                         errors = history.position_error(row, :);
                         sigma = history.position_sigma(row, :);
@@ -52,9 +59,11 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
                     tc.verifyEqual(ax.XScale, 'linear');
                     tc.verifyEqual(ax.YScale, 'log');
                     lines = findall(ax, 'Type', 'line');
+
                     tc.assertNumElements(lines, 2);
                     error_line = lines([lines.LineWidth] == 1.1);
                     bound_line = lines([lines.LineWidth] == 0.5);
+
                     tc.assertNumElements(error_line, 1);
                     tc.assertNumElements(bound_line, 1);
                     tc.verifyEqual(error_line.XData, history.time);
@@ -63,6 +72,7 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
                     tc.verifyEqual(bound_line.LineStyle, '-');
                     tc.verifyEqual(bound_line.Color, [0.45, 0.45, 0.45]);
                     shade = findall(ax, 'Type', 'patch');
+
                     tc.assertNumElements(shade, 1);
                     tc.verifyEqual(shade.XData(:)', ...
                                    [history.time, fliplr(history.time)]);
@@ -77,15 +87,20 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
         end
 
         function disabledHistoryDoesNotCreateFigures(tc)
+            % Check that disabled history does not create figures.
             import tetherFilterDemoSupport.*
+
             existing = findall(groot, 'Type', 'figure');
             options.plot_modes.prediction_history = "off";
             plotPredictionHistory(struct(), struct(), options);
+
             tc.verifyEqual(findall(groot, 'Type', 'figure'), existing);
         end
 
         function savesAndClosesHistoryFigures(tc)
+            % Check that it saves and closes history figures.
             import tetherFilterDemoSupport.*
+
             folder = tc.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
             history.time = [0, 1];
             history.position_error = repmat([-2, 1], 9, 1);
@@ -103,14 +118,18 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
             existing = findall(groot, 'Type', 'figure');
             tc.addTeardown(@closeNewFigures, existing);
             plotPredictionHistory(history, config, options);
+
             tc.verifyEqual(findall(groot, 'Type', 'figure'), existing);
             images = dir(fullfile(folder.Folder, 'prediction_history_*.png'));
+
             tc.assertNumElements(images, 3);
             tc.verifyGreaterThan([images.bytes], 0);
         end
 
         function marksMeasurementTimesOnRangePlot(tc)
+            % Check that it marks measurement times on range plot.
             import tetherFilterDemoSupport.*
+
             root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
             addpath(fullfile(root, 'toolbox'));
             state = (1:18)';
@@ -127,11 +146,14 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
 
             plotTruthTrajectory(scenario, config, parameters, options);
             fig = setdiff(findall(groot, 'Type', 'figure'), existing);
+
             tc.assertNumElements(fig, 1);
             axes_list = findall(fig, 'Type', 'axes');
             range_ax = axes_list(arrayfun(@(ax) ax.Layout.Tile == 2, axes_list));
+
             tc.assertNumElements(range_ax, 1);
             markers = findall(range_ax, 'Type', 'constantline');
+
             tc.assertNumElements(markers, 2);
             tc.verifyEqual(sort([markers.Value]), [1, 3]);
             tc.verifyEqual({markers.LineStyle}, {'--', '--'});
@@ -140,7 +162,10 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
         end
 
         function pulsatingTrajectoryPlotUsesRotatingPositionsAndVelocities(tc)
+            % Check that pulsating trajectory plot uses rotating positions and
+            % velocities.
             import tetherFilterDemoSupport.*
+
             root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
             addpath(fullfile(root, 'toolbox'));
             state = (1:18)' / 10;
@@ -156,6 +181,7 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
             tc.addTeardown(@closeNewFigures, existing);
             plotTruthTrajectory(scenario, config, parameters, options);
             fig = setdiff(findall(groot, 'Type', 'figure'), existing);
+
             tc.assertNumElements(fig, 1);
             axes_list = findall(fig, 'Type', 'axes');
             range_ax = axes_list(arrayfun(@(ax) ax.Layout.Tile == 2, axes_list));
@@ -170,12 +196,15 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
             speed = -sum(relative_position .* relative_velocity, 1) ./ range * 1000;
             range_line = findall(range_ax, 'Type', 'line');
             speed_line = findall(speed_ax, 'Type', 'line');
+
             tc.verifyEqual(range_line.YData, range, 'AbsTol', 1e-12);
             tc.verifyEqual(speed_line.YData, speed, 'AbsTol', 1e-12);
         end
 
         function rmseUsesLogarithmicYAxes(tc)
+            % Check that RMSE uses logarithmic y axes.
             import tetherFilterDemoSupport.*
+
             monte_carlo.errors = reshape(1:108, [2, 3, 18]) / 100;
             monte_carlo.covariances = repmat(eye(18), 1, 1, 3);
             monte_carlo.time_minutes = [1, 2, 3];
@@ -189,9 +218,12 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
 
             tetherFilterDemoSupport.plotRmse(monte_carlo, config, options);
             fig = setdiff(findall(groot, 'Type', 'figure'), existing);
+
             tc.assertNumElements(fig, 1);
             axes_list = findall(fig, 'Type', 'axes');
+
             tc.assertNumElements(axes_list, 18);
+
             for ax = reshape(axes_list, 1, [])
                 tile = ax.Layout.Tile;
                 row = ceil(tile / 3);
@@ -199,16 +231,21 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
                 is_velocity = row > 3;
                 state = 9 * is_velocity + 3 * (body - 1) + row - 3 * is_velocity;
                 scale = config.length_scale;
+
                 if is_velocity
                     scale = scale / config.time_scale * 1000;
                 end
+
                 expected_rmse = sqrt(mean(monte_carlo.errors(:, :, state).^2, 1));
+
                 tc.verifyEqual(ax.XScale, 'linear');
                 tc.verifyEqual(ax.YScale, 'log');
                 lines = findall(ax, 'Type', 'line');
+
                 tc.assertNumElements(lines, 2);
                 rmse_line = lines(strcmp({lines.Marker}, 'o'));
                 sigma_line = lines(strcmp({lines.LineStyle}, '--'));
+
                 tc.assertNumElements(rmse_line, 1);
                 tc.assertNumElements(sigma_line, 1);
                 tc.verifyEqual(rmse_line.YData, expected_rmse * scale);
@@ -217,7 +254,9 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
         end
 
         function relativeCornerUsesMetersPerSecond(tc)
+            % Check that relative corner uses meters per second.
             import tetherFilterDemoSupport.*
+
             state = zeros(18, 1);
             state(4) = 1;
             state(14) = 1;
@@ -240,14 +279,18 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
 
             plotRelativeCorner(monte_carlo, config, options);
             figures = setdiff(findall(groot, 'Type', 'figure'), existing);
+
             tc.assertNumElements(figures, 2);
+
             for fig = reshape(figures, 1, [])
                 axes_list = findall(fig, 'Type', 'axes');
                 texts = strings(0);
+
                 for ax = reshape(axes_list, 1, [])
                     texts = [texts; string(ax.XLabel.String(:)); ...
                              string(ax.YLabel.String(:))]; %#ok<AGROW>
                 end
+
                 for index = 4:6
                     label = sprintf('\\sigma=%.2g m/s', expected_sigma(index));
                     tc.verifyTrue(any(texts == label));
@@ -260,9 +303,11 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
 end
 
 function closeNewFigures(existing)
+    % Close the figures opened since existing was captured.
     close(setdiff(findall(groot, 'Type', 'figure'), existing));
 end
 
 function moon = varyingMoon(time)
+    % Moon query whose separation grows linearly: [position, velocity, acceleration].
     moon = [[1 + 0.1 * time; 0; 0], [0.1; 0; 0], zeros(3, 1)];
 end

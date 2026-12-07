@@ -5,9 +5,11 @@ classdef PackStateCovarianceTest < matlab.unittest.TestCase
     methods (Test)
 
         function roundTripsAndSymmetrizes(tc)
+            % Check that packing round-trips and unpacking symmetrizes.
             state = sin(1:18)';
             covariance = reshape(cos(1:324), 18, 18);
             packed = coa.filter.packStateCovariance(state, covariance);
+
             tc.verifySize(packed, [342, 1]);
             [unpacked_state, unpacked_covariance] = ...
                 coa.filter.unpackStateCovariance(packed);

@@ -14,6 +14,7 @@ classdef TetherInitialCovarianceTest < matlab.unittest.TestCase
     methods (Test)
 
         function covarianceEqualsFactorProductAndIsSymmetric(tc)
+            % Check that covariance equals factor product and is symmetric.
             [p, a] = coa.filter.tetherInitialCovariance(tc.eta, tc.sigma);
 
             tc.verifySize(p, [18, 18]);
@@ -23,6 +24,7 @@ classdef TetherInitialCovarianceTest < matlab.unittest.TestCase
         end
 
         function relativeAndComStatesHaveRequestedSigmas(tc)
+            % Check that relative and COM states have requested sigmas.
             p = coa.filter.tetherInitialCovariance(tc.eta, tc.sigma);
             e = tc.eta;
             % Map the body errors back to c = (1 - eta) p1 + eta p2 and
@@ -47,12 +49,14 @@ classdef TetherInitialCovarianceTest < matlab.unittest.TestCase
         end
 
         function comErrorLeavesSeparationUnchanged(tc)
+            % Check that COM error leaves separation unchanged.
             sigma = tc.sigma;
             sigma.relative_position = 0;
             sigma.relative_velocity = 0;
             [~, a] = coa.filter.tetherInitialCovariance(tc.eta, sigma);
 
             error_state = a * randn(18, 1);
+
             tc.verifyEqual(error_state(4:6) - error_state(1:3), zeros(3, 1), ...
                            "AbsTol", 1e-12);
             tc.verifyEqual(error_state(13:15) - error_state(10:12), ...
@@ -60,6 +64,7 @@ classdef TetherInitialCovarianceTest < matlab.unittest.TestCase
         end
 
         function payloadIsIndependentOfThePair(tc)
+            % Check that payload is independent of the pair.
             p = coa.filter.tetherInitialCovariance(tc.eta, tc.sigma);
 
             tc.verifyEqual(p(7:9, 1:6), zeros(3, 6), "AbsTol", 0);
@@ -71,6 +76,7 @@ classdef TetherInitialCovarianceTest < matlab.unittest.TestCase
         end
 
         function equalMassesWithEqualSigmasGiveExpectedBodyVariance(tc)
+            % Check that equal masses with equal sigmas give expected body variance.
             sigma = struct("com_position", 3, "com_velocity", 1, ...
                            "relative_position", 4, "relative_velocity", 2, ...
                            "payload_position", 1, "payload_velocity", 1);
@@ -81,17 +87,21 @@ classdef TetherInitialCovarianceTest < matlab.unittest.TestCase
         end
 
         function invalidInputsErrorWithIdentifiers(tc)
+            % Check that invalid inputs raise errors with their identifiers.
             bad = tc.sigma;
             bad.com_position = -1;
+
             tc.verifyError(@() coa.filter.tetherInitialCovariance(tc.eta, bad), ...
                            "coa:filter:tetherInitialCovariance:InvalidSigma");
 
             missing = rmfield(tc.sigma, "payload_velocity");
             args = {tc.eta, missing};
+
             tc.verifyError(@() coa.filter.tetherInitialCovariance(args{:}), ...
                            "coa:filter:tetherInitialCovariance:MissingField");
 
             args = {1.2, tc.sigma};
+
             tc.verifyError(@() coa.filter.tetherInitialCovariance(args{:}), ...
                            "coa:filter:tetherInitialCovariance:" + ...
                            "InvalidMassFraction");

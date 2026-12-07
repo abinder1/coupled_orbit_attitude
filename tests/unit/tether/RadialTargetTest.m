@@ -6,6 +6,7 @@ classdef RadialTargetTest < matlab.unittest.TestCase
     methods (TestMethodSetup)
 
         function addPaths(tc)
+            % Put the code under test on the path for this class.
             root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
             original_path = path;
             addpath(fullfile(root, 'toolbox'));
@@ -17,12 +18,14 @@ classdef RadialTargetTest < matlab.unittest.TestCase
     methods (Test)
 
         function fixedPhysicalLengthUsesChangingPulsatingLength(tc)
+            % Check that fixed physical length uses changing pulsating length.
             target = @coa.tether.radialTarget;
             direction = [1; 2; 2] / 3;
             length = 200;
             separation_rate = 0.1;
             separations = [350000, 420000];
             pulsating_lengths = zeros(1, 2);
+
             for k = 1:2
                 separation = separations(k);
                 ell = length / separation;
@@ -36,10 +39,12 @@ classdef RadialTargetTest < matlab.unittest.TestCase
                 tc.verifyEqual(actual_rate, 0, 'AbsTol', 1e-15);
                 tc.verifyEqual(accel, 0, 'AbsTol', 1e-14);
             end
+
             tc.verifyNotEqual(pulsating_lengths(1), pulsating_lengths(2));
         end
 
         function preservesDimensionalReferenceAndRate(tc)
+            % Check that it preserves dimensional reference and rate.
             target = @coa.tether.radialTarget;
             separation = 400000;
             separation_rate = 0.1;
@@ -71,6 +76,7 @@ classdef RadialTargetTest < matlab.unittest.TestCase
         end
 
         function fixedAndPhysicalUnitsAgree(tc)
+            % Check that fixed and physical units agree.
             target = @coa.tether.radialTarget;
             relative = [0.0005; 0.0001; -0.0002; 0.01; -0.02; 0.03];
             separation = 400000;
@@ -104,6 +110,7 @@ classdef RadialTargetTest < matlab.unittest.TestCase
         end
 
         function matchesExistingRotatingSpringDamper(tc)
+            % Check that it matches existing rotating spring damper.
             target = @coa.tether.radialTarget;
             % Relative velocity in 1/s, comparable to a 200 km tether's spin.
             relative = [0.0005; 0.0001; -0.0002; 2.5e-6 * [0.01; -0.02; 0.03]];
@@ -135,12 +142,14 @@ classdef RadialTargetTest < matlab.unittest.TestCase
         end
 
         function rejectsInvalidInputs(tc)
+            % Check that it rejects invalid inputs.
             target = @coa.tether.radialTarget;
             coincident = [zeros(3, 1); ones(3, 1)];
             identifier = ...
                 'coa:tether:radialTarget:Coincident';
             tc.verifyError(@() target(coincident, 1, 0, 1, 0, 0, 1, 1), identifier);
             relative = [1; 0; 0; 0; 0; 0];
+
             tc.verifyError(@() target(relative, 0, 0, 1, 0, 0, 1, 1), ...
                            'MATLAB:validators:mustBePositive');
             tc.verifyError(@() target(relative, 1, 0, 1, 0, 0, -1, 1), ...

@@ -6,6 +6,7 @@ classdef FilterRunTest < matlab.unittest.TestCase
     methods (TestMethodSetup)
 
         function addDependencyPaths(tc)
+            % Put the code under test on the path for this class.
             root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
             original_path = path;
             addpath(fullfile(root, 'toolbox'));
@@ -20,22 +21,28 @@ classdef FilterRunTest < matlab.unittest.TestCase
     methods (Test)
 
         function pulsatingEstimateAndFilterUseScaledFrame(tc)
+            % Check that pulsating estimate and filter use scaled frame.
             import coa.sim.makeInitialEstimate
             import coa.sim.internal.calibratedProcessNoise
             import coa.sim.internal.filterDynamicsFunction
             import coa.sim.internal.frameScales
             import coa.sim.internal.initialCovariance
+
+            % The pulsating covariance maps back to the rotating one through J,
+            % with position-velocity cross terms from the separation rate.
             [parameters, config] = syntheticScenarioInputs();
             [state, covariance, factor] = makeInitialEstimate(config, parameters);
             [rotating_covariance, rotating_factor] = initialCovariance(config);
             frame = frameScales(0, parameters);
             jacobian = @coa.frame.pulsatingThreeBodyJacobian;
             J = jacobian(frame.separation, frame.separation_rate);
+
             tc.verifyEqual(J * covariance * J', rotating_covariance, 'AbsTol', 1e-14);
             tc.verifyEqual(J * factor, rotating_factor, 'AbsTol', 1e-14);
             tc.verifyEqual(covariance, factor * factor', 'AbsTol', 1e-14);
             tc.verifyGreaterThan(norm(covariance(1:9, 10:18), 'fro'), 1e-15);
 
+            % The payload rows of the filter RHS are the pulsating CR3BP.
             noise = calibratedProcessNoise(config);
             rhs = filterDynamicsFunction(config, parameters, noise);
             time = config.duration / 2;
@@ -51,9 +58,13 @@ classdef FilterRunTest < matlab.unittest.TestCase
         end
 
         function pulsatingMeasurementUpdateAndStatisticsAreFrameInvariant(tc)
+            % Check that pulsating measurement update and statistics are frame
+            % invariant.
             import coa.sim.internal.measurementUpdate
             import coa.sim.internal.reportingJacobian
             import coa.sim.internal.reportingUpdate
+
+            % A rotating prior and covariance, expressed in pulsating terms.
             [parameters, config, rotating_truth] = syntheticEphemerisInputs();
             config.ekf_iterations = 1;
             time = 0.12;
@@ -62,6 +73,8 @@ classdef FilterRunTest < matlab.unittest.TestCase
             A = eye(18) + 0.01 * reshape(sin(1:324), 18, 18);
             rotating_P = 1e-5 * (A * A');
             covariances = coa.meas.covariances(1, 1);
+
+            % The same seed gives both updates the same measurement noise.
             initial_rng = rng;
             tc.addTeardown(@rng, initial_rng);
             rng(12);
@@ -73,6 +86,7 @@ classdef FilterRunTest < matlab.unittest.TestCase
             fixed = fixedFrameUpdate(rotating_prior, rotating_P, rotating_truth, ...
                                      covariances, config);
             reported = reportingUpdate(update, time, parameters);
+
             tc.verifyEqual(reported.posterior_state, fixed.posterior_state, ...
                            'AbsTol', 1e-9);
             tc.verifyEqual(reported.posterior_covariance, ...
@@ -83,11 +97,16 @@ classdef FilterRunTest < matlab.unittest.TestCase
             tc.verifyEqual(update.innovation_covariance, ...
                            fixed.innovation_covariance, ...
                            'AbsTol', 1e-12);
+
+            % NEES is invariant under the linear map, for the whole state and
+            % for each body.
             puls_error = update.truth_state - update.posterior_state;
             rot_error = reported.truth_state - reported.posterior_state;
             puls_nees = puls_error' * (update.posterior_covariance \ puls_error);
             rot_nees = rot_error' * (reported.posterior_covariance \ rot_error);
+
             tc.verifyEqual(puls_nees, rot_nees, 'RelTol', 1e-7);
+
             for body = 1:3
                 rows = coa.util.bodyRows(body);
                 a = puls_error(rows)' * ...
@@ -99,10 +118,13 @@ classdef FilterRunTest < matlab.unittest.TestCase
         end
 
         function reportingUsesCompleteTimeDependentCovariance(tc)
+            % Check that reporting uses complete time dependent covariance.
             import coa.sim.reportingStates
             import coa.sim.internal.appendPredictionHistory
             import coa.sim.internal.emptyHistory
             import coa.sim.internal.reportingJacobian
+
+            % A fully correlated covariance, so dropping cross terms would show.
             [parameters, config, state] = syntheticEphemerisInputs();
             config.length_scale = 384400;
             config.time_scale = 375190.258892627;
@@ -115,33 +137,43 @@ classdef FilterRunTest < matlab.unittest.TestCase
             history = appendPredictionHistory(emptyHistory(), times, ...
                                               packed, truth, config, parameters);
             rotating = reportingStates(times, truth, parameters);
+
             for k = 1:2
                 J = reportingJacobian(times(k), parameters);
                 rot_error = J * error;
                 rot_P = J * P * J';
+
                 tc.verifyEqual(rotating(:, k), J * state, 'AbsTol', 1e-14);
                 tc.verifyEqual(history.position_error(:, k), ...
                                rot_error(1:9) * config.length_scale, 'AbsTol', 1e-8);
                 scale = config.length_scale / config.time_scale * 1000;
+
                 tc.verifyEqual(history.velocity_error(:, k), ...
                                rot_error(10:18) * scale, 'AbsTol', 1e-10);
                 tc.verifyEqual(history.velocity_sigma(:, k), ...
                                sqrt(diag(rot_P(10:18, 10:18))) * scale, ...
                                'AbsTol', 1e-10);
+
+                % Scaling only the velocity block would differ from J P J'.
                 simple_P = (J(10, 10)^2) * P(10:18, 10:18);
+
                 tc.verifyGreaterThan(norm(rot_P(10:18, 10:18) - simple_P, 'fro'), ...
                                      1e-8);
             end
+
             invalid = @() reportingStates(times, truth(:, 1), parameters);
+
             tc.verifyError(invalid, 'coa:sim:reportingStates:SampleCount');
         end
 
         function pulsatingFilterAndMonteCarloRunEndToEnd(tc)
+            % Check that pulsating filter and Monte Carlo run end to end.
             import coa.sim.makeInitialEstimate
             import coa.sim.propagateScenario
             import coa.sim.runFilter
             import coa.sim.runMonteCarlo
             import coa.sim.internal.reportingJacobian
+
             [parameters, config] = syntheticScenarioInputs();
             config.measurement_sensors = ["dsn_range_rate", "gnss_position"];
             config.ekf_iterations = 1;
@@ -159,10 +191,12 @@ classdef FilterRunTest < matlab.unittest.TestCase
             tc.verifyTrue(all(isfinite(result.nees), 'all'));
             tc.verifyFalse(isfield(result, 'nis'));
             tc.verifyFalse(isfield(result, 'anis'));
+
             for k = 1:numel(config.measurement_times)
                 time = config.measurement_times(k);
                 J = reportingJacobian(time, parameters);
                 expected_truth = J * deval(scenario.truth_solution, time);
+
                 tc.verifyEqual(run.updates(k).truth_state, expected_truth, ...
                                'AbsTol', 1e-12);
             end

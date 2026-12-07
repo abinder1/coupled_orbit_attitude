@@ -5,6 +5,7 @@ classdef EphemerisSetupTest < matlab.unittest.TestCase
     methods (TestMethodSetup)
 
         function addDependencyPaths(tc)
+            % Put the code under test on the path for this class.
             root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
             original_path = path;
             addpath(fullfile(root, 'toolbox'));
@@ -19,8 +20,10 @@ classdef EphemerisSetupTest < matlab.unittest.TestCase
     methods (Test)
 
         function preparesScaledDefaultForceFromDeConstants(tc)
+            % Check that it prepares scaled default force from DE constants.
             import coa.sim.ScenarioConfig
             import coa.sim.prepareEphemeris
+
             fixture = refinementPointwiseInputs();
             data = addDeConstants(fixture);
             config = ScenarioConfig('ephemeris_start_et', 0, 'duration_s', 86400, ...
@@ -44,6 +47,7 @@ classdef EphemerisSetupTest < matlab.unittest.TestCase
 
             data.constant_names = data.constant_names(2:end);
             data.constant_values = data.constant_values(2:end);
+
             tc.verifyError(@() prepareEphemeris(config, data), ...
                            'emframe:de440:constants:MissingDeConstant');
         end
@@ -52,15 +56,18 @@ classdef EphemerisSetupTest < matlab.unittest.TestCase
             % At this start, start + duration_s - start rounds below duration_s.
             import coa.sim.ScenarioConfig
             import coa.sim.prepareEphemeris
+
             data = addDeConstants(refinementPointwiseInputs());
             config = ScenarioConfig('ephemeris_start_et', 43200.1, ...
                                     'duration_s', 3600.1, ...
                                     'length_scale', 384400, ...
                                     'time_scale', 375190.258892627);
             start = config.ephemeris_start_et;
+
             tc.assertLessThan((start + config.duration_s) - start, config.duration_s);
             parameters = prepareEphemeris(config, data);
             final_time = config.duration_s / config.time_scale;
+
             tc.verifyWarningFree(@() parameters.ephemeris.moon(final_time));
         end
 
@@ -70,6 +77,7 @@ classdef EphemerisSetupTest < matlab.unittest.TestCase
             import coa.sim.ScenarioConfig
             import coa.sim.loadEphemeris
             import coa.sim.prepareEphemeris
+
             clearDe440Environment(tc);
             folder = tc.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
             data = addDeConstants(refinementPointwiseInputs());
@@ -95,6 +103,7 @@ classdef EphemerisSetupTest < matlab.unittest.TestCase
             parameters = loadEphemeris(config, config_path);
             reference = prepareEphemeris(config, data);
             state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
+
             tc.verifyEqual(emframe.dynamics.embRotating(0.1, state, parameters), ...
                            emframe.dynamics.embRotating(0.1, state, reference));
         end
@@ -103,6 +112,8 @@ classdef EphemerisSetupTest < matlab.unittest.TestCase
 end
 
 function data = addDeConstants(fixture)
+    % Add the DE header constants (GMs in AU^3/day^2, AU, EMRAT) that
+    % emframe.de440.constants reads.
     data = fixture.ephemeris;
     gm = fixture.constants.gm;
     combined_gm = [gm(1:3), gm(4) + gm(5), gm(6:11)];
