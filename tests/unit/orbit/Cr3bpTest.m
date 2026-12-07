@@ -1,7 +1,8 @@
 % Copyright (c) 2026 Andrew Binder
 
 classdef Cr3bpTest < matlab.unittest.TestCase
-    % Tests for coa.orbit.cr3bp
+    % Tests for coa.orbit.cr3bp (eq:pf-cr3bp-geometry, eq:pf-cr3bp-acceleration,
+    % eq:pf-cr3bp-components, eq:pf-cr3bp-jacobian)
 
     properties (TestParameter)
         mu = {0.0121505856, 0.3, 1e-6}

@@ -1,8 +1,8 @@
 % Copyright (c) 2026 Andrew Binder
 
 classdef PulsatingThreeBodyJacobianTest < matlab.unittest.TestCase
-    % Tests for coa.frame.pulsatingThreeBodyJacobian (the per-body maps are
-    % tested in emframe's PulsatingMapsTest).
+    % Tests for coa.frame.pulsatingThreeBodyJacobian (the per-body maps are tested in
+    % emframe's PulsatingMapsTest) (eq:pf-three-body-jacobian)
     methods (TestMethodSetup)
 
         function addToolboxPath(tc)

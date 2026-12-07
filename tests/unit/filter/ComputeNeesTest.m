@@ -1,7 +1,7 @@
 % Copyright (c) 2026 Andrew Binder
 
 classdef ComputeNeesTest < matlab.unittest.TestCase
-    % Tests for coa.filter.computeNees.
+    % Tests for coa.filter.computeNees (eq:pf-nees, eq:pf-anees)
 
     methods (Test)
 

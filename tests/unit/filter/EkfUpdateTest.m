@@ -1,7 +1,8 @@
 % Copyright (c) 2026 Andrew Binder
 
 classdef EkfUpdateTest < matlab.unittest.TestCase
-    % Tests for coa.filter.ekfUpdate.
+    % Tests for coa.filter.ekfUpdate (eq:pf-iekf-iteration, eq:pf-iekf-stop,
+    % eq:pf-joseph-update)
 
     properties (Constant)
         state = [0.3; 0.2; 0.1; 0.35; 0.1; 0.15; -0.5; 0.4; 0.2; ...

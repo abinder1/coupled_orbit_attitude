@@ -1,7 +1,9 @@
 % Copyright (c) 2026 Andrew Binder
 
 classdef MeasurementModelsTest < matlab.unittest.TestCase
-    % Tests for coa.meas measurement models and primitives.
+    % Tests for coa.meas measurement models and primitives
+    % (eq:pf-measurement-chain-rule, eq:pf-relative-scaled-state, eq:pf-range-partials,
+    % eq:pf-sensor-group-jacobians)
 
     properties (TestParameter)
         state = {

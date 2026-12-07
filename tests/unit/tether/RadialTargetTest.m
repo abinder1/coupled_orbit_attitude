@@ -1,6 +1,8 @@
 % Copyright (c) 2026 Andrew Binder
 
 classdef RadialTargetTest < matlab.unittest.TestCase
+    % Tests for coa.tether.radialTarget (eq:pf-tether-dimensional-length,
+    % eq:pf-spring-damper-target, eq:pf-scaled-tether)
     methods (TestMethodSetup)
 
         function addPaths(tc)

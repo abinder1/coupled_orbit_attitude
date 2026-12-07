@@ -1,7 +1,8 @@
 % Copyright (c) 2026 Andrew Binder
 
 classdef TetherInitialCovarianceTest < matlab.unittest.TestCase
-    % Tests for coa.filter.tetherInitialCovariance.
+    % Tests for coa.filter.tetherInitialCovariance (eq:pf-initial-error-map,
+    % eq:pf-initial-covariance)
 
     properties (Constant)
         eta = 0.3

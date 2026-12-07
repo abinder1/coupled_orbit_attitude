@@ -1,7 +1,8 @@
 % Copyright (c) 2026 Andrew Binder
 
 classdef FilterRunTest < matlab.unittest.TestCase
-    % Tests for the coa.sim filter, measurement update, reporting and Monte Carlo.
+    % Tests for the coa.sim filter, measurement update, reporting and Monte Carlo
+    % (eq:pf-simulated-measurement, eq:pf-reporting-map, eq:pf-dimensional-reporting)
     methods (TestMethodSetup)
 
         function addDependencyPaths(tc)

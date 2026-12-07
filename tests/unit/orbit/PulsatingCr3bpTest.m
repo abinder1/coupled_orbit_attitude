@@ -1,7 +1,7 @@
 % Copyright (c) 2026 Andrew Binder
 
 classdef PulsatingCr3bpTest < matlab.unittest.TestCase
-    % Tests for coa.orbit.pulsatingCr3bp.
+    % Tests for coa.orbit.pulsatingCr3bp (eq:pf-pulsating-cr3bp)
     methods (TestMethodSetup)
 
         function addToolboxPath(tc)

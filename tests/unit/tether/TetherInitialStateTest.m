@@ -1,7 +1,7 @@
 % Copyright (c) 2026 Andrew Binder
 
 classdef TetherInitialStateTest < matlab.unittest.TestCase
-    % Tests for coa.tether.tetherInitialState.
+    % Tests for coa.tether.tetherInitialState (eq:pf-tether-initial-state)
 
     methods (Test)
 
