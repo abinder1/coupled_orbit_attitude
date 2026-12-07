@@ -4,8 +4,9 @@ function result = referenceContinuityDemo(config_path)
     % REFERENCECONTINUITYDEMO Visualize a DE440-timed reference and its constraints.
     %   result = referenceContinuityDemo() discretizes one corrected CR3BP
     %   revolution into four segments with DE440 frame scales, plots the
-    %   patches, continuity defects and sparse Jacobian, and compares a
-    %   Jacobian-vector product with independent state-only finite differences.
+    %   patches, continuity defects and sparse Jacobian, compares a
+    %   Jacobian-vector product with independent state-only finite differences,
+    %   and corrects a perturbed reference with the Gauss-Newton KKT system.
     %   Pass a DE440 JSON config path to override the tether-filter default.
     %   Requires the local DE440 files described in docs/guides/ephemeris_setup.md.
     %   Clears its local workspace except config_path and the command window,
@@ -64,12 +65,35 @@ function result = referenceContinuityDemo(config_path)
             directional_error);
     plotReference(patches, arcs, jacobian, state_defects, epoch_defects, ...
                   predicted, numerical);
+    count = size(patches.states, 2);
+    variable_count = numel(variables);
+    weights = spdiags([ones(6 * count, 1); zeros(count - 1, 1); ...
+                       1e-3 * ones(count - 1, 1)], 0, variable_count, variable_count);
+    problem = struct('reference', variables, 'weights', weights, ...
+                     'template', patches, 'parameters', parameters, ...
+                     'options', struct());
+    initial = [variables + 1e-5 * sin((1:variable_count).'); ...
+               zeros(numel(constraints), 1)];
+    residual_fn = @(z, epsilon) coa.shooting.kktResidual(z, epsilon, problem);
+    [corrected, correction_info] = coa.shooting.newtonCorrect(residual_fn, initial, 0);
+    if ~correction_info.converged
+        error('referenceContinuityDemo:CorrectionFailed', ...
+              'KKT correction did not converge: %s.', correction_info.reason);
+    end
+    [~, kkt_jacobian, ~, final_info] = residual_fn(corrected, 0);
+    fprintf('KKT correction: %d iterations, residual %.3e, constraint %.3e\n', ...
+            correction_info.iterations, correction_info.final_residual, ...
+            final_info.constraint_norm);
+    plotCorrection(patches, variables, initial, corrected, ...
+                   kkt_jacobian, correction_info, final_info);
     result = struct('patches', patches, 'variables', variables, ...
                     'constraints', constraints, 'jacobian', jacobian, ...
                     'epsilon_partial', epsilon_partial, ...
                     'predicted_direction', predicted, ...
                     'numerical_direction', numerical, ...
-                    'directional_error', directional_error, 'arcs', {arcs});
+                    'directional_error', directional_error, 'arcs', {arcs}, ...
+                    'initial_kkt', initial, 'corrected_kkt', corrected, ...
+                    'correction_info', correction_info, 'final_kkt_info', final_info);
 end
 
 function [constraints, arcs] = stateOnlyConstraints(variables, epsilon, ...
@@ -151,4 +175,48 @@ function plotReference(patches, arcs, jacobian, state_defects, epoch_defects, ..
     title(ax, 'Constraint derivative verification');
     legend(ax, 'Location', 'best');
     title(layout, 'DE440-timed CR3BP multiple-shooting reference');
+end
+
+function plotCorrection(patches, reference, initial, corrected, jacobian, info, final)
+    count = size(patches.states, 2);
+    initial_states = reshape(initial(1:6 * count) - reference(1:6 * count), 6, count);
+    corrected_states = reshape(corrected(1:6 * count) - reference(1:6 * count), ...
+                               6, count);
+    fig = figure('Name', 'Multiple shooting KKT correction', 'Color', 'w');
+    layout = tiledlayout(fig, 2, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
+    ax = nexttile(layout);
+    semilogy(ax, 0:info.iterations, max(info.residual_history, realmin), '-o');
+    grid(ax, 'on');
+    xlabel(ax, 'Accepted Newton steps');
+    ylabel(ax, 'KKT residual infinity norm');
+    title(ax, 'Corrector convergence');
+
+    ax = nexttile(layout);
+    hold(ax, 'on');
+    semilogy(ax, 1:count, max(vecnorm(initial_states), realmin), '-o', ...
+             'DisplayName', 'Perturbed');
+    semilogy(ax, 1:count, max(vecnorm(corrected_states), realmin), '-s', ...
+             'DisplayName', 'Corrected');
+    grid(ax, 'on');
+    xlabel(ax, 'Patch');
+    ylabel(ax, 'State displacement from reference');
+    title(ax, 'Patch correction');
+    legend(ax, 'Location', 'best');
+
+    ax = nexttile(layout);
+    axes(ax);
+    spy(jacobian);
+    xlabel(ax, 'KKT unknown');
+    ylabel(ax, 'KKT residual');
+    title(ax, 'Sparse Gauss-Newton KKT matrix');
+
+    ax = nexttile(layout);
+    values = [final.constraint_norm, final.stationarity_norm];
+    bar(ax, max(values, realmin));
+    set(ax, 'YScale', 'log', 'XTick', 1:2, ...
+        'XTickLabel', {'Continuity', 'Stationarity'});
+    grid(ax, 'on');
+    ylabel(ax, 'Infinity norm');
+    title(ax, sprintf('Final cost %.3e', final.cost));
+    title(layout, 'Fixed-epsilon multiple-shooting KKT correction');
 end
