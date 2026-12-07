@@ -25,3 +25,10 @@ function preparePlotOutput(options)
         mkdir(options.plot_output_folder);
     end
 end
+
+function keys = plotKeys()
+    % PLOTKEYS Every plot that can be switched between "off", "save", and "show".
+    keys = ["prediction_history", "trajectory", "anees", "rmse", ...
+            "innovations", ...
+            "residuals", "corner", "relative_corner"];
+end

@@ -3,7 +3,7 @@
 function plotAnees(monte_carlo, options)
     % PLOTANEES Plot per-body ANEES versus time with its acceptance region.
     import tetherFilterDemoSupport.*
-    if plotMode(options, 'anees') == "off"
+    if string(options.plot_modes.anees) == "off"
         return
     end
     fig = newFigure(options, 'anees', 'Name', ...

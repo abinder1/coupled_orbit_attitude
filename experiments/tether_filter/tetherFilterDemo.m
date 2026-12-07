@@ -66,4 +66,4 @@ monte_carlo = coa.sim.runMonteCarlo(scenario, initial_state, initial_covariance,
                                     'run_count', options.monte_carlo_runs, ...
                                     'nees_confidence', options.nees_confidence);
 fprintf('Monte Carlo runs complete. Generating reports and visualizations...\n');
-tetherFilterDemoSupport.analysis.runAll(monte_carlo, config, options);
+analyzeMonteCarlo(monte_carlo, config, options);

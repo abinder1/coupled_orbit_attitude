@@ -3,9 +3,8 @@
 function fig = newFigure(options, key, varargin)
     % NEWFIGURE Create a figure, hidden when it will only be saved. Rendering offscreen
     % avoids the cost of drawing a large figure to the display.
-    import tetherFilterDemoSupport.*
     visibility = 'on';
-    if plotMode(options, key) == "save"
+    if string(options.plot_modes.(key)) == "save"
         visibility = 'off';
     end
     fig = figure(varargin{:}, 'Visible', visibility);

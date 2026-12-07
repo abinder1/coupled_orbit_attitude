@@ -5,7 +5,7 @@ function plotRmse(monte_carlo, config, options)
     % sigma at each update. Columns are bodies; rows are position (km) and
     % velocity (m/s) axes. RMSE above the predicted sigma means overconfident.
     import tetherFilterDemoSupport.*
-    if plotMode(options, 'rmse') == "off"
+    if string(options.plot_modes.rmse) == "off"
         return
     end
     rmse = squeeze(sqrt(mean(monte_carlo.errors.^2, 1)));   % [update, state]

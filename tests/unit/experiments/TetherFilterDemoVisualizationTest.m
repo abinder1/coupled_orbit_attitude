@@ -191,7 +191,7 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
             existing = findall(groot, 'Type', 'figure');
             tc.addTeardown(@closeNewFigures, existing);
 
-            tetherFilterDemoSupport.analysis.plotRmse(monte_carlo, config, options);
+            tetherFilterDemoSupport.plotRmse(monte_carlo, config, options);
             fig = setdiff(findall(groot, 'Type', 'figure'), existing);
             tc.assertNumElements(fig, 1);
             axes_list = findall(fig, 'Type', 'axes');
@@ -221,7 +221,7 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
         end
 
         function relativeCornerUsesMetersPerSecond(tc)
-            import tetherFilterDemoSupport.analysis.*
+            import tetherFilterDemoSupport.*
             state = zeros(18, 1);
             state(4) = 1;
             state(14) = 1;

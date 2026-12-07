@@ -11,7 +11,7 @@ function plotMeasurementHistory(monte_carlo, config, options, value_field, ...
     % The plot key is the plural of value_field ('innovations' or 'residuals').
     import tetherFilterDemoSupport.*
     key = plural(value_field);
-    if plotMode(options, key) == "off"
+    if string(options.plot_modes.(key)) == "off"
         return
     end
     updates = monte_carlo.reference_updates;

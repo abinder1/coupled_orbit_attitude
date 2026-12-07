@@ -1,6 +1,11 @@
 # Changelog
 
 ## [Unreleased]
+- Flattened `tetherFilterDemoSupport.analysis` into `tetherFilterDemoSupport`
+  (28 files to 18): `runAll` and the innovation and residual wrappers are now
+  `tetherFilterDemoSupport.analyzeMonteCarlo`, and one-caller helpers
+  (`plotMode`, `plotKeys`, `stateNorm`, `plotErrorMagnitude`, `bodyOf`,
+  `stateLabels`) are inlined or local functions. Demo output is unchanged.
 - **Breaking:** dropped the package name repeated in function names:
   `coa.tether.tetherFrame`, `tetherInitialState` and `tetherSpringDamperAccel`
   are now `coa.tether.frame`, `initialState` and `springDamperAccel`;

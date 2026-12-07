@@ -3,7 +3,7 @@
 function reportRelativeState(monte_carlo, config)
     % REPORTRELATIVESTATE Print predicted and sample relative-state spread.
     % The relative state is expressed in the tether frame.
-    import tetherFilterDemoSupport.analysis.relativeStateDistribution
+    import tetherFilterDemoSupport.relativeStateDistribution
     for endpoint = monte_carlo.endpoints
         relative = relativeStateDistribution(endpoint, config);
         predicted = sqrt(diag(relative.covariance));

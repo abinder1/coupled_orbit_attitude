@@ -4,7 +4,7 @@ function plotTruthTrajectory(scenario, config, options)
     % PLOTTRUTHTRAJECTORY Plot the nominal truth paths, range and inbound speed.
     % The range and inbound speed are payload to catch mechanism.
     import tetherFilterDemoSupport.*
-    if plotMode(options, 'trajectory') == "off"
+    if string(options.plot_modes.trajectory) == "off"
         return
     end
 
