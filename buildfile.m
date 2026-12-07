@@ -1,10 +1,13 @@
 % Copyright (c) 2026 Andrew Binder
 function plan = buildfile
-    % Build plan for coupled_orbit_attitude.
+    % BUILDFILE Build and test coupled_orbit_attitude.
     %   buildtool          -> setup, check, test (default)
     %   buildtool test     -> same as above
     %   buildtool clean    -> delete the XML test and coverage results in test_results/
+    % check runs the Code Analyzer on toolbox/; test runs every test under
+    % tests/ with coverage of toolbox/.
     % Requires MATLAB R2024a or later.
+
     import matlab.buildtool.tasks.*
 
     plan = buildplan(localfunctions);
