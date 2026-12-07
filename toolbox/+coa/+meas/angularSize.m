@@ -11,7 +11,6 @@ function [z, dz_drho_1, dz_drho_2] = angularSize(rho_1, rho_2)
     %   1x3 Jacobians with respect to rho_1 and rho_2. The angle is defined
     %   for parallel and antiparallel vectors, but its Jacobians are singular
     %   there (sin(z) < 1e-12). Either zero input is invalid.
-    % IMPL: eq:measurement-angular-size
     arguments
         rho_1 (3, 1) double {mustBeFinite}
         rho_2 (3, 1) double {mustBeFinite}
@@ -23,6 +22,7 @@ function [z, dz_drho_1, dz_drho_2] = angularSize(rho_1, rho_2)
         error('coa:meas:angularSize:Singular', ...
               'Angular size is undefined for a zero vector.');
     end
+
     direction_1 = rho_1 / norm_1;
     direction_2 = rho_2 / norm_2;
 
@@ -40,6 +40,9 @@ function [z, dz_drho_1, dz_drho_2] = angularSize(rho_1, rho_2)
               ['Angular size Jacobian is undefined for parallel or ' ...
                'antiparallel vectors.']);
     end
+
+    % d(cos z)/d(rho_1) is the part of direction_2 normal to direction_1,
+    % divided by |rho_1|; dz = -d(cos z) / sin z.
     dz_drho_1 = -(direction_2 - cosine * direction_1)' / (sine * norm_1);
     dz_drho_2 = -(direction_1 - cosine * direction_2)' / (sine * norm_2);
 end

@@ -18,8 +18,11 @@ function [selected, angle_rows] = groups(sensors)
     labels = ["Ground optical angles", "Camera / star-tracker angles", ...
               "Camera angular size", "DSN range", "DSN range rate", ...
               "Crosslink range", "Crosslink range rate", "GNSS position"];
+
+    % Rows per group, and how many of them are angles (listed first).
     sizes = [6, 4, 1, 3, 3, 2, 2, 9];
     angle_counts = [6, 4, 0, 0, 0, 0, 0, 0];
+
     unknown = sensors(~ismember(sensors, names));
     if ~isempty(unknown)
         error('coa:meas:groups:UnknownSensor', ...
@@ -27,6 +30,7 @@ function [selected, angle_rows] = groups(sensors)
               strjoin(unknown, ', '), strjoin(names, ', '));
     end
 
+    % find(ismember(names, sensors)) walks the groups in stacked order.
     selected = struct('name', {}, 'label', {}, 'rows', {});
     angle_rows = zeros(0, 1);
     offset = 0;

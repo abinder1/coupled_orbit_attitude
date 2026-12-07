@@ -5,6 +5,9 @@ function update = measurementUpdate(prior_state, prior_covariance, ...
                                     measurement_covariances, config, ...
                                     ephemeris, time)
     % MEASUREMENTUPDATE Simulate one noisy observation and apply the EKF update.
+    % States are pulsating at nondimensional time. update is the ekfUpdate
+    % info struct plus the truth, prior and posterior states, the posterior
+    % covariance and the noise Cholesky factor.
     %   Implements eq:pf-simulated-measurement (docs/derivations/pulsating_filter.tex).
     arguments
         prior_state (18, 1) double
@@ -16,10 +19,14 @@ function update = measurementUpdate(prior_state, prior_covariance, ...
         time (1, 1) double
     end
     import coa.sim.internal.reportingJacobian
+
+    % The sensors see fixed-scale rotating coordinates, through J.
     sensors = config.measurement_sensors;
     J = reportingJacobian(time, ephemeris);
     adapter = @coa.meas.pulsatingMeasurementModels;
     model = @(state) adapter(state, J, sensors, measurement_covariances);
+
+    % Truth measurement plus noise L * randn, so that cov = L * L' = R.
     [true_measurement, ~, noise_covariance] = model(truth_state);
     noise_chol = chol(noise_covariance, 'lower');
     observation = true_measurement + noise_chol * randn(size(true_measurement));

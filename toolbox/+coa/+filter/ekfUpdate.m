@@ -119,6 +119,7 @@ function [state, covariance, info] = ekfUpdate(prior_state, prior_covariance, ..
                'match the %d-row measurement model output and the %d-state ' ...
                'estimate.'], numel(observation), measurement_count, state_count);
     end
+
     if any(angle_rows > measurement_count)
         error('coa:filter:ekfUpdate:SizeMismatch', ...
               'angle_rows must not exceed the %d measurement rows.', ...
@@ -134,6 +135,8 @@ function [state, covariance, info] = ekfUpdate(prior_state, prior_covariance, ..
             [predicted_measurement, jacobian, noise_covariance] = ...
                 measurement_model(iterate);
         end
+
+        % At the prior (iteration 1) the extra term is zero: nu = z - h(x^-).
         residual = wrapRows(observation - predicted_measurement, angle_rows);
         innovation = residual - jacobian * (prior_state - iterate);
         cross_covariance = jacobian * prior_covariance;
@@ -145,6 +148,7 @@ function [state, covariance, info] = ekfUpdate(prior_state, prior_covariance, ..
                   'The innovation covariance is not positive definite.');
         end
 
+        % K = P H' S^-1 = (S \ (H P))' because P and S are symmetric.
         gain = (innovation_covariance \ cross_covariance)';
         next_iterate = prior_state + gain * innovation;
         if iteration == 1
@@ -152,6 +156,7 @@ function [state, covariance, info] = ekfUpdate(prior_state, prior_covariance, ..
             info.innovation_covariance = innovation_covariance;
         end
 
+        % Step size in prior standard deviations (see the help).
         step = next_iterate - iterate;
         iterate = next_iterate;
         if iteration > 1 && step' * (prior_covariance \ step) < step_tolerance
@@ -160,11 +165,13 @@ function [state, covariance, info] = ekfUpdate(prior_state, prior_covariance, ..
     end
     state = iterate;
 
+    % Joseph form with the final gain and Jacobian, symmetrized for roundoff.
     correction = eye(state_count) - gain * jacobian;
     covariance = correction * prior_covariance * correction' + ...
                  gain * noise_covariance * gain';
     covariance = (covariance + covariance') / 2;
 
+    % Post-fit residual and its covariance, for the health diagnostics.
     postfit = observation - measurement_model(state);
 
     info.gain = gain;
@@ -175,6 +182,7 @@ function [state, covariance, info] = ekfUpdate(prior_state, prior_covariance, ..
 end
 
 function values = wrapRows(values, rows)
-    % Wrap the selected rows to [-pi, pi).
+    % Wrap the selected rows to [-pi, pi); other rows pass through.
+    % values is a column vector and rows indexes into it.
     values(rows) = mod(values(rows) + pi, 2 * pi) - pi;
 end

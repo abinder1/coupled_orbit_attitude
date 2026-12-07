@@ -9,6 +9,7 @@ classdef CorrectionTest < matlab.unittest.TestCase
     methods (TestMethodSetup)
 
         function addPaths(tc)
+            % Put the code under test on the path for this class.
             root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
             original_path = path;
             addpath(fullfile(root, 'toolbox'));
@@ -20,6 +21,7 @@ classdef CorrectionTest < matlab.unittest.TestCase
     methods (Test)
 
         function preservesPhysicalRadialLawAndMassBalance(tc)
+            % Check that it preserves physical radial law and mass balance.
             [x1, x2, eta, frame, reference, mu] = inputs();
             free = @(~, x) coa.orbit.cr3bp(x, mu);
             tether = @coa.tether.correction;
@@ -50,6 +52,7 @@ classdef CorrectionTest < matlab.unittest.TestCase
         end
 
         function matchesExistingRotatingTether(tc)
+            % Check that it matches existing rotating tether.
             [x1, x2, eta, frame, reference, mu] = inputs();
             reference.acceleration = 0;
             free = @(~, x) coa.orbit.cr3bp(x, mu);
@@ -72,10 +75,12 @@ classdef CorrectionTest < matlab.unittest.TestCase
         end
 
         function jacobiansMatchFixedTimeFiniteDifferences(tc)
+            % Check that Jacobians match fixed time finite differences.
             [x1, x2, eta, frame, reference, mu] = inputs();
             free = @(~, x) coa.orbit.cr3bp(x, mu);
             tether = @coa.tether.correction;
             packed = [x1(1:3); x2(1:3); x1(4:6); x2(4:6)];
+
             for case_index = 1:2
                 if case_index == 2
                     frame.separation_rate = -0.06;
@@ -83,9 +88,11 @@ classdef CorrectionTest < matlab.unittest.TestCase
                     reference.rate = 0.04;
                     reference.acceleration = -0.02;
                 end
+
                 [~, da_dp, da_du] = tether(0.3, x1, x2, eta, frame, reference, free);
                 numeric = zeros(6, 12);
                 step = 1e-6;
+
                 for k = 1:12
                     delta = zeros(12, 1);
                     delta(k) = step;
@@ -95,11 +102,13 @@ classdef CorrectionTest < matlab.unittest.TestCase
                                                reference, free);
                     numeric(:, k) = (plus - minus) / (2 * step);
                 end
+
                 tc.verifyEqual([da_dp, da_du], numeric, 'AbsTol', 1e-7, 'RelTol', 1e-7);
             end
         end
 
         function fixedAndPhysicalUnitsAgree(tc)
+            % Check that fixed and physical units agree.
             [x1, x2, eta, frame, reference, mu] = inputs();
             free = @(~, x) coa.orbit.cr3bp(x, mu);
             tether = @coa.tether.correction;
@@ -133,6 +142,7 @@ classdef CorrectionTest < matlab.unittest.TestCase
         end
 
         function allowsPullAndPushWithSingleOutputCallback(tc)
+            % Check that it allows pull and push with single output callback.
             tether = @coa.tether.correction;
             frame = struct('separation', 1, 'separation_rate', 0, ...
                            'separation_accel', 0);
@@ -149,6 +159,8 @@ classdef CorrectionTest < matlab.unittest.TestCase
         end
 
         function threeBodyRhsStacksVelocitiesAndKeepsPayloadFree(tc)
+            % Check that coa.tether.threeBodyRhs stacks velocities and keeps the payload
+            % free.
             [x1, x2, eta, frame, reference, mu] = inputs();
             x3 = [0.8; -0.1; 0.06; -0.03; 0.11; 0.02];
             state = [x1(1:3); x2(1:3); x3(1:3); x1(4:6); x2(4:6); x3(4:6)];
@@ -158,13 +170,16 @@ classdef CorrectionTest < matlab.unittest.TestCase
             tether = coa.tether.correction(0.3, x1, x2, eta, ...
                                            frame, reference, free);
             expected = [state(10:18); tether; free(0.3, x3)];
+
             tc.verifyEqual(actual, expected, 'AbsTol', 1e-14);
             state([7:9, 16:18]) = state([7:9, 16:18]) + 0.05;
             changed = rhs(0.3, state, eta, frame, reference, free);
+
             tc.verifyEqual(changed([1:6, 10:15]), actual([1:6, 10:15]), 'AbsTol', 0);
         end
 
         function rejectsCoincidentEndpointsAndInvalidFrame(tc)
+            % Check that it rejects coincident endpoints and invalid frame.
             [x1, ~, eta, frame, reference, mu] = inputs();
             free = @(~, x) coa.orbit.cr3bp(x, mu);
             tether = @coa.tether.correction;
@@ -174,6 +189,7 @@ classdef CorrectionTest < matlab.unittest.TestCase
                            identifier);
             frame.separation_accel = NaN;
             x2 = x1 + [0.1; 0; 0; 0; 0; 0];
+
             tc.verifyError(@() tether(0, x1, x2, eta, frame, reference, free), ...
                            'MATLAB:correction:expectedFinite');
         end
@@ -182,6 +198,7 @@ classdef CorrectionTest < matlab.unittest.TestCase
 end
 
 function [x1, x2, eta, frame, reference, mu] = inputs()
+    % Shared nondimensional fixtures for these tests.
     x1 = [0.45; 0.12; 0.16; 0.02; 0.24; 0.01];
     x2 = [0.62; 0.20; 0.12; 0.05; 0.18; -0.04];
     eta = 0.31;
@@ -193,6 +210,7 @@ function [x1, x2, eta, frame, reference, mu] = inputs()
 end
 
 function acceleration = packedAcceleration(packed, eta, frame, reference, free)
+    % Tether accelerations for packed [p1; p2; v1; v2], for finite differences.
     state_1 = [packed(1:3); packed(7:9)];
     state_2 = [packed(4:6); packed(10:12)];
     tether = @coa.tether.correction;
@@ -200,6 +218,8 @@ function acceleration = packedAcceleration(packed, eta, frame, reference, free)
 end
 
 function acceleration = rotatingFree(time, rotating, frame, free)
+    % Rotating-frame free acceleration from a pulsating callback, for the rotating
+    % comparison.
     to_state = @emframe.orbit.rotatingToPulsating;
     to_accel = @emframe.orbit.pulsatingToRotatingAcceleration;
     pulsating = to_state(rotating, frame.separation, frame.separation_rate);
@@ -217,5 +237,6 @@ function [a, a_dp, a_dv] = physicalCr3bp(state, mu, time_scale)
 end
 
 function acceleration = zeroAcceleration(~, ~)
+    % Free acceleration of zero, so only the tether acts.
     acceleration = zeros(3, 1);
 end

@@ -23,7 +23,7 @@ function packed_derivative = tetheredThreeBodyEkfPropagation(normalized_time, ..
     %   also propagates the 18x18 state covariance P. packed_state is then
     %   342x1, [state; P(:)] (P column-stacked, same state ordering), and
     %   packed_derivative is [state_dot; P_dot(:)]. This implements the
-    %   Lyapunov equation (Eq. 5) of docs/derivations/ekf_equations.tex:
+    %   Lyapunov equation eq:lyapunov of docs/derivations/ekf_equations.tex:
     %       P_dot = F*P + P*F' + G*Q*G'.
     %
     %   Bodies: 1 is the counterweight, 2 the catch mechanism, and 3 the
@@ -75,11 +75,13 @@ function packed_derivative = tetheredThreeBodyEkfPropagation(normalized_time, ..
                    spring_damper.stiffness, spring_damper.damping};
 
     %% Unpack the state
+
     state_1 = packed_state(coa.util.bodyRows(1));  % Counterweight
     state_2 = packed_state(coa.util.bodyRows(2));  % Catch mechanism
     state_3 = packed_state(coa.util.bodyRows(3));  % External payload
 
     %% State propagation: x_dot = f(t, x)
+
     % Acceleration Jacobians are only evaluated when covariance is propagated.
     if propagate_covariance
         [tether_acceleration, ...
@@ -108,6 +110,7 @@ function packed_derivative = tetheredThreeBodyEkfPropagation(normalized_time, ..
     end
 
     %% Linearized dynamics: F = df/dx at fixed time
+
     % With x = [positions; velocities], F = [0, I; da/dp, da/dv]. Bodies 1-2
     % are coupled through the tether; body 3 is decoupled from them.
     acceleration_position_jacobian = ...
@@ -122,11 +125,13 @@ function packed_derivative = tetheredThreeBodyEkfPropagation(normalized_time, ..
                          acceleration_velocity_jacobian];
 
     %% Process noise: G*Q*G'
+
     noise_fn = @coa.filter.processNoise;
     process_noise_covariance = noise_fn(packed_state(1:18), mass_2_fraction, ...
                                         process_noise);
 
-    %% Covariance propagation: P_dot = F*P + P*F' + G*Q*G' (Eq. 5)
+    %% Covariance propagation: P_dot = F*P + P*F' + G*Q*G' (eq:lyapunov)
+
     covariance = reshape(packed_state(19:end), [18, 18]);
     covariance_derivative = dynamics_jacobian * covariance + ...
                             covariance * dynamics_jacobian' + ...

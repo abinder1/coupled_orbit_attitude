@@ -6,6 +6,7 @@ classdef EphemerisPulsatingAccelerationTest < matlab.unittest.TestCase
     methods (TestMethodSetup)
 
         function addDependencyPaths(tc)
+            % Put the code under test on the path for this class.
             root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
             original_path = path;
             addpath(fullfile(root, 'toolbox'));
@@ -20,8 +21,10 @@ classdef EphemerisPulsatingAccelerationTest < matlab.unittest.TestCase
     methods (Test)
 
         function pulsatingAccelerationMatchesRotatingDerivative(tc)
+            % Check that pulsating acceleration matches rotating derivative.
             import coa.frame.pulsatingFrameScales
             import coa.orbit.ephemerisPulsatingAcceleration
+
             [parameters, ~, ~] = syntheticEphemerisInputs();
             force = parameters.force;
             total_gm = force.earth_gm + force.moon_gm;
@@ -63,6 +66,7 @@ classdef EphemerisPulsatingAccelerationTest < matlab.unittest.TestCase
             % A circular two-body Moon makes the Kepler rate constant, so the
             % truth is the CR3BP in Kepler-scaled time.
             import coa.orbit.ephemerisPulsatingAcceleration
+
             fixture = refinementPointwiseInputs();
             force = emframe.makeForceModel(fixture.constants, ...
                                            [399, 301], false);
@@ -82,6 +86,7 @@ classdef EphemerisPulsatingAccelerationTest < matlab.unittest.TestCase
                     actual = ephemerisPulsatingAcceleration(time, states(:, k), ...
                                                             parameters);
                     expected = coa.orbit.pulsatingCr3bp(states(:, k), mu, rate, 0);
+
                     tc.verifyEqual(actual / rate^2, expected / rate^2, ...
                                    'RelTol', 1e-12, 'AbsTol', 1e-12);
                 end
@@ -92,6 +97,8 @@ classdef EphemerisPulsatingAccelerationTest < matlab.unittest.TestCase
 end
 
 function relative = circularMoon(time, radius, rate)
+    % Earth-to-Moon state on a circular orbit: position, velocity, acceleration and jerk
+    % columns.
     radial = [cos(rate * time); sin(rate * time); 0];
     transverse = [-sin(rate * time); cos(rate * time); 0];
     relative = radius * [radial, rate * transverse, -rate^2 * radial, ...
@@ -99,7 +106,10 @@ function relative = circularMoon(time, radius, rate)
 end
 
 function state = circularBody(id, time, radius, rate, mu)
+    % Barycentric state of the Earth (399) or Moon (301) for circularMoon with mass
+    % fraction mu.
     relative = circularMoon(time, radius, rate);
+
     if id == 399
         weight = -mu;
     elseif id == 301

@@ -60,6 +60,8 @@ function [covariance, factor] = tetherInitialCovariance(mass_2_fraction, sigma)
         end
     end
 
+    % A = blkdiag(T * D_pos, T * D_vel), with T the map from [c; r; p3] to
+    % bodies and D the diagonal of standard deviations.
     eye_3 = eye(3);
     zero_3 = zeros(3);
     % Rows are [p1; p2; p3]; columns are [c; r; p3].
@@ -67,6 +69,7 @@ function [covariance, factor] = tetherInitialCovariance(mass_2_fraction, sigma)
                  eye_3, (1 - mass_2_fraction) * eye_3, zero_3; ...
                  zero_3, zero_3, eye_3];
 
+    % kron repeats each sigma once per axis.
     position_scale = diag(kron([sigma.com_position, ...
                                 sigma.relative_position, ...
                                 sigma.payload_position], ones(1, 3)));

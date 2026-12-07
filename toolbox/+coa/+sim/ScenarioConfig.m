@@ -32,7 +32,8 @@ classdef ScenarioConfig
                                                      'exclusive')} = 0.5
         % Commanded tether length rate [nondimensional length/time].
         tether_length_rate (1, 1) double {mustBeFinite} = 0
-        % Initial body 1 -> body 2 direction, rotating axes [-].
+        % Initial unit direction from body 2 toward body 1 (from the center
+        % of mass toward body 1), rotating axes [-].
         tether_direction (3, 1) double {mustBeFinite} = [1; 0; 0]
         % Tether center-of-mass state at rendezvous, CR3BP rotating
         % [nondimensional].
@@ -73,6 +74,7 @@ classdef ScenarioConfig
         process_noise
     end
 
+    % Explicit overrides of the dependent properties; empty means derived.
     properties (Access = private)
         custom_measurement_times = []
         custom_spring_damper = []
@@ -82,6 +84,7 @@ classdef ScenarioConfig
     methods
 
         function config = ScenarioConfig(values)
+            % Name-value arguments are limited to the settable properties.
             arguments
                 values.?coa.sim.ScenarioConfig
             end
@@ -99,6 +102,8 @@ classdef ScenarioConfig
             if isempty(value)
                 count = config.measurement_count;
                 last_s = config.duration_s - 60 * config.final_measurement_margin_min;
+
+                % Evenly spaced from last_s / count to last_s, none at time 0.
                 value = (1:count) * (last_s / count) / config.time_scale;
             end
         end
@@ -119,6 +124,8 @@ classdef ScenarioConfig
         function value = get.spring_damper(config)
             value = config.custom_spring_damper;
             if isempty(value)
+                % k = wn^2 and c = 2 wn (zeta = 1), with wn the spin rate
+                % in nondimensional time.
                 natural_frequency = config.spin_rate * config.time_scale;
                 value = struct('initial_length', ...
                                config.tether_length_km / config.length_scale, ...
@@ -154,22 +161,27 @@ classdef ScenarioConfig
 end
 
 function mustBeSensorList(value)
+    % At least one sensor group; coa.meas.groups rejects unknown names.
     mustBeNonempty(value);
     coa.meas.groups(value);
 end
 
 function mustHaveSigmaFields(value)
+    % initial_sigma needs every coa.filter.tetherInitialCovariance field.
     required = ["com_position", "com_velocity", "relative_position", ...
                 "relative_velocity", "payload_position", "payload_velocity"];
     mustHaveFields(value, required, 'initial_sigma');
 end
 
 function mustHaveSpringDamperFields(value)
+    % spring_damper needs the fields coa.sim.internal.tetherReference reads.
     mustHaveFields(value, ["initial_length", "stiffness", "damping"], ...
                    'spring_damper');
 end
 
 function mustHaveFields(value, required, name)
+    % Error listing the required fields missing from the struct value;
+    % name is the property name used in the message.
     missing = required(~isfield(value, required));
     if ~isempty(missing)
         error('coa:sim:ScenarioConfig:MissingField', ...

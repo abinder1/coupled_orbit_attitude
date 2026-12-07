@@ -11,6 +11,8 @@ function jacobian = pulsatingThreeBodyJacobian(separation, separation_rate)
         separation (1, 1) double {mustBeReal, mustBeFinite, mustBePositive}
         separation_rate (1, 1) double {mustBeReal, mustBeFinite}
     end
+
+    % r = l rho and dr/dt = l_dot rho + l v, applied to all three bodies.
     jacobian = [separation * eye(9), zeros(9); ...
                 separation_rate * eye(9), separation * eye(9)];
 end

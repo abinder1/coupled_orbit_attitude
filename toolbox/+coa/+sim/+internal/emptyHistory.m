@@ -2,6 +2,8 @@
 
 function history = emptyHistory()
     % EMPTYHISTORY Allocate arrays; update times appear twice for prior and posterior.
+    % Rows are the nine position (km) or velocity (m/s) components of bodies
+    % 1-3; columns are added by coa.sim.internal.appendPredictionHistory.
     history.time = zeros(1, 0);
     history.position_error = zeros(9, 0);
     history.velocity_error = zeros(9, 0);

@@ -14,6 +14,7 @@ function plotMeasurementHistory(monte_carlo, config, options, value_field, ...
     if string(options.plot_modes.(key)) == "off"
         return
     end
+
     updates = monte_carlo.reference_updates;
     sigma = sqrt(max(cell2mat(arrayfun(@(u) diag(u.(covariance_field)), ...
                                        updates', 'UniformOutput', false)), 0));
@@ -21,15 +22,19 @@ function plotMeasurementHistory(monte_carlo, config, options, value_field, ...
     % near-exact measurements; floor sigma at a fraction of the sensor sigma so
     % the normalized values stay finite. Innovations are never affected, since
     % S >= R.
+    % The noise sigma is the row norm of the Cholesky factor of R.
     noise_sigma = sqrt(cell2mat(arrayfun(@(u) sum(u.noise_chol.^2, 2), ...
                                          updates', 'UniformOutput', false)));
     sigma = max(sigma, options.residual_sigma_floor * noise_sigma);
+
+    % The Monte Carlo runs are normalized by the reference run's sigmas.
     reference = cell2mat(arrayfun(@(u) u.(value_field), updates', ...
                                   'UniformOutput', false)) ./ sigma;
     samples = monte_carlo.(plural(value_field));
     time = monte_carlo.time_minutes;
     groups = coa.meas.groups(config.measurement_sensors);
 
+    % One tile per sensor group, two columns.
     fig = newFigure(options, key, 'Name', title_text, 'Color', ...
                     'w', ...
                     'Position', [60, 60, 1100, 800]);
@@ -45,6 +50,7 @@ function plotMeasurementHistory(monte_carlo, config, options, value_field, ...
             plot(ax, repmat(time, size(normalized, 1), 1), normalized, '.', ...
                  'Color', [0.7, 0.7, 0.7], 'MarkerSize', 4);
         end
+
         yline(ax, [-3, 3], 'k--');
         for r = 1:numel(rows)
             plot(ax, time, reference(rows(r), :), 'o', ...
@@ -55,6 +61,7 @@ function plotMeasurementHistory(monte_carlo, config, options, value_field, ...
               'FontSize', 9);
         ylim(ax, [-5, 5]);
     end
+
     xlabel(layout, 'Time [min]');
     ylabel(layout, 'Value / predicted \sigma');
     title(layout, ...

@@ -10,7 +10,6 @@ function [z, dz_drho] = pnt(rho)
     %
     %   [z, dz_drho] = coa.meas.pnt(rho) also returns the 3x3 Jacobian
     %   dz/drho = I. The model is linear and has no singularities.
-    % IMPL: eq:measurement-pnt
     arguments
         rho (3, 1) double {mustBeFinite}
     end

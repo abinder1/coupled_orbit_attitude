@@ -23,6 +23,7 @@ function rotation = frame(relative_position, relative_velocity)
         error('coa:tether:frame:Singular', ...
               'Tether separation and its cross product with velocity must be nonzero.');
     end
+
     e1 = relative_position / norm(relative_position);
     e3 = normal / norm(normal);
     rotation = [e1, cross(e3, e1), e3]';

@@ -18,6 +18,9 @@ function [separation, separation_rate, separation_accel, rate, rate_dot] = ...
 
     [separation, separation_rate, separation_accel] = ...
         emframe.orbit.earthMoonSeparation(relative);
+
+    % Kepler's third law at the current separation; differentiating
+    % separation^(-3/2) gives rate_dot = -(3/2) rate * separation_rate / separation.
     rate = sqrt(total_gm / separation^3);
     rate_dot = -1.5 * rate * separation_rate / separation;
 end

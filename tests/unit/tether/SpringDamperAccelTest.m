@@ -11,8 +11,10 @@ classdef SpringDamperAccelTest < matlab.unittest.TestCase
     methods (Test)
 
         function rejectsInvalidInputs(tc, bad_gain)
+            % Check that it rejects invalid inputs.
             [x1, x2, fn] = defaultInputs();
             accel = @coa.tether.springDamperAccel;
+
             tc.verifyError(@() accel(0, x1, x2, 0.4, 1, 0, bad_gain, 1, fn), ...
                            ?MException);
             tc.verifyError(@() accel(0, x1, x2, 0.4, 1, 0, 1, bad_gain, fn), ...
@@ -20,8 +22,10 @@ classdef SpringDamperAccelTest < matlab.unittest.TestCase
         end
 
         function rejectsInvalidEtaAndLength(tc)
+            % Check that it rejects invalid eta and length.
             [x1, x2, fn] = defaultInputs();
             accel = @coa.tether.springDamperAccel;
+
             tc.verifyError(@() accel(0, x1, x2, 1.5, 1, 0, 1, 1, fn), ?MException);
             tc.verifyError(@() accel(0, x1, x2, 0.4, -1, 0, 1, 1, fn), ?MException);
         end
@@ -38,17 +42,20 @@ classdef SpringDamperAccelTest < matlab.unittest.TestCase
         end
 
         function conservesMassWeightedAcceleration(tc, eta)
+            % Check that it conserves mass weighted acceleration.
             [x1, x2, fn] = defaultInputs();
             x2(1:3) = x2(1:3) * 1.1;
             a = coa.tether.springDamperAccel(0.3, x1, x2, eta, 0.5, 0.01, ...
                                              3, 2, fn);
             free = [fn(0.3, x1); fn(0.3, x2)];
+
             tc.verifyEqual((1 - eta) * a(1:3) + eta * a(4:6), ...
                            (1 - eta) * free(1:3) + eta * free(4:6), ...
                            'AbsTol', 1e-12);
         end
 
         function stretchedTetherPullsMassesTogether(tc)
+            % Check that stretched tether pulls masses together.
             x1 = [0; 0; 0; 0; 0; 0];
             x2 = [1.2; 0; 0; 0; 0; 0];
             a = coa.tether.springDamperAccel(0, x1, x2, 0.5, 1, 0, 4, 0, ...
@@ -59,6 +66,7 @@ classdef SpringDamperAccelTest < matlab.unittest.TestCase
         end
 
         function returnsTensionAlongLineOfSight(tc)
+            % Check that it returns tension along line of sight.
             x1 = zeros(6, 1);
             x2 = [1.2; 0; 0; 0; 0; 0];
             fn = @freeSpaceWithJacobians;
@@ -69,6 +77,7 @@ classdef SpringDamperAccelTest < matlab.unittest.TestCase
         end
 
         function dampsRadialVelocityError(tc)
+            % Check that it damps radial velocity error.
             x1 = zeros(6, 1);
             x2 = [1; 0; 0; 0.3; 0; 0];
             a = coa.tether.springDamperAccel(0, x1, x2, 0.5, 1, 0, 0, 5, ...
@@ -83,6 +92,7 @@ classdef SpringDamperAccelTest < matlab.unittest.TestCase
             rhs = @(t, x) derivative(t, x, length_0, 0, 9, 6);
             [~, y] = ode45(rhs, [0, 12], [x1; x2], integratorOptions());
             final_length = norm(y(end, 7:9) - y(end, 1:3));
+
             tc.verifyEqual(final_length, length_0, 'AbsTol', 1e-6);
         end
 
@@ -96,6 +106,7 @@ classdef SpringDamperAccelTest < matlab.unittest.TestCase
             rhs = @(t, x) derivative(t, x, length_0, length_dot, 9, 6);
             [t, y] = ode45(rhs, [0, 5], [x1; x2], integratorOptions());
             lengths = vecnorm(y(:, 7:9) - y(:, 1:3), 2, 2);
+
             tc.verifyEqual(lengths, length_0 + length_dot * t, 'AbsTol', 1e-6);
         end
 
@@ -107,17 +118,20 @@ classdef SpringDamperAccelTest < matlab.unittest.TestCase
                                                              args{:});
             [numeric_dp, numeric_dv] = finiteDifferenceJacobians(x1, x2, args);
             scale = max(abs([numeric_dp(:); numeric_dv(:)]));
+
             tc.verifyEqual(da_dp, numeric_dp, 'AbsTol', 1e-5 * scale);
             tc.verifyEqual(da_dv, numeric_dv, 'AbsTol', 1e-5 * scale);
         end
 
         function jacobiansMatchFiniteDifferencesWithZeroGains(tc)
+            % Check that Jacobians match finite differences with zero gains.
             [x1, x2, fn] = jacobianInputs();
             args = {0.4, 0.1, 1e-3, 0, 0, fn};
             [~, da_dp, da_dv] = coa.tether.springDamperAccel(0.2, x1, x2, ...
                                                              args{:});
             [numeric_dp, numeric_dv] = finiteDifferenceJacobians(x1, x2, args);
             scale = max(abs([numeric_dp(:); numeric_dv(:)]));
+
             tc.verifyEqual(da_dp, numeric_dp, 'AbsTol', 1e-5 * scale);
             tc.verifyEqual(da_dv, numeric_dv, 'AbsTol', 1e-5 * scale);
         end
@@ -126,6 +140,7 @@ classdef SpringDamperAccelTest < matlab.unittest.TestCase
 end
 
 function [x1, x2, fn] = jacobianInputs()
+    % States and a CR3BP callback for the Jacobian checks.
     x1 = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
     x2 = [0.67; 0.04; 0.17; 0.03; 0.2; 0.02];
     fn = @(~, x) coa.orbit.cr3bp(x, 0.0121);
@@ -137,6 +152,7 @@ function [da_dp, da_dv] = finiteDifferenceJacobians(x1, x2, args)
     x = [x1; x2];
     step = 1e-6;
     numeric = zeros(6, 12);
+
     for k = 1:12
         shift = zeros(12, 1);
         shift(k) = step;
@@ -149,14 +165,17 @@ function [da_dp, da_dv] = finiteDifferenceJacobians(x1, x2, args)
 end
 
 function a = stackedAccel(x, args)
+    % Accelerations for packed [x1; x2], for finite differences.
     a = coa.tether.springDamperAccel(0.2, x(1:6), x(7:12), args{:});
 end
 
 function a = freeSpace(~, ~)
+    % Zero free acceleration without Jacobians.
     a = zeros(3, 1);
 end
 
 function [a, da_dp, da_dv] = freeSpaceWithJacobians(~, ~)
+    % Zero free acceleration with zero Jacobians.
     a = zeros(3, 1);
     da_dp = zeros(3);
     da_dv = zeros(3);
@@ -177,10 +196,12 @@ function dxdt = derivative(t, x, length_0, length_dot, stiffness, damping)
 end
 
 function options = integratorOptions()
+    % Tight ode113 tolerances shared by the propagation tests.
     options = odeset('RelTol', 1e-10, 'AbsTol', 1e-12);
 end
 
 function [x1, x2, fn] = defaultInputs()
+    % Shared fixtures for these tests.
     x1 = [0.3; 0.2; 0.1; 0.01; -0.03; 0.04];
     x2 = [0.35; 0.1; 0.15; -0.02; 0.05; 0.0];
     fn = @(~, x) -x(1:3);

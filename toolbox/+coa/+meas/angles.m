@@ -10,7 +10,6 @@ function [z, dz_drho] = angles(rho)
     %   [z, dz_drho] = coa.meas.angles(rho) also returns the 2x3 Jacobian
     %   dz/drho. The model is singular on the z axis (rho_x = rho_y = 0),
     %   where the error coa:meas:angles:Singular is raised.
-    % IMPL: eq:measurement-angles
     arguments
         rho (3, 1) double {mustBeFinite}
     end
@@ -30,6 +29,8 @@ function [z, dz_drho] = angles(rho)
         return
     end
 
+    % Rows: d(alpha)/d(rho) and d(delta)/d(rho), with delta = atan2(rho_z, h)
+    % and h = sqrt(rho_x^2 + rho_y^2).
     rho_sq = horizontal_sq + rho(3)^2;
     dz_drho = [-rho(2) / horizontal_sq, ...
                rho(1) / horizontal_sq, ...

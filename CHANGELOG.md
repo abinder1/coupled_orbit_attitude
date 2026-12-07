@@ -1,6 +1,12 @@
 # Changelog
 
 ## [Unreleased]
+- Documentation pass: every toolbox function, experiment helper and test has
+  help with usage, inputs and outputs, and the non-obvious steps are
+  commented. The `% IMPL:` tags in `coa.meas` help, which repeated the
+  `Implements` lines, are gone (IMPL tags stay in the LaTeX).
+  `ScenarioConfig.tether_direction` help now says the vector points from body
+  2 toward body 1, as `coa.tether.initialState` uses it. No code changes.
 - Updated the ephem_integrator submodule to emframe 0.3.1, whose
   `prepareScaledDynamics` pads the window end by one ulp;
   `coa.sim.prepareEphemeris` no longer pads it itself.

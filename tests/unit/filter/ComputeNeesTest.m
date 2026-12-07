@@ -6,6 +6,7 @@ classdef ComputeNeesTest < matlab.unittest.TestCase
     methods (Test)
 
         function usesEachRunAndUpdatesCovariance(tc)
+            % Check that it uses each run and updates covariance.
             errors = zeros(2, 2, 2);
             errors(:, :, 1) = [2, 4; 2, 4];
             errors(:, :, 2) = [3, 6; 3, 6];
@@ -25,6 +26,7 @@ classdef ComputeNeesTest < matlab.unittest.TestCase
         end
 
         function handlesSingletonDimensionsAndCorrelations(tc)
+            % Check that it handles singleton dimensions and correlations.
             errors = reshape([2, 3], [1, 1, 2]);
             covariance = [4, 1; 1, 9];
             blocks = struct('rows', {[1, 2], [2, 1], 2});
@@ -36,9 +38,11 @@ classdef ComputeNeesTest < matlab.unittest.TestCase
         end
 
         function invalidShapesAndBlocksAreRejected(tc)
+            % Check that invalid shapes and blocks are rejected.
             errors = zeros(2, 3, 4);
             covariance = repmat(eye(4), [1, 1, 3, 2]);
             valid = struct('rows', 1:4);
+
             tc.verifyError(@() coa.filter.computeNees(errors, eye(4), valid), ...
                            'coa:filter:computeNees:SizeMismatch');
             tc.verifyError(@() coa.filter.computeNees(errors, covariance, struct()), ...
@@ -46,6 +50,7 @@ classdef ComputeNeesTest < matlab.unittest.TestCase
             for rows = {[], 0, 5, 1.5, NaN, [1, 2; 3, 4]}
                 block = struct('rows', rows{1});
                 calculate = @() coa.filter.computeNees(errors, covariance, block);
+
                 tc.verifyError(calculate, ...
                                'coa:filter:computeNees:InvalidBlocks');
             end

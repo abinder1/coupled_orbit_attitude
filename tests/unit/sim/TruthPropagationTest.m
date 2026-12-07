@@ -6,6 +6,7 @@ classdef TruthPropagationTest < matlab.unittest.TestCase
     methods (TestMethodSetup)
 
         function addDependencyPaths(tc)
+            % Put the code under test on the path for this class.
             root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
             original_path = path;
             addpath(fullfile(root, 'toolbox'));
@@ -21,9 +22,11 @@ classdef TruthPropagationTest < matlab.unittest.TestCase
     methods (Test)
 
         function pulsatingTetherMatchesEphemerisTruth(tc)
+            % Check that pulsating tether matches ephemeris truth.
             import coa.frame.pulsatingFrameScales
             import coa.orbit.ephemerisPulsatingAcceleration
             import coa.tether.correction
+
             [parameters, config, state] = syntheticEphemerisInputs();
             config.tether_length_rate = 0.01;
             force = parameters.force;
@@ -31,6 +34,7 @@ classdef TruthPropagationTest < matlab.unittest.TestCase
             to_pulsating = @emframe.orbit.rotatingToPulsating;
             to_rotating_accel = @emframe.orbit.pulsatingToRotatingAcceleration;
             free = @(time, x) ephemerisPulsatingAcceleration(time, x, parameters);
+
             for time = [0, 0.12, 0.3]
                 relative = parameters.ephemeris.moon(time);
                 [length, length_rate, length_accel, rate, rate_dot] = ...
@@ -54,17 +58,21 @@ classdef TruthPropagationTest < matlab.unittest.TestCase
                           to_rotating_accel(acceleration(4:6), x2, length, ...
                                             length_rate, length_accel)];
                 truth = fixedFrameTruth(time, state, config, parameters);
+
                 tc.verifyEqual(actual, truth(10:15), 'AbsTol', 1e-10);
             end
         end
 
         function pulsatingTruthMatchesRotatingTrajectoryAndRendezvous(tc)
+            % Check that pulsating truth matches rotating trajectory and rendezvous.
             import coa.sim.propagateScenario
             import coa.sim.internal.initialTetherState
             import coa.sim.internal.makeInitialState
             import coa.sim.internal.propagateTruth
             import coa.sim.internal.rendezvousState
+
             [parameters, config] = syntheticScenarioInputs();
+
             for tether_rate = [0, -0.001]
                 config.tether_length_rate = tether_rate;
                 fixed_rhs = @(time, x) fixedFrameTruth(time, x, config, parameters);
@@ -76,6 +84,7 @@ classdef TruthPropagationTest < matlab.unittest.TestCase
                                                    config.duration, ...
                                                    fixed_rhs, payload_rhs);
                 mapped_initial = pulsatingToRotating(initial, 0, parameters);
+
                 tc.verifyEqual(mapped_initial, rotating_initial, 'AbsTol', 1e-9);
 
                 pulsating = propagateScenario(initial, config, parameters);
@@ -85,20 +94,25 @@ classdef TruthPropagationTest < matlab.unittest.TestCase
                 times = linspace(0, config.duration, 9);
                 pulsating_states = deval(pulsating.truth_solution, times);
                 rotating_states = deval(rotating.truth_solution, times);
+
                 for k = 1:numel(times)
                     mapped = pulsatingToRotating(pulsating_states(:, k), times(k), ...
                                                  parameters);
                     tc.verifyEqual(mapped, rotating_states(:, k), 'AbsTol', 1e-9);
                 end
+
                 final = pulsating_states(:, end);
+
                 tc.verifyEqual(final(7:9), final(4:6), 'AbsTol', 1e-9);
                 tc.verifyEqual(final(16:18), final(13:15), 'AbsTol', 1e-9);
             end
         end
 
         function pulsatingInitializationPreservesPhysicalSpinAndRate(tc)
+            % Check that pulsating initialization preserves physical spin and rate.
             import coa.sim.internal.frameScales
             import coa.sim.internal.makeInitialState
+
             [parameters, config] = syntheticScenarioInputs();
             config.tether_length_rate = -0.001;
             initial = makeInitialState(config, parameters);
@@ -114,6 +128,7 @@ classdef TruthPropagationTest < matlab.unittest.TestCase
             spin = [0; 0; config.spin_rate * config.time_scale];
             radial_velocity = config.tether_length_rate * separation / norm(separation);
             expected = basis * (cross(spin, separation) + radial_velocity);
+
             tc.verifyEqual(norm(separation) * config.length_scale, ...
                            config.tether_length_km, 'AbsTol', 1e-9);
             tc.verifyEqual(dot(separation, relative_velocity) / norm(separation), ...
@@ -122,9 +137,11 @@ classdef TruthPropagationTest < matlab.unittest.TestCase
         end
 
         function pulsatingTruthUsesTimeAndKeepsPayloadIndependent(tc)
+            % Check that pulsating truth uses time and keeps payload independent.
             import coa.sim.internal.makeInitialState
             import coa.sim.internal.singleBodyFunction
             import coa.sim.internal.truthDynamicsFunction
+
             [parameters, config] = syntheticScenarioInputs();
             initial = makeInitialState(config, parameters);
             rhs = truthDynamicsFunction(config, parameters);
@@ -133,22 +150,27 @@ classdef TruthPropagationTest < matlab.unittest.TestCase
             changed = initial;
             changed([7:9, 16:18]) = changed([7:9, 16:18]) + 0.02;
             changed_derivative = rhs(config.duration, changed);
+
             tc.verifyGreaterThan(norm(later - first), 1e-8);
             tc.verifyEqual(changed_derivative([1:6, 10:15]), ...
                            later([1:6, 10:15]), 'AbsTol', 0);
             single_rhs = singleBodyFunction(parameters);
+
             tc.verifyEqual(later([7:9, 16:18]), ...
                            single_rhs(config.duration, initial([7:9, 16:18])), ...
                            'AbsTol', 0);
             tc.verifyError(@() rhs(0.5, initial), ...
                            'emframe:de440:prepareScalar:PreparedOutOfCoverage');
             config.duration_s = 0.5 * config.time_scale;
+
             tc.verifyError(@() makeInitialState(config, parameters), ...
                            'emframe:de440:prepareScalar:PreparedOutOfCoverage');
         end
 
         function initialTetherSpinUsesActualFrameRate(tc)
+            % Check that initial tether spin uses actual frame rate.
             import coa.sim.internal.initialTetherState
+
             [parameters, config, ~] = syntheticEphemerisInputs();
             config.length_scale = 384400;
             config.time_scale = 375190.258892627;
@@ -178,9 +200,11 @@ classdef TruthPropagationTest < matlab.unittest.TestCase
         end
 
         function rejectsIncompleteRendezvousAndTruthPropagation(tc)
+            % Check that it rejects incomplete rendezvous and truth propagation.
             import coa.sim.internal.propagateFilter
             import coa.sim.internal.propagateTruth
             import coa.sim.internal.rendezvousState
+
             warning_id = 'MATLAB:ode113:IntegrationTolNotMet';
             fixture = matlab.unittest.fixtures.SuppressedWarningsFixture(warning_id);
             tc.applyFixture(fixture);
@@ -188,12 +212,15 @@ classdef TruthPropagationTest < matlab.unittest.TestCase
             zero_rhs = @(~, x) zeros(size(x));
             tether = zeros(12, 1);
             id = 'coa:sim:internal:rendezvousState:TetherIncomplete';
+
             tc.verifyError(@() rendezvousState(tether, 0.02, failing_rhs, ...
                                                zero_rhs), id);
             id = 'coa:sim:internal:rendezvousState:PayloadIncomplete';
+
             tc.verifyError(@() rendezvousState(tether, 0.02, zero_rhs, ...
                                                failing_rhs), id);
             id = 'coa:sim:internal:propagateTruth:IncompleteTruthPropagation';
+
             tc.verifyError(@() propagateTruth(zeros(18, 1), 0.02, ...
                                               failing_rhs), id);
             id = 'coa:sim:internal:propagateFilter:IncompletePropagation';
@@ -206,8 +233,10 @@ classdef TruthPropagationTest < matlab.unittest.TestCase
 end
 
 function rotating = pulsatingToRotating(state, time, parameters)
+    % Map an 18-element pulsating state to rotating at time.
     frame = coa.sim.internal.frameScales(time, parameters);
     rotating = zeros(18, 1);
+
     for body = 1:3
         rows = coa.util.bodyRows(body);
         rotating(rows) = emframe.orbit.pulsatingToRotating(state(rows), ...
@@ -227,6 +256,7 @@ function derivative = fixedFrameTruth(time, state, config, parameters)
 end
 
 function acceleration = rotatingAcceleration(time, state, parameters)
+    % Ephemeris acceleration of one body in rotating coordinates.
     derivative = emframe.dynamics.embRotating(time, state, parameters);
     acceleration = derivative(4:6);
 end

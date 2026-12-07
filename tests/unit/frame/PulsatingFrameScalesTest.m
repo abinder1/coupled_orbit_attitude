@@ -5,6 +5,7 @@ classdef PulsatingFrameScalesTest < matlab.unittest.TestCase
     methods (TestMethodSetup)
 
         function addToolboxPath(tc)
+            % Put the code under test on the path for this class.
             root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
             original_path = path;
             addpath(fullfile(root, 'toolbox'));
@@ -16,9 +17,11 @@ classdef PulsatingFrameScalesTest < matlab.unittest.TestCase
     methods (Test)
 
         function derivativesMatchVaryingSeparation(tc)
+            % Check that the derivatives match a varying separation.
             total_gm = 3.2;
             step = 1e-3;
             scales = @coa.frame.pulsatingFrameScales;
+
             for time = [-0.4, 0, 0.7]
                 [length, length_rate, length_accel, rate, rate_dot] = ...
                     scales(relativeState(time), total_gm);
@@ -40,6 +43,7 @@ classdef PulsatingFrameScalesTest < matlab.unittest.TestCase
         end
 
         function fixedAndPhysicalScalesAgree(tc)
+            % Check that fixed and physical scales agree.
             relative = relativeState(0.7);
             total_gm = 3.2;
             length_scale = 384400;
@@ -65,15 +69,19 @@ classdef PulsatingFrameScalesTest < matlab.unittest.TestCase
         end
 
         function rejectsCoincidentPrimaries(tc)
+            % Check that it rejects coincident primaries.
             relative = relativeState(0);
             relative(:, 1) = 0;
             scales = @coa.frame.pulsatingFrameScales;
             identifier = 'emframe:orbit:earthMoonSeparation:ZeroSeparation';
+
             tc.verifyError(@() scales(relative, 3.2), identifier);
         end
 
         function rejectsNonpositiveGravity(tc)
+            % Check that it rejects nonpositive gravity.
             scales = @coa.frame.pulsatingFrameScales;
+
             tc.verifyError(@() scales(relativeState(0), 0), ...
                            'MATLAB:validators:mustBePositive');
         end
@@ -82,6 +90,7 @@ classdef PulsatingFrameScalesTest < matlab.unittest.TestCase
 end
 
 function relative = relativeState(time)
+    % Earth-Moon [position, velocity, acceleration] on a constant-acceleration path.
     position = relativeStatePosition(time);
     velocity = [0.2; -0.15; 0.1] + time * [-0.04; 0.03; 0.02];
     acceleration = [-0.04; 0.03; 0.02];
@@ -89,6 +98,7 @@ function relative = relativeState(time)
 end
 
 function position = relativeStatePosition(time)
+    % Position of relativeState at time, for finite differences.
     position = [2.5; -1.2; 0.8] + time * [0.2; -0.15; 0.1] + ...
                0.5 * time^2 * [-0.04; 0.03; 0.02];
 end

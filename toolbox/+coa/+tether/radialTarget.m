@@ -8,10 +8,17 @@ function [desired_accel, length, length_rate, pulsating_length, direction, ...
                                          reference_accel, ...
                                          stiffness, damping)
     % RADIALTARGET Evaluate the dimensional radial control law.
+    %   [desired_accel, length, length_rate, pulsating_length, direction, ...
+    %       pulsating_rate] = coa.tether.radialTarget(relative, separation, ...
+    %       separation_rate, reference_length, reference_rate, ...
+    %       reference_accel, stiffness, damping)
     % relative is [rho2-rho1; v2-v1], with v = d(rho)/dt. The frame,
     % reference, gains, and outputs use one consistent length/time system,
     % either physical or fixed-scaled. The reference values are instantaneous.
-    % pulsating_rate is d(|rho2-rho1|)/dt.
+    % pulsating_rate is d(|rho2-rho1|)/dt. desired_accel is the spring-damper
+    % target for the dimensional length acceleration; length and length_rate
+    % are the dimensional length separation * |rho2-rho1| and its rate.
+    % direction is the unit vector from body 1 to body 2.
     %   Implements eq:pf-tether-dimensional-length, eq:pf-spring-damper-target,
     %   eq:pf-scaled-tether (docs/derivations/pulsating_filter.tex).
     arguments
@@ -32,11 +39,15 @@ function [desired_accel, length, length_rate, pulsating_length, direction, ...
         error('coa:tether:radialTarget:Coincident', ...
               'Tether endpoints must be distinct.');
     end
+
     direction = d / pulsating_length;
     pulsating_rate = dot(direction, w);
+
+    % Dimensional length = separation * pulsating length, and its product rule.
     length = separation * pulsating_length;
     length_rate = separation_rate * pulsating_length + ...
                   separation * pulsating_rate;
+
     desired_accel = reference_accel - stiffness * (length - reference_length) - ...
                     damping * (length_rate - reference_rate);
 end

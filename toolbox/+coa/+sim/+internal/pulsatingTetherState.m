@@ -4,6 +4,7 @@ function tether = pulsatingTetherState(rotating, parameters)
     % PULSATINGTETHERSTATE Convert the tether [p1; p2; v1; v2] to pulsating.
     % The input is fixed-scale rotating, at epoch zero.
     import coa.sim.internal.frameScales
+
     frame = frameScales(0, parameters);
     [positions, velocities] = coa.util.splitState(rotating);
     for body = 1:2

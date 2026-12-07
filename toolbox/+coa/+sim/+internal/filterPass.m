@@ -25,10 +25,15 @@ function pass = filterPass(scenario, initial_state, initial_covariance, config, 
     import coa.filter.packStateCovariance
     import coa.filter.unpackStateCovariance
     import coa.sim.internal.propagateFilter
+
     filter_rhs = coa.sim.internal.filterDynamicsFunction(config, ephemeris, ...
                                                          config.process_noise);
+    % Covariance entries are about the squares of state errors, hence the
+    % much smaller absolute tolerance for the 324 packed covariance elements.
     abs_tolerance = [1e-10 * ones(18, 1); 1e-24 * ones(324, 1)];
     filter_options = odeset('RelTol', 1e-9, 'AbsTol', abs_tolerance);
+
+    % Sensor noise in the configuration's length and speed units.
     measurement_covariances = ...
         coa.meas.covariances(config.length_scale, ...
                              config.length_scale / config.time_scale);
@@ -41,6 +46,9 @@ function pass = filterPass(scenario, initial_state, initial_covariance, config, 
         time = times(k);
         solution = propagateFilter(filter_rhs, [previous_time, time], ...
                                    packed_state, filter_options);
+
+        % Simulate the measurement from truth, update, and restart from the
+        % posterior.
         truth_state = deval(scenario.truth_solution, time);
         [prior_state, prior_covariance] = unpackStateCovariance(solution.y(:, end));
         update = coa.sim.internal.measurementUpdate(prior_state, prior_covariance, ...
@@ -55,6 +63,7 @@ function pass = filterPass(scenario, initial_state, initial_covariance, config, 
         previous_time = time;
     end
 
+    % Coast from the last update to the end of the scenario.
     if previous_time < config.duration
         solution = propagateFilter(filter_rhs, [previous_time, config.duration], ...
                                    packed_state, filter_options);

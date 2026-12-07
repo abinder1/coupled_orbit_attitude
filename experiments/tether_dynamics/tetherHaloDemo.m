@@ -16,11 +16,15 @@
 %     1. Tether length versus time, with the constraint residual.
 %     2. Tether geometry relative to its center of mass, colored by time.
 %     3. Context: the tether's center of mass along the halo orbit.
+%     4. Endpoint paths of the fixed-length tether over the first day, with a
+%        zoom on the first two hours.
+%   Set save_figures below to export them as PDFs under figures/.
 %
 %   State convention (nondimensional, CR3BP rotating frame):
 %     sv = [p_cw; p_cm; v_cw; v_cm], with CW = counterweight, CM = catch mechanism.
 
 %% Script setup
+
 clear;
 clc;
 close('all');
@@ -31,6 +35,7 @@ save_figures = false;  % Set true to export each figure as a vector PDF
 ode_opts = odeset('AbsTol', 1e-10, 'RelTol', 1e-10);
 
 %% System parameters
+
 % Earth-Moon CR3BP characteristic scales
 L_star = 384400;            % Length unit [km]
 T_star = 375190.258892627;  % Time unit [s]
@@ -40,7 +45,7 @@ mu = 0.012150585;           % Moon's mass fraction
 L = 200;                    % Initial tether length [km]
 spin_rate = 2 * pi / (55 * 60);  % Inertial spin rate about +z [rad/s]
 eta = 0.5;                  % Catch mechanism's mass fraction, m_cm / (m_cw + m_cm)
-lhat_0 = [1; 0; 0];         % Initial unit vector from the CM to the CW
+lhat_0 = [1; 0; 0];         % Initial unit vector from the CM toward the CW
 
 % Halo orbit that the tether's center of mass starts on (rotating frame)
 halo_IC = [0.831987145310294; 0; 0.12575552414079; 0; 0.239887839725451; 0];
@@ -54,6 +59,7 @@ rates_ms = [-0.5, 0, 0.5];  % Prescribed Ldot [m/s]
 n_samples = 3000;
 
 %% Case definitions
+
 % Colorblind-safe palette (Okabe-Ito)
 colors = [0.835, 0.369, 0.000; ...  % vermillion: reeling in
           0.000, 0.447, 0.698; ...  % blue: fixed length
@@ -79,7 +85,9 @@ t_eval = linspace(0, prop_days * 86400 / T_star, n_samples);
 cases = struct('rate_ms', num2cell(rates_ms));
 
 %% Propagate each case
+
 for k = 1:numel(cases)
+    % m/s -> km/s, then divide by the speed unit L_star / T_star.
     length_dot = cases(k).rate_ms / 1000 * T_star / L_star;  % nondimensional
 
     sv_0 = coa.tether.initialState(halo_IC, L / L_star, eta, ...
@@ -90,6 +98,7 @@ for k = 1:numel(cases)
     sol = ode113(ode_func, [t_eval(1), t_eval(end)], sv_0, ode_opts);
     sv = deval(sol, t_eval);
 
+    % Dimensional positions [km]; the center of mass weights the CM by eta.
     cw = sv(1:3, :) * L_star;
     cm = sv(4:6, :) * L_star;
 
@@ -108,12 +117,15 @@ for k = 1:numel(cases)
 end
 
 %% Reference halo orbit for context (single particle, no tether)
+
 halo_func = @(~, x) [x(4:6); coa.orbit.cr3bp(x, mu)];
 halo_sol = ode113(halo_func, [0, halo_PD], halo_IC, ode_opts);
 halo_xyz = deval(halo_sol, linspace(0, halo_PD, 600)) * L_star;
 halo_xyz = halo_xyz(1:3, :);
 
 %% Figures
+
+% Figure 4 shows only the fixed-length case.
 figs = [plotLengthHistory(cases, ode_opts), ...
         plotTetherGeometry(cases, eta, prop_days), ...
         plotHaloContext(cases, halo_xyz, mu, L_star), ...
@@ -130,6 +142,8 @@ function sv_dot = tetherDynamics(t, sv, eta, length_dot, accel_fn, spring_damper
     % Time derivative of sv = [p_cw; p_cm; v_cw; v_cm]. The tether model returns
     % the stacked accelerations [a_cw; a_cm] of the critically damped
     % spring-damper.
+
+    % Per-mass [position; velocity] from the stacked state.
     x_cw = sv([1:3, 7:9]);
     x_cm = sv([4:6, 10:12]);
 
@@ -148,6 +162,7 @@ function fig = plotLengthHistory(cases, ode_opts)
     fig = figure('Units', 'inches', 'Position', [1, 1, 6.5, 5.2], 'Color', 'w');
     tl = tiledlayout(fig, 2, 1, 'TileSpacing', 'compact', 'Padding', 'compact');
 
+    % Top: wide gray prescribed lengths under the propagated lengths.
     ax1 = nexttile(tl);
     hold(ax1, 'on');
     handles = gobjects(1, numel(cases) + 1);
@@ -171,6 +186,7 @@ function fig = plotLengthHistory(cases, ode_opts)
            'FontSize', 7);
     ax1.XTickLabel = [];
 
+    % Bottom: length error on a log axis, with the solver tolerances.
     ax2 = nexttile(tl);
     hold(ax2, 'on');
     for k = 1:numel(cases)
@@ -197,7 +213,8 @@ function fig = plotLengthHistory(cases, ode_opts)
 end
 
 function s = latexSci(v)
-    % Format a scalar as a LaTeX power of ten, e.g. 1e-10 -> 1\times10^{-10}
+    % Format a scalar as a LaTeX power of ten, e.g. 1e-10 -> 10^{-10} and
+    % 2.5e-10 -> 2.5\times10^{-10}.
     e = floor(log10(v));
     m = v / 10^e;
     if abs(m - 1) < 1e-9
@@ -234,7 +251,8 @@ function fig = plotTetherGeometry(cases, eta, prop_days)
         rel_cm = cases(k).cm - cases(k).com;
         n = size(rel_cw, 2);
 
-        % Tether snapshots, colored by time
+        % Tether snapshots, colored by time (the colormap index scales with
+        % the fraction of prop_days elapsed)
         for idx = round(linspace(1, n, n_snapshots))
             color = cmap(max(1, ceil(cases(k).t_days(idx) / prop_days * 256)), :);
             plot(ax, [rel_cw(1, idx), rel_cm(1, idx)], ...
@@ -298,6 +316,7 @@ function fig = plotHaloContext(cases, halo_xyz, mu, l_star)
     % The center-of-mass paths nearly coincide; thinner lines drawn on top keep
     % all three visible.
     widths = linspace(4, 1.2, numel(cases));
+
     for k = 1:numel(cases)
         com = cases(k).com / scale;
         plot3(ax, com(1, :), com(2, :), com(3, :), '-', ...
@@ -305,6 +324,7 @@ function fig = plotHaloContext(cases, halo_xyz, mu, l_star)
               'DisplayName', cases(k).label);
     end
 
+    % All cases share the start; the Moon sits at x = 1 - mu.
     com_0 = cases(1).com(:, 1) / scale;
     scatter3(ax, com_0(1), com_0(2), com_0(3), 40, 'k', 'filled', 'o', ...
              'DisplayName', 'Start');
@@ -332,6 +352,7 @@ function fig = plotEndpointMotion(tether, span_days)
     n_snapshots = 7;
     cmap = jet(256);
 
+    % tether is one element of cases; keep the first span_days.
     keep = tether.t_days <= span_days;
     t = tether.t_days(keep);
     cw = tether.cw(:, keep);
@@ -354,7 +375,8 @@ function fig = plotEndpointMotion(tether, span_days)
                'MarkerSize', 5, 'MarkerFaceColor', 'w', 'MarkerEdgeColor', 'k');
 
     % Translucent highlight marking the zoomed region; the zoom panel's frame
-    % uses the same accent color so the two read as linked.
+    % uses the same accent color so the two read as linked. The box bounds
+    % both endpoints over the zoom window, padded by 25%.
     accent = [0.000, 0.350, 0.150];  % Dark green
     both = [cw(1:2, in_zoom), cm(1:2, in_zoom)] / scale;
     lo = min(both, [], 2);
@@ -442,6 +464,8 @@ function pts = dataToFigure(ax, x, y)
     fig_size = fig.Position(3:4);
     fig.Units = old_units;
 
+    % Shrink the inner position to the plot box along whichever side has
+    % spare room, keeping it centered.
     inner = ax.InnerPosition .* [fig_size, fig_size];
     x_lim = xlim(ax);
     y_lim = ylim(ax);
@@ -470,10 +494,11 @@ function styleAxes(ax)
 end
 
 function exportFigures(figs, out_dir, names)
-    % Save each figure as a vector PDF.
+    % Save each figure as a vector PDF named names(k).pdf in out_dir.
     if ~isfolder(out_dir)
         mkdir(out_dir);
     end
+
     for k = 1:numel(figs)
         exportgraphics(figs(k), fullfile(out_dir, names(k) + ".pdf"), ...
                        'ContentType', 'vector');

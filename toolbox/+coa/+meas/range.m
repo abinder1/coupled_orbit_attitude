@@ -8,13 +8,14 @@ function [z, dz_drho] = range(rho)
     %   [z, dz_drho] = coa.meas.range(rho) also returns the 1x3 Jacobian
     %   dz/drho = rho' / |rho|. The range value is defined at rho = 0, but its
     %   Jacobian is singular there and raises coa:meas:range:Singular.
-    % IMPL: eq:measurement-range
     %   Implements eq:pf-range-partials (docs/derivations/pulsating_filter.tex).
     arguments
         rho (3, 1) double {mustBeFinite}
     end
 
     z = norm(rho);
+
+    % Only the Jacobian is singular at rho = 0.
     if z == 0
         if nargout > 1
             error('coa:meas:range:Singular', ...
@@ -22,6 +23,7 @@ function [z, dz_drho] = range(rho)
         end
         return
     end
+
     if nargout < 2
         return
     end

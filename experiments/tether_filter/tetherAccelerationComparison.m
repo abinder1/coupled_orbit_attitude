@@ -17,6 +17,7 @@
 %   DE440 configuration as tetherFilterDemo.
 
 %% Setup and ephemeris truth propagation
+
 clear;
 clc;
 close('all');
@@ -27,6 +28,7 @@ addpath(fullfile(root_folder, 'toolbox'));
 addpath(fullfile(root_folder, 'external', 'ephem_integrator', 'toolbox'));
 import tetherFilterDemoSupport.*
 
+% Same truth as tetherFilterDemo, without the filter.
 config = coa.sim.ScenarioConfig();
 local_config = fullfile(experiment_folder, 'ephemeris-truth-config.json');
 ephemeris = coa.sim.loadEphemeris(config, local_config);
@@ -34,6 +36,7 @@ initial_state = coa.sim.makeInitialEstimate(config, ephemeris);
 scenario = coa.sim.propagateScenario(initial_state, config, ephemeris);
 
 %% Evaluate both models along the same truth trajectory
+
 % Every other fine-grid sample forms the approximately one-minute grid.
 intervals = ceil(config.duration_s / 60);
 time = linspace(0, config.duration, 2 * intervals + 1);
@@ -45,6 +48,8 @@ fprintf('DE440 mass ratio: %.12g; initial Kepler rate: %.12g rad/s\n', ...
         comparison.mu, comparison.kepler_rate(1));
 
 %% Summarize and plot acceleration differences
+
+% Odd samples form the 60 s grid; all samples form the 30 s grid.
 coarse = 1:2:sample_count;
 reportComparison('Free-body', comparison.ephemeris_free, ...
                  comparison.cr3bp_free, comparison, coarse);
@@ -52,6 +57,8 @@ plotComparison('Free-body', comparison.ephemeris_free, ...
                comparison.cr3bp_free, comparison, coarse, config);
 
 function reportComparison(name, ephemeris, cr3bp, comparison, coarse)
+    % Print peak and time-RMS mismatch per group on the 60 s and 30 s grids.
+    % ephemeris and cr3bp are [component, group, sample] in m/s^2.
     delta = ephemeris - cr3bp;
     time = comparison.time_seconds;
     fprintf('\n%s acceleration mismatch (ephemeris - CR3BP) [m/s^2]\n', name);
@@ -59,6 +66,8 @@ function reportComparison(name, ephemeris, cr3bp, comparison, coarse)
             'Group', 'Peak 60 s', 'Peak 30 s', 'RMS 60 s', 'RMS 30 s');
     for group = 1:numel(comparison.labels)
         magnitude = vecnorm(reshape(delta(:, group, :), 3, []));
+
+        % Time RMS: sqrt of the trapezoid-rule mean of |delta|^2.
         rms_coarse = sqrt(trapz(time(coarse), magnitude(coarse).^2) / ...
                           (time(end) - time(1)));
         rms_fine = sqrt(trapz(time, magnitude.^2) / (time(end) - time(1)));
@@ -69,6 +78,8 @@ function reportComparison(name, ephemeris, cr3bp, comparison, coarse)
 end
 
 function plotComparison(name, ephemeris, cr3bp, comparison, coarse, config)
+    % Plot signed components (left) and magnitudes (right) per group on the
+    % coarse grid, with dotted lines at the measurement updates.
     time = comparison.time_seconds(coarse) / 60;
     updates = config.measurement_times * config.time_scale / 60;
     fig = figure('Name', name + " acceleration comparison", 'Color', 'w', ...
@@ -79,6 +90,7 @@ function plotComparison(name, ephemeris, cr3bp, comparison, coarse, config)
         eph = reshape(ephemeris(:, group, coarse), 3, []);
         cr = reshape(cr3bp(:, group, coarse), 3, []);
         delta = eph - cr;
+
         ax = nexttile(layout);
         plot(ax, time, delta');
         hold(ax, 'on');
@@ -101,6 +113,7 @@ function plotComparison(name, ephemeris, cr3bp, comparison, coarse, config)
             legend(ax, {'Ephemeris', 'CR3BP', 'Difference'}, 'Location', 'best');
         end
     end
+
     xlabel(layout, 'Time [min]');
     title(layout, name + " rotating-coordinate accelerations");
 end

@@ -5,6 +5,7 @@ classdef CompareAccelerationsTest < matlab.unittest.TestCase
     methods (TestMethodSetup)
 
         function addDependencyPaths(tc)
+            % Put the code under test on the path for this class.
             root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
             original_path = path;
             addpath(fullfile(root, 'toolbox'));
@@ -20,13 +21,17 @@ classdef CompareAccelerationsTest < matlab.unittest.TestCase
     methods (Test)
 
         function comparesAccelerationsAtTruthStates(tc)
+            % Check that compareAccelerations evaluates both models at the truth states.
             import tetherFilterDemoSupport.*
+
+            % Three nearby states on a synthetic ephemeris.
             [parameters, config, state] = syntheticEphemerisInputs();
             config.length_scale = 384400;
             config.time_scale = 375190.258892627;
             times = [0, 0.12, 0.3];
             states = [state, state + (1:18)' * 1e-4, state - (1:18)' * 1e-4];
             result = compareAccelerations(config, parameters, times, states);
+
             scale = 1000 * config.length_scale / config.time_scale^2;
             eta = config.mass_2_fraction;
             force = parameters.force;
@@ -37,7 +42,9 @@ classdef CompareAccelerationsTest < matlab.unittest.TestCase
             tc.verifySize(result.cr3bp_free, [3, 5, 3]);
             tc.verifyEqual(result.time_seconds, times * config.time_scale);
             tc.verifyEqual(result.mu, mu);
+
             for k = 1:numel(times)
+                % Independent frame scales from the Moon query.
                 x = states(:, k);
                 relative = parameters.ephemeris.moon(times(k));
                 [basis, omega] = emframe.orbit.earthMoonFrameKinematics(relative);
@@ -48,13 +55,20 @@ classdef CompareAccelerationsTest < matlab.unittest.TestCase
                                     separation_rate^2) / separation;
                 rate = sqrt(total_gm / separation^3);
                 rate_dot = -1.5 * rate * separation_rate / separation;
+
                 tc.verifyEqual(result.kepler_rate(k), rate / config.time_scale);
+
                 for body = 1:3
+                    % Ephemeris: the rotating RHS directly.
                     body_state = x(coa.util.bodyRows(body));
                     free = emframe.dynamics.embRotating(times(k), body_state, ...
                                                         parameters);
                     tc.verifyEqual(result.ephemeris_free(:, body, k), ...
                                    free(4:6) * scale, 'AbsTol', 1e-15);
+
+                    % CR3BP: an independent path through EMB-inertial
+                    % coordinates, then a second difference of r = l * rho
+                    % from the Taylor-expanded rho and l.
                     inertial = [basis * body_state(1:3); ...
                                 basis * (body_state(4:6) + ...
                                          cross(omega, body_state(1:3)))];
@@ -78,8 +92,11 @@ classdef CompareAccelerationsTest < matlab.unittest.TestCase
                     tc.verifyEqual(result.cr3bp_free(:, body, k), ...
                                    finite_difference * scale, 'AbsTol', 1e-9);
                 end
+
+                % Center-of-mass and relative groups.
                 for field = ["ephemeris_free", "cr3bp_free"]
                     acceleration = result.(field);
+
                     tc.verifyEqual(acceleration(:, 4, k), ...
                                    (1 - eta) * acceleration(:, 1, k) + ...
                                    eta * acceleration(:, 2, k), 'AbsTol', 1e-15);
@@ -88,6 +105,8 @@ classdef CompareAccelerationsTest < matlab.unittest.TestCase
                                    'AbsTol', 1e-15);
                 end
             end
+
+            % One time per state.
             compare = @() compareAccelerations(config, parameters, times, ...
                                                states(:, 1:2));
             tc.verifyError(compare, ...

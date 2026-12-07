@@ -34,6 +34,7 @@ function meas_covs = covariances(length_scale, speed_scale)
     meter = 1e-3 / length_scale;
     meter_per_sec = 1e-3 / speed_scale;
 
+    % Nominal 1-sigma accuracies
     sigma_ground_angles = 2 * arcsec;
     sigma_camera_angles = 5 * arcsec;
     sigma_star_tracker_angles = 10 * arcsec;
@@ -43,6 +44,8 @@ function meas_covs = covariances(length_scale, speed_scale)
     sigma_crosslink_range_rate = 1e-3 * meter_per_sec;
     sigma_gnss_position = 10 * meter;
 
+    % Variances; independent axes give diagonal covariances. The angular size
+    % differences two camera directions, so its variance doubles.
     meas_covs.ground_angles = sigma_ground_angles^2 * eye(2);
     meas_covs.camera_angles = sigma_camera_angles^2 * eye(2);
     meas_covs.star_tracker_angles = sigma_star_tracker_angles^2 * eye(2);

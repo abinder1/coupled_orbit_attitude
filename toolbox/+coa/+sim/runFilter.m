@@ -7,6 +7,10 @@ function filter_run = runFilter(scenario, initial_state, ...
     %     config, ephemeris, 'samples_per_interval', n) records the prediction
     % history at n evenly spaced times per update interval (default 31),
     % endpoints included. ephemeris is coa.sim.loadEphemeris output.
+    % filter_run has fields history (errors and 1-sigma bounds in km and m/s,
+    % see coa.sim.internal.appendPredictionHistory), updates (per-update
+    % results in fixed-scale rotating coordinates), and final_state and
+    % final_covariance at the end of the scenario, also rotating.
     arguments
         scenario (1, 1) struct
         initial_state (18, 1) double
@@ -16,6 +20,7 @@ function filter_run = runFilter(scenario, initial_state, ...
         options.samples_per_interval (1, 1) double {mustBeIntegerAtLeastTwo} = 31
     end
     import coa.sim.internal.appendPredictionHistory
+
     pass = coa.sim.internal.filterPass(scenario, initial_state, ...
                                        initial_covariance, config, ephemeris);
     samples_per_interval = options.samples_per_interval;
@@ -27,12 +32,17 @@ function filter_run = runFilter(scenario, initial_state, ...
     previous_time = 0;
     for k = 1:numel(times)
         sample_times = linspace(previous_time, times(k), samples_per_interval);
+
+        % After the first segment, skip the start sample: it is the previous
+        % posterior, already recorded.
         samples = (1 + (k > 1)):numel(sample_times);
         filter_run.history = ...
             appendPredictionHistory(filter_run.history, sample_times(samples), ...
                                     deval(pass.segments{k}, sample_times(samples)), ...
                                     deval(scenario.truth_solution, ...
                                           sample_times(samples)), config, ephemeris);
+
+        % The posterior at the same time follows, so the plots show the jump.
         update = pass.updates(k);
         posterior = coa.filter.packStateCovariance(update.posterior_state, ...
                                                    update.posterior_covariance);
@@ -54,6 +64,8 @@ function filter_run = runFilter(scenario, initial_state, ...
                                     deval(scenario.truth_solution, ...
                                           sample_times(samples)), config, ephemeris);
     end
+
+    % Report the end-of-scenario estimate in fixed-scale rotating coordinates.
     J = coa.sim.internal.reportingJacobian(config.duration, ephemeris);
     [final_state, final_covariance] = ...
         coa.filter.unpackStateCovariance(pass.final_packed);
@@ -62,6 +74,7 @@ function filter_run = runFilter(scenario, initial_state, ...
 end
 
 function mustBeIntegerAtLeastTwo(value)
+    % Each interval needs at least its two endpoints.
     mustBeInteger(value);
     mustBeGreaterThanOrEqual(value, 2);
 end

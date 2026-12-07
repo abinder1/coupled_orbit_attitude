@@ -2,6 +2,7 @@
 
 function plotAnees(monte_carlo, options)
     % PLOTANEES Plot per-body ANEES versus time with its acceptance region.
+    % Block 1 (the whole state) is reported by reportAnees but not plotted.
     import tetherFilterDemoSupport.*
     if string(options.plot_modes.anees) == "off"
         return
@@ -18,6 +19,7 @@ function plotAnees(monte_carlo, options)
         b = body_blocks(panel);
         ax = nexttile(layout);
         hold(ax, 'on');
+
         % Normalize by the block dimension so the expected value is 1.
         dof = monte_carlo.blocks(b).dof;
         lower = monte_carlo.bounds.lower(b) / dof;
@@ -27,6 +29,7 @@ function plotAnees(monte_carlo, options)
              [0.5, 0.5, 0.5], 'FaceAlpha', 0.2, ...
              'EdgeColor', [0.45, 0.45, 0.45], ...
              'LineWidth', 0.5);
+
         yline(ax, 1, 'k--');
         plot(ax, time, monte_carlo.anees(:, b) / dof, '-o', ...
              'Color', colors(panel, :), 'LineWidth', 1.1, 'MarkerSize', 3);

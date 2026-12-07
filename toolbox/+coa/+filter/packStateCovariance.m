@@ -10,5 +10,6 @@ function packed = packStateCovariance(state, covariance)
         state (18, 1) double
         covariance (18, 18) double
     end
+
     packed = [state; covariance(:)];
 end

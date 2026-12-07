@@ -25,9 +25,12 @@ function state = initialState(com_state, length_nd, mass_2_fraction, ...
         direction (3, 1) double {mustBeFinite}
     end
 
+    % Spin seen in the rotating frame is the inertial spin minus the frame rate.
     frame_rate = [0; 0; 1];
     relative_spin = spin_rate_nd * [0; 0; 1] - frame_rate;
 
+    % Offsets from the center of mass in inverse mass proportion, and their
+    % rates: rotation plus the length change along the direction.
     offset_1 = direction * (mass_2_fraction * length_nd);
     offset_2 = -direction * ((1 - mass_2_fraction) * length_nd);
     velocity_1 = cross(relative_spin, offset_1) + ...

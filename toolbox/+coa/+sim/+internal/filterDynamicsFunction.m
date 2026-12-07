@@ -8,6 +8,7 @@ function rhs = filterDynamicsFunction(config, ephemeris, process_noise)
         ephemeris (1, 1) struct
         process_noise (1, 1) struct
     end
+
     rhs = @(time, packed) ...
         coa.sim.internal.filterDerivative(time, packed, config, ephemeris, ...
                                           process_noise);

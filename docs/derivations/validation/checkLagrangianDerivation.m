@@ -181,30 +181,36 @@ P = {p1, p2};
 V = {v1, v2};
 A = {ag1, ag2};
 dDp = {-I3, I3};
+
 for i = 1:2
     for j = 1:2
         % d(d.a_i)/dp_j and d((d.d)^-1)/dp_j (stated before the general result)
         d_da_dot = A{i}.' * dDp{j} + dv.' * jacobian(A{i}, P{j});
         check(jacobian(dv.' * A{i}, P{j}) - d_da_dot, ...
               sprintf('3.2 d(d.a%d)/dp%d', i, j));
+
         check(jacobian(1 / dd_, P{j}) + 2 / dd_^2 * dv.' * dDp{j}, ...
               sprintf('3.2 d((d.d)^-1)/dp%d', j));
+
         % General formula for d(D a_i)/dp_j
         gen = Dm * jacobian(A{i}, P{j}) + ...
               (dv * A{i}.' + (dv.' * A{i}) * (I3 - 2 * Dm)) / dd_ * dDp{j};
         check(jacobian(Dm * A{i}, P{j}) - gen, ...
               sprintf('3.2 d(D a%d)/dp%d general', i, j));
+
         % Velocity derivatives: D depends only on positions, and a_i only
         % on its own velocity.
         check(jacobian(Dm * A{i}, V{j}) - Dm * jacobian(A{i}, V{j}), ...
               sprintf('3.2 d(D a%d)/dv%d', i, j));
     end
 end
+
 % Specialized position blocks written with T1..T4 (Section 3.4 definitions).
 T1 = (dv * ag1.') / dd_;
 T2 = (dv.' * ag1) / dd_ * (I3 - 2 * Dm);
 T3 = (dv * ag2.') / dd_;
 T4 = (dv.' * ag2) / dd_ * (I3 - 2 * Dm);
+
 check(jacobian(Dm * ag1, p1) - (Dm * jacobian(ag1, p1) - T1 - T2), '3.2 d(D a1)/dp1');
 check(jacobian(Dm * ag1, p2) - (T1 + T2),                           '3.2 d(D a1)/dp2');
 check(jacobian(Dm * ag2, p1) + (T3 + T4),                           '3.2 d(D a2)/dp1');
@@ -213,6 +219,7 @@ check(jacobian(Dm * ag2, p2) - (Dm * jacobian(ag2, p2) + T3 + T4),  '3.2 d(D a2)
 % Section 3.3: derivatives of q with respect to position, velocity, and Ld.
 K = kap / dd_ * (I3 - 2 * Dm);          % K = kappa/(d.d) (I - 2D)
 W = 2 / dd_ * (dv * ddv.');             % W = 2/(d.d) d ddot'
+
 check(jacobian(qv, p1) + K, '3.3 dq/dp1 = -K');
 check(jacobian(qv, p2) - K, '3.3 dq/dp2 = +K');
 check(jacobian(qv, v1) + W, '3.3 dq/dv1 = -W');
@@ -233,6 +240,7 @@ q_p2 = K;
 q_v1 = -W;
 q_v2 = W;
 Z3 = zeros(3);
+
 J1 = [jacobian(ag1, p1) + eta * (Da2p1 - Da1p1 + q_p1), ...
       eta * (Da2p2 - Da1p2 + q_p2), ...
       jacobian(ag1, v1) + eta * (q_v1 - Dm * jacobian(ag1, v1)), ...
@@ -246,10 +254,12 @@ check(Jtrue - [J1; J2], '3.4 Table 1 (all eight blocks)');
 % Table 2: grouped by external Jacobian, using S = T3 + T4 - T1 - T2.
 S = (dv * (ag2 - ag1).' + (dv.' * (ag2 - ag1)) * (I3 - 2 * Dm)) / dd_;
 check(S - (T3 + T4 - T1 - T2), '3.4 S definition');
+
 Ap1 = jacobian(ag1, p1);
 Ap2 = jacobian(ag2, p2);
 Av1 = jacobian(ag1, v1);
 Av2 = jacobian(ag2, v2);
+
 G1 = [(I3 - eta * Dm) * Ap1 - eta * (S + K), ...
       eta * Dm * Ap2 + eta * (S + K), ...
       (I3 - eta * Dm) * Av1 - eta * W, ...
@@ -265,6 +275,7 @@ disp('All Section 3 checks passed.');
 %% Local helpers
 function assertZero(expr, name)
     % Simplify and require an identically zero symbolic result.
+
     r = simplify(expr);
     assert(all(r(:) == 0), 'Check failed: %s (residual: %s)', name, char(r(1)));
     fprintf('  ok: %s\n', name);
@@ -276,6 +287,7 @@ function assertZeroAt(expr, name, vars, vals)
     % and require an exactly zero result. A nonzero rational function
     % vanishes at a generic point with probability zero, so a pass here is
     % strong evidence the identity holds (and a fail is a definite error).
+
     r = subs(expr, vars, vals);
     assert(all(r(:) == 0), 'Check failed: %s (residual: %s)', name, char(r(1)));
     fprintf('  ok: %s\n', name);

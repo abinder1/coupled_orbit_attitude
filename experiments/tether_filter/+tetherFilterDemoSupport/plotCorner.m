@@ -2,9 +2,12 @@
 
 function plotCorner(monte_carlo, options)
     % PLOTCORNER Corner plot of the 18 state errors at each endpoint.
+    % Off by default: 18 x 18 cells are slow to draw. Cells are colored by
+    % body.
     if string(options.plot_modes.corner) == "off"
         return
     end
+
     colors = lines(3);
     colors = colors(arrayfun(@bodyOf, 1:18), :);
     for endpoint = monte_carlo.endpoints

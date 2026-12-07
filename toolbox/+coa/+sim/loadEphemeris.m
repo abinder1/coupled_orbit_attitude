@@ -12,5 +12,6 @@ function parameters = loadEphemeris(config, config_path)
         config (1, 1) coa.sim.ScenarioConfig
         config_path (1, 1) string
     end
+
     parameters = coa.sim.prepareEphemeris(config, emframe.de440.load(config_path));
 end
