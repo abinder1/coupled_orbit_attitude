@@ -274,14 +274,14 @@ patches = coa.shooting.unpackVariables(variables, template)
 
 ### 5.11 `coa.shooting.pseudoArclength`
 ```
-path = coa.shooting.pseudoArclength(residual_fn, unknowns, epsilon, options)
+[path, log, info] = coa.shooting.pseudoArclength(residual_fn, unknowns, epsilon, options)
 ```
-- `options` fields: `metric_mask` (logical, which unknowns count in the arclength: X, not γ), `initial_step` 0.02 (fixed nominal step), `max_corrector_iterations` 6, `target` 1.
+- `options` fields: `metric_mask` (logical, which unknowns count in the arclength: X, not γ), `initial_step` 0.02 (fixed nominal step), `max_corrector_iterations` 6, `target` 1, `max_steps` 1000, `residual_tolerance` 1e-11 and `step_tolerance` 1e-10. The mask defaults to all unknowns and must be specified to exclude multipliers.
 - Algorithm (old §6, with the renamed symbols):
   - Initial tangent: solve 𝒢_Z b = −𝒢_ε, set ψ ∝ (b, 1) and normalize in the masked metric.
   - Then repeat: predict, run the bordered Newton (sparse LU via `\`), and take the new tangent by the bordered solve reusing the matrix. Use the fixed nominal step for now; if a corrector fails, stop and report rather than adapt the step.
-  - Landing: when the predictor crosses `target` in either direction, shorten Δs to land on it. Then call `newtonCorrect` at ε = `target`.
-- Returns a struct array of accepted points (unknowns, ε, ψ, Δs, iterations, ϑ) and a `log` table of every attempt, including rejected ones.
+  - Landing: when the predictor crosses `target` in either direction, shorten Δs to land on it. If the corrected point crosses the target but the predictor did not, shorten Δs using the corrected crossing and repeat the bordered correction. Then call `newtonCorrect` at ε = `target`.
+- Returns a struct array of accepted points (unknowns, ε, ψ, Δs, iterations, ϑ), a `log` table of every attempt including target-crossing refinements and failures, and `info` with the convergence status and reason. If `info` is not requested, failure also raises a warning.
 - Implements `eq:hh-tangent`, `eq:hh-arclength`.
 - **Test** `tests/unit/shooting/PseudoArclengthTest.m`:
   - The scalar fold toy 𝒢(z, ε) = ε − 4z(1−z), started at (0, 0) with target −1, is traversed. With the specified positive-ε initial tangent, the path passes the fold at z = ½, continues when ψ_ε changes sign, and lands on ε = −1.

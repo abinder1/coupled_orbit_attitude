@@ -57,7 +57,7 @@ function [unknowns, info] = newtonCorrect(residual_fn, unknowns, epsilon, option
                            mfilename, 'jacobian');
         residual_norm = norm(residual, Inf);
         history(iteration + 1) = residual_norm;
-        condition = estimateCondition(jacobian);
+        condition = coa.shooting.internal.conditionEstimate(jacobian);
         if ~isfinite(condition) || condition >= 1 / eps
             reason = 'singular or ill-conditioned Newton Jacobian';
             break
@@ -102,11 +102,4 @@ function [unknowns, info] = newtonCorrect(residual_fn, unknowns, epsilon, option
                   'residual_history', history(1:iteration + 1), ...
                   'converged', converged, 'reason', reason, ...
                   'final_residual', residual_norm, 'step_norm', step_norm);
-end
-
-function condition = estimateCondition(jacobian)
-    % condest uses random vectors; do not alter the caller's random stream.
-    state = rng;
-    cleanup = onCleanup(@() rng(state));
-    condition = condest(jacobian);
 end
