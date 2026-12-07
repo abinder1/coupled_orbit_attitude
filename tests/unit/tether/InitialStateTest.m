@@ -1,14 +1,14 @@
 % Copyright (c) 2026 Andrew Binder
 
-classdef TetherInitialStateTest < matlab.unittest.TestCase
-    % Tests for coa.tether.tetherInitialState (eq:pf-tether-initial-state)
+classdef InitialStateTest < matlab.unittest.TestCase
+    % Tests for coa.tether.initialState (eq:pf-tether-initial-state)
 
     methods (Test)
 
         function matchesPreExtractionReference(tc)
             com = [0.2; -0.1; 0.3; 0.04; 0.2; -0.03];
-            state = coa.tether.tetherInitialState(com, 0.002, 0.27, 1.3, ...
-                                                  -0.003, [1; 2; 2] / 3);
+            state = coa.tether.initialState(com, 0.002, 0.27, 1.3, ...
+                                            -0.003, [1; 2; 2] / 3);
             expected = [0.20018000000000002; -0.099640000000000006; ...
                         0.30036000000000002; 0.19951333333333335; ...
                         -0.10097333333333335; 0.29902666666666666; ...
@@ -25,9 +25,9 @@ classdef TetherInitialStateTest < matlab.unittest.TestCase
             spin_rate = 1.3;
             for eta = [0, 0.27, 0.5, 1]
                 for length_dot = [-0.003, 0, 0.005]
-                    state = coa.tether.tetherInitialState(com, length_nd, eta, ...
-                                                          spin_rate, length_dot, ...
-                                                          direction);
+                    state = coa.tether.initialState(com, length_nd, eta, ...
+                                                    spin_rate, length_dot, ...
+                                                    direction);
                     p1 = state(1:3);
                     p2 = state(4:6);
                     v1 = state(7:9);
@@ -47,8 +47,8 @@ classdef TetherInitialStateTest < matlab.unittest.TestCase
         end
 
         function directionIsNotNormalized(tc)
-            state = coa.tether.tetherInitialState(zeros(6, 1), 2, 0.5, 1, ...
-                                                  0, [2; 0; 0]);
+            state = coa.tether.initialState(zeros(6, 1), 2, 0.5, 1, ...
+                                            0, [2; 0; 0]);
             tc.verifyEqual(state(1:3) - state(4:6), [4; 0; 0]);
         end
 
@@ -56,13 +56,13 @@ classdef TetherInitialStateTest < matlab.unittest.TestCase
             args = {zeros(6, 1), 1, 0.5, 1, 0, [1; 0; 0]};
             invalid = args;
             invalid{2} = 0;
-            tc.verifyError(@() coa.tether.tetherInitialState(invalid{:}), ?MException);
+            tc.verifyError(@() coa.tether.initialState(invalid{:}), ?MException);
             invalid = args;
             invalid{3} = 1.1;
-            tc.verifyError(@() coa.tether.tetherInitialState(invalid{:}), ?MException);
+            tc.verifyError(@() coa.tether.initialState(invalid{:}), ?MException);
             invalid = args;
             invalid{6} = [1; 0; NaN];
-            tc.verifyError(@() coa.tether.tetherInitialState(invalid{:}), ?MException);
+            tc.verifyError(@() coa.tether.initialState(invalid{:}), ?MException);
         end
 
     end

@@ -3,7 +3,6 @@
 function state = rendezvousState(tether_state, duration, ...
                                  tether_rhs, payload_rhs)
     % RENDEZVOUSSTATE Use absolute solver times for both legs of rendezvous.
-    import coa.sim.*
 
     % Body 3 is a placeholder here; it does not affect the tether dynamics.
     % Body 2 doubles as a placeholder payload until the rendezvous time.

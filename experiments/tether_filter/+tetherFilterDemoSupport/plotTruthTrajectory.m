@@ -1,10 +1,10 @@
 % Copyright (c) 2026 Andrew Binder
 
-function plotTruthTrajectory(scenario, config, options)
+function plotTruthTrajectory(scenario, config, ephemeris, options)
     % PLOTTRUTHTRAJECTORY Plot the nominal truth paths, range and inbound speed.
     % The range and inbound speed are payload to catch mechanism.
     import tetherFilterDemoSupport.*
-    if plotMode(options, 'trajectory') == "off"
+    if string(options.plot_modes.trajectory) == "off"
         return
     end
 
@@ -12,7 +12,7 @@ function plotTruthTrajectory(scenario, config, options)
                    options.plot_samples_per_interval + 1;
     sample_time = linspace(0, config.duration, sample_count);
     truth = deval(scenario.truth_solution, sample_time);
-    truth = coa.sim.reportingStates(sample_time, truth, config);
+    truth = coa.sim.reportingStates(sample_time, truth, ephemeris);
     position = truth(coa.util.positionRows(), :) * config.length_scale;
     velocity = truth(coa.util.velocityRows(), :) * config.length_scale / ...
                config.time_scale;

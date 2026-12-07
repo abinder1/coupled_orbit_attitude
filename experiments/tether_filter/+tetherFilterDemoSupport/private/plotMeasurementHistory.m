@@ -11,7 +11,7 @@ function plotMeasurementHistory(monte_carlo, config, options, value_field, ...
     % The plot key is the plural of value_field ('innovations' or 'residuals').
     import tetherFilterDemoSupport.*
     key = plural(value_field);
-    if plotMode(options, key) == "off"
+    if string(options.plot_modes.(key)) == "off"
         return
     end
     updates = monte_carlo.reference_updates;
@@ -28,7 +28,7 @@ function plotMeasurementHistory(monte_carlo, config, options, value_field, ...
                                   'UniformOutput', false)) ./ sigma;
     samples = monte_carlo.(plural(value_field));
     time = monte_carlo.time_minutes;
-    groups = coa.meas.measurementGroups(config.measurement_sensors);
+    groups = coa.meas.groups(config.measurement_sensors);
 
     fig = newFigure(options, key, 'Name', title_text, 'Color', ...
                     'w', ...

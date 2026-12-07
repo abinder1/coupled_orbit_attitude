@@ -22,12 +22,11 @@ classdef CompareAccelerationsTest < matlab.unittest.TestCase
         function comparesAccelerationsAtTruthStates(tc)
             import tetherFilterDemoSupport.*
             [parameters, config, state] = syntheticEphemerisInputs();
-            config.ephemeris_parameters = parameters;
             config.length_scale = 384400;
             config.time_scale = 375190.258892627;
             times = [0, 0.12, 0.3];
             states = [state, state + (1:18)' * 1e-4, state - (1:18)' * 1e-4];
-            result = compareAccelerations(config, times, states);
+            result = compareAccelerations(config, parameters, times, states);
             scale = 1000 * config.length_scale / config.time_scale^2;
             eta = config.mass_2_fraction;
             force = parameters.force;
@@ -89,7 +88,9 @@ classdef CompareAccelerationsTest < matlab.unittest.TestCase
                                    'AbsTol', 1e-15);
                 end
             end
-            tc.verifyError(@() compareAccelerations(config, times, states(:, 1:2)), ...
+            compare = @() compareAccelerations(config, parameters, times, ...
+                                               states(:, 1:2));
+            tc.verifyError(compare, ...
                            'tetherFilterDemoSupport:compareAccelerations:SampleCount');
         end
 

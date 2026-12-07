@@ -1,7 +1,7 @@
 % Copyright (c) 2026 Andrew Binder
 
-classdef TetherSpringDamperAccelTest < matlab.unittest.TestCase
-    % Tests for coa.tether.tetherSpringDamperAccel
+classdef SpringDamperAccelTest < matlab.unittest.TestCase
+    % Tests for coa.tether.springDamperAccel
 
     properties (TestParameter)
         eta = {0.1, 0.5, 0.9}
@@ -12,7 +12,7 @@ classdef TetherSpringDamperAccelTest < matlab.unittest.TestCase
 
         function rejectsInvalidInputs(tc, bad_gain)
             [x1, x2, fn] = defaultInputs();
-            accel = @coa.tether.tetherSpringDamperAccel;
+            accel = @coa.tether.springDamperAccel;
             tc.verifyError(@() accel(0, x1, x2, 0.4, 1, 0, bad_gain, 1, fn), ...
                            ?MException);
             tc.verifyError(@() accel(0, x1, x2, 0.4, 1, 0, 1, bad_gain, fn), ...
@@ -21,7 +21,7 @@ classdef TetherSpringDamperAccelTest < matlab.unittest.TestCase
 
         function rejectsInvalidEtaAndLength(tc)
             [x1, x2, fn] = defaultInputs();
-            accel = @coa.tether.tetherSpringDamperAccel;
+            accel = @coa.tether.springDamperAccel;
             tc.verifyError(@() accel(0, x1, x2, 1.5, 1, 0, 1, 1, fn), ?MException);
             tc.verifyError(@() accel(0, x1, x2, 0.4, -1, 0, 1, 1, fn), ?MException);
         end
@@ -32,16 +32,16 @@ classdef TetherSpringDamperAccelTest < matlab.unittest.TestCase
             fn = @(~, x) -x(1:3);
             length = 2;
             expected = rigidConstraintAccel(x1, x2, eta, fn);
-            actual = coa.tether.tetherSpringDamperAccel(0, x1, x2, eta, length, ...
-                                                        0, 0, 0, fn);
+            actual = coa.tether.springDamperAccel(0, x1, x2, eta, length, ...
+                                                  0, 0, 0, fn);
             tc.verifyEqual(actual, expected, 'AbsTol', 1e-12);
         end
 
         function conservesMassWeightedAcceleration(tc, eta)
             [x1, x2, fn] = defaultInputs();
             x2(1:3) = x2(1:3) * 1.1;
-            a = coa.tether.tetherSpringDamperAccel(0.3, x1, x2, eta, 0.5, 0.01, ...
-                                                   3, 2, fn);
+            a = coa.tether.springDamperAccel(0.3, x1, x2, eta, 0.5, 0.01, ...
+                                             3, 2, fn);
             free = [fn(0.3, x1); fn(0.3, x2)];
             tc.verifyEqual((1 - eta) * a(1:3) + eta * a(4:6), ...
                            (1 - eta) * free(1:3) + eta * free(4:6), ...
@@ -51,8 +51,8 @@ classdef TetherSpringDamperAccelTest < matlab.unittest.TestCase
         function stretchedTetherPullsMassesTogether(tc)
             x1 = [0; 0; 0; 0; 0; 0];
             x2 = [1.2; 0; 0; 0; 0; 0];
-            a = coa.tether.tetherSpringDamperAccel(0, x1, x2, 0.5, 1, 0, 4, 0, ...
-                                                   @freeSpace);
+            a = coa.tether.springDamperAccel(0, x1, x2, 0.5, 1, 0, 4, 0, ...
+                                             @freeSpace);
             tc.verifyGreaterThan(a(1), 0);
             tc.verifyLessThan(a(4), 0);
             tc.verifyEqual(a(4) - a(1), -4 * 0.2, 'AbsTol', 1e-12);
@@ -62,8 +62,8 @@ classdef TetherSpringDamperAccelTest < matlab.unittest.TestCase
             x1 = zeros(6, 1);
             x2 = [1.2; 0; 0; 0; 0; 0];
             fn = @freeSpaceWithJacobians;
-            [a, ~, ~, tension] = coa.tether.tetherSpringDamperAccel(0, x1, x2, 0.5, ...
-                                                                    1, 0, 4, 0, fn);
+            [a, ~, ~, tension] = coa.tether.springDamperAccel(0, x1, x2, 0.5, ...
+                                                              1, 0, 4, 0, fn);
             tc.verifyEqual(tension, 4 * 0.2, 'AbsTol', 1e-12);
             tc.verifyEqual(a(4) - a(1), -tension, 'AbsTol', 1e-12);
         end
@@ -71,8 +71,8 @@ classdef TetherSpringDamperAccelTest < matlab.unittest.TestCase
         function dampsRadialVelocityError(tc)
             x1 = zeros(6, 1);
             x2 = [1; 0; 0; 0.3; 0; 0];
-            a = coa.tether.tetherSpringDamperAccel(0, x1, x2, 0.5, 1, 0, 0, 5, ...
-                                                   @freeSpace);
+            a = coa.tether.springDamperAccel(0, x1, x2, 0.5, 1, 0, 0, 5, ...
+                                             @freeSpace);
             tc.verifyEqual(a(4) - a(1), -5 * 0.3, 'AbsTol', 1e-12);
         end
 
@@ -103,8 +103,8 @@ classdef TetherSpringDamperAccelTest < matlab.unittest.TestCase
             % Off-constraint state, nonzero gains, and the full CR3BP field.
             [x1, x2, fn] = jacobianInputs();
             args = {eta, 0.1, 1e-3, 3, 4, fn};
-            [~, da_dp, da_dv] = coa.tether.tetherSpringDamperAccel(0.2, x1, x2, ...
-                                                                   args{:});
+            [~, da_dp, da_dv] = coa.tether.springDamperAccel(0.2, x1, x2, ...
+                                                             args{:});
             [numeric_dp, numeric_dv] = finiteDifferenceJacobians(x1, x2, args);
             scale = max(abs([numeric_dp(:); numeric_dv(:)]));
             tc.verifyEqual(da_dp, numeric_dp, 'AbsTol', 1e-5 * scale);
@@ -114,8 +114,8 @@ classdef TetherSpringDamperAccelTest < matlab.unittest.TestCase
         function jacobiansMatchFiniteDifferencesWithZeroGains(tc)
             [x1, x2, fn] = jacobianInputs();
             args = {0.4, 0.1, 1e-3, 0, 0, fn};
-            [~, da_dp, da_dv] = coa.tether.tetherSpringDamperAccel(0.2, x1, x2, ...
-                                                                   args{:});
+            [~, da_dp, da_dv] = coa.tether.springDamperAccel(0.2, x1, x2, ...
+                                                             args{:});
             [numeric_dp, numeric_dv] = finiteDifferenceJacobians(x1, x2, args);
             scale = max(abs([numeric_dp(:); numeric_dv(:)]));
             tc.verifyEqual(da_dp, numeric_dp, 'AbsTol', 1e-5 * scale);
@@ -149,7 +149,7 @@ function [da_dp, da_dv] = finiteDifferenceJacobians(x1, x2, args)
 end
 
 function a = stackedAccel(x, args)
-    a = coa.tether.tetherSpringDamperAccel(0.2, x(1:6), x(7:12), args{:});
+    a = coa.tether.springDamperAccel(0.2, x(1:6), x(7:12), args{:});
 end
 
 function a = freeSpace(~, ~)
@@ -170,9 +170,9 @@ end
 
 function dxdt = derivative(t, x, length_0, length_dot, stiffness, damping)
     % Free-space dynamics of the packed state [x1; x2].
-    a = coa.tether.tetherSpringDamperAccel(t, x(1:6), x(7:12), 0.5, length_0, ...
-                                           length_dot, stiffness, damping, ...
-                                           @freeSpace);
+    a = coa.tether.springDamperAccel(t, x(1:6), x(7:12), 0.5, length_0, ...
+                                     length_dot, stiffness, damping, ...
+                                     @freeSpace);
     dxdt = [x(4:6); a(1:3); x(10:12); a(4:6)];
 end
 

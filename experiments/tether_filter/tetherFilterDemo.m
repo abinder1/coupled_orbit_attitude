@@ -39,21 +39,21 @@ rng(1, 'twister');
 config = coa.sim.ScenarioConfig();
 options = demoOptions();
 local_config = fullfile(experiment_folder, 'ephemeris-truth-config.json');
-config.ephemeris_parameters = coa.sim.loadEphemeris(config, local_config);
+ephemeris = coa.sim.loadEphemeris(config, local_config);
 preparePlotOutput(options);
 
 %% Initialize and propagate the shared truth
 [initial_state, initial_covariance, initial_factor] = ...
-    coa.sim.makeInitialEstimate(config);
-scenario = coa.sim.propagateScenario(initial_state, config);
-plotTruthTrajectory(scenario, config, options);
+    coa.sim.makeInitialEstimate(config, ephemeris);
+scenario = coa.sim.propagateScenario(initial_state, config, ephemeris);
+plotTruthTrajectory(scenario, config, ephemeris, options);
 
 %% Run and display one filter realization
 % Truth is the nominal initial condition; each trial's estimate is a sample
 % drawn around it with the initial covariance.
 sampled_state = coa.sim.perturbInitialState(initial_state, initial_factor);
 filter_run = coa.sim.runFilter(scenario, sampled_state, initial_covariance, config, ...
-                               'samples_per_interval', ...
+                               ephemeris, 'samples_per_interval', ...
                                options.plot_samples_per_interval);
 reportFilterRun(filter_run, config);
 plotPredictionHistory(filter_run.history, config, options);
@@ -62,8 +62,8 @@ plotPredictionHistory(filter_run.history, config, options);
 fprintf(['\nReference filter run complete. Starting %d Monte Carlo ' ...
          'runs...\n'], options.monte_carlo_runs);
 monte_carlo = coa.sim.runMonteCarlo(scenario, initial_state, initial_covariance, ...
-                                    initial_factor, filter_run, config, ...
+                                    initial_factor, filter_run, config, ephemeris, ...
                                     'run_count', options.monte_carlo_runs, ...
                                     'nees_confidence', options.nees_confidence);
 fprintf('Monte Carlo runs complete. Generating reports and visualizations...\n');
-tetherFilterDemoSupport.analysis.runAll(monte_carlo, config, options);
+analyzeMonteCarlo(monte_carlo, config, options);

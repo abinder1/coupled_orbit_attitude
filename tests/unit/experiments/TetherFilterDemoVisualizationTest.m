@@ -118,16 +118,14 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
             config = coa.sim.ScenarioConfig('time_scale', 120, 'length_scale', 1, ...
                                             'duration_s', 240, ...
                                             'measurement_times', [0.5, 1.5]);
-            ephemeris = struct('moon', @varyingMoon);
-            force = struct('earth_gm', 0.9, 'moon_gm', 0.1);
-            config.ephemeris_parameters = struct('ephemeris', ephemeris, ...
-                                                 'force', force);
+            parameters = struct('ephemeris', struct('moon', @varyingMoon), ...
+                                'force', struct('earth_gm', 0.9, 'moon_gm', 0.1));
             options.plot_modes.trajectory = "show";
             options.plot_samples_per_interval = 3;
             existing = findall(groot, 'Type', 'figure');
             tc.addTeardown(@closeNewFigures, existing);
 
-            plotTruthTrajectory(scenario, config, options);
+            plotTruthTrajectory(scenario, config, parameters, options);
             fig = setdiff(findall(groot, 'Type', 'figure'), existing);
             tc.assertNumElements(fig, 1);
             axes_list = findall(fig, 'Type', 'axes');
@@ -150,15 +148,13 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
             config = coa.sim.ScenarioConfig('time_scale', 120, 'length_scale', 2, ...
                                             'duration_s', 240, ...
                                             'measurement_times', [0.5, 1.5]);
-            ephemeris = struct('moon', @varyingMoon);
-            force = struct('earth_gm', 0.9, 'moon_gm', 0.1);
-            config.ephemeris_parameters = struct('ephemeris', ephemeris, ...
-                                                 'force', force);
+            parameters = struct('ephemeris', struct('moon', @varyingMoon), ...
+                                'force', struct('earth_gm', 0.9, 'moon_gm', 0.1));
             options.plot_modes.trajectory = "show";
             options.plot_samples_per_interval = 3;
             existing = findall(groot, 'Type', 'figure');
             tc.addTeardown(@closeNewFigures, existing);
-            plotTruthTrajectory(scenario, config, options);
+            plotTruthTrajectory(scenario, config, parameters, options);
             fig = setdiff(findall(groot, 'Type', 'figure'), existing);
             tc.assertNumElements(fig, 1);
             axes_list = findall(fig, 'Type', 'axes');
@@ -166,7 +162,7 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
             speed_ax = axes_list(arrayfun(@(ax) ax.Layout.Tile == 4, axes_list));
             times = linspace(0, config.duration, 7);
             samples = deval(scenario.truth_solution, times);
-            truth = coa.sim.reportingStates(times, samples, config);
+            truth = coa.sim.reportingStates(times, samples, parameters);
             relative_position = (truth(7:9, :) - truth(4:6, :)) * config.length_scale;
             velocity_scale = config.length_scale / config.time_scale;
             relative_velocity = (truth(16:18, :) - truth(13:15, :)) * velocity_scale;
@@ -191,7 +187,7 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
             existing = findall(groot, 'Type', 'figure');
             tc.addTeardown(@closeNewFigures, existing);
 
-            tetherFilterDemoSupport.analysis.plotRmse(monte_carlo, config, options);
+            tetherFilterDemoSupport.plotRmse(monte_carlo, config, options);
             fig = setdiff(findall(groot, 'Type', 'figure'), existing);
             tc.assertNumElements(fig, 1);
             axes_list = findall(fig, 'Type', 'axes');
@@ -221,7 +217,7 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
         end
 
         function relativeCornerUsesMetersPerSecond(tc)
-            import tetherFilterDemoSupport.analysis.*
+            import tetherFilterDemoSupport.*
             state = zeros(18, 1);
             state(4) = 1;
             state(14) = 1;

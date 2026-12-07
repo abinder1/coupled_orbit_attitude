@@ -1,0 +1,65 @@
+% Copyright (c) 2026 Andrew Binder
+
+function pass = filterPass(scenario, initial_state, initial_covariance, config, ...
+                           ephemeris)
+    % FILTERPASS Run the EKF once against the scenario truth.
+    %   pass = coa.sim.internal.filterPass(scenario, initial_state, ...
+    %       initial_covariance, config, ephemeris)
+    % propagates the pulsating state and covariance to each measurement time,
+    % simulates the observation and applies the EKF update, then coasts from
+    % the last update to the end of the scenario. pass has fields
+    %   segments      1x(K+1) cell of ode113 solutions; segments{k} ends at
+    %                 measurement k and segments{K+1} coasts to the end (empty
+    %                 when the last measurement is at the end)
+    %   updates       Kx1 struct array from measurementUpdate (pulsating)
+    %   reported      Kx1 updates in fixed-scale rotating coordinates
+    %   final_packed  [x; P(:)] at the end of the scenario
+    % coa.sim.runFilter and coa.sim.runMonteCarlo share this loop.
+    arguments
+        scenario (1, 1) struct
+        initial_state (18, 1) double
+        initial_covariance (18, 18) double
+        config (1, 1) coa.sim.ScenarioConfig
+        ephemeris (1, 1) struct
+    end
+    import coa.filter.packStateCovariance
+    import coa.filter.unpackStateCovariance
+    import coa.sim.internal.propagateFilter
+    filter_rhs = coa.sim.internal.filterDynamicsFunction(config, ephemeris, ...
+                                                         config.process_noise);
+    abs_tolerance = [1e-10 * ones(18, 1); 1e-24 * ones(324, 1)];
+    filter_options = odeset('RelTol', 1e-9, 'AbsTol', abs_tolerance);
+    measurement_covariances = ...
+        coa.meas.covariances(config.length_scale, ...
+                             config.length_scale / config.time_scale);
+
+    times = config.measurement_times;
+    pass.segments = cell(1, numel(times) + 1);
+    packed_state = packStateCovariance(initial_state, initial_covariance);
+    previous_time = 0;
+    for k = 1:numel(times)
+        time = times(k);
+        solution = propagateFilter(filter_rhs, [previous_time, time], ...
+                                   packed_state, filter_options);
+        truth_state = deval(scenario.truth_solution, time);
+        [prior_state, prior_covariance] = unpackStateCovariance(solution.y(:, end));
+        update = coa.sim.internal.measurementUpdate(prior_state, prior_covariance, ...
+                                                    truth_state, ...
+                                                    measurement_covariances, ...
+                                                    config, ephemeris, time);
+        pass.segments{k} = solution;
+        pass.updates(k, 1) = update;
+        pass.reported(k, 1) = coa.sim.internal.reportingUpdate(update, time, ephemeris);
+        packed_state = packStateCovariance(update.posterior_state, ...
+                                           update.posterior_covariance);
+        previous_time = time;
+    end
+
+    if previous_time < config.duration
+        solution = propagateFilter(filter_rhs, [previous_time, config.duration], ...
+                                   packed_state, filter_options);
+        pass.segments{end} = solution;
+        packed_state = solution.y(:, end);
+    end
+    pass.final_packed = packed_state;
+end

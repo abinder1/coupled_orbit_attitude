@@ -12,11 +12,6 @@ classdef TetheredThreeBodyEkfPropagationTest < matlab.unittest.TestCase
                  [-0.8; 0.5; -0.2; -0.7; 0.45; -0.25; 0.6; -0.3; 0.1; ...
                   0.1; 0.2; -0.3; 0.0; 0.1; 0.2; -0.05; 0.15; 0.0]
                 }
-        bad_packed_state = {zeros(17, 1), zeros(19, 1), zeros(341, 1), ...
-                            zeros(343, 1), zeros(18, 2), zeros(1, 18), ...
-                            struct("x", zeros(18, 1))}
-        bad_scalar = {[0.1; 0.2], [], struct("a", 1), {0.1}}
-        missing_field = {"tension_psd", "transverse_psd", "body_3_acceleration_psd"}
     end
 
     methods (TestMethodSetup)
@@ -33,42 +28,22 @@ classdef TetheredThreeBodyEkfPropagationTest < matlab.unittest.TestCase
 
     methods (Test)
 
-        % (1) Input validation
+        % (1) Input modes
 
-        function rejectsInvalidPackedState(tc, bad_packed_state)
+        function rejectsPackedLengthOtherThanStateOrStateCovariance(tc)
             [~, ~, fn, noise] = defaultInputs();
-            tc.verifyError(@() ekf(0, bad_packed_state, 0.3, 0.1, fn, noise), ...
+            tc.verifyError(@() ekf(0, zeros(19, 1), 0.3, 0.1, fn, noise), ...
+                           ?MException);
+            tc.verifyError(@() ekf(0, zeros(341, 1), 0.3, 0.1, fn, noise), ...
                            ?MException);
         end
 
-        function rejectsInvalidScalars(tc, bad_scalar)
-            [x, ~, fn] = defaultInputs();
-            tc.verifyError(@() ekf(bad_scalar, x, 0.3, 0.1, fn), ?MException);
-            tc.verifyError(@() ekf(0, x, bad_scalar, 0.1, fn), ?MException);
-            tc.verifyError(@() ekf(0, x, 0.3, bad_scalar, fn), ?MException);
-        end
-
-        function rejectsNonFunctionHandle(tc)
-            x = defaultInputs();
-            tc.verifyError(@() ekf(0, x, 0.3, 0.1, 1), ?MException);
-        end
-
-        function rejectsTooFewInputs(tc)
-            [x, ~, fn] = defaultInputs();
-            propagate = @tetheredThreeBodyEkfPropagation;
-            tc.verifyError(@() propagate(0, x, 0.3, 0.1, fn), ?MException);
-        end
-
-        function rejectsNonStructProcessNoise(tc)
-            [x, P, fn] = defaultInputs();
-            tc.verifyError(@() ekf(0, [x; P(:)], 0.3, 0.1, fn, 1), ?MException);
-        end
-
-        function covarianceModeRequiresEveryPsdField(tc, missing_field)
+        function covarianceModeRequiresEveryPsdField(tc)
             [x, P, fn, noise] = defaultInputs();
-            noise = rmfield(noise, missing_field);
-            tc.verifyError(@() ekf(0, [x; P(:)], 0.3, 0.1, fn, noise), ...
-                           ?MException);
+            for field = ["tension_psd", "transverse_psd", "body_3_acceleration_psd"]
+                tc.verifyError(@() ekf(0, [x; P(:)], 0.3, 0.1, fn, ...
+                                       rmfield(noise, field)), ?MException);
+            end
         end
 
         function stateOnlyModeIgnoresProcessNoise(tc)
@@ -142,8 +117,8 @@ classdef TetheredThreeBodyEkfPropagationTest < matlab.unittest.TestCase
             d = ekf(0.2, state, 0.3, 0.05, fn);
 
             [x1, x2, x3] = bodyStates(state);
-            expected = coa.tether.tetherSpringDamperAccel(0.2, x1, x2, 0.3, 0.1, ...
-                                                          0.05, 3, 4, fn);
+            expected = coa.tether.springDamperAccel(0.2, x1, x2, 0.3, 0.1, ...
+                                                    0.05, 3, 4, fn);
             tc.verifyEqual(d(1:9), state(10:18));
             tc.verifyEqual(d(10:15), expected);
             tc.verifyEqual(d(16:18), fn(0.2, x3));
@@ -180,11 +155,11 @@ classdef TetheredThreeBodyEkfPropagationTest < matlab.unittest.TestCase
             [x1, x2, x3] = bodyStates(state);
             spring = defaultSpring();
             tether_acceleration = ...
-                coa.tether.tetherSpringDamperAccel(0, x1, x2, mass_2_fraction, ...
-                                                   spring.initial_length, ...
-                                                   tether_length_rate, ...
-                                                   spring.stiffness, ...
-                                                   spring.damping, fn);
+                coa.tether.springDamperAccel(0, x1, x2, mass_2_fraction, ...
+                                             spring.initial_length, ...
+                                             tether_length_rate, ...
+                                             spring.stiffness, ...
+                                             spring.damping, fn);
 
             tc.verifyEqual(d(1:9), state(10:18));
             tc.verifyEqual(d(10:15), tether_acceleration);

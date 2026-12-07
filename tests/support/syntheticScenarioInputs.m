@@ -4,7 +4,6 @@ function [parameters, config] = syntheticScenarioInputs()
     % SYNTHETICSCENARIOINPUTS Short synthetic scenario for coa.sim tests.
     % Extends syntheticEphemerisInputs with the scenario fields coa.sim reads.
     [parameters, config] = syntheticEphemerisInputs();
-    config.ephemeris_parameters = parameters;
     config.length_scale = 384400;
     config.time_scale = 375190.258892627;
     config.tether_length_km = 200;

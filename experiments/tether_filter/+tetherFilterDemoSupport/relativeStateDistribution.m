@@ -9,8 +9,8 @@ function relative = relativeStateDistribution(endpoint, config)
     state = endpoint.reference_state;
     position = @coa.util.positionRows;
     velocity = @coa.util.velocityRows;
-    frame = coa.tether.tetherFrame(state(position(2)) - state(position(1)), ...
-                                   state(velocity(2)) - state(velocity(1)));
+    frame = coa.tether.frame(state(position(2)) - state(position(1)), ...
+                             state(velocity(2)) - state(velocity(1)));
 
     difference = zeros(6, 18);
     difference(1:3, position(2)) = -eye(3);

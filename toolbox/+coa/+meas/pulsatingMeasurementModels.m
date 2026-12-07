@@ -5,8 +5,8 @@ function [measurement, jacobian, covariance] = ...
     % PULSATINGMEASUREMENTMODELS Evaluate fixed-scale sensors on a pulsating state.
     % rotating_jacobian maps the 18-state to fixed-scale rotating coordinates
     % at the measurement epoch. sensors selects sensor groups by name, as in
-    % coa.meas.measurementModels (default: all). Measurement values and
-    % covariances keep the units of coa.meas.measurementModels.
+    % coa.meas.models (default: all). Measurement values and
+    % covariances keep the units of coa.meas.models.
     %   Implements eq:pf-measurement-chain-rule, eq:pf-relative-scaled-state
     %   (docs/derivations/pulsating_filter.tex).
     arguments
@@ -18,12 +18,12 @@ function [measurement, jacobian, covariance] = ...
     rotating = rotating_jacobian * state;
     if nargout > 2
         [measurement, jacobian, covariance] = ...
-            coa.meas.measurementModels(rotating, sensors, meas_covs);
+            coa.meas.models(rotating, sensors, meas_covs);
         jacobian = jacobian * rotating_jacobian;
     elseif nargout > 1
-        [measurement, jacobian] = coa.meas.measurementModels(rotating, sensors);
+        [measurement, jacobian] = coa.meas.models(rotating, sensors);
         jacobian = jacobian * rotating_jacobian;
     else
-        measurement = coa.meas.measurementModels(rotating, sensors);
+        measurement = coa.meas.models(rotating, sensors);
     end
 end

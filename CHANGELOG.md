@@ -1,6 +1,36 @@
 # Changelog
 
 ## [Unreleased]
+- Updated the ephem_integrator submodule to emframe 0.3.1, whose
+  `prepareScaledDynamics` pads the window end by one ulp;
+  `coa.sim.prepareEphemeris` no longer pads it itself.
+- **Breaking:** `coa.sim.ScenarioConfig` no longer holds the loaded DE440
+  dynamics (`ephemeris_parameters` is gone). Pass `coa.sim.loadEphemeris`
+  output as a new `ephemeris` argument: `makeInitialEstimate(config,
+  ephemeris)`, `propagateScenario(initial_state, config, ephemeris)`,
+  `runFilter(..., config, ephemeris, ...)` and `runMonteCarlo(..., config,
+  ephemeris, ...)`. `reportingStates(time, states, ephemeris)` takes it in
+  place of `config`. Results are bit-identical.
+- `coa.tether.springDamperAccel` is now `coa.tether.correction` with a fixed
+  frame (separation 1, zero rate and acceleration) instead of a second copy of
+  the tension and Jacobian code. Outputs are bit-identical; coincident masses
+  now raise `coa:tether:radialTarget:Coincident`.
+- Flattened `tetherFilterDemoSupport.analysis` into `tetherFilterDemoSupport`
+  (28 files to 18): `runAll` and the innovation and residual wrappers are now
+  `tetherFilterDemoSupport.analyzeMonteCarlo`, and one-caller helpers
+  (`plotMode`, `plotKeys`, `stateNorm`, `plotErrorMagnitude`, `bodyOf`,
+  `stateLabels`) are inlined or local functions. Demo output is unchanged.
+- **Breaking:** dropped the package name repeated in function names:
+  `coa.tether.tetherFrame`, `tetherInitialState` and `tetherSpringDamperAccel`
+  are now `coa.tether.frame`, `initialState` and `springDamperAccel`;
+  `coa.meas.measurementModels`, `measurementGroups` and
+  `measurementCovariances` are now `coa.meas.models`, `groups` and
+  `covariances`. Their error identifiers follow (e.g.
+  `coa:meas:groups:UnknownSensor`). Behavior is unchanged.
+- `coa.meas.models` builds each sensor group from a table of observation
+  primitives instead of one branch per sensor, and `coa.sim.runFilter` and
+  `runMonteCarlo` share one EKF pass (`coa.sim.internal.filterPass`).
+  Outputs are bit-identical.
 - `docs/derivations/main.tex` links the seven standalone papers with `xr`
   (prefixes `ekf-`, `iekf-`, `sensors-`, `lagrangian-`, `tethercov-`,
   `health-`, `motivation-`), so `pulsating_filter.tex` cites their equations

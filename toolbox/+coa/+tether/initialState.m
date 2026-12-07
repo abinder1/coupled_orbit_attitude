@@ -1,9 +1,9 @@
 % Copyright (c) 2026 Andrew Binder
 
-function state = tetherInitialState(com_state, length_nd, mass_2_fraction, ...
-                                    spin_rate_nd, length_dot, direction)
-    % TETHERINITIALSTATE Initialize two tethered bodies about their center of mass.
-    %   state = coa.tether.tetherInitialState(com_state, length_nd, ...
+function state = initialState(com_state, length_nd, mass_2_fraction, ...
+                              spin_rate_nd, length_dot, direction)
+    % INITIALSTATE Initialize two tethered bodies about their center of mass.
+    %   state = coa.tether.initialState(com_state, length_nd, ...
     %       mass_2_fraction, spin_rate_nd, length_dot, direction) returns
     %   [p1; p2; v1; v2] in the nondimensional CR3BP rotating frame.
     %

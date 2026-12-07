@@ -2,8 +2,7 @@
 
 function plotCorner(monte_carlo, options)
     % PLOTCORNER Corner plot of the 18 state errors at each endpoint.
-    import tetherFilterDemoSupport.*
-    if plotMode(options, 'corner') == "off"
+    if string(options.plot_modes.corner) == "off"
         return
     end
     colors = lines(3);
@@ -17,4 +16,23 @@ function plotCorner(monte_carlo, options)
                        sprintf('Error corner plot at %s, %d runs', ...
                                endpoint.label, monte_carlo.run_count));
     end
+end
+
+function labels = stateLabels()
+    % STATELABELS Short labels p<body><axis> and v<body><axis> in state-vector order.
+    axes_names = ["x", "y", "z"];
+    labels = strings(1, 18);
+    for index = 1:18
+        kind = "p";
+        if index > 9
+            kind = "v";
+        end
+        labels(index) = kind + bodyOf(index) + ...
+                        axes_names(mod(index - 1, 3) + 1);
+    end
+end
+
+function body = bodyOf(index)
+    % BODYOF Body (1-3) that owns an index of the 18-element state.
+    body = mod(floor((index - 1) / 3), 3) + 1;
 end

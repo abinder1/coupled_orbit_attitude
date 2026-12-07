@@ -2,8 +2,7 @@
 
 function finishFigure(fig, options, key)
     % FINISHFIGURE Write a saved figure to file and close it; leave shown figures open.
-    import tetherFilterDemoSupport.*
-    if plotMode(options, key) ~= "save"
+    if string(options.plot_modes.(key)) ~= "save"
         return
     end
     stem = strip(regexprep(string(fig.Name), '[^A-Za-z0-9]+', '_'), '_');

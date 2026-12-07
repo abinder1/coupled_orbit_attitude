@@ -393,7 +393,7 @@ the nominal trajectory.
 \section{Sensors}\label{sec:sensors}
 
 Table~\ref{tab:sensor_list} lists the sensors implemented in
-\texttt{coa.meas.measurementModels}; the model listing below defines their
+\texttt{coa.meas.models}; the model listing below defines their
 measurement equations. The sensors form eight groups selected by name in the
 \texttt{sensors} argument, e.g.\ \texttt{["dsn\_range", "crosslink\_range"]}.
 The table follows the code's order (\texttt{coa.meas.sensorNames}): groups in
@@ -401,7 +401,7 @@ stacked order, and sensors and rows within a group in the order they are
 stacked in $\bm{h}$. Sensor numbers count the stacked order with every group
 selected (the default). The noise
 values are the nominal $1\sigma$ accuracies from
-\texttt{coa.meas.measurementCovariances}, named by their \texttt{meas\_covs}
+\texttt{coa.meas.covariances}, named by their \texttt{meas\_covs}
 field. Bodies are the tether end~$\mathbf{r}_1$, the catch
 mechanism~$\mathbf{r}_2$ and the payload~$\mathbf{r}_3$.
 
