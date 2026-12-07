@@ -5,7 +5,9 @@ function parameters = loadEphemeris(config, config_path)
     %   parameters = coa.sim.loadEphemeris(config, config_path)
     % Reads the files with emframe.de440.load (the JSON file at config_path
     % wins over the EMFRAME_DE440_HEADER and EMFRAME_DE440_ASCII environment
-    % variables) and returns coa.sim.prepareEphemeris output.
+    % variables) and returns coa.sim.prepareEphemeris output, the ephemeris
+    % argument of makeInitialEstimate, propagateScenario, runFilter,
+    % runMonteCarlo and reportingStates.
     arguments
         config (1, 1) coa.sim.ScenarioConfig
         config_path (1, 1) string

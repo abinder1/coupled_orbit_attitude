@@ -70,15 +70,15 @@ classdef TruthPropagationTest < matlab.unittest.TestCase
                 fixed_rhs = @(time, x) fixedFrameTruth(time, x, config, parameters);
                 payload_rhs = @(time, x) emframe.dynamics.embRotating(time, x, ...
                                                                       parameters);
-                initial = makeInitialState(config);
-                rotating_tether = initialTetherState(config);
+                initial = makeInitialState(config, parameters);
+                rotating_tether = initialTetherState(config, parameters);
                 rotating_initial = rendezvousState(rotating_tether, ...
                                                    config.duration, ...
                                                    fixed_rhs, payload_rhs);
                 mapped_initial = pulsatingToRotating(initial, 0, parameters);
                 tc.verifyEqual(mapped_initial, rotating_initial, 'AbsTol', 1e-9);
 
-                pulsating = propagateScenario(initial, config);
+                pulsating = propagateScenario(initial, config, parameters);
                 rotating.truth_solution = propagateTruth(mapped_initial, ...
                                                          config.duration, ...
                                                          fixed_rhs);
@@ -101,7 +101,7 @@ classdef TruthPropagationTest < matlab.unittest.TestCase
             import coa.sim.internal.makeInitialState
             [parameters, config] = syntheticScenarioInputs();
             config.tether_length_rate = -0.001;
-            initial = makeInitialState(config);
+            initial = makeInitialState(config, parameters);
             frame = frameScales(0, parameters);
             d = initial(4:6) - initial(1:3);
             w = initial(13:15) - initial(10:12);
@@ -126,8 +126,8 @@ classdef TruthPropagationTest < matlab.unittest.TestCase
             import coa.sim.internal.singleBodyFunction
             import coa.sim.internal.truthDynamicsFunction
             [parameters, config] = syntheticScenarioInputs();
-            initial = makeInitialState(config);
-            rhs = truthDynamicsFunction(config);
+            initial = makeInitialState(config, parameters);
+            rhs = truthDynamicsFunction(config, parameters);
             first = rhs(0, initial);
             later = rhs(config.duration, initial);
             changed = initial;
@@ -136,21 +136,20 @@ classdef TruthPropagationTest < matlab.unittest.TestCase
             tc.verifyGreaterThan(norm(later - first), 1e-8);
             tc.verifyEqual(changed_derivative([1:6, 10:15]), ...
                            later([1:6, 10:15]), 'AbsTol', 0);
-            single_rhs = singleBodyFunction(config);
+            single_rhs = singleBodyFunction(parameters);
             tc.verifyEqual(later([7:9, 16:18]), ...
                            single_rhs(config.duration, initial([7:9, 16:18])), ...
                            'AbsTol', 0);
             tc.verifyError(@() rhs(0.5, initial), ...
                            'emframe:de440:prepareScalar:PreparedOutOfCoverage');
             config.duration_s = 0.5 * config.time_scale;
-            tc.verifyError(@() makeInitialState(config), ...
+            tc.verifyError(@() makeInitialState(config, parameters), ...
                            'emframe:de440:prepareScalar:PreparedOutOfCoverage');
         end
 
         function initialTetherSpinUsesActualFrameRate(tc)
             import coa.sim.internal.initialTetherState
             [parameters, config, ~] = syntheticEphemerisInputs();
-            config.ephemeris_parameters = parameters;
             config.length_scale = 384400;
             config.time_scale = 375190.258892627;
             config.tether_length_km = 200;
@@ -158,7 +157,7 @@ classdef TruthPropagationTest < matlab.unittest.TestCase
             config.tether_direction = [1; 2; 3] / sqrt(14);
             config.tether_length_rate = 0.001;
             config.halo_state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
-            tether = initialTetherState(config);
+            tether = initialTetherState(config, parameters);
             [~, frame_rate] = ...
                 emframe.orbit.earthMoonFrameKinematics(parameters.ephemeris.moon(0));
             separation = tether(4:6) - tether(1:3);

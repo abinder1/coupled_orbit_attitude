@@ -1,11 +1,11 @@
 % Copyright (c) 2026 Andrew Binder
 
-function derivative = filterDerivative(time, packed, config, process_noise)
+function derivative = filterDerivative(time, packed, config, ephemeris, ...
+                                       process_noise)
     % FILTERDERIVATIVE CR3BP state and covariance derivative for the filter.
     import coa.sim.internal.frameScales
-    parameters = config.ephemeris_parameters;
-    frame = frameScales(time, parameters);
-    force = parameters.force;
+    frame = frameScales(time, ephemeris);
+    force = ephemeris.force;
     mu = force.moon_gm / (force.earth_gm + force.moon_gm);
     free = @(~, x) coa.orbit.pulsatingCr3bp(x, mu, frame.rate, frame.rate_dot);
     propagate = @coa.filter.propagate;

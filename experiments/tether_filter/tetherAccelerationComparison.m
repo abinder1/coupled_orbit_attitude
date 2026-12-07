@@ -29,18 +29,18 @@ import tetherFilterDemoSupport.*
 
 config = coa.sim.ScenarioConfig();
 local_config = fullfile(experiment_folder, 'ephemeris-truth-config.json');
-config.ephemeris_parameters = coa.sim.loadEphemeris(config, local_config);
-initial_state = coa.sim.makeInitialEstimate(config);
-scenario = coa.sim.propagateScenario(initial_state, config);
+ephemeris = coa.sim.loadEphemeris(config, local_config);
+initial_state = coa.sim.makeInitialEstimate(config, ephemeris);
+scenario = coa.sim.propagateScenario(initial_state, config, ephemeris);
 
 %% Evaluate both models along the same truth trajectory
 % Every other fine-grid sample forms the approximately one-minute grid.
 intervals = ceil(config.duration_s / 60);
 time = linspace(0, config.duration, 2 * intervals + 1);
 truth = coa.sim.reportingStates(time, deval(scenario.truth_solution, time), ...
-                                config);
+                                ephemeris);
 sample_count = numel(time);
-comparison = compareAccelerations(config, time, truth);
+comparison = compareAccelerations(config, ephemeris, time, truth);
 fprintf('DE440 mass ratio: %.12g; initial Kepler rate: %.12g rad/s\n', ...
         comparison.mu, comparison.kepler_rate(1));
 

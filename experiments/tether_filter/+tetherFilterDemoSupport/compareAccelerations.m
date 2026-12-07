@@ -1,8 +1,9 @@
 % Copyright (c) 2026 Andrew Binder
 
-function comparison = compareAccelerations(config, time, truth)
+function comparison = compareAccelerations(config, ephemeris, time, truth)
     % COMPAREACCELERATIONS Compare free-body models at the supplied truth states.
-    % time is nondimensional and truth has one 18-element state per column.
+    % ephemeris is coa.sim.loadEphemeris output, time is nondimensional and
+    % truth has one 18-element state per column.
     % CR3BP uses Earth-Moon separation and instantaneous Kepler time scaling.
     % Acceleration arrays are [component, group, sample] in m/s^2.
     validateattributes(time, {'double'}, {'real', 'finite', 'vector', 'nonempty'});
@@ -15,7 +16,7 @@ function comparison = compareAccelerations(config, time, truth)
     sample_count = numel(time);
     ephemeris_free = zeros(3, 3, sample_count);
     cr3bp_free = zeros(3, 3, sample_count);
-    force = config.ephemeris_parameters.force;
+    force = ephemeris.force;
     total_gm = force.earth_gm + force.moon_gm;
     mu = force.moon_gm / total_gm;
     kepler_rate = zeros(1, sample_count);
@@ -23,14 +24,14 @@ function comparison = compareAccelerations(config, time, truth)
     to_rotating_accel = @emframe.orbit.pulsatingToRotatingAcceleration;
     for k = 1:sample_count
         state = truth(:, k);
-        relative = config.ephemeris_parameters.ephemeris.moon(time(k));
+        relative = ephemeris.ephemeris.moon(time(k));
         [separation, separation_rate, separation_accel, rate, rate_dot] = ...
             coa.frame.pulsatingFrameScales(relative(:, 1:3), total_gm);
         kepler_rate(k) = rate / config.time_scale;
         for body = 1:3
             body_state = state(coa.util.bodyRows(body));
             derivative = emframe.dynamics.embRotating(time(k), body_state, ...
-                                                      config.ephemeris_parameters);
+                                                      ephemeris);
             ephemeris_free(:, body, k) = derivative(4:6);
             pulsating = to_pulsating(body_state, separation, separation_rate);
             pulsating_accel = coa.orbit.pulsatingCr3bp(pulsating, mu, rate, rate_dot);

@@ -1,6 +1,13 @@
 # Changelog
 
 ## [Unreleased]
+- **Breaking:** `coa.sim.ScenarioConfig` no longer holds the loaded DE440
+  dynamics (`ephemeris_parameters` is gone). Pass `coa.sim.loadEphemeris`
+  output as a new `ephemeris` argument: `makeInitialEstimate(config,
+  ephemeris)`, `propagateScenario(initial_state, config, ephemeris)`,
+  `runFilter(..., config, ephemeris, ...)` and `runMonteCarlo(..., config,
+  ephemeris, ...)`. `reportingStates(time, states, ephemeris)` takes it in
+  place of `config`. Results are bit-identical.
 - `coa.tether.springDamperAccel` is now `coa.tether.correction` with a fixed
   frame (separation 1, zero rate and acceleration) instead of a second copy of
   the tension and Jacobian code. Outputs are bit-identical; coincident masses

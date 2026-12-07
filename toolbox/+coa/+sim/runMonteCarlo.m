@@ -2,7 +2,7 @@
 
 function monte_carlo = runMonteCarlo(scenario, initial_state, ...
                                      initial_covariance, ...
-                                     initial_factor, filter_run, config, ...
+                                     initial_factor, filter_run, config, ephemeris, ...
                                      options)
     % RUNMONTECARLO Run the full EKF repeatedly against the shared truth.
     % Repeat the full EKF against the fixed truth, with a fresh initial estimate
@@ -10,7 +10,7 @@ function monte_carlo = runMonteCarlo(scenario, initial_state, ...
     % own covariance and computes its own gains, so ANEES tests the
     % filter as implemented.
     % monte_carlo = coa.sim.runMonteCarlo(scenario, initial_state,
-    %     initial_covariance, initial_factor, filter_run, config,
+    %     initial_covariance, initial_factor, filter_run, config, ephemeris,
     %     'run_count', n, 'nees_confidence', p) runs n trials (default 100) and
     % sets the two-sided ANEES bounds at confidence p (default 0.95).
     arguments
@@ -20,6 +20,7 @@ function monte_carlo = runMonteCarlo(scenario, initial_state, ...
         initial_factor (18, 18) double
         filter_run (1, 1) struct
         config (1, 1) coa.sim.ScenarioConfig
+        ephemeris (1, 1) struct
         options.run_count (1, 1) double {mustBeInteger, mustBePositive} = 100
         options.nees_confidence (1, 1) double {mustBeProbability} = 0.95
     end
@@ -38,7 +39,7 @@ function monte_carlo = runMonteCarlo(scenario, initial_state, ...
     for run = 1:run_count
         sampled_state = coa.sim.perturbInitialState(initial_state, initial_factor);
         pass = coa.sim.internal.filterPass(scenario, sampled_state, ...
-                                           initial_covariance, config);
+                                           initial_covariance, config, ephemeris);
         for k = 1:step_count
             reported = pass.reported(k);
             errors(run, k, :) = reported.truth_state - reported.posterior_state;
@@ -46,7 +47,7 @@ function monte_carlo = runMonteCarlo(scenario, initial_state, ...
             residuals(run, k, :) = pass.updates(k).residual;
             run_covariances(:, :, k, run) = reported.posterior_covariance;
         end
-        J = coa.sim.internal.reportingJacobian(config.duration, config);
+        J = coa.sim.internal.reportingJacobian(config.duration, ephemeris);
         final_errors(run, :) = J * (scenario.truth_solution.y(:, end) - ...
                                     pass.final_packed(1:18));
 

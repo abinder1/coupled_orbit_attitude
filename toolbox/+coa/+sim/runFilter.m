@@ -1,21 +1,23 @@
 % Copyright (c) 2026 Andrew Binder
 
 function filter_run = runFilter(scenario, initial_state, ...
-                                initial_covariance, config, options)
+                                initial_covariance, config, ephemeris, options)
     % RUNFILTER Propagate to each measurement, update, then continue from the posterior.
     % filter_run = coa.sim.runFilter(scenario, initial_state, initial_covariance,
-    %     config, 'samples_per_interval', n) records the prediction history at n
-    % evenly spaced times per update interval (default 31), endpoints included.
+    %     config, ephemeris, 'samples_per_interval', n) records the prediction
+    % history at n evenly spaced times per update interval (default 31),
+    % endpoints included. ephemeris is coa.sim.loadEphemeris output.
     arguments
         scenario (1, 1) struct
         initial_state (18, 1) double
         initial_covariance (18, 18) double
         config (1, 1) coa.sim.ScenarioConfig
+        ephemeris (1, 1) struct
         options.samples_per_interval (1, 1) double {mustBeIntegerAtLeastTwo} = 31
     end
     import coa.sim.internal.appendPredictionHistory
     pass = coa.sim.internal.filterPass(scenario, initial_state, ...
-                                       initial_covariance, config);
+                                       initial_covariance, config, ephemeris);
     samples_per_interval = options.samples_per_interval;
 
     % Prediction history: samples of each propagation segment, then the
@@ -30,13 +32,13 @@ function filter_run = runFilter(scenario, initial_state, ...
             appendPredictionHistory(filter_run.history, sample_times(samples), ...
                                     deval(pass.segments{k}, sample_times(samples)), ...
                                     deval(scenario.truth_solution, ...
-                                          sample_times(samples)), config);
+                                          sample_times(samples)), config, ephemeris);
         update = pass.updates(k);
         posterior = coa.filter.packStateCovariance(update.posterior_state, ...
                                                    update.posterior_covariance);
         filter_run.history = appendPredictionHistory(filter_run.history, times(k), ...
                                                      posterior, update.truth_state, ...
-                                                     config);
+                                                     config, ephemeris);
         previous_time = times(k);
     end
     filter_run.updates = pass.reported;
@@ -50,9 +52,9 @@ function filter_run = runFilter(scenario, initial_state, ...
             appendPredictionHistory(filter_run.history, sample_times(samples), ...
                                     deval(final_segment, sample_times(samples)), ...
                                     deval(scenario.truth_solution, ...
-                                          sample_times(samples)), config);
+                                          sample_times(samples)), config, ephemeris);
     end
-    J = coa.sim.internal.reportingJacobian(config.duration, config);
+    J = coa.sim.internal.reportingJacobian(config.duration, ephemeris);
     [final_state, final_covariance] = ...
         coa.filter.unpackStateCovariance(pass.final_packed);
     filter_run.final_state = J * final_state;

@@ -10,8 +10,8 @@ classdef ScenarioConfig
     %   duration, measurement_times, spring_damper, and process_noise are
     %   derived from the other properties unless set explicitly; setting
     %   one stores an override that later changes to the base values do
-    %   not affect. ephemeris_parameters is empty until set from
-    %   coa.sim.loadEphemeris or coa.sim.prepareEphemeris.
+    %   not affect. The DE440 dynamics are not part of the configuration:
+    %   coa.sim.loadEphemeris returns them for the functions that need them.
 
     properties
         % Ephemeris epoch at scenario time 0, ET/TDB [s] (2026-12-11 apogee).
@@ -56,8 +56,6 @@ classdef ScenarioConfig
                    'relative_position', 10 / 1000, 'relative_velocity', 0.1, ...
                    'payload_position', 100, 'payload_velocity', 1)
 
-        % Scaled DE440 dynamics from coa.sim.loadEphemeris.
-        ephemeris_parameters struct = struct([])
     end
 
     properties (Dependent)

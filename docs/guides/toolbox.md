@@ -40,17 +40,18 @@ standalone truth run is:
 ```matlab
 addpath('toolbox', fullfile('external', 'ephem_integrator', 'toolbox'))
 config = coa.sim.ScenarioConfig();   % or ScenarioConfig('duration_s', 7200, ...)
-config.ephemeris_parameters = coa.sim.loadEphemeris( ...
+ephemeris = coa.sim.loadEphemeris( ...
     config, fullfile('experiments', 'tether_filter', 'ephemeris-truth-config.json'));
-initial = coa.sim.makeInitialEstimate(config);
-scenario = coa.sim.propagateScenario(initial, config);
+initial = coa.sim.makeInitialEstimate(config, ephemeris);
+scenario = coa.sim.propagateScenario(initial, config, ephemeris);
 ```
 
 `coa.sim.ScenarioConfig` holds the validated scenario, tether, and filter
 settings with their units and defaults (see `help coa.sim.ScenarioConfig`).
 The nondimensional duration, the measurement times, the spring-damper
 parameters, and the process noise are derived from the other settings
-unless set explicitly.
+unless set explicitly. The loaded DE440 dynamics are not part of the
+configuration: pass `loadEphemeris` output as the `ephemeris` argument.
 `coa.sim.makeInitialEstimate` also returns a pulsating covariance and
 sampling factor; `coa.sim.runFilter` and `coa.sim.runMonteCarlo` run the EKF
 against the scenario, and `coa.sim.reportingStates` maps pulsating states to
