@@ -56,7 +56,10 @@ function [a, da_dp, da_dv, tension] = springDamperAccel(t, x1, x2, eta, ...
     %       as pull. With stiffness = damping = 0 and a state that already
     %       satisfies the length and rate, the result equals the rigid
     %       constraint acceleration.
-    %     - The state must not have coincident masses (|p2 - p1| = 0).
+    %     - The state must not have coincident masses (|p2 - p1| = 0), and
+    %       L(t) must stay positive.
+    %     - This is coa.tether.correction with a fixed frame (separation 1,
+    %       zero separation rate and acceleration).
     arguments
         t (1, 1) double {mustBeFinite}
         x1 (6, 1) double
@@ -70,61 +73,16 @@ function [a, da_dp, da_dv, tension] = springDamperAccel(t, x1, x2, eta, ...
         accel_fn (1, 1) function_handle
     end
 
-    d = x2(1:3) - x1(1:3);
-    d_dot = x2(4:6) - x1(4:6);
-    length = norm(d);
-    line_of_sight = d / length;
-    length_rate = dot(line_of_sight, d_dot);
-
-    length_error = length - (initial_length + length_dot * t);
-    rate_error = length_rate - length_dot;
-    length_accel = -stiffness * length_error - damping * rate_error;
-    centripetal = (dot(d_dot, d_dot) - length_rate^2) / length;
-
+    % A fixed frame (separation 1, rate 0, acceleration 0) reduces the
+    % pulsating-coordinate correction to this model exactly.
+    frame = struct('separation', 1, 'separation_rate', 0, 'separation_accel', 0);
+    reference = struct('length', initial_length + length_dot * t, ...
+                       'rate', length_dot, 'acceleration', 0, ...
+                       'stiffness', stiffness, 'damping', damping);
     if nargout > 1
-        [a1, a1_dp, a1_dv] = accel_fn(t, x1);
-        [a2, a2_dp, a2_dv] = accel_fn(t, x2);
+        [a, da_dp, da_dv, tension] = coa.tether.correction(t, x1, x2, eta, frame, ...
+                                                           reference, accel_fn);
     else
-        a1 = accel_fn(t, x1);
-        a2 = accel_fn(t, x2);
-    end
-
-    % L_ddot = e . d_ddot + centripetal, with d_ddot = (a2 - a1) - tension * e.
-    relative_accel = a2 - a1;
-    tension = dot(line_of_sight, relative_accel) + centripetal - length_accel;
-    correction = tension * line_of_sight;
-
-    a = [a1 + eta * correction; a2 - (1 - eta) * correction];
-
-    if nargout > 1
-        I3 = eye(3);
-        transverse = I3 - line_of_sight * line_of_sight';
-        rate_dd = (transverse * d_dot)' / length;
-
-        % Gradient of the tension with its explicit dependence on d and d_dot;
-        % the dependence through a2 - a1 is added below.
-        tension_dd = (transverse * relative_accel)' / length + ...
-                     (damping - 2 * length_rate / length) * rate_dd + ...
-                     (stiffness - centripetal / length) * line_of_sight';
-        tension_dv = 2 * (d_dot - length_rate * line_of_sight)' / length + ...
-                     damping * line_of_sight';
-
-        tension_dp1 = -tension_dd - line_of_sight' * a1_dp;
-        tension_dp2 = tension_dd + line_of_sight' * a2_dp;
-        tension_dv1 = -tension_dv - line_of_sight' * a1_dv;
-        tension_dv2 = tension_dv + line_of_sight' * a2_dv;
-
-        % correction = tension * e, and e depends on d only (de/dd = P / L).
-        turning = tension * transverse / length;
-        correction_dp1 = line_of_sight * tension_dp1 - turning;
-        correction_dp2 = line_of_sight * tension_dp2 + turning;
-        correction_dv1 = line_of_sight * tension_dv1;
-        correction_dv2 = line_of_sight * tension_dv2;
-
-        comp = 1 - eta;
-        da_dp = [a1_dp + eta * correction_dp1, eta * correction_dp2; ...
-                 -comp * correction_dp1, a2_dp - comp * correction_dp2];
-        da_dv = [a1_dv + eta * correction_dv1, eta * correction_dv2; ...
-                 -comp * correction_dv1, a2_dv - comp * correction_dv2];
+        a = coa.tether.correction(t, x1, x2, eta, frame, reference, accel_fn);
     end
 end

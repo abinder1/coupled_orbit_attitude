@@ -1,6 +1,10 @@
 # Changelog
 
 ## [Unreleased]
+- `coa.tether.springDamperAccel` is now `coa.tether.correction` with a fixed
+  frame (separation 1, zero rate and acceleration) instead of a second copy of
+  the tension and Jacobian code. Outputs are bit-identical; coincident masses
+  now raise `coa:tether:radialTarget:Coincident`.
 - Flattened `tetherFilterDemoSupport.analysis` into `tetherFilterDemoSupport`
   (28 files to 18): `runAll` and the innovation and residual wrappers are now
   `tetherFilterDemoSupport.analyzeMonteCarlo`, and one-caller helpers
