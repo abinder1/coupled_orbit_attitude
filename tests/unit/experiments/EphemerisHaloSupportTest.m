@@ -174,9 +174,9 @@ classdef EphemerisHaloSupportTest < matlab.unittest.TestCase
 
         function longReferenceStacksPeriodicHaloWithoutDrift(tc)
             [parameters, mu] = circularEphemerisInputs();
-            config = coa.sim.ScenarioConfig();
-            [halo, period] = coa.orbit.correctHalo(config.halo_state, 2.78261469, mu);
             options = ephemerisHaloSupport.homotopyOptions();
+            [halo, period] = coa.orbit.correctHalo(options.halo_state, ...
+                                                   options.period_guess, mu);
             options.revolutions = 12;
             options.padding_before = 2;
             options.retained_revolutions = 8;
