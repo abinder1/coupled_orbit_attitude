@@ -18,14 +18,21 @@ excluded). These results support proceeding to the Step 10 review gate, not a
 claim of robust convergence at other epochs or long-term orbital stability.
 
 The fastest passing trial observed so far is
-[`20261208_040019_907`](../../runs/ephemeris_halo/20261208_040019_907/report.md):
-138.5 s through validation, with one direct landing, eight attempt residual
-evaluations, maximum accepted cost 6.52056278296e-5, segment defect
-1.053315e-8 and frame error 1.483157e-8. It used a 3e-8 continuation
+[`20261208_043244_942`](../../runs/ephemeris_halo/20261208_043244_942/report.md):
+118.6 s through validation, with one direct landing, eight attempt residual
+evaluations, maximum accepted cost 6.5205695833e-5, segment defect
+9.129579e-8 and frame error 2.491162e-9. It used a 3e-7 continuation
 integration tolerance and raised the initial contraction guard to 1.5.
-Its final KKT residual was 2.794917e-5, much weaker than the multistep
-trial's 7.530278e-9; independently passing the trajectory and cost gates
-does not establish the same least-change stationarity accuracy.
+Its segment defect is within about 9% of the 1e-7 gate. The
+[slower 3e-8 continuation-tolerance trial](../../runs/ephemeris_halo/20261208_040019_907/report.md)
+has substantially more segment-defect margin. Its KKT residual was
+2.794917e-5, much weaker than the multistep trial's 7.530278e-9; independently
+passing the trajectory and cost gates
+does not establish the same least-change stationarity accuracy. The maximum
+absolute difference between corresponding final patch-state components in
+the 3e-8 direct and multistep runs was 3.110399e-8 in the mixed solver-state
+coordinates. This is an endpoint comparison, not proof that the intervening
+branch is the same.
 Allowing an initially noncontracting correction and jumping directly to the
 target are aggressive choices: only the initial and final points are accepted,
 so intermediate cost and branch behavior are not measured. The multi-step
@@ -88,6 +95,17 @@ The accepted continuation attempts were:
 
 ## Visualizations
 
+![Comparison of completed passing trials](../../runs/ephemeris_halo/summary-figures/trial-comparison.png)
+
+[Comparison vector PDF](../../runs/ephemeris_halo/summary-figures/trial-comparison.pdf).
+The horizontal labels are EST run start times, mapped to full run IDs below.
+The 01:41 run used eight segments and 1e-12 validation tolerances; the
+remaining displayed runs used four segments and 3e-14 validation tolerances.
+The figure includes only completed passing runs, not the failed or interrupted
+experiments. Machine load and settings differ between runs, and the cost is not
+grid-independent. The KKT residual is a combined stationarity/continuity norm,
+not the independent segment gate.
+
 ![Continuation path and cost](../../runs/ephemeris_halo/20261208_015542_954/dense-figures/path.png)
 
 ![Retained halo geometry](../../runs/ephemeris_halo/20261208_015542_954/dense-figures/geometry.png)
@@ -110,10 +128,10 @@ The accepted continuation attempts were:
   [console](../../runs/ephemeris_halo/20261208_015542_954/console.log), and
   [tolerance-study log](../../runs/ephemeris_halo/20261208_015542_954/tolerance-study.log).
 - Fast direct-landing trial:
-  [path](../../runs/ephemeris_halo/20261208_040019_907/path.png),
-  [geometry](../../runs/ephemeris_halo/20261208_040019_907/geometry.png),
-  [validation](../../runs/ephemeris_halo/20261208_040019_907/validation.png),
-  and [result data](../../runs/ephemeris_halo/20261208_040019_907/perigee.mat).
+  [path](../../runs/ephemeris_halo/20261208_043244_942/path.png),
+  [geometry](../../runs/ephemeris_halo/20261208_043244_942/geometry.png),
+  [validation](../../runs/ephemeris_halo/20261208_043244_942/validation.png),
+  and [result data](../../runs/ephemeris_halo/20261208_043244_942/perigee.mat).
 
 Run outputs are local, ignored by Git, and must be retained separately from the
 tracked report. The displayed figures use 160 samples per segment; rerunning
@@ -204,6 +222,12 @@ grid-independent measures of proximity.
 | [20261208_040019_907](../../runs/ephemeris_halo/20261208_040019_907/report.md) | 4 | Tolerances 3e-5/3e-4 reached epsilon 1 and passed in 138.5 s, but its final KKT residual was 2.794917e-5. This is a much weaker optimality/stationarity check than the tighter trials despite passing continuity and cost. |
 | [20261208_040425_399](../../runs/ephemeris_halo/20261208_040425_399/report.md) | 4 | Tolerances 1e-4/1e-3 reached epsilon 1 in 110.9 s, but failed validation: maximum segment defect 1.367818e-5 exceeded 1e-7. Its ballistic position difference was 825.45 km; it must not be used as a passing result. |
 | [20261208_040848_828](../../runs/ephemeris_halo/20261208_040848_828/report.md) | 4 | Tolerances 6e-5/6e-4 also failed the independent segment gate, matching the preceding failed trial's displayed errors. |
+| [20261208_041401_293](../../runs/ephemeris_halo/20261208_041401_293/report.md) | 4 | The cleared-workspace demo repeated the committed fastest configuration and passed, reproducing the 04:00 numerical validation values. |
+| [20261208_041906_213](../../runs/ephemeris_halo/20261208_041906_213/report.md) | 4 | Continuation tolerances 5e-8 with the fast corrector passed in 139.3 s, but had a larger segment defect (1.971065e-8) and ballistic position difference (1.33499 km) than the 04:00 trial. |
+| [20261208_042249_334](../../runs/ephemeris_halo/20261208_042249_334/report.md) | 4 | Continuation tolerances 1e-7 with the fast corrector passed in 130.5 s; segment defect 4.604212e-8, max cost 6.52056277595e-5. |
+| [20261208_042617_076](../../runs/ephemeris_halo/20261208_042617_076/report.md) | 4 | Continuation tolerances 2e-7 passed in 122.6 s; segment defect 4.686887e-8, frame error 3.697199e-9, max cost 6.52056084136e-5. Ballistic position difference was 3.08806 km. |
+| [20261208_042933_169](../../runs/ephemeris_halo/20261208_042933_169/report.md) | 4 | Continuation tolerances 5e-7 reached epsilon 1 but failed the independent segment gate: 2.840e-7 versus the 1e-7 limit. |
+| [20261208_043244_942](../../runs/ephemeris_halo/20261208_043244_942/report.md) | 4 | Continuation tolerances 3e-7 passed in 118.6 s, but the segment defect 9.129579e-8 is close to the 1e-7 gate. Ballistic position difference was 4.27738 km. |
 
 For comparison, the final KKT infinity-norm residual was 9.7510e-9 in the
 03:06 direct trial, 7.8465e-8 at 03:39, 7.8423e-8 at 03:44, and 9.2086e-8 at
@@ -216,6 +240,12 @@ passed the frame gate at 1e-12, 1e-13, and 3e-14 but failed at 3e-13. Its
 [ode89 check](../../runs/ephemeris_halo/20261208_040019_907/solver-study.log)
 passed at 1e-12, 1e-13, and 3e-14, with frame differences of 6.599942e-8,
 2.023693e-9, and 1.976988e-9 respectively.
+
+The fastest trial's [ode113 tolerance study](../../runs/ephemeris_halo/20261208_043244_942/tolerance-study.log)
+passed at 1e-12, 3e-13, 1e-13, and 3e-14, with segment defects between
+9.1156e-8 and 9.1428e-8. Its [ode89 frame check](../../runs/ephemeris_halo/20261208_043244_942/solver-study.log)
+passed at 1e-12, 1e-13, and 3e-14; this second study did not use ode89 for
+the individual segments.
 
 ## Context and limitations
 
