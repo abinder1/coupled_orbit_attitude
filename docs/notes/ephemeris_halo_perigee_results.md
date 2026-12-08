@@ -50,7 +50,9 @@ frame accuracy.
 | Ballistic-to-shooting maximum velocity deviation | 3.52827167e-5 m/s |
 
 The cost check evaluates every **accepted** path point after continuation; it
-does not stop a run immediately if the cap is crossed. The ballistic
+does not stop a run immediately if the cap is crossed. Here
+`J = 0.5 * (x - x_ref)' * W * (x - x_ref)`, with weight 1 on patch states,
+0 on durations, and 1e-3 on free epochs. The ballistic
 deviations are diagnostics, not acceptance criteria. Segment defects are from
 independently repropagating each segment with state-only pulsating dynamics.
 The frame check compares a separately integrated inertial ballistic arc with
@@ -58,6 +60,9 @@ the transformed pulsating ballistic arc. The frame gate uses a mixed state
 infinity norm in solver units; the plotted position difference alone is not
 the gate metric. Dense-trajectory maxima are sampled, not analytically
 maximized over continuous time.
+
+The target landing includes the continuation algorithm's fixed-epsilon
+corrector; no additional epsilon-one mesh or accuracy refinement was run.
 
 The accepted continuation attempts were:
 
@@ -68,6 +73,12 @@ The accepted continuation attempts were:
 | 3 | 1.000000000 | 0.251 | 7 | 6.1 |
 
 ## Visualizations
+
+![Continuation path and cost](../../runs/ephemeris_halo/20261208_015542_954/dense-figures/path.png)
+
+![Retained halo geometry](../../runs/ephemeris_halo/20261208_015542_954/dense-figures/geometry.png)
+
+![Independent checks and ballistic deviation](../../runs/ephemeris_halo/20261208_015542_954/dense-figures/validation.png)
 
 - [Continuation path and cost](../../runs/ephemeris_halo/20261208_015542_954/dense-figures/path.png)
   ([vector PDF](../../runs/ephemeris_halo/20261208_015542_954/dense-figures/path.pdf)):
@@ -127,6 +138,7 @@ grid-independent measures of proximity.
 | [20261208_014149_543](../../runs/ephemeris_halo/20261208_014149_543/report.md) | 4 | Reached epsilon 1 and passed cost, but failed the 1e-7 frame gate at 1e-12; 452.8 s. Revalidation at 1e-13 and 3e-14 passed. |
 | [20261208_015542_954](../../runs/ephemeris_halo/20261208_015542_954/report.md) | 4 | Reached epsilon 1 and passed cost and independent checks at 3e-14; 374.7 s. |
 | [20261208_020441_594](../../runs/ephemeris_halo/20261208_020441_594/report.md) | 4 | Cleared-workspace standard demo with committed defaults repeated the same result and passed all checks; 430.3 s. |
+| [20261208_021302_448](../../runs/ephemeris_halo/20261208_021302_448/report.md) | 4 | Initial step 0.5, maximum 1; reached epsilon 1 and passed at 3e-14. The second step stopped just short of 1, requiring a third landing attempt. |
 
 ## Context and limitations
 
