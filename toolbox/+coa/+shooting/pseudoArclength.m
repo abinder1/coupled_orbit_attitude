@@ -50,6 +50,7 @@ function [path, log, info] = pseudoArclength(residual_fn, unknowns, epsilon, opt
     residual_evaluations = 0;
     original_residual_fn = residual_fn;
     residual_fn = @Counted_Residual;
+    evaluate_fn = @(z, epsilon) evaluate(residual_fn, z, epsilon);
     metric = [double(settings.metric_mask); 1];
     count = numel(unknowns);
     [residual, jacobian, partial] = evaluate(residual_fn, unknowns, epsilon);
@@ -62,7 +63,7 @@ function [path, log, info] = pseudoArclength(residual_fn, unknowns, epsilon, opt
               'The initial unknown Jacobian is singular or ill-conditioned.');
     end
     tangent = [-(jacobian \ partial); 1];
-    tangent = normalizeTangent(tangent, metric);
+    tangent = coa.shooting.internal.normalizeTangent(tangent, metric);
     point = struct('unknowns', unknowns, 'epsilon', epsilon, 'tangent', tangent, ...
                    'step', 0, 'iterations', 0, 'turn_angle', 0);
     path = point;
@@ -79,6 +80,7 @@ function [path, log, info] = pseudoArclength(residual_fn, unknowns, epsilon, opt
     end
     next_step = settings.initial_step;
 
+    correct = @coa.shooting.internal.correctBordered;
     for attempt = 1:settings.max_steps
         if converged
             break
@@ -96,8 +98,8 @@ function [path, log, info] = pseudoArclength(residual_fn, unknowns, epsilon, opt
         end
         [corrected, new_tangent, iterations, residual_norm, ...
          correction_reason, stats] = ...
-            correctPoint(residual_fn, previous, tangent, metric, step, ...
-                         predicted, settings);
+            correct(evaluate_fn, previous, tangent, metric, step, predicted, ...
+                    settings);
         if isempty(correction_reason) && ~landing && ...
                 (epsilon - settings.target) * (corrected(end) - settings.target) <= 0
             % Curvature can move the corrected point across an un-crossed predictor.
@@ -113,8 +115,8 @@ function [path, log, info] = pseudoArclength(residual_fn, unknowns, epsilon, opt
             predicted = previous + step * tangent;
             [corrected, new_tangent, iterations, residual_norm, ...
              correction_reason, stats] = ...
-                correctPoint(residual_fn, previous, tangent, metric, step, ...
-                             predicted, settings);
+                correct(evaluate_fn, previous, tangent, metric, step, predicted, ...
+                        settings);
             landing = true;
         end
         corrector_iterations = iterations;
@@ -131,7 +133,9 @@ function [path, log, info] = pseudoArclength(residual_fn, unknowns, epsilon, opt
                 [~, final_jacobian, final_partial] = ...
                     evaluate(residual_fn, landed, settings.target);
                 [new_tangent, correction_reason] = ...
-                    tangentAt(final_jacobian, final_partial, tangent, metric, settings);
+                    coa.shooting.internal.landingTangent(final_jacobian, ...
+                                                         final_partial, tangent, ...
+                                                         metric, settings);
             else
                 correction_reason = ['landing: ', landing_info.reason];
             end
@@ -151,7 +155,8 @@ function [path, log, info] = pseudoArclength(residual_fn, unknowns, epsilon, opt
                 step_control = @coa.shooting.internal.adaptiveStepFactor;
                 [step_factor, diagnostic, reject] = ...
                     step_control(corrector_iterations, stats.omega, turn, settings);
-                stats.diagnostic = joinDiagnostic(stats.diagnostic, diagnostic);
+                notes = [stats.diagnostic, diagnostic];
+                stats.diagnostic = strjoin(notes(strlength(notes) > 0), "; ");
                 if reject
                     accepted = false;
                     correction_reason = 'adaptive step factor reached rejection limit';
@@ -237,16 +242,6 @@ function entry = makeEntry(attempt, step, epsilon, iterations, residual_norm, ..
                    'residual_evaluations', evaluations);
 end
 
-function combined = joinDiagnostic(first, second)
-    if strlength(first) == 0
-        combined = second;
-    elseif strlength(second) == 0
-        combined = first;
-    else
-        combined = first + "; " + second;
-    end
-end
-
 function reportProgress(progress_fn, entry, epsilon)
     if ~isempty(progress_fn)
         entry.epsilon = epsilon;
@@ -266,134 +261,4 @@ function [residual, jacobian, partial] = evaluate(residual_fn, unknowns, epsilon
                        {'real', 'finite', 'size', [count, 1]}, ...
                        mfilename, 'epsilon partial');
     jacobian = sparse(jacobian);
-end
-
-function [corrected, tangent, iteration, residual_norm, reason, stats] = ...
-        correctPoint(residual_fn, previous, old_tangent, metric, step, ...
-                     predicted, settings)
-    corrected = predicted;
-    tangent = [];
-    reason = 'maximum corrector iterations reached';
-    count = numel(previous) - 1;
-    stats = struct('iterations', 0, 'omega', NaN, 'contraction', NaN, ...
-                   'diagnostic', "");
-    first_norm = NaN;
-    last_corrected = corrected;
-    for iteration = 0:settings.max_corrector_iterations
-        [residual, jacobian, partial] = ...
-            evaluate(residual_fn, corrected(1:count), corrected(end));
-        arclength = (metric .* old_tangent).' * (corrected - previous) - step;
-        augmented = [residual; arclength];
-        residual_norm = norm(augmented, Inf);
-        bordered = [jacobian, sparse(partial); sparse((metric .* old_tangent).')];
-        if coa.shooting.internal.illConditioned(bordered)
-            reason = 'singular or ill-conditioned bordered Jacobian';
-            return
-        end
-        factor = decomposition(bordered, 'lu');
-        delta = -(factor \ augmented);
-        if any(~isfinite(delta))
-            reason = 'nonfinite bordered correction';
-            return
-        end
-        if residual_norm < settings.residual_tolerance && ...
-                norm(delta, Inf) < settings.step_tolerance
-            tangent = factor \ [zeros(count, 1); 1];
-            if strcmp(settings.step_control, 'adaptive') && ...
-                    ~validTangent(tangent, metric)
-                reason = 'zero or nonfinite tangent metric';
-                return
-            end
-            tangent = normalizeTangent(tangent, metric);
-            if strcmp(settings.step_control, 'adaptive') && iteration >= 2
-                numerator = metricNorm(corrected - last_corrected, metric);
-                denominator = metricNorm(corrected - predicted, metric);
-                if ~isfinite(numerator) || ~isfinite(denominator)
-                    reason = 'nonfinite progress metric';
-                    return
-                elseif denominator == 0
-                    stats.diagnostic = joinDiagnostic(stats.diagnostic, ...
-                                                      "progress ratio unavailable");
-                else
-                    stats.omega = numerator / denominator;
-                    if ~isfinite(stats.omega)
-                        reason = 'nonfinite progress ratio';
-                        return
-                    end
-                end
-            end
-            stats.iterations = iteration;
-            reason = '';
-            return
-        end
-        if iteration == settings.max_corrector_iterations
-            stats.iterations = iteration;
-            return
-        end
-        if strcmp(settings.step_control, 'adaptive') && iteration < 2
-            delta_norm = metricNorm(delta, metric);
-            if ~isfinite(delta_norm)
-                reason = 'nonfinite correction metric';
-                return
-            elseif iteration == 0
-                first_norm = delta_norm;
-            elseif first_norm == 0
-                stats.diagnostic = joinDiagnostic(stats.diagnostic, ...
-                                                  "contraction ratio unavailable");
-            else
-                stats.contraction = delta_norm / first_norm;
-                if ~isfinite(stats.contraction)
-                    reason = 'nonfinite contraction ratio';
-                    return
-                end
-            end
-        end
-        last_corrected = corrected;
-        corrected = corrected + delta;
-        stats.iterations = iteration + 1;
-        if any(~isfinite(corrected))
-            reason = 'nonfinite corrected point';
-            return
-        end
-        if strcmp(settings.step_control, 'adaptive') && iteration == 1 && ...
-                stats.contraction > settings.max_contraction
-            reason = 'contraction threshold exceeded';
-            iteration = stats.iterations;
-            return
-        end
-    end
-end
-
-function magnitude = metricNorm(value, metric)
-    magnitude = norm(value(logical(metric)));
-end
-
-function [tangent, reason] = tangentAt(jacobian, partial, previous, metric, settings)
-    bordered = [jacobian, sparse(partial); sparse((metric .* previous).')];
-    tangent = [];
-    reason = '';
-    if coa.shooting.internal.illConditioned(bordered)
-        reason = 'singular or ill-conditioned landing tangent';
-        return
-    end
-    tangent = bordered \ [zeros(numel(previous) - 1, 1); 1];
-    if strcmp(settings.step_control, 'adaptive') && ~validTangent(tangent, metric)
-        reason = 'zero or nonfinite landing tangent metric';
-        return
-    end
-    tangent = normalizeTangent(tangent, metric);
-end
-
-function valid = validTangent(tangent, metric)
-    squared_norm = tangent.' * (metric .* tangent);
-    valid = all(isfinite(tangent)) && isfinite(squared_norm) && squared_norm > 0;
-end
-
-function tangent = normalizeTangent(tangent, metric)
-    magnitude = sqrt(tangent.' * (metric .* tangent));
-    if ~isfinite(magnitude) || magnitude <= 0 || any(~isfinite(tangent))
-        error('coa:shooting:pseudoArclength:InvalidTangent', ...
-              'The tangent has zero or nonfinite metric norm.');
-    end
-    tangent = tangent / magnitude;
 end

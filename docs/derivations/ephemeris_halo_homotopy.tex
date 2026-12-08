@@ -203,6 +203,8 @@ and its normalization are
 where $\widetilde S_Z=\operatorname{diag}(S_X,0_\gamma)$; choose the
 orientation consistent with the previous tangent.
 % IMPL: toolbox/+coa/+shooting/pseudoArclength.m
+% IMPL: toolbox/+coa/+shooting/+internal/landingTangent.m
+% IMPL: toolbox/+coa/+shooting/+internal/normalizeTangent.m
 
 For a predictor from $(Z_k,\epsilon_k)$ with step $\Delta s$, correct the
 point by solving the KKT equations together with the arclength condition
@@ -218,6 +220,7 @@ to $(Z,\epsilon)$ as its final row. Step sizes may be reduced after a failed
 corrector; when a predictor would pass the target, shorten the step and
 correct at $\epsilon=1$.
 % IMPL: toolbox/+coa/+shooting/pseudoArclength.m
+% IMPL: toolbox/+coa/+shooting/+internal/correctBordered.m
 
 For adaptive steps, let $Y_0$ be the predictor and $Y_j$ the bordered
 corrector iterates, with $k$ applied corrections and
@@ -255,6 +258,7 @@ For a valid zero ratio, use the limiting power value. Nonfinite metric
 calculations reject the attempt. The landing correction is not included in
 $k$; its Newton iterations are counted separately in the total.
 % IMPL: toolbox/+coa/+shooting/pseudoArclength.m
+% IMPL: toolbox/+coa/+shooting/+internal/correctBordered.m
 % IMPL: toolbox/+coa/+shooting/+internal/adaptiveStepFactor.m
 
 \subsection{Reference halo and apsis epochs}
