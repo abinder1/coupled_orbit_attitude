@@ -6,7 +6,17 @@ derived in [`docs/derivations/pulsating_filter.tex`](../derivations/pulsating_fi
 which is the single source of truth. Build it in `docs/derivations/`: first
 the standalone papers it cites (`latexmk -pdf ekf_equations.tex` and
 `iekf_notes.tex`; `main.tex` links all seven with the `xr` package, which
-reads their `.aux` files), then `latexmk -pdf main.tex`.
+reads their `.aux` files), then `latexmk -pdf main.tex`. The module's VS Code
+settings offer a two-pass `pdflatex` recipe for `main.tex` and a separate
+`pdflatex -> biber -> pdflatex*2` recipe for standalone papers with
+bibliographies. Open `coupled_orbit_attitude` as the workspace folder to use
+those settings; a parent workspace's settings can override them. Automatic
+cleanup is disabled because `xr` needs the standalone papers' `.aux` files.
+`latexmk` requires Perl; when it is unavailable, the VS Code recipes do not.
+The `main.tex` compiler directive avoids an unconditional user-level BibTeX
+recipe even when the parent folder is open. It runs one pass per build, so
+build twice after changes to resolve cross-references, or select the module's
+two-pass recipe explicitly.
 
 This page maps each equation label to the code that implements it. In the
 LaTeX each equation is followed by `% IMPL:` lines naming the same files, and

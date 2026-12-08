@@ -13,12 +13,17 @@
   ],
   "latex-workshop.latex.recipes": [
     {
+      "name": "pdflatex x2 (no bibliography)",
+      "tools": ["pdflatex", "pdflatex"]
+    },
+    {
       "name": "pdflatex -> biber -> pdflatex*2",
       "tools": ["pdflatex", "biber", "pdflatex", "pdflatex"]
     }
   ],
+  "latex-workshop.latex.recipe.default": "first",
   "latex-workshop.latex.autoBuild.run": "onSave",
-  "latex-workshop.latex.autoClean.run": "onBuilt",
+  "latex-workshop.latex.autoClean.run": "never",
   "latex-workshop.latex.clean.method": "glob",
   "latex-workshop.latex.clean.fileTypes": [
     "*.aux",
