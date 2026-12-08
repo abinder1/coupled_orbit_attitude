@@ -5,6 +5,7 @@ classdef ContinueHomotopyTest < matlab.unittest.TestCase
     methods (TestMethodSetup)
 
         function addDependencyPaths(tc)
+            % Put the code under test on the path for this class.
             root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
             original_path = path;
             addpath(fullfile(root, 'toolbox'), fullfile(root, 'tests', 'support'), ...
@@ -18,6 +19,8 @@ classdef ContinueHomotopyTest < matlab.unittest.TestCase
     methods (Test)
 
         function shortCircularReferenceComparesAdaptiveAndFixed(tc)
+            % Fixed and adaptive continuation both reach epsilon = 1 on a short circular
+            % reference.
             [parameters, ~] = circularEphemerisInputs();
             state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
             patches = coa.shooting.discretizeReference(state, 0.08, 1, 2, 0, ...
@@ -50,6 +53,8 @@ classdef ContinueHomotopyTest < matlab.unittest.TestCase
         end
 
         function circularHaloRemainsAtReference(tc)
+            % On the circular fixture the halo does not move as epsilon goes to 1, for
+            % fixed and adaptive steps.
             fprintf('Preparing the one-revolution circular continuation test...\n');
             [parameters, mu] = circularEphemerisInputs();
             config = coa.sim.ScenarioConfig();
@@ -110,6 +115,7 @@ classdef ContinueHomotopyTest < matlab.unittest.TestCase
         end
 
         function invalidReferenceFailsStartGate(tc)
+            % A reference that breaks continuity fails the one-iteration start gate.
             [parameters, ~] = circularEphemerisInputs();
             state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
             patches = coa.shooting.discretizeReference(state, 0.08, 1, 2, 0, ...
@@ -133,6 +139,8 @@ classdef ContinueHomotopyTest < matlab.unittest.TestCase
         end
 
         function reportsIncompleteContinuation(tc)
+            % Running out of steps returns converged = false with the reason, not an
+            % error.
             [parameters, ~] = circularEphemerisInputs();
             state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
             patches = coa.shooting.discretizeReference(state, 0.08, 1, 2, 0, ...
@@ -151,6 +159,7 @@ classdef ContinueHomotopyTest < matlab.unittest.TestCase
 end
 
 function reportProgress(event, started)
+    % Print each attempt with a remaining-time estimate from the epsilon progress.
     elapsed = toc(started);
     if event.accepted
         progress = min(1, max(event.epsilon, eps));

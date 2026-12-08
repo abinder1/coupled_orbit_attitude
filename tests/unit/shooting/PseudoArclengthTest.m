@@ -1,7 +1,8 @@
 % Copyright (c) 2026 Andrew Binder
 
 classdef PseudoArclengthTest < matlab.unittest.TestCase
-    % Tests eq:hh-tangent and eq:hh-arclength.
+    % Tests eq:hh-tangent, eq:hh-arclength and eq:hh-step-control on scalar
+    % and two-unknown toy residuals with known solution paths.
     properties
         progress_events = {}
         evaluation_count = 0
@@ -10,6 +11,7 @@ classdef PseudoArclengthTest < matlab.unittest.TestCase
     methods (TestMethodSetup)
 
         function addDependencyPaths(tc)
+            % Put the code under test on the path for this class.
             root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
             original_path = path;
             addpath(fullfile(root, 'toolbox'));
@@ -21,6 +23,8 @@ classdef PseudoArclengthTest < matlab.unittest.TestCase
     methods (Test)
 
         function adaptiveLinearGrowthAndExactLanding(tc)
+            % On a linear path the adaptive step doubles each time, lands exactly on
+            % epsilon = 1, and counts every residual call.
             residual_fn = @(z, epsilon) countedLinear(tc, z, epsilon);
             continuation = @coa.shooting.pseudoArclength;
             [path, log, info] = continuation(residual_fn, [0; 0], 0, ...
@@ -37,6 +41,8 @@ classdef PseudoArclengthTest < matlab.unittest.TestCase
         end
 
         function contractionAbortCountsAppliedCorrections(tc)
+            % Exceeding max_contraction aborts after the two applied corrections, and
+            % the log counts them.
             options = struct('target', -1, 'initial_step', 0.2, ...
                              'max_contraction', 1e-12, 'max_steps', 1);
             [~, log, info] = continueWith(@foldToy, 0, 0, options);
@@ -49,6 +55,7 @@ classdef PseudoArclengthTest < matlab.unittest.TestCase
         end
 
         function contractionRejectionHalvesUntilAccepted(tc)
+            % Contraction rejections halve the step until one is accepted.
             options = struct('target', -1, 'initial_step', 0.2, ...
                              'max_contraction', 0.001, 'max_steps', 10);
             [~, log, ~] = continueWith(@foldToy, 0, 0, options);
@@ -60,6 +67,8 @@ classdef PseudoArclengthTest < matlab.unittest.TestCase
         end
 
         function adaptiveFoldRejectsAndRetries(tc)
+            % Around a fold the adaptive control rejects, halves, grows and shrinks
+            % steps, and reports every attempt.
             options = struct('target', -1, 'initial_step', 0.2, ...
                              'progress_fn', @(event) recordEvent(tc, event));
             [path, log, info] = continueWith(@foldToy, 0, 0, options);
@@ -80,6 +89,7 @@ classdef PseudoArclengthTest < matlab.unittest.TestCase
         end
 
         function adaptiveStopsAtMinimumStep(tc)
+            % Repeated failures halve the step until it drops below min_step, then stop.
             options = struct('target', -1, 'initial_step', 0.2, ...
                              'min_step', 0.1, 'max_corrector_iterations', 1);
             [path, log, info] = continueWith(@foldToy, 0, 0, options);
@@ -91,6 +101,8 @@ classdef PseudoArclengthTest < matlab.unittest.TestCase
         end
 
         function stepFactorFormulaAndUnavailableRatios(tc)
+            % adaptiveStepFactor follows omega^((k_target - k) / (2(k - 1))), its limits
+            % and the angle guard, clamped to [0.5, 2].
             settings = struct('target_iterations', 3, 'nominal_angle', 0.1);
             factor = @coa.shooting.internal.adaptiveStepFactor;
             tc.verifyEqual(factor(4, 0.25, 0, settings), 0.25^(-1 / 6), ...
@@ -121,6 +133,8 @@ classdef PseudoArclengthTest < matlab.unittest.TestCase
         end
 
         function multiplierOnlyCorrectionsReportUnavailableRatios(tc)
+            % Corrections that move only unmetered unknowns leave both ratios
+            % unavailable and the factor at 1.
             options = struct('metric_mask', [true; false], 'initial_step', 0.1, ...
                              'max_corrector_iterations', 30, 'max_steps', 1);
             [~, log, ~] = ...
@@ -135,6 +149,8 @@ classdef PseudoArclengthTest < matlab.unittest.TestCase
         end
 
         function traversesFoldAndLandsOnDescendingBranch(tc)
+            % Fixed steps follow epsilon = 4z(1 - z) through the fold with unit tangents
+            % and exact arclength steps.
             options = struct('target', -1, 'step_control', 'fixed');
             [path, log, info] = continueWith(@foldToy, 0, 0, options);
             tc.verifyTrue(info.converged, info.reason);
@@ -163,6 +179,8 @@ classdef PseudoArclengthTest < matlab.unittest.TestCase
         end
 
         function metricExcludesMultipliersAndLinearToyLandsExactly(tc)
+            % The masked metric normalizes the tangent over z(1) and epsilon only, and
+            % the linear toy lands exactly.
             options = struct('metric_mask', [true; false], 'step_control', 'fixed');
             [path, log, info] = ...
                 continueWith(@linearToy, [0; 0], 0, options);
@@ -175,6 +193,8 @@ classdef PseudoArclengthTest < matlab.unittest.TestCase
         end
 
         function landingDetectsCorrectedCrossing(tc)
+            % A target the predictor misses but the corrector crosses triggers the
+            % crossing refinement.
             options = struct('target', -1, 'step_control', 'fixed');
             [reference, ~, info] = ...
                 continueWith(@foldToy, 0, 0, options);
@@ -194,6 +214,7 @@ classdef PseudoArclengthTest < matlab.unittest.TestCase
         end
 
         function failedCorrectorIsLoggedAndStops(tc)
+            % In fixed mode a corrector failure is logged and stops the continuation.
             options = struct('target', -1, 'initial_step', 0.3, ...
                              'max_corrector_iterations', 1, 'step_control', 'fixed');
             [path, log, info] = continueWith(@foldToy, 0, 0, options);
@@ -206,6 +227,7 @@ classdef PseudoArclengthTest < matlab.unittest.TestCase
         end
 
         function maximumStepsStopsWithoutClaimingSuccess(tc)
+            % Running out of steps reports converged = false.
             options = struct('max_steps', 2, 'step_control', 'fixed');
             [path, log, info] = ...
                 continueWith(@linearToy, [0; 0], 0, options);
@@ -216,22 +238,27 @@ classdef PseudoArclengthTest < matlab.unittest.TestCase
         end
 
         function rejectsBadInitialPoint(tc)
+            % A starting point that is not a root raises an error.
             tc.verifyError(@() coa.shooting.pseudoArclength(@foldToy, 0.1, 0), ...
                            'coa:shooting:pseudoArclength:BadInitialPoint');
         end
 
         function failureWithoutInfoRaisesWarning(tc)
+            % A failed run without the info output warns instead of failing silently.
             options = struct('max_steps', 1, 'step_control', 'fixed');
             tc.verifyWarning(@() continueWith(@linearToy, [0; 0], 0, options), ...
                              'coa:shooting:pseudoArclength:NotConverged');
         end
 
         function rejectsSingularInitialTangent(tc)
+            % Starting at the fold, where the Jacobian is singular, raises an error.
             tc.verifyError(@() coa.shooting.pseudoArclength(@foldToy, 0.5, 1), ...
                            'coa:shooting:pseudoArclength:BadInitialTangent');
         end
 
         function progressCallbackReceivesAcceptedAndFailedAttempts(tc)
+            % progress_fn sees every attempt, accepted or failed, with the corrected
+            % epsilon.
             options = struct('metric_mask', [true; false], 'initial_step', 0.3, ...
                              'progress_fn', @(event) recordEvent(tc, event), ...
                              'step_control', 'fixed');
@@ -266,27 +293,33 @@ function varargout = continueWith(residual_fn, unknowns, epsilon, options)
 end
 
 function recordEvent(tc, event)
+    % progress_fn that stores each event on the test case.
     tc.progress_events{end + 1} = event;
 end
 
 function varargout = countedLinear(tc, z, epsilon)
+    % linearToy that counts its calls on the test case.
     tc.evaluation_count = tc.evaluation_count + 1;
     [varargout{1:nargout}] = linearToy(z, epsilon);
 end
 
 function [residual, jacobian, partial] = foldToy(z, epsilon)
+    % epsilon = 4z(1 - z): a fold at z = 1/2, epsilon = 1.
     residual = epsilon - 4 * z * (1 - z);
     jacobian = sparse(-4 + 8 * z);
     partial = 1;
 end
 
 function [residual, jacobian, partial] = linearToy(z, epsilon)
+    % z = [2; 50] epsilon, a straight path.
     residual = z - [2; 50] * epsilon;
     jacobian = speye(2);
     partial = [-2; -50];
 end
 
 function [residual, jacobian, partial] = multiplierOnlyToy(z, epsilon)
+    % z(1) = 0 is fixed and only the unmetered z(2) moves; the 1.5 Jacobian entry slows
+    % its correction on purpose.
     residual = [z(1); z(2) - epsilon^2];
     jacobian = sparse(diag([1, 1.5]));
     partial = [0; -2 * epsilon];

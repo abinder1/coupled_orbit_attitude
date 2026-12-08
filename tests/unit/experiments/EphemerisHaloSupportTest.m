@@ -5,6 +5,7 @@ classdef EphemerisHaloSupportTest < matlab.unittest.TestCase
     methods (TestMethodSetup)
 
         function addDependencyPaths(tc)
+            % Put the code under test on the path for this class.
             root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
             original_path = path;
             addpath(fullfile(root, 'toolbox'), fullfile(root, 'tests', 'support'), ...

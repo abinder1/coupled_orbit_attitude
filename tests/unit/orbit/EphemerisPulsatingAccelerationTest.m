@@ -2,7 +2,8 @@
 
 classdef EphemerisPulsatingAccelerationTest < matlab.unittest.TestCase
     % Tests for coa.orbit.ephemerisPulsatingAcceleration
-    % (eq:pf-rotating-ephemeris-acceleration)
+    % (eq:pf-rotating-ephemeris-acceleration) and
+    % coa.orbit.ephemerisPulsatingJacobian (eq:hh-ephemeris-jacobian)
     methods (TestMethodSetup)
 
         function addDependencyPaths(tc)
@@ -83,6 +84,8 @@ classdef EphemerisPulsatingAccelerationTest < matlab.unittest.TestCase
         end
 
         function circularEphemerisJacobianMatchesPulsatingCr3bp(tc)
+            % On the circular fixture the ephemeris Jacobian equals the analytic CR3BP
+            % partials.
             import coa.orbit.ephemerisPulsatingJacobian
             import coa.orbit.pulsatingCr3bp
 
@@ -105,6 +108,8 @@ classdef EphemerisPulsatingAccelerationTest < matlab.unittest.TestCase
         end
 
         function syntheticEphemerisJacobianMatchesFourthOrderStencil(tc)
+            % On the synthetic fixture the central-difference Jacobian matches a fourth-
+            % order stencil.
             import coa.orbit.ephemerisPulsatingAcceleration
             import coa.orbit.ephemerisPulsatingJacobian
 

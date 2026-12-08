@@ -5,6 +5,7 @@ classdef HomotopyDynamicsTest < matlab.unittest.TestCase
     methods (TestMethodSetup)
 
         function addDependencyPaths(tc)
+            % Put the code under test on the path for this class.
             root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
             original_path = path;
             addpath(fullfile(root, 'toolbox'), fullfile(root, 'tests', 'support'), ...
@@ -18,6 +19,8 @@ classdef HomotopyDynamicsTest < matlab.unittest.TestCase
     methods (Test)
 
         function endpointsAndEpsilonPartialMatchModels(tc)
+            % epsilon 0 and 1 give the CR3BP and ephemeris models, and the blend is
+            % linear in epsilon, also beyond 1.
             [parameters, ~, ~] = syntheticEphemerisInputs();
             time = 0.12;
             state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
@@ -41,6 +44,7 @@ classdef HomotopyDynamicsTest < matlab.unittest.TestCase
         end
 
         function jacobianMatchesStateFiniteDifferences(tc)
+            % The blended state Jacobian matches central differences of the derivative.
             [parameters, ~, ~] = syntheticEphemerisInputs();
             time = 0.12;
             state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
@@ -62,6 +66,8 @@ classdef HomotopyDynamicsTest < matlab.unittest.TestCase
         end
 
         function circularEndpointsAgree(tc)
+            % On the circular fixture both models agree, so the epsilon partial
+            % vanishes.
             [parameters, ~] = circularEphemerisInputs();
             state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
             [cr3bp, ~, partial] = ...

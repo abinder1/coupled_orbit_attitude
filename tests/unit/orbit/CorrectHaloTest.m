@@ -5,6 +5,7 @@ classdef CorrectHaloTest < matlab.unittest.TestCase
     methods (TestMethodSetup)
 
         function addToolboxPath(tc)
+            % Put the toolbox on the path for this class.
             root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
             original_path = path;
             addpath(fullfile(root, 'toolbox'));
@@ -16,6 +17,8 @@ classdef CorrectHaloTest < matlab.unittest.TestCase
     methods (Test)
 
         function correctsScenarioHaloAndClosesFullPeriod(tc)
+            % The scenario halo corrects to tolerance, keeps x_0, and closes after one
+            % full period.
             config = coa.sim.ScenarioConfig();
             guess = config.halo_state;
             mu = 0.012150585609624;
@@ -39,6 +42,7 @@ classdef CorrectHaloTest < matlab.unittest.TestCase
         end
 
         function convergesAtDe440MassRatio(tc)
+            % The same seed also converges at the DE440 mass ratio.
             config = coa.sim.ScenarioConfig();
             earth_gm = 398600.435507;
             moon_gm = 4902.800118;

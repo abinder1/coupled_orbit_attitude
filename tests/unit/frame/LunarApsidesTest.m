@@ -5,6 +5,7 @@ classdef LunarApsidesTest < matlab.unittest.TestCase
     methods (TestMethodSetup)
 
         function addDependencyPaths(tc)
+            % Put the code under test on the path for this class.
             root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
             original_path = path;
             addpath(fullfile(root, 'toolbox'));
@@ -16,6 +17,8 @@ classdef LunarApsidesTest < matlab.unittest.TestCase
     methods (Test)
 
         function eccentricKeplerApsidesInScaledAndPhysicalTime(tc)
+            % Kepler-orbit apsides match the analytic epochs, in day-scaled and in ET-
+            % second time.
             period_days = 10.3;
             epoch_days = 0.73;
             eccentricity = 0.2;
@@ -39,6 +42,8 @@ classdef LunarApsidesTest < matlab.unittest.TestCase
         end
 
         function exactGridAndWindowRootsAreNotDuplicated(tc)
+            % A root on a grid point or a window endpoint is reported once, with the
+            % right type.
             parameters.ephemeris = struct('moon', @quadraticMoon, ...
                                           'scales', struct('time', 43200));
             [perigee, apogee] = coa.frame.lunarApsides(parameters, [0, 2]);
@@ -60,6 +65,8 @@ classdef LunarApsidesTest < matlab.unittest.TestCase
         end
 
         function ignoresStationaryNonCrossingAndEmptyWindow(tc)
+            % A radial rate that touches zero without changing sign, or stays zero,
+            % gives no apsis.
             parameters.ephemeris = struct('moon', @cubicMoon, ...
                                           'scales', struct('time', 43200));
             [perigee, apogee] = coa.frame.lunarApsides(parameters, [0, 2]);
@@ -75,6 +82,7 @@ classdef LunarApsidesTest < matlab.unittest.TestCase
         end
 
         function rejectsInvalidInputs(tc)
+            % A reversed window and a nonfinite ephemeris raise errors.
             parameters.ephemeris = struct('moon', @quadraticMoon, ...
                                           'scales', struct('time', 43200));
             tc.verifyError(@() coa.frame.lunarApsides(parameters, [2, 1]), ...
@@ -88,6 +96,8 @@ classdef LunarApsidesTest < matlab.unittest.TestCase
 end
 
 function relative = keplerMoon(time, period, epoch, eccentricity)
+    % Earth-relative Moon [r, v, a] on a unit Kepler ellipse, perigee at epoch, time in
+    % days.
     mean_motion = 2 * pi / period;
     mean_anomaly = mean_motion * (time - epoch);
     anomaly = mean_anomaly;
@@ -105,22 +115,26 @@ function relative = keplerMoon(time, period, epoch, eccentricity)
 end
 
 function relative = physicalMoon(seconds, period, epoch, eccentricity)
+    % keplerMoon with time in seconds and rates scaled to match.
     day = 86400;
     relative = keplerMoon(seconds / day, period, epoch, eccentricity);
     relative = relative .* [1, 1 / day, 1 / day^2];
 end
 
 function relative = quadraticMoon(time)
+    % Radial rate 2(t - 1): one perigee at t = 1.
     x = time - 1;
     relative = [2 + x^2, 2 * x, 2; 0, 0, 0; 0, 0, 0];
 end
 
 function relative = cubicMoon(time)
+    % Radial rate 3(t - 1)^2: touches zero at t = 1 without crossing.
     x = time - 1;
     relative = [2 + x^3, 3 * x^2, 6 * x; 0, 0, 0; 0, 0, 0];
 end
 
 function relative = quadraticApogeeMoon(time)
+    % Radial rate -2(t - 1): one apogee at t = 1.
     x = time - 1;
     relative = [4 - x^2, -2 * x, -2; 0, 0, 0; 0, 0, 0];
 end

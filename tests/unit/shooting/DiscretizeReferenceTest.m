@@ -5,6 +5,7 @@ classdef DiscretizeReferenceTest < matlab.unittest.TestCase
     methods (TestMethodSetup)
 
         function addDependencyPaths(tc)
+            % Put the code under test on the path for this class.
             root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
             original_path = path;
             addpath(fullfile(root, 'toolbox'), fullfile(root, 'tests', 'support'), ...
@@ -18,6 +19,8 @@ classdef DiscretizeReferenceTest < matlab.unittest.TestCase
     methods (Test)
 
         function circularReferenceMatchesCr3bpAndContinuity(tc)
+            % On the circular fixture the patches match a plain CR3BP propagation and
+            % satisfy the epsilon = 0 constraints.
             [parameters, mu] = circularEphemerisInputs();
             config = coa.sim.ScenarioConfig();
             [halo, period] = coa.orbit.correctHalo(config.halo_state, 2.78261469, mu);
@@ -43,6 +46,8 @@ classdef DiscretizeReferenceTest < matlab.unittest.TestCase
         end
 
         function syntheticReferenceMaintainsContinuity(tc)
+            % On the synthetic ephemeris the first velocity is rate-scaled and the
+            % patches stay continuous.
             [parameters, ~, ~] = syntheticEphemerisInputs();
             state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
             discretize = @coa.shooting.discretizeReference;
@@ -58,6 +63,8 @@ classdef DiscretizeReferenceTest < matlab.unittest.TestCase
         end
 
         function extendsIntegrationWhenKeplerRateDecreases(tc)
+            % A slowing Kepler rate (tau = log(1 + t)) forces extra integration passes
+            % before the target.
             [parameters, mu] = circularEphemerisInputs();
             parameters.ephemeris.moon = @expandingMoon;
             parameters.ephemeris.body_state = @(id, time) expandingBody(id, time, mu);
@@ -73,6 +80,7 @@ classdef DiscretizeReferenceTest < matlab.unittest.TestCase
 end
 
 function relative = expandingMoon(time)
+    % Moon on a spiral with r = (1 + t)^(2/3), so the Kepler rate is 1 / (1 + t).
     radial = [cos(time); sin(time); 0];
     transverse = [-sin(time); cos(time); 0];
     radius = (1 + time)^(2 / 3);
@@ -87,6 +95,7 @@ function relative = expandingMoon(time)
 end
 
 function state = expandingBody(id, time, mu)
+    % Barycentric [r; v] of the Earth (399) or Moon (301) for expandingMoon.
     relative = expandingMoon(time);
     if id == 399
         weight = -mu;

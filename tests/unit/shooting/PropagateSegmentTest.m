@@ -5,6 +5,7 @@ classdef PropagateSegmentTest < matlab.unittest.TestCase
     methods (TestMethodSetup)
 
         function addDependencyPaths(tc)
+            % Put the code under test on the path for this class.
             root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
             original_path = path;
             addpath(fullfile(root, 'toolbox'), fullfile(root, 'tests', 'support'), ...
@@ -18,6 +19,8 @@ classdef PropagateSegmentTest < matlab.unittest.TestCase
     methods (Test)
 
         function partialsMatchIndependentStatePropagations(tc)
+            % The STM and the epsilon, duration and start-epoch partials match central
+            % differences of plain propagations.
             [parameters, ~, ~] = syntheticEphemerisInputs();
             start_time = 0.12;
             duration = 0.02;
@@ -59,6 +62,8 @@ classdef PropagateSegmentTest < matlab.unittest.TestCase
         end
 
         function circularCr3bpIsAutonomous(tc)
+            % On the circular fixture the dynamics are autonomous and model-independent,
+            % so d_dstart and d_depsilon vanish.
             [parameters, ~] = circularEphemerisInputs();
             state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
             segment = coa.shooting.propagateSegment(0.3, 0.02, state, 0, parameters);
@@ -67,6 +72,8 @@ classdef PropagateSegmentTest < matlab.unittest.TestCase
         end
 
         function rejectsBadEpochStepAndIncompletePropagation(tc)
+            % A zero epoch step, an epoch step lost to roundoff, and an early ODE stop
+            % raise errors.
             [parameters, ~] = circularEphemerisInputs();
             state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
             propagate = @coa.shooting.propagateSegment;
@@ -84,6 +91,7 @@ classdef PropagateSegmentTest < matlab.unittest.TestCase
 end
 
 function final = finalState(start_time, duration, state, epsilon, parameters)
+    % Final state of a plain ode113 propagation of the homotopy dynamics.
     rhs = @(time, x) coa.shooting.homotopyDynamics(time, x, epsilon, parameters);
     options = odeset('RelTol', 1e-13, 'AbsTol', 1e-13);
     solution = ode113(rhs, [start_time, start_time + duration], state, options);
@@ -91,6 +99,7 @@ function final = finalState(start_time, duration, state, epsilon, parameters)
 end
 
 function [value, isterminal, direction] = stopEarly(time, ~)
+    % Terminal event at t = 0.31, before the segment end.
     value = time - 0.31;
     isterminal = 1;
     direction = 1;

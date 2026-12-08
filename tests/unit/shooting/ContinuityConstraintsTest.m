@@ -5,6 +5,7 @@ classdef ContinuityConstraintsTest < matlab.unittest.TestCase
     methods (TestMethodSetup)
 
         function addDependencyPaths(tc)
+            % Put the code under test on the path for this class.
             root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
             original_path = path;
             addpath(fullfile(root, 'toolbox'), fullfile(root, 'tests', 'support'), ...
@@ -18,6 +19,8 @@ classdef ContinuityConstraintsTest < matlab.unittest.TestCase
     methods (Test)
 
         function jacobianMatchesIndependentFiniteDifferences(tc)
+            % Four uneven patches: c, Dc and dc/d_epsilon match plain ode113 constraints
+            % and their central differences.
             [parameters, ~, ~] = syntheticEphemerisInputs();
             base = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
             states = base + [0, 0.003, -0.002, 0.001; ...
@@ -63,6 +66,8 @@ classdef ContinuityConstraintsTest < matlab.unittest.TestCase
 end
 
 function constraints = stateOnlyConstraints(variables, epsilon, template, parameters)
+    % Reference constraints from state-only ode113 runs, independent of
+    % propagateSegment.
     patches = coa.shooting.unpackVariables(variables, template);
     count = size(patches.states, 2);
     constraints = zeros(7 * (count - 1), 1);

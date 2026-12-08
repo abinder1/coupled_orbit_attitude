@@ -5,6 +5,7 @@ classdef PackVariablesTest < matlab.unittest.TestCase
     methods (TestMethodSetup)
 
         function addToolboxPath(tc)
+            % Put the toolbox on the path for this class.
             root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
             original_path = path;
             addpath(fullfile(root, 'toolbox'));
@@ -16,6 +17,8 @@ classdef PackVariablesTest < matlab.unittest.TestCase
     methods (Test)
 
         function roundTripPreservesLayout(tc)
+            % Packing follows [states(:); durations; epochs(2:end)], and unpacking
+            % restores the struct and keeps metadata.
             patches = struct('states', reshape(1:24, 6, 4), ...
                              'durations', [0.1, 0.2, 0.3], ...
                              'epochs', [2, 2.1, 2.3, 2.6], ...
@@ -32,6 +35,8 @@ classdef PackVariablesTest < matlab.unittest.TestCase
         end
 
         function rejectsBadSizesAndFixedEpoch(tc)
+            % A short vector and a first epoch that differs from start_time raise
+            % errors.
             patches = struct('states', zeros(6, 2), 'durations', 0.1, ...
                              'epochs', [1, 1.1], 'start_time', 1);
             variables = coa.shooting.packVariables(patches);
