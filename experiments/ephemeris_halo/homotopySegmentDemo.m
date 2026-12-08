@@ -22,8 +22,7 @@ function result = homotopySegmentDemo(config_path)
     addpath(experiment_folder, fullfile(root, 'toolbox'), ...
             fullfile(root, 'external', 'ephem_integrator', 'toolbox'));
 
-    % Load 1.4 days of DE440 plus a 0.1-day margin on each side, which covers
-    % the shifted-epoch integrations of the start-epoch partial.
+    % The margin covers the independent shifted-epoch validation integrations.
     base = coa.sim.ScenarioConfig();
     margin = 0.1 * 86400;
     origin = base.ephemeris_start_et - margin;

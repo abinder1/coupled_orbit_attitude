@@ -9,12 +9,12 @@ function segment = propagateSegment(start_time, duration, state_0, epsilon, ...
     %   start_time. segment has the 6-by-1 final_state, the 6-by-6 stm, and
     %   the 6-by-1 final-state partials d_depsilon, d_dduration (the final
     %   derivative) and d_dstart. The start-epoch partial holds the initial
-    %   state and duration fixed and uses a central difference, because the
-    %   ephemeris dynamics are not autonomous.
+    %   state and duration fixed and uses the flow identity
+    %   f(end) - stm * f(start), valid for nonautonomous dynamics.
     %   Name-value options: ode, an odeset struct with scalar AbsTol merged
-    %   over AbsTol = RelTol = 1e-12; epoch_step, positive (default 1e-5).
+    %   over AbsTol = RelTol = 1e-12.
     %   progress_fn, if supplied, receives the segment start and duration
-    %   after each propagation. The prepared ephemeris must cover both shifts.
+    %   after each propagation. The prepared ephemeris must cover the segment.
     %   Implements eq:hh-variational, eq:hh-segment-partials
     %   (docs/derivations/ephemeris_halo_homotopy.tex).
     arguments
@@ -24,7 +24,6 @@ function segment = propagateSegment(start_time, duration, state_0, epsilon, ...
         epsilon (1, 1) double {mustBeReal, mustBeFinite}
         parameters (1, 1) struct
         options.ode (1, 1) struct = struct()
-        options.epoch_step (1, 1) double {mustBeFinite, mustBePositive} = 1e-5
         options.progress_fn = []
     end
 
@@ -39,36 +38,23 @@ function segment = propagateSegment(start_time, duration, state_0, epsilon, ...
     validateattributes(odeget(ode_options, 'AbsTol'), {'double'}, ...
                        {'real', 'finite', 'scalar', 'positive'}, ...
                        mfilename, 'ode.AbsTol');
-    epoch_step = options.epoch_step;
-
-    % The shifted start times must differ from start_time in floating point.
-    if ~isfinite(start_time + epoch_step) || ...
-            ~isfinite(start_time - epoch_step) || ...
-            start_time + epoch_step == start_time || ...
-            start_time - epoch_step == start_time
-        error('coa:shooting:propagateSegment:InvalidEpochStep', ...
-              'The epoch step must produce distinct finite start times.');
-    end
-
     % Augmented state: [x; Phi(:); dx/d_epsilon], 48 rows (eq:hh-variational).
     initial = [state_0; reshape(eye(6), [], 1); zeros(6, 1)];
     rhs = @(time, augmented) augmentedDerivative(time, augmented, epsilon, parameters);
     solution = integrate(rhs, start_time, duration, initial, ode_options);
     final = solution.y(:, end);
     final_state = final(1:6);
+    stm = reshape(final(7:42), 6, 6);
 
     state_rhs = @(time, state) ...
         coa.shooting.homotopyDynamics(time, state, epsilon, parameters);
-    plus = integrate(state_rhs, start_time + epoch_step, duration, ...
-                     state_0, ode_options);
-    minus = integrate(state_rhs, start_time - epoch_step, duration, ...
-                      state_0, ode_options);
+    final_rhs = state_rhs(start_time + duration, final_state);
+    initial_rhs = state_rhs(start_time, state_0);
     segment = struct('final_state', final_state, ...
-                     'stm', reshape(final(7:42), 6, 6), ...
+                     'stm', stm, ...
                      'd_depsilon', final(43:48), ...
-                     'd_dduration', state_rhs(start_time + duration, final_state), ...
-                     'd_dstart', (plus.y(:, end) - minus.y(:, end)) / ...
-                     (2 * epoch_step));
+                     'd_dduration', final_rhs, ...
+                     'd_dstart', final_rhs - stm * initial_rhs);
     if ~isempty(options.progress_fn)
         options.progress_fn(struct('start_time', start_time, 'duration', duration));
     end

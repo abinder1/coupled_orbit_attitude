@@ -11,7 +11,7 @@ function [constraints, constraint_jacobian, d_depsilon] = ...
     %   hold the state defect x_k(t_k + T_k) - x_{k+1} and row 7k the epoch
     %   defect t_k + T_k - t_{k+1}. template supplies the fixed start time and
     %   parameters the prepared emframe dynamics. options is a struct of
-    %   coa.shooting.propagateSegment name-value options (ode, epoch_step).
+    %   coa.shooting.propagateSegment name-value options (ode, progress_fn).
     %   Implements eq:hh-constraints, eq:hh-constraint-jacobian
     %   (docs/derivations/ephemeris_halo_homotopy.tex).
     arguments

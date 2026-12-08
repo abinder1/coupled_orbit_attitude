@@ -84,22 +84,42 @@ classdef PropagateSegmentTest < matlab.unittest.TestCase
             tc.verifyLessThan(norm(segment.d_depsilon), 1e-10);
         end
 
-        function rejectsBadEpochStepAndIncompletePropagation(tc)
-            % A zero epoch step, an epoch step lost to roundoff, and an early ODE stop
-            % raise errors.
+        function epochPartialAcrossFixedEphemerisJump(tc)
+            % Compare the identity with shifted propagations across a fixed jump.
+            [parameters, ~] = circularEphemerisInputs();
+            moon = parameters.ephemeris.moon;
+            parameters.ephemeris.moon = @(time) discontinuousMoon(moon, time);
+            state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
+            start_time = 0.3;
+            duration = 0.02;
+            actual = coa.shooting.propagateSegment(start_time, duration, state, ...
+                                                   1, parameters);
+            step = 1e-5;
+            plus = finalState(start_time + step, duration, state, 1, parameters);
+            minus = finalState(start_time - step, duration, state, 1, parameters);
+            numeric = (plus - minus) / (2 * step);
+            tc.verifyLessThan(norm(actual.d_dstart - numeric), 1e-7);
+        end
+
+        function rejectsInvalidTimeSpanAndIncompletePropagation(tc)
+            % An unrepresentable end time and an early ODE stop raise errors.
             [parameters, ~] = circularEphemerisInputs();
             state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
             propagate = @coa.shooting.propagateSegment;
-            tc.verifyError(@() propagate(0.3, 0.02, state, 0, parameters, ...
-                                         'epoch_step', 0), ?MException);
-            tc.verifyError(@() coa.shooting.propagateSegment(1e12, 1, state, ...
-                                                             0, parameters), ...
-                           'coa:shooting:propagateSegment:InvalidEpochStep');
+            tc.verifyError(@() propagate(1e12, 1e-6, state, 0, parameters), ...
+                           'coa:shooting:propagateSegment:InvalidTimeSpan');
             tc.verifyError(@() propagate(0.3, 0.02, state, 0, parameters, ...
                                          'ode', odeset('Events', @stopEarly)), ...
                            'coa:shooting:propagateSegment:IncompletePropagation');
         end
 
+    end
+end
+
+function relative = discontinuousMoon(moon, time)
+    relative = moon(time);
+    if time >= 0.31
+        relative(:, 3) = relative(:, 3) + 1e-4 * relative(:, 1);
     end
 end
 
