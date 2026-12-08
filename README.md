@@ -41,23 +41,13 @@ The filter demos need local DE440 files; configure them as described in
 matlab -batch "run(fullfile('experiments', 'tether_filter', 'tetherFilterDemo.m'))"
 ```
 
-For the single-perigee halo homotopy, run
-`matlab -batch "run(fullfile('experiments', 'ephemeris_halo', 'ephemerisHaloHomotopy.m'))"`.
-The longer `ephemerisHaloLongBaseline.m` experiment retains eight revolutions
-with two padding revolutions on each side. Both write local, Git-ignored run
-folders, including independent per-patch state and physical position defects.
-Their CR3BP reference stacks the corrected periodic halo one revolution at a
-time, scaling velocity by the local Kepler rate; it checks one-revolution
-closure instead of accumulating numerical drift across the full arc.
-The long experiment saves a reference frame and an image plus patch data for
-each accepted continuation attempt in `continuation-frames/`; rejected
-attempts are logged but do not represent accepted trajectories. Its 1e-3
-weighted cost is reported as a shape benchmark, not a validation gate.
-The position defect compares both states at the propagated segment end epoch;
-the existing solver-unit state infinity norm remains the continuity gate.
-The homotopy uses emframe's analytic state Jacobian and the flow identity for
-start-epoch sensitivity. Remove `epoch_step` from segment options restored
-from older saved runs; that option is no longer accepted.
+The single-perigee halo homotopy also needs DE440; the
+[toolbox guide](docs/guides/toolbox.md#halo-multiple-shooting) describes it
+and the longer eight-revolution baseline:
+
+```powershell
+matlab -batch "run(fullfile('experiments', 'ephemeris_halo', 'ephemerisHaloHomotopy.m'))"
+```
 
 ## Documentation
 

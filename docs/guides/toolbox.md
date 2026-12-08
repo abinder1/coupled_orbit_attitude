@@ -63,6 +63,18 @@ The coarse `1e-7` solver-unit validation threshold checks independent
 continuity and frame agreement, not ballistic stability. The eight-epoch
 sweep and granule-edge check are deferred to later steps.
 
+`ephemerisHaloLongBaseline.m` retains eight revolutions with two padding
+revolutions on each side, and saves a reference frame plus an image and patch
+data for each accepted attempt in `continuation-frames/` (rejected attempts
+are only logged). Its 1e-3 weighted cost is a reported shape benchmark, not a
+validation gate. Both experiments build the CR3BP reference by stacking the
+corrected periodic halo one revolution at a time, scaling velocity by the
+local Kepler rate, and check one-revolution closure instead of accumulating
+drift over the full arc. Their per-patch position defects compare both states
+at the propagated segment end epoch; the solver-unit state infinity norm
+remains the continuity gate. The saved eight-revolution endpoint is in
+[`data/ephemeris_halo/`](../../data/ephemeris_halo/README.md).
+
 The circular synthetic-fixture demo runs from the module root:
 
 ```matlab
