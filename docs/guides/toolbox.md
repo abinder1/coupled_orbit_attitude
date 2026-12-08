@@ -23,7 +23,7 @@ quantities must use consistent physical or fixed-scaled length and time units.
 `coa.frame.lunarApsides(parameters, time_window)` finds lunar perigee and
 apogee epochs within the inclusive solver-time window. Its half-day scan
 uses the prepared ephemeris time scale; unscaled ephemerides use ET seconds.
-The [synthetic apsides demo](../../experiments/lunar_apsides/lunarApsidesDemo.m)
+The [synthetic apsides demo](../../experiments/ephemeris_halo/lunarApsidesDemo.m)
 illustrates the detected distance extrema and radial sign changes.
 
 `coa.shooting.discretizeReference` samples a corrected CR3BP halo using the
@@ -47,7 +47,7 @@ per attempt (excluding the initial evaluation).
 The circular synthetic-fixture demo runs from the module root:
 
 ```matlab
-addpath(fullfile('experiments', 'multiple_shooting'))
+addpath(fullfile('experiments', 'ephemeris_halo'))
 result = circularContinuationDemo();
 comparison = pseudoArclengthDemo();
 ```

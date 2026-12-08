@@ -315,6 +315,7 @@ result = coa.shooting.continueHomotopy(patches, parameters, options)
 - In this fixture f_P = f_C exactly. It is the ground truth for 5.2, 5.4, 5.5, 5.6 and 5.12.
 
 ### 5.14 Experiment `experiments/ephemeris_halo/`
+- The folder already holds the halo correction, apsides, segment, reference-continuity, circular-continuation and scalar-fold demos, and `+ephemerisHaloSupport/propagate.m`, which integrates `coa.shooting.homotopyDynamics` with `ode113` and errors on early stops.
 - `+ephemerisHaloSupport/homotopyOptions.m`: modeled on `tetherFilterDemoSupport.demoOptions`, it returns a struct with:
   - `config_path` (reuse `experiments/tether_filter/ephemeris-truth-config.json`), `search_start_et`, `length_scale` and `time_scale` (the filter's values), the halo seed and period, `revolutions` 4, `per_revolution` 8, `retained_revolutions` 2, `epoch_margin_days` 5;
   - the continuation and ODE options, `plot_modes` and `output_folder` (`runs/ephemeris_halo/<timestamp>`).

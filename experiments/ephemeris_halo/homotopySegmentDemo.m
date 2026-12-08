@@ -19,7 +19,7 @@ function result = homotopySegmentDemo(config_path)
         config_path = fullfile(root, 'experiments', 'tether_filter', ...
                                'ephemeris-truth-config.json');
     end
-    addpath(fullfile(root, 'toolbox'), ...
+    addpath(experiment_folder, fullfile(root, 'toolbox'), ...
             fullfile(root, 'external', 'ephem_integrator', 'toolbox'));
 
     base = coa.sim.ScenarioConfig();
@@ -104,13 +104,8 @@ end
 
 function solution = integrateState(start_time, duration, state, epsilon, ...
                                    parameters, options)
-    rhs = @(time, x) coa.shooting.homotopyDynamics(time, x, epsilon, parameters);
-    end_time = start_time + duration;
-    solution = ode113(rhs, [start_time, end_time], state, options);
-    if solution.x(end) ~= end_time
-        error('homotopySegmentDemo:IncompletePropagation', ...
-              'State propagation did not reach the segment end.');
-    end
+    solution = ephemerisHaloSupport.propagate([start_time, start_time + duration], ...
+                                              state, epsilon, parameters, options);
 end
 
 function plotComparison(trajectories, computed, numerical, errors)

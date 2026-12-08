@@ -13,8 +13,10 @@ function result = circularContinuationDemo()
     clc;
     close('all');
 
-    root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
-    addpath(fullfile(root, 'toolbox'), fullfile(root, 'tests', 'support'), ...
+    experiment_folder = fileparts(mfilename('fullpath'));
+    root = fileparts(fileparts(experiment_folder));
+    addpath(experiment_folder, fullfile(root, 'toolbox'), ...
+            fullfile(root, 'tests', 'support'), ...
             fullfile(root, 'external', 'ephem_integrator', 'toolbox'));
     fprintf('Preparing the circular-fixture halo reference...\n');
     [parameters, mu] = circularEphemerisInputs();
@@ -66,12 +68,8 @@ end
 
 function arc = propagateArc(state, times, epsilon, parameters)
     options = odeset('RelTol', 1e-12, 'AbsTol', 1e-12);
-    rhs = @(time, x) coa.shooting.homotopyDynamics(time, x, epsilon, parameters);
-    solution = ode113(rhs, [times(1), times(end)], state, options);
-    if solution.x(end) ~= times(end)
-        error('circularContinuationDemo:IncompletePropagation', ...
-              'Independent propagation did not reach the final epoch.');
-    end
+    solution = ephemerisHaloSupport.propagate([times(1), times(end)], state, ...
+                                              epsilon, parameters, options);
     arc = deval(solution, times);
 end
 

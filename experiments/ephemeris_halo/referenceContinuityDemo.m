@@ -21,7 +21,7 @@ function result = referenceContinuityDemo(config_path)
         config_path = fullfile(root, 'experiments', 'tether_filter', ...
                                'ephemeris-truth-config.json');
     end
-    addpath(fullfile(root, 'toolbox'), ...
+    addpath(experiment_folder, fullfile(root, 'toolbox'), ...
             fullfile(root, 'external', 'ephem_integrator', 'toolbox'));
 
     base = coa.sim.ScenarioConfig();
@@ -103,16 +103,12 @@ function [constraints, arcs] = stateOnlyConstraints(variables, epsilon, ...
     constraints = zeros(7 * count, 1);
     arcs = cell(1, count);
     options = odeset('RelTol', 1e-13, 'AbsTol', 1e-13);
-    rhs = @(time, state) ...
-        coa.shooting.homotopyDynamics(time, state, epsilon, parameters);
     for k = 1:count
         start_time = patches.epochs(k);
         end_time = start_time + patches.durations(k);
-        solution = ode113(rhs, [start_time, end_time], patches.states(:, k), options);
-        if solution.x(end) ~= end_time
-            error('referenceContinuityDemo:IncompletePropagation', ...
-                  'State propagation did not reach the segment end.');
-        end
+        solution = ephemerisHaloSupport.propagate([start_time, end_time], ...
+                                                  patches.states(:, k), epsilon, ...
+                                                  parameters, options);
         arcs{k} = deval(solution, linspace(start_time, end_time, 100));
         rows = 7 * (k - 1) + (1:6);
         constraints(rows) = solution.y(:, end) - patches.states(:, k + 1);

@@ -1,6 +1,9 @@
 # Changelog
 
 ## [Unreleased]
+- The halo demos moved from `experiments/{halo_correction, homotopy_segment,
+  lunar_apsides, multiple_shooting}/` to `experiments/ephemeris_halo/`, and
+  share one homotopy propagation helper, `ephemerisHaloSupport.propagate`.
 - `coa.sim.internal.frameScales` is now public as `coa.frame.scales` and also
   returns the mass ratio `mu`.
 - Added `coa.frame.lunarApsides` and a synthetic apsis visualization.
