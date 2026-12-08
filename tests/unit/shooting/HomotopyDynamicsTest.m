@@ -48,21 +48,25 @@ classdef HomotopyDynamicsTest < matlab.unittest.TestCase
             [parameters, ~, ~] = syntheticEphemerisInputs();
             time = 0.12;
             state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
-            epsilon = 0.5;
-            [~, actual] = ...
-                coa.shooting.homotopyDynamics(time, state, epsilon, parameters);
-            numeric = zeros(6);
-            for k = 1:6
-                delta = zeros(6, 1);
-                delta(k) = 1e-5;
-                plus = coa.shooting.homotopyDynamics(time, state + delta, ...
-                                                     epsilon, parameters);
-                minus = coa.shooting.homotopyDynamics(time, state - delta, ...
-                                                      epsilon, parameters);
-                numeric(:, k) = (plus - minus) / (2 * delta(k));
+            for epsilon = [0, 0.5, 1, 1.01]
+                [flow, actual] = ...
+                    coa.shooting.homotopyDynamics(time, state, epsilon, parameters);
+                single = ...
+                    coa.shooting.homotopyDynamics(time, state, epsilon, parameters);
+                tc.verifyEqual(single, flow, 'AbsTol', 1e-14);
+                numeric = zeros(6);
+                for k = 1:6
+                    delta = zeros(6, 1);
+                    delta(k) = 1e-5;
+                    plus = coa.shooting.homotopyDynamics(time, state + delta, ...
+                                                         epsilon, parameters);
+                    minus = coa.shooting.homotopyDynamics(time, state - delta, ...
+                                                          epsilon, parameters);
+                    numeric(:, k) = (plus - minus) / (2 * delta(k));
+                end
+                relative_error = norm(actual - numeric, 'fro') / norm(numeric, 'fro');
+                tc.verifyLessThan(relative_error, 1e-8);
             end
-            tc.verifyLessThan(norm(actual - numeric, 'fro') / norm(numeric, 'fro'), ...
-                              1e-8);
         end
 
         function circularEndpointsAgree(tc)

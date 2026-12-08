@@ -26,23 +26,23 @@ function [derivative, jacobian, d_depsilon] = ...
     if nargout > 1
         [cr3bp_acceleration, cr3bp_rho, cr3bp_v] = ...
             coa.orbit.pulsatingCr3bp(state, mu, frame.rate, frame.rate_dot);
+        [ephemeris_derivative, ephemeris_jacobian] = ...
+            emframe.dynamics.pulsatingRotating(time, state, parameters);
     else
         cr3bp_acceleration = ...
             coa.orbit.pulsatingCr3bp(state, mu, frame.rate, frame.rate_dot);
+        ephemeris_derivative = ...
+            emframe.dynamics.pulsatingRotating(time, state, parameters);
     end
 
     cr3bp_derivative = [state(4:6); cr3bp_acceleration];
-    ephemeris_derivative = ...
-        emframe.dynamics.pulsatingRotating(time, state, parameters);
     derivative = (1 - epsilon) * cr3bp_derivative + epsilon * ephemeris_derivative;
 
     if nargout > 1
-        % Both models share d(rho)/dt = v, so only the acceleration rows blend.
-        [ephemeris_rho, ephemeris_v] = ...
-            coa.orbit.ephemerisPulsatingJacobian(time, state, parameters);
-        jacobian = [zeros(3), eye(3); ...
-                    (1 - epsilon) * cr3bp_rho + epsilon * ephemeris_rho, ...
-                    (1 - epsilon) * cr3bp_v + epsilon * ephemeris_v];
+        cr3bp_jacobian = [zeros(3), eye(3); cr3bp_rho, cr3bp_v];
+        jacobian = (1 - epsilon) * cr3bp_jacobian + epsilon * ephemeris_jacobian;
+    end
+    if nargout > 2
         d_depsilon = ephemeris_derivative - cr3bp_derivative;
     end
 end
