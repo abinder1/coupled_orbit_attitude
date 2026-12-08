@@ -20,6 +20,7 @@ classdef EphemerisHaloSupportTest < matlab.unittest.TestCase
     methods (Test)
 
         function optionsContainRequiredExperimentSettings(tc)
+            % The default options carry every field the experiment reads.
             options = ephemerisHaloSupport.homotopyOptions();
             required = {'config_path', 'search_start_et', 'length_scale', ...
                         'time_scale', 'halo_state', 'period_guess', ...
@@ -152,6 +153,7 @@ classdef EphemerisHaloSupportTest < matlab.unittest.TestCase
         end
 
         function longPaddedReferenceKeepsAnchorAndRevolutionCount(tc)
+            % Twelve revolutions keep anchor, count and Kepler times; overflow errors.
             [parameters, mu] = circularEphemerisInputs();
             options = ephemerisHaloSupport.homotopyOptions();
             options.revolutions = 12;
@@ -173,6 +175,7 @@ classdef EphemerisHaloSupportTest < matlab.unittest.TestCase
         end
 
         function longReferenceStacksPeriodicHaloWithoutDrift(tc)
+            % Stacked revolutions repeat the halo and meet epsilon-zero continuity.
             [parameters, mu] = circularEphemerisInputs();
             options = ephemerisHaloSupport.homotopyOptions();
             [halo, period] = coa.orbit.correctHalo(options.halo_state, ...
@@ -198,6 +201,7 @@ classdef EphemerisHaloSupportTest < matlab.unittest.TestCase
         end
 
         function rejectsNonperiodicReference(tc)
+            % A state that does not close after one revolution is rejected.
             [parameters, ~] = circularEphemerisInputs();
             options = ephemerisHaloSupport.homotopyOptions();
             state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
@@ -222,11 +226,13 @@ classdef EphemerisHaloSupportTest < matlab.unittest.TestCase
 end
 
 function halo = equilibriumHalo(mu)
+    % The collinear point between the primaries, a trivially periodic reference.
     x = fzero(@(value) collinearAcceleration(value, mu), [0.7, 0.85]);
     halo = [x; 0; 0; 0; 0; 0];
 end
 
 function value = collinearAcceleration(x, mu)
+    % x-acceleration of a resting particle on the x-axis, zero at a collinear point.
     acceleration = coa.orbit.cr3bp([x; 0; 0; 0; 0; 0], mu);
     value = acceleration(1);
 end

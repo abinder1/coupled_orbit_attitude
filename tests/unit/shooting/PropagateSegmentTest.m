@@ -22,6 +22,7 @@ classdef PropagateSegmentTest < matlab.unittest.TestCase
     methods (Test)
 
         function reportsSegmentProgress(tc)
+            % progress_fn receives the segment start and duration.
             [parameters, ~] = circularEphemerisInputs();
             state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
             progress_fn = @(event) recordEvent(tc, event);
@@ -117,6 +118,7 @@ classdef PropagateSegmentTest < matlab.unittest.TestCase
 end
 
 function relative = discontinuousMoon(moon, time)
+    % Moon ephemeris with a velocity jump at the fixed epoch 0.31.
     relative = moon(time);
     if time >= 0.31
         relative(:, 3) = relative(:, 3) + 1e-4 * relative(:, 1);
@@ -124,6 +126,7 @@ function relative = discontinuousMoon(moon, time)
 end
 
 function recordEvent(tc, event)
+    % Keep the last progress event for inspection.
     tc.progress_event = event;
 end
 
