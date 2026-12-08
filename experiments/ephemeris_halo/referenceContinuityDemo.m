@@ -24,6 +24,7 @@ function result = referenceContinuityDemo(config_path)
     addpath(experiment_folder, fullfile(root, 'toolbox'), ...
             fullfile(root, 'external', 'ephem_integrator', 'toolbox'));
 
+    % Load one revolution of DE440 plus a 5-day margin on each side.
     base = coa.sim.ScenarioConfig();
     period_guess = 2.78261469;
     margin = 5 * 86400;
@@ -35,6 +36,7 @@ function result = referenceContinuityDemo(config_path)
     force = parameters.force;
     mu = force.moon_gm / (force.earth_gm + force.moon_gm);
     [halo, period] = coa.orbit.correctHalo(config.halo_state, period_guess, mu);
+
     start_time = margin / config.time_scale;
     patches = coa.shooting.discretizeReference(halo, period, 1, 4, ...
                                                start_time, parameters);
@@ -42,6 +44,8 @@ function result = referenceContinuityDemo(config_path)
     [constraints, jacobian, epsilon_partial] = ...
         coa.shooting.continuityConstraints(variables, 0, patches, parameters);
 
+    % Directional check: Dc * d + dc/d_epsilon * d_epsilon against a central
+    % difference of independent state-only constraints along the same direction.
     direction = sin((1:numel(variables)).');
     direction = direction / norm(direction);
     epsilon_direction = 0.4;
@@ -52,11 +56,14 @@ function result = referenceContinuityDemo(config_path)
                                       -step * epsilon_direction, patches, parameters);
     numerical = (plus - minus) / (2 * step);
     predicted = jacobian * direction + epsilon_partial * epsilon_direction;
+
+    % Each column of defects is one segment: six state rows, then the epoch.
     [~, arcs] = stateOnlyConstraints(variables, 0, patches, parameters);
     defects = reshape(constraints, 7, []);
     state_defects = vecnorm(defects(1:6, :), 2, 1);
     epoch_defects = abs(defects(7, :));
     directional_error = norm(predicted - numerical, Inf);
+
     fprintf('Reference: %d patches, Kepler time %.12f\n', ...
             size(patches.states, 2), patches.kepler_times(end));
     fprintf('Maximum state defect %.3e; epoch defect %.3e\n', ...
@@ -65,6 +72,9 @@ function result = referenceContinuityDemo(config_path)
             directional_error);
     plotReference(patches, arcs, jacobian, state_defects, epoch_defects, ...
                   predicted, numerical);
+
+    % Perturb the reference and correct it back with the weighted KKT system,
+    % using continueHomotopy's weights (eq:hh-cost).
     count = size(patches.states, 2);
     variable_count = numel(variables);
     weights = spdiags([ones(6 * count, 1); zeros(count - 1, 1); ...
@@ -80,12 +90,14 @@ function result = referenceContinuityDemo(config_path)
         error('referenceContinuityDemo:CorrectionFailed', ...
               'KKT correction did not converge: %s.', correction_info.reason);
     end
+
     [~, kkt_jacobian, ~, final_info] = residual_fn(corrected, 0);
     fprintf('KKT correction: %d iterations, residual %.3e, constraint %.3e\n', ...
             correction_info.iterations, correction_info.final_residual, ...
             final_info.constraint_norm);
     plotCorrection(patches, variables, initial, corrected, ...
                    kkt_jacobian, correction_info, final_info);
+
     result = struct('patches', patches, 'variables', variables, ...
                     'constraints', constraints, 'jacobian', jacobian, ...
                     'epsilon_partial', epsilon_partial, ...
@@ -98,6 +110,8 @@ end
 
 function [constraints, arcs] = stateOnlyConstraints(variables, epsilon, ...
                                                     template, parameters)
+    % Continuity constraints and 100-sample arcs from independent propagations, without
+    % the STM.
     patches = coa.shooting.unpackVariables(variables, template);
     count = size(patches.states, 2) - 1;
     constraints = zeros(7 * count, 1);
@@ -118,6 +132,7 @@ end
 
 function plotReference(patches, arcs, jacobian, state_defects, epoch_defects, ...
                        predicted, numerical)
+    % Patches and arcs, defects, the sparse Jacobian pattern, and the directional check.
     fig = figure('Name', 'Multiple shooting reference', 'Color', 'w');
     layout = tiledlayout(fig, 2, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
     ax = nexttile(layout);
@@ -174,6 +189,8 @@ function plotReference(patches, arcs, jacobian, state_defects, epoch_defects, ..
 end
 
 function plotCorrection(patches, reference, initial, corrected, jacobian, info, final)
+    % Perturbed and corrected patches, the KKT sparsity pattern, and the residual
+    % history.
     count = size(patches.states, 2);
     initial_states = reshape(initial(1:6 * count) - reference(1:6 * count), 6, count);
     corrected_states = reshape(corrected(1:6 * count) - reference(1:6 * count), ...

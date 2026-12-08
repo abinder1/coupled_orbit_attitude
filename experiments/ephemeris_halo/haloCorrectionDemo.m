@@ -15,6 +15,8 @@ function result = haloCorrectionDemo()
     addpath(fullfile(root_folder, 'toolbox'));
 
     config = coa.sim.ScenarioConfig();
+    % JPL's published Earth-Moon mass ratio, and the one from the DE440 GMs
+    % (km^3/s^2) that the ephemeris dynamics use.
     mu_jpl = 0.012150585609624;
     earth_gm = 398600.435507;
     moon_gm = 4902.800118;
@@ -82,6 +84,8 @@ function result = haloCorrectionDemo()
 end
 
 function case_result = correctAndPropagate(guess, period_guess, mu, solver_options)
+    % Correct the seed at one mass ratio and propagate one full period to measure the
+    % return error.
     [state_0, period, info] = ...
         coa.orbit.correctHalo(guess, period_guess, mu);
     rhs = @(time, state) [state(4:6); coa.orbit.cr3bp(state, mu)];
@@ -95,6 +99,7 @@ function case_result = correctAndPropagate(guess, period_guess, mu, solver_optio
 end
 
 function reportCase(label, case_result)
+    % Print one mass ratio's correction summary.
     fprintf([ ...
              '%s mu = %.12f, period = %.12f, iterations = %d, ' ...
              'symmetry residual = %.3e, return error = %.3e\n'], ...

@@ -12,12 +12,16 @@ function result = lunarApsidesDemo()
 
     root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
     addpath(fullfile(root, 'toolbox'));
+
+    % Times are in days (time scale 86400 s); perigee at the epoch, apogee
+    % half a period later.
     period = 10.3;
     epoch = 0.73;
     eccentricity = 0.2;
     parameters.ephemeris = ...
         struct('moon', @(t) ellipseMoon(t, period, epoch, eccentricity), ...
                'scales', struct('time', 86400));
+
     window = [0, 23];
     fprintf('Scanning the synthetic ellipse with a half-day grid...\n');
     [perigee, apogee] = coa.frame.lunarApsides(parameters, window);
@@ -28,15 +32,19 @@ function result = lunarApsidesDemo()
         error('lunarApsidesDemo:UnexpectedApsides', ...
               'The detected apsis count differs from the analytic ellipse.');
     end
+
     error_max = max(abs([perigee - expected_perigee, apogee - expected_apogee]));
     fprintf('Detected %d perigees and %d apogees; maximum time error %.3g days.\n', ...
             numel(perigee), numel(apogee), error_max);
     plotApsides(parameters.ephemeris.moon, window, perigee, apogee);
+
     result = struct('perigee', perigee, 'apogee', apogee, ...
                     'maximum_time_error', error_max);
 end
 
 function relative = ellipseMoon(time, period, epoch, eccentricity)
+    % Uniform eccentric-anomaly motion on an ellipse: R'*V vanishes at the axis ends,
+    % but this is not Kepler timing.
     rate = 2 * pi / period;
     anomaly = rate * (time - epoch);
     minor = sqrt(1 - eccentricity^2);
@@ -47,6 +55,8 @@ function relative = ellipseMoon(time, period, epoch, eccentricity)
 end
 
 function plotApsides(moon_fn, window, perigee, apogee)
+    % Orbit, separation and radial rate over the window, with detected and exact
+    % apsides.
     times = linspace(window(1), window(2), 800);
     separation = zeros(size(times));
     radial = zeros(size(times));
@@ -97,6 +107,7 @@ function plotApsides(moon_fn, window, perigee, apogee)
 end
 
 function markEpochs(ax, perigee, apogee)
+    % Vertical lines at the detected perigee and apogee times.
     for time = perigee
         xline(ax, time, 'r--');
     end

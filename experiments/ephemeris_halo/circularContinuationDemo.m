@@ -37,18 +37,25 @@ function result = circularContinuationDemo()
         error('circularContinuationDemo:NotConverged', ...
               'Circular continuation stopped: %s.', result.reason);
     end
+
+    % On this fixture the CR3BP and ephemeris models agree, so the path should
+    % stay at the reference; deviation measures how far it drifts.
     unknowns = [result.path.unknowns];
     deviation = max(abs(unknowns(1:numel(variables), :) - variables), [], 1);
+
+    % Independent endpoint arcs at epsilon 0 and 1 from the first patch.
     times = linspace(reference.epochs(1), reference.epochs(end), 500);
     reference_arc = propagateArc(reference.states(:, 1), times, 0, parameters);
     final_arc = propagateArc(result.patches.states(:, 1), times, 1, parameters);
     arc_difference = max(abs(final_arc - reference_arc), [], 'all');
+
     fprintf('Circular fixture: %d patches, %d accepted steps, epsilon %.12f\n', ...
             size(reference.states, 2), numel(result.path) - 1, ...
             result.path(end).epsilon);
     fprintf('Maximum shooting-variable deviation %.3e; arc difference %.3e\n', ...
             max(deviation), arc_difference);
     plotContinuation(reference, result, reference_arc, final_arc, deviation);
+
     result.reference = reference;
     result.reference_arc = reference_arc;
     result.final_arc = final_arc;
@@ -57,6 +64,7 @@ function result = circularContinuationDemo()
 end
 
 function reportProgress(event)
+    % Print each continuation attempt.
     if event.accepted
         status = 'accepted';
     else
@@ -68,6 +76,7 @@ function reportProgress(event)
 end
 
 function arc = propagateArc(state, times, epsilon, parameters)
+    % Independent propagation sampled at times, for the endpoint comparison.
     options = odeset('RelTol', 1e-12, 'AbsTol', 1e-12);
     solution = ephemerisHaloSupport.propagate([times(1), times(end)], state, ...
                                               epsilon, parameters, options);
@@ -75,6 +84,7 @@ function arc = propagateArc(state, times, epsilon, parameters)
 end
 
 function plotContinuation(reference, result, reference_arc, final_arc, deviation)
+    % Reference and final arcs, the epsilon path, and the deviation per step.
     fig = figure('Name', 'Circular-fixture continuation', 'Color', 'w');
     layout = tiledlayout(fig, 2, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
     ax = nexttile(layout);

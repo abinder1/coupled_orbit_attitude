@@ -22,6 +22,8 @@ function result = homotopySegmentDemo(config_path)
     addpath(experiment_folder, fullfile(root, 'toolbox'), ...
             fullfile(root, 'external', 'ephem_integrator', 'toolbox'));
 
+    % Load 1.4 days of DE440 plus a 0.1-day margin on each side, which covers
+    % the shifted-epoch integrations of the start-epoch partial.
     base = coa.sim.ScenarioConfig();
     margin = 0.1 * 86400;
     origin = base.ephemeris_start_et - margin;
@@ -34,6 +36,8 @@ function result = homotopySegmentDemo(config_path)
     force = parameters.force;
     mu = force.moon_gm / (force.earth_gm + force.moon_gm);
     [state_0, ~] = coa.orbit.correctHalo(config.halo_state, 2.78261469, mu);
+
+    % Convert the CR3BP velocity from Kepler time to solver time.
     frame = coa.frame.scales(start_time, parameters);
     state_0(4:6) = frame.rate * state_0(4:6);
     ode_options = odeset('RelTol', 1e-13, 'AbsTol', 1e-13);
@@ -51,6 +55,8 @@ function result = homotopySegmentDemo(config_path)
         trajectories(:, :, k) = deval(solution, samples);
     end
 
+    % Independent central differences, one column per partial: six STM
+    % columns, then epsilon, duration and start epoch.
     step = 1e-5;
     numerical = zeros(6, 9);
     for k = 1:6
@@ -78,6 +84,7 @@ function result = homotopySegmentDemo(config_path)
     minus = finalState(start_time - epoch_step, duration, state_0, 1, ...
                        parameters, ode_options);
     numerical(:, 9) = (plus - minus) / (2 * epoch_step);
+
     computed = [segment.stm, segment.d_depsilon, ...
                 segment.d_dduration, segment.d_dstart];
     errors = vecnorm(computed - numerical, 2, 1);
@@ -97,6 +104,7 @@ function result = homotopySegmentDemo(config_path)
 end
 
 function final = finalState(start_time, duration, state, epsilon, parameters, options)
+    % Final state of an independent propagation.
     solution = integrateState(start_time, duration, state, epsilon, ...
                               parameters, options);
     final = solution.y(:, end);
@@ -104,11 +112,14 @@ end
 
 function solution = integrateState(start_time, duration, state, epsilon, ...
                                    parameters, options)
+    % Independent ode113 propagation over one segment.
     solution = ephemerisHaloSupport.propagate([start_time, start_time + duration], ...
                                               state, epsilon, parameters, options);
 end
 
 function plotComparison(trajectories, computed, numerical, errors)
+    % Trajectories at three epsilons, the computed and numerical partials, and their
+    % column errors.
     labels = {'x0', 'y0', 'z0', 'vx0', 'vy0', 'vz0', 'epsilon', 'duration', 'epoch'};
     state_labels = {'x', 'y', 'z', 'vx', 'vy', 'vz'};
     colors = [0, 0.447, 0.698; 0, 0.619, 0.451; 0.835, 0.369, 0];
@@ -151,6 +162,7 @@ function plotComparison(trajectories, computed, numerical, errors)
 end
 
 function labelMatrix(ax, labels, state_labels, plot_title)
+    % Axis labels and title for a 6-by-9 partials image.
     xticks(ax, 1:9);
     xticklabels(ax, labels);
     xtickangle(ax, 45);
