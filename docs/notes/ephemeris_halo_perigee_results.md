@@ -17,6 +17,17 @@ and took 374.7 s through validation and data preparation (figure export is
 excluded). These results support proceeding to the Step 10 review gate, not a
 claim of robust convergence at other epochs or long-term orbital stability.
 
+The fastest passing trial observed so far is
+[`20261208_030623_371`](../../runs/ephemeris_halo/20261208_030623_371/report.md):
+211.9 s through validation, with one direct landing, 17 attempt residual
+evaluations, maximum accepted cost 6.52056287256e-5, segment defect
+9.547112e-9 and frame error 1.956835e-8. It used a 3e-8 continuation
+integration tolerance and raised the initial contraction guard to 1.5.
+Allowing an initially noncontracting correction and jumping directly to the
+target are aggressive choices: only the initial and final points are accepted,
+so intermediate cost and branch behavior are not measured. The multi-step
+trial above provides a more informative sampled path.
+
 The independent ballistic frame comparison is materially sensitive to
 integration tolerance. In particular, a looser setting failed the same
 1e-7 frame criterion on the same corrected solution. The successful 3e-14
@@ -95,6 +106,11 @@ The accepted continuation attempts were:
 - [MATLAB result and metadata](../../runs/ephemeris_halo/20261208_015542_954/perigee.mat),
   [console](../../runs/ephemeris_halo/20261208_015542_954/console.log), and
   [tolerance-study log](../../runs/ephemeris_halo/20261208_015542_954/tolerance-study.log).
+- Fast direct-landing trial:
+  [path](../../runs/ephemeris_halo/20261208_030623_371/path.png),
+  [geometry](../../runs/ephemeris_halo/20261208_030623_371/geometry.png),
+  [validation](../../runs/ephemeris_halo/20261208_030623_371/validation.png),
+  and [result data](../../runs/ephemeris_halo/20261208_030623_371/perigee.mat).
 
 Run outputs are local, ignored by Git, and must be retained separately from the
 tracked report. The displayed figures use 160 samples per segment; rerunning
@@ -135,6 +151,15 @@ they do not repeat the segment-continuity checks with ode89. The
 [solver-study log](../../runs/ephemeris_halo/20261208_015542_954/solver-study.log)
 and MAT data preserve the numerical results.
 
+For the faster direct-landing solution, ode113 frame errors at the same four
+tolerances were respectively 2.182716571e-7, 2.545857059e-8, 4.464105230e-8,
+and 1.956835116e-8; only the first failed the 1e-7 frame gate. With ode89, the
+frame errors at 1e-12, 1e-13, and 3e-14 were 5.219075827e-8, 2.704593216e-10,
+and 4.662049635e-10. See the direct trial's
+[tolerance](../../runs/ephemeris_halo/20261208_030623_371/tolerance-study.log)
+and [solver](../../runs/ephemeris_halo/20261208_030623_371/solver-study.log)
+studies. The two solvers still use the same force model and transformations.
+
 ## Trial history
 
 Times are actual observed elapsed times, not controlled benchmarks; the
@@ -157,6 +182,15 @@ grid-independent measures of proximity.
 | [20261208_021302_448](../../runs/ephemeris_halo/20261208_021302_448/report.md) | 4 | Initial step 0.5, maximum 1; reached epsilon 1 and passed at 3e-14 in 357.7 s, using 20 attempt residual evaluations. The second step stopped just short of 1, requiring a third landing attempt. |
 | [20261208_022010_685](../../runs/ephemeris_halo/20261208_022010_685/report.md) | 4 | Initial step 1.1 targeted direct landing; rejected after contraction ratio 1.3867 exceeded the 0.5 limit. Adaptive fallback reached epsilon 1 and passed the gates; the rejected attempt is not evidence that a one-step solution converged. |
 | [20261208_022705_259](../../runs/ephemeris_halo/20261208_022705_259/report.md) | 4 | Continuation tolerances 1e-8, initial step 0.5: reached epsilon 1 and passed all gates in 281.7 s, with 20 attempt residual evaluations. Maximum segment and frame errors were 3.810471e-9 and 8.457742e-10; max cost was 6.52056288349e-5. |
+| [20261208_023301_900](../../runs/ephemeris_halo/20261208_023301_900/report.md) | 4 | Continuation tolerances 1e-7: the initial reference correction converged in three iterations, exceeding the existing one-iteration gate. The run failed before continuation; no epsilon-one validation was performed. |
+| [20261208_023440_520](../../runs/ephemeris_halo/20261208_023440_520/report.md) | 4 | Continuation tolerances 3e-8: reached epsilon 1 and passed all gates in 253.7 s. Maximum segment and frame errors were 1.126220e-8 and 1.911061e-8; max cost was 6.52056256432e-5. Ballistic position deviation was 0.222763 km. |
+| [20261208_023955_614](../../runs/ephemeris_halo/20261208_023955_614/report.md) | 4 | Continuation tolerances 5e-8: reached epsilon 1 and passed all gates in 260.3 s; max segment defect 2.198493e-8, max cost 6.52056317377e-5. Ballistic position deviation was 1.48466 km. |
+| [20261208_024521_514](../../runs/ephemeris_halo/20261208_024521_514/report.md) | 4 | Tolerances 3e-8 and initial step 0.6: two accepted steps and no rejections reached epsilon 1 and passed, in 264.6 s. The landing required nine total corrections and the run used 22 residual evaluations, so fewer steps did not make it faster than the preceding 0.5-step run. |
+| [20261208_025049_943](../../runs/ephemeris_halo/20261208_025049_943/console.log) | 4 | Tolerances 7e-8, initial step 0.6: deliberately interrupted after nearly 10 min because it was much slower than passing trials. The last accepted epsilon was 0.987385071; two landing attempts were rejected at the corrector iteration limit. No epsilon-one validation was run. |
+| [20261208_030138_421](../../runs/ephemeris_halo/20261208_030138_421/report.md) | 4 | Tolerances 1e-8, initial step 1.1 and contraction limit 1.5: accepted a direct epsilon-one landing in 217.9 s with 15 attempt residual evaluations. Cost and independent gates passed. The relaxed guard permits an initially noncontracting correction; the accepted path contains only its endpoints and cannot establish the cost or branch behavior between them. |
+| [20261208_030623_371](../../runs/ephemeris_halo/20261208_030623_371/report.md) | 4 | Same direct-landing settings with 3e-8 continuation tolerances: passed in 211.9 s with 17 attempt residual evaluations. Maximum cost was 6.52056287256e-5, segment defect 9.547112e-9 and frame error 1.956835e-8. |
+| [20261208_031149_041](../../runs/ephemeris_halo/20261208_031149_041/report.md) | 4 | Direct attempt at 5e-8 hit the eight-iteration limit and was rejected; adaptive fallback reached epsilon 1 and passed. The failed direct attempt means this run is slower, not a successful one-step result. |
+| [20261208_031823_904](../../runs/ephemeris_halo/20261208_031823_904/report.md) | 4 | Direct attempt at 5e-8 with a 12-iteration corrector limit did reach epsilon 1 and pass, but took about 5.1 minutes and used 14 total corrections including the landing corrector; slower than the 3e-8 direct attempt. |
 
 ## Context and limitations
 
