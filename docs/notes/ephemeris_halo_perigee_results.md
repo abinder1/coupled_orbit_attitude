@@ -19,6 +19,28 @@ state-only propagations of all 12 stacked segments gave a maximum patch
 defect of 1.576e-12 in solver units and a maximum position defect of
 0.284 mm. This is a reference check, not an epsilon-one homotopy result.
 
+With the stacked reference, the 12-segment trial
+[`20261208_170053_311`](../../runs/ephemeris_halo/20261208_170053_311/report.md)
+reached epsilon one in nine accepted steps without rejections. Its maximum
+weighted cost was 1.461e-4; the original 1e-3 value was a shape benchmark.
+It failed independent validation: the maximum segment defect was 2.457e-7
+against the 1e-7 threshold, and the long-arc frame discrepancy was 1.341e-3.
+A ballistic integration from the retained initial state diverged from the
+patched curve by up to 1.296 million km. At validation tolerances 1e-12 and
+1e-13, the segment defect remained about 2.457e-7 while the frame discrepancy
+was respectively 6.585e-3 and 4.455e-3; these checks do not determine the true
+trajectory error. Accepted-step images and patch data are preserved in the
+run's `continuation-frames/`.
+
+A separate continuity-only endpoint correction, keeping the perigee anchor
+and starting from that result, reduced the independently checked maximum
+segment defect to 3.540e-10 and maximum position defect from 54.3 m to
+8.4 cm. The cost changed from 1.46066100938e-4 to 1.46066221061e-4.
+This post-processing step did not enforce least-change stationarity, and the
+long-arc frame discrepancy remained 1.505e-2. The corrected patches and checks
+are saved in `continuity-polished.mat`; neither the original nor the polished
+result establishes a validated uninterrupted eight-revolution trajectory.
+
 The four-segment trial
 [`20261208_015542_954`](../../runs/ephemeris_halo/20261208_015542_954/report.md)
 reached epsilon = 1 and passed the specified checks with an accepted-path

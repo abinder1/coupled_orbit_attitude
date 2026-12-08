@@ -25,11 +25,16 @@ function plotHomotopy(result, reference, validation, options, parameters)
         ax = nexttile(layout);
         plot(ax, [result.path.epsilon], costs, path_style, 'MarkerSize', 5);
         hold(ax, 'on');
-        yline(ax, validation.cost.limit, 'r--', 'Cost limit');
+        if options.enforce_cost_limit
+            cost_label = 'Cost limit';
+        else
+            cost_label = 'Cost benchmark';
+        end
+        yline(ax, validation.cost.limit, 'r--', cost_label);
         grid(ax, 'on');
         xlabel(ax, 'Homotopy parameter \epsilon');
         ylabel(ax, 'Weighted least-change cost J');
-        title(ax, '(a) Accepted cost and limit');
+        title(ax, '(a) Accepted weighted cost');
         ax = nexttile(layout);
         plot(ax, [result.path.epsilon], max_position, path_style, 'MarkerSize', 5);
         grid(ax, 'on');
