@@ -1,0 +1,126 @@
+% Copyright (c) 2026 Andrew Binder
+
+classdef LunarApsidesTest < matlab.unittest.TestCase
+    % Tests lunar apsis classification and refinement (eq:hh-apsides).
+    methods (TestMethodSetup)
+
+        function addDependencyPaths(tc)
+            root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
+            original_path = path;
+            addpath(fullfile(root, 'toolbox'));
+            tc.addTeardown(@path, original_path);
+        end
+
+    end
+
+    methods (Test)
+
+        function eccentricKeplerApsidesInScaledAndPhysicalTime(tc)
+            period_days = 10.3;
+            epoch_days = 0.73;
+            eccentricity = 0.2;
+            day = 86400;
+            parameters.ephemeris.moon = @(t) keplerMoon(t, period_days, ...
+                                                        epoch_days, eccentricity);
+            parameters.ephemeris.scales = struct('time', day);
+            [perigee, apogee] = coa.frame.lunarApsides(parameters, [0, 23]);
+            tc.verifyEqual(perigee, epoch_days + (0:2) * period_days, ...
+                           'AbsTol', 1e-8);
+            tc.verifyEqual(apogee, epoch_days + (0.5:1:1.5) * period_days, ...
+                           'AbsTol', 1e-8);
+
+            parameters.ephemeris = rmfield(parameters.ephemeris, 'scales');
+            parameters.ephemeris.moon = @(seconds) ...
+                physicalMoon(seconds, period_days, epoch_days, eccentricity);
+            [physical_perigee, physical_apogee] = ...
+                coa.frame.lunarApsides(parameters, day * [0, 23]);
+            tc.verifyEqual(physical_perigee / day, perigee, 'AbsTol', 1e-8);
+            tc.verifyEqual(physical_apogee / day, apogee, 'AbsTol', 1e-8);
+        end
+
+        function exactGridAndWindowRootsAreNotDuplicated(tc)
+            parameters.ephemeris = struct('moon', @quadraticMoon, ...
+                                          'scales', struct('time', 43200));
+            [perigee, apogee] = coa.frame.lunarApsides(parameters, [0, 2]);
+            tc.verifyEqual(perigee, 1);
+            tc.verifyEmpty(apogee);
+            [perigee, apogee] = coa.frame.lunarApsides(parameters, [1, 2]);
+            tc.verifyEqual(perigee, 1);
+            tc.verifyEmpty(apogee);
+            [perigee, apogee] = coa.frame.lunarApsides(parameters, [0, 1]);
+            tc.verifyEqual(perigee, 1);
+            tc.verifyEmpty(apogee);
+            parameters.ephemeris.moon = @quadraticApogeeMoon;
+            [perigee, apogee] = coa.frame.lunarApsides(parameters, [0, 2]);
+            tc.verifyEmpty(perigee);
+            tc.verifyEqual(apogee, 1);
+            [perigee, apogee] = coa.frame.lunarApsides(parameters, [1, 2]);
+            tc.verifyEmpty(perigee);
+            tc.verifyEqual(apogee, 1);
+        end
+
+        function ignoresStationaryNonCrossingAndEmptyWindow(tc)
+            parameters.ephemeris = struct('moon', @cubicMoon, ...
+                                          'scales', struct('time', 43200));
+            [perigee, apogee] = coa.frame.lunarApsides(parameters, [0, 2]);
+            tc.verifyEmpty(perigee);
+            tc.verifyEmpty(apogee);
+            [perigee, apogee] = coa.frame.lunarApsides(parameters, [1, 2]);
+            tc.verifyEmpty(perigee);
+            tc.verifyEmpty(apogee);
+            parameters.ephemeris.moon = @(~) [1, 0, -1; 0, 1, 0; 0, 0, 0];
+            [perigee, apogee] = coa.frame.lunarApsides(parameters, [0, 2]);
+            tc.verifyEmpty(perigee);
+            tc.verifyEmpty(apogee);
+        end
+
+        function rejectsInvalidInputs(tc)
+            parameters.ephemeris = struct('moon', @quadraticMoon, ...
+                                          'scales', struct('time', 43200));
+            tc.verifyError(@() coa.frame.lunarApsides(parameters, [2, 1]), ...
+                           'coa:frame:lunarApsides:InvalidWindow');
+            parameters.ephemeris.moon = @(~) nan(3, 3);
+            tc.verifyError(@() coa.frame.lunarApsides(parameters, [0, 2]), ...
+                           'MATLAB:lunarApsides:expectedFinite');
+        end
+
+    end
+end
+
+function relative = keplerMoon(time, period, epoch, eccentricity)
+    mean_motion = 2 * pi / period;
+    mean_anomaly = mean_motion * (time - epoch);
+    anomaly = mean_anomaly;
+    for k = 1:10
+        anomaly = anomaly - ...
+                  (anomaly - eccentricity * sin(anomaly) - mean_anomaly) / ...
+                  (1 - eccentricity * cos(anomaly));
+    end
+    position = [cos(anomaly) - eccentricity; ...
+                sqrt(1 - eccentricity^2) * sin(anomaly); 0];
+    velocity = mean_motion / (1 - eccentricity * cos(anomaly)) * ...
+               [-sin(anomaly); sqrt(1 - eccentricity^2) * cos(anomaly); 0];
+    acceleration = -mean_motion^2 * position / norm(position)^3;
+    relative = [position, velocity, acceleration];
+end
+
+function relative = physicalMoon(seconds, period, epoch, eccentricity)
+    day = 86400;
+    relative = keplerMoon(seconds / day, period, epoch, eccentricity);
+    relative = relative .* [1, 1 / day, 1 / day^2];
+end
+
+function relative = quadraticMoon(time)
+    x = time - 1;
+    relative = [2 + x^2, 2 * x, 2; 0, 0, 0; 0, 0, 0];
+end
+
+function relative = cubicMoon(time)
+    x = time - 1;
+    relative = [2 + x^3, 3 * x^2, 6 * x; 0, 0, 0; 0, 0, 0];
+end
+
+function relative = quadraticApogeeMoon(time)
+    x = time - 1;
+    relative = [4 - x^2, -2 * x, -2; 0, 0, 0; 0, 0, 0];
+end

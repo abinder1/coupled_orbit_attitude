@@ -280,8 +280,12 @@ g(\tau)=R(\tau)^{\mathsf T}V(\tau)=0,\qquad
 \text{apogee: }g\text{ crosses from positive to negative}.
 \end{cases}
 \end{equation}
-Scan a 0.5-day grid over one anomalistic month and refine each detected sign
-change.
+Scan with spacing at most 0.5 physical day, converted to solver time with the
+ephemeris time scale, and refine each detected sign change. Exact grid roots
+are classified from their adjacent signs; at the window endpoints use
+$g'=V^{\mathsf T}V+R^{\mathsf T}A$. Stationary points without a sign
+crossing are not classified as apsides. A sign scan cannot guarantee
+detection of multiple crossings inside one grid interval.
 % IMPL: toolbox/+coa/+frame/lunarApsides.m
 
 The CR3BP halo correction fixes $x_0$ and solves for $z_0$, $\dot y_0$, and

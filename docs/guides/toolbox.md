@@ -19,6 +19,12 @@ quantities must use consistent physical or fixed-scaled length and time units.
 
 ## Halo multiple shooting
 
+`coa.frame.lunarApsides(parameters, time_window)` finds lunar perigee and
+apogee epochs within the inclusive solver-time window. Its half-day scan
+uses the prepared ephemeris time scale; unscaled ephemerides use ET seconds.
+The [synthetic apsides demo](../../experiments/lunar_apsides/lunarApsidesDemo.m)
+illustrates the detected distance extrema and radial sign changes.
+
 `coa.shooting.discretizeReference` samples a corrected CR3BP halo using the
 ephemeris frame rate. `coa.shooting.continueHomotopy` checks that reference
 and continues its shooting variables from epsilon = 0 to epsilon = 1 using
