@@ -323,13 +323,14 @@ result = coa.shooting.continueHomotopy(patches, parameters, Name=Value)
 - Runtime experiment: the user authorized fewer patches and looser continuation
   tolerances to reach epsilon one faster. A successful perigee trial used one
   segment per revolution, integration tolerances `3e-8`, KKT residual
-  tolerance `1e-8`, and step tolerance `1e-7`. Independent validation retains
+  tolerance `3e-5`, and step tolerance `3e-4`. Independent validation retains
   the `1e-7` acceptance threshold, using tighter `3e-14` integration tolerances
   after a tolerance study exposed amplified frame-check integration errors.
   An initial step of `1.1` and contraction limit `1.5` yielded a single accepted
   landing step. This aggressive setting checks cost only at accepted points,
-  not between them; it is demonstrated for one epoch, not certified for the
-  later sweep.
+  not between them. The looser KKT tolerance weakens the stationarity check;
+  the independently validated configuration is demonstrated for one epoch,
+  not certified for the later sweep.
 - The user additionally limits the weighted least-change cost to `1e-3`;
   every accepted continuation point is checked, and any excess fails the
   run's validation even if epsilon one and the continuity checks succeed.

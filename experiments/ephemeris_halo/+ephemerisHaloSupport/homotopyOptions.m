@@ -20,8 +20,8 @@ function options = homotopyOptions()
     options.retained_revolutions = 2;
     options.padding_before = 1;
     options.epoch_margin_days = 5;
-    options.residual_tolerance = 1e-8;
-    options.step_tolerance = 1e-7;
+    options.residual_tolerance = 3e-5;
+    options.step_tolerance = 3e-4;
     options.continuation = struct('initial_step', 1.1, ...
                                   'max_step', 1.1, ...
                                   'max_corrector_iterations', 8, ...
