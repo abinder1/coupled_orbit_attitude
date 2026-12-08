@@ -16,6 +16,7 @@ and an iterated EKF checked against DE440 ephemeris truth.
 | `experiments/tether_dynamics/` | Tether dynamics demos: the halo-orbit tether (`tetherHaloDemo`) and the spring-damper acceleration study (`tetherSpringDamperAccelDemo`) |
 | `experiments/tether_filter/` | The tether filter demo, its acceleration comparison, and their configuration and plotting helpers (`+tetherFilterDemoSupport`) |
 | `experiments/ephemeris_halo/` | Single-epoch halo homotopy experiments and their validation helpers |
+| `data/ephemeris_halo/` | Reusable halo baseline data and coordinate/accuracy notes |
 | `.archive/` | Local legacy scripts kept for reference (git-ignored, not tracked) |
 
 ## Quick start
