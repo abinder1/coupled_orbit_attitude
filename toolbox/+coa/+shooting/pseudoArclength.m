@@ -17,7 +17,8 @@ function [path, log, info] = pseudoArclength(residual_fn, unknowns, epsilon, opt
     %     max_contraction  adaptive settings: 1e-5, 0.2, 3, 0.1 and 0.5
     %   Adaptive failures halve the step; fixed-mode failures stop.
     %   progress_fn, if supplied, receives a struct after each attempt
-    %   with attempt, epsilon, step, iterations, accepted, landing and reason.
+    %   with attempt, epsilon, step, iterations, accepted, landing, reason
+    %   and unknowns (the corrected vector for accepted attempts, [] otherwise).
     %   path holds accepted points, log records every attempt, and info
     %   reports convergence or the reason for stopping.
     %   Implements eq:hh-tangent, eq:hh-arclength and eq:hh-step-control
@@ -120,7 +121,7 @@ function [path, log, info] = pseudoArclength(residual_fn, unknowns, epsilon, opt
                               "target crossing refinement", stats, NaN, NaN, ...
                               residual_evaluations - evaluations_before);
             entries(end + 1, 1) = entry;
-            reportProgress(settings.progress_fn, entry, corrected(end));
+            reportProgress(settings.progress_fn, entry, corrected);
             evaluations_before = residual_evaluations;
             fraction = (settings.target - epsilon) / (corrected(end) - epsilon);
             step = step * fraction;
@@ -188,7 +189,7 @@ function [path, log, info] = pseudoArclength(residual_fn, unknowns, epsilon, opt
                           stats, turn, step_factor, ...
                           residual_evaluations - evaluations_before);
         entries(end + 1, 1) = entry;
-        reportProgress(settings.progress_fn, entry, corrected(end));
+        reportProgress(settings.progress_fn, entry, corrected);
         if ~accepted
             reason = correction_reason;
             if strcmp(settings.step_control, 'fixed')
@@ -268,10 +269,14 @@ function entry = makeEntry(attempt, step, epsilon, iterations, residual_norm, ..
                    'residual_evaluations', evaluations);
 end
 
-function reportProgress(progress_fn, entry, epsilon)
+function reportProgress(progress_fn, entry, corrected)
     % The callback sees the corrected epsilon rather than the predicted one.
     if ~isempty(progress_fn)
-        entry.epsilon = epsilon;
+        entry.epsilon = corrected(end);
+        entry.unknowns = [];
+        if entry.accepted
+            entry.unknowns = corrected(1:end - 1);
+        end
         progress_fn(entry);
     end
 end

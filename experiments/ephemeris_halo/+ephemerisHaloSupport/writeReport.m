@@ -22,9 +22,14 @@ function writeReport(result, reference, validation, metadata, options)
     fprintf(file, '## Outcome\n\n');
     fprintf(file, '- Continuation: **%s**, final epsilon %.17g; %s.\n', ...
             string(result.converged), result.path(end).epsilon, result.reason);
-    fprintf(file, ['- Overall validation, including the cost cap: **%s** ', ...
-                   '(independent solver-unit threshold %.1e).\n'], ...
-            string(validation.passed), options.validation_tolerance);
+    fprintf(file, '- Overall validation: **%s** ', string(validation.passed));
+    if options.enforce_cost_limit
+        fprintf(file, '(including the cost limit; ');
+    else
+        fprintf(file, '(cost is a benchmark, not a gate; ');
+    end
+    fprintf(file, 'independent solver-unit threshold %.1e).\n', ...
+            options.validation_tolerance);
     fprintf(file, '- Perigee ET/TDB: `%.9f` s past J2000; anchor error %.6g s.\n', ...
             metadata.perigee_et, anchor_error_s);
     fprintf(file, '- %d accepted steps, %d rejected/refined attempts, ', ...
@@ -77,7 +82,7 @@ function writeReport(result, reference, validation, metadata, options)
                        'numerical consistency, not external ephemeris truth ', ...
                        'or long-term orbital stability. ']);
     else
-        fprintf(file, ['The independent checks exceed the coarse threshold; ', ...
+        fprintf(file, ['One or more configured validation gates failed; ', ...
                        'the run must not be treated as validated. ']);
     end
     padding_after = options.revolutions - options.padding_before - ...
@@ -99,6 +104,9 @@ function writeReport(result, reference, validation, metadata, options)
     fprintf(file, '- [Per-patch continuity](patch-defects.png)\n');
     fprintf(file, '  ([vector PDF](patch-defects.pdf))\n');
     fprintf(file, '- [MATLAB result and metadata](perigee.mat)\n');
+    if options.save_continuation_frames
+        fprintf(file, '- [Accepted-step snapshots](continuation-frames/)\n');
+    end
     fprintf(file, '- [Console transcript](console.log)\n\n');
     fprintf(file, '## Reproducibility\n\n');
     fprintf(file, '- COA revision: `%s` (dirty: %d).\n', ...

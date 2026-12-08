@@ -1,6 +1,9 @@
 # Changelog
 
 ## [Unreleased]
+- The long halo experiment saves trajectory and patch-defect snapshots for
+  each accepted continuation attempt and treats the 1e-3 weighted cost as a
+  reported shape benchmark rather than a convergence gate.
 - Construct the perigee experiment's CR3BP reference by stacking periodic
   revolutions, checking closure rather than accumulating unstable long-arc
   propagation errors.

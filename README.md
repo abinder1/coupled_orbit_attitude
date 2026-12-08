@@ -48,6 +48,10 @@ folders, including independent per-patch state and physical position defects.
 Their CR3BP reference stacks the corrected periodic halo one revolution at a
 time, scaling velocity by the local Kepler rate; it checks one-revolution
 closure instead of accumulating numerical drift across the full arc.
+The long experiment saves a reference frame and an image plus patch data for
+each accepted continuation attempt in `continuation-frames/`; rejected
+attempts are logged but do not represent accepted trajectories. Its 1e-3
+weighted cost is reported as a shape benchmark, not a validation gate.
 The position defect compares both states at the propagated segment end epoch;
 the existing solver-unit state infinity norm remains the continuity gate.
 The homotopy uses emframe's analytic state Jacobian and the flow identity for

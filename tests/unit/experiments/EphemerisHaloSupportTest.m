@@ -27,6 +27,7 @@ classdef EphemerisHaloSupportTest < matlab.unittest.TestCase
                         'epoch_margin_days', 'residual_tolerance', 'step_tolerance', ...
                         'continuation', 'segment', ...
                         'validation_ode', 'validation_tolerance', 'cost_limit', ...
+                        'enforce_cost_limit', 'save_continuation_frames', ...
                         'plot_modes', ...
                         'output_folder'};
             tc.verifyTrue(all(isfield(options, required)));
@@ -64,6 +65,21 @@ classdef EphemerisHaloSupportTest < matlab.unittest.TestCase
             options.output_folder = tempname;
             mkdir(options.output_folder);
             tc.addTeardown(@rmdir, options.output_folder, 's');
+            snapshot = patches;
+            snapshot.states(4:6, :) = repmat([0.01; 0.02; 0.03], 1, 9);
+            ephemerisHaloSupport.plotContinuationStep(snapshot, snapshot, 0, 0, ...
+                                                      options, parameters);
+            modified = snapshot;
+            modified.states(1, 2) = modified.states(1, 2) + 1e-4;
+            ephemerisHaloSupport.plotContinuationStep(modified, snapshot, 0.5, 2, ...
+                                                      options, parameters);
+            frame_folder = fullfile(options.output_folder, 'continuation-frames');
+            tc.verifyTrue(isfile(fullfile(frame_folder, 'attempt-0000.png')));
+            tc.verifyTrue(isfile(fullfile(frame_folder, 'attempt-0002.png')));
+            frame = load(fullfile(frame_folder, 'attempt-0002.mat'));
+            tc.verifyEqual(frame.epsilon, 0.5);
+            tc.verifyEqual(frame.patches, modified);
+            tc.verifyGreaterThan(frame.position_m(1), 0);
             variables = coa.shooting.packVariables(patches);
             result.path = [struct('epsilon', 0, 'unknowns', variables), ...
                            struct('epsilon', 1, 'unknowns', variables)];
@@ -94,6 +110,13 @@ classdef EphemerisHaloSupportTest < matlab.unittest.TestCase
             report = fileread(fullfile(options.output_folder, 'report.md'));
             tc.verifySubstring(report, 'patches, dense trajectories');
             tc.verifySubstring(report, '| Segment | End patch | State infinity norm');
+            options.enforce_cost_limit = false;
+            validation.cost.passed = false;
+            ephemerisHaloSupport.writeReport(result, patches, validation, ...
+                                             metadata, options);
+            report = fileread(fullfile(options.output_folder, 'report.md'));
+            tc.verifySubstring(report, 'cost is a benchmark, not a gate');
+            tc.verifySubstring(report, 'Overall validation: **true**');
             names = {'path.png', 'geometry.png', 'validation.png', 'path.pdf', ...
                      'geometry.pdf', 'validation.pdf', 'patch-defects.png', ...
                      'patch-defects.pdf', 'report.md'};

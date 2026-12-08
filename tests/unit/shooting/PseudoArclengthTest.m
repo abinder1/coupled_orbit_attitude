@@ -262,13 +262,16 @@ classdef PseudoArclengthTest < matlab.unittest.TestCase
             options = struct('metric_mask', [true; false], 'initial_step', 0.3, ...
                              'progress_fn', @(event) recordEvent(tc, event), ...
                              'step_control', 'fixed');
-            [~, log, info] = ...
+            [path, log, info] = ...
                 continueWith(@linearToy, [0; 0], 0, options);
             tc.assertTrue(info.converged);
             tc.verifyEqual(numel(tc.progress_events), height(log));
             tc.verifyTrue(all(cellfun(@(event) event.accepted, tc.progress_events)));
             tc.verifyEqual(tc.progress_events{end}.epsilon, 1);
             tc.verifyTrue(tc.progress_events{end}.landing);
+            for k = 1:numel(tc.progress_events)
+                tc.verifyEqual(tc.progress_events{k}.unknowns, path(k + 1).unknowns);
+            end
 
             tc.progress_events = {};
             options = struct('target', -1, 'initial_step', 0.3, ...
@@ -279,6 +282,7 @@ classdef PseudoArclengthTest < matlab.unittest.TestCase
             tc.verifyFalse(info.converged);
             tc.verifyEqual(numel(tc.progress_events), 1);
             tc.verifyFalse(tc.progress_events{1}.accepted);
+            tc.verifyEmpty(tc.progress_events{1}.unknowns);
             tc.verifyEqual(tc.progress_events{1}.reason, string(info.reason));
         end
 

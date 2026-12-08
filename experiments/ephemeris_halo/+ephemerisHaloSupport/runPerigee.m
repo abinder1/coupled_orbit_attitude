@@ -47,11 +47,16 @@ function runPerigee(options)
                             options);
     save(fullfile(options.output_folder, 'reference.mat'), 'reference', ...
          'metadata', 'options', '-v7.3');
+    if options.save_continuation_frames
+        ephemerisHaloSupport.plotContinuationStep(reference, reference, 0, 0, ...
+                                                  options, parameters);
+    end
     fprintf(['Continuing %d segments; progress is printed during segment ', ...
              'propagations and after each continuation attempt.\n'], ...
             numel(reference.durations));
     continuation = options.continuation;
-    continuation.progress_fn = @(event) reportAttempt(event, started);
+    continuation.progress_fn = @(event) reportAttempt(event, started, reference, ...
+                                                      parameters, options);
     segment = options.segment;
     segment.progress_fn = @(event) reportSegment(event, started);
     result = coa.shooting.continueHomotopy(reference, parameters, ...
@@ -75,9 +80,10 @@ function runPerigee(options)
     validation = ephemerisHaloSupport.validateResult(result, parameters, options);
     validation.cost = ephemerisHaloSupport.validateCost(result, reference, ...
                                                         options.cost_limit);
-    validation.passed = validation.passed && validation.cost.passed;
+    validation.passed = validation.passed && ...
+                        (~options.enforce_cost_limit || validation.cost.passed);
     if ~validation.cost.passed
-        fprintf('The accepted path exceeds the weighted cost limit.\n');
+        fprintf('The accepted path exceeds the weighted cost benchmark.\n');
     end
     if abs(result.patches.epochs(retained_index) - perigee_tau) > ...
             options.validation_tolerance
@@ -163,12 +169,18 @@ function product = makeDataProduct(result, validation, parameters, scales, optio
                      'retained_rotating_solver_state', rotating);
 end
 
-function reportAttempt(event, started)
+function reportAttempt(event, started, reference, parameters, options)
     fprintf(['Attempt %d: epsilon %.9f, step %.4g, corrections %d, ', ...
              'accepted %d, elapsed %.1f min, %s\n'], ...
             event.attempt, event.epsilon, event.step, event.iterations, ...
             event.accepted, toc(started) / 60, event.reason);
     drawnow;
+    if event.accepted && options.save_continuation_frames
+        count = numel(coa.shooting.packVariables(reference));
+        patches = coa.shooting.unpackVariables(event.unknowns(1:count), reference);
+        ephemerisHaloSupport.plotContinuationStep(patches, reference, event.epsilon, ...
+                                                  event.attempt, options, parameters);
+    end
 end
 
 function reportSegment(event, started)

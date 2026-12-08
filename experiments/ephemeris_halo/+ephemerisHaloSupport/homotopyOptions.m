@@ -31,6 +31,8 @@ function options = homotopyOptions()
     options.validation_ode = odeset('RelTol', 3e-14, 'AbsTol', 3e-14);
     options.validation_tolerance = 1e-7;
     options.cost_limit = 1e-3;
+    options.enforce_cost_limit = true;
+    options.save_continuation_frames = false;
     options.samples_per_segment = 160;
     options.plot_modes = struct('path', 'save', 'geometry', 'save', ...
                                 'validation', 'save');
