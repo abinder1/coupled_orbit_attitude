@@ -20,6 +20,12 @@ quantities must use consistent physical or fixed-scaled length and time units.
 
 ## Halo multiple shooting
 
+`coa.orbit.haloCurve` builds a periodic CR3BP halo evaluator in Kepler time.
+It checks one-period closure to `1e-11` and returns states and optional first
+and second flow derivatives at wrapped phases. It restarts each evaluation
+from the nearest stored sample, so integration and closure errors can cause
+small numerical jumps at sample-selection seams and the period boundary.
+
 `coa.frame.lunarApsides(parameters, time_window)` finds lunar perigee and
 apogee epochs within the inclusive solver-time window. Its half-day scan
 uses the prepared ephemeris time scale; unscaled ephemerides use ET seconds.

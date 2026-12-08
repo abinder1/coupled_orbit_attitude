@@ -331,3 +331,15 @@ r=
 \end{equation}
 The corrected full period is $P_K=2T_h$.
 % IMPL: toolbox/+coa/+orbit/correctHalo.m
+
+The corrected halo defines a periodic reference curve $h(\theta)$ in Kepler
+time, with rotating CR3BP velocity. Its local derivatives are
+\begin{equation}\label{eq:hh-halo-curve}
+h'(\theta)=f_{\mathrm{CR3BP}}(h(\theta)),\qquad
+h''(\theta)=Df_{\mathrm{CR3BP}}(h(\theta))h'(\theta),\qquad
+h(\theta+P_K)=h(\theta).
+\end{equation}
+The numerical evaluator wraps phase and propagates from the nearest
+one-period grid sample. Finite integration and closure errors can introduce
+small jumps at sample-selection seams and at the period boundary.
+% IMPL: toolbox/+coa/+orbit/haloCurve.m

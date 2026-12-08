@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Unreleased]
+- Add `coa.orbit.haloCurve`, a periodic CR3BP halo evaluator with first and
+  second Kepler-time derivatives and a one-revolution closure check.
 - Polish of the perigee experiment: one `ephemerisHaloSupport.retainedArc`
   helper for the retained patch range, one support test per helper, comments
   on the new helpers and tests, and the experiment details moved from the
