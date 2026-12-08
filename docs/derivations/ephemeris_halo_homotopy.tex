@@ -128,6 +128,8 @@ J(X)=\frac12(X-X_{\mathrm{ref}})^{\mathsf T}\mathcal W
 % IMPL: toolbox/+coa/+shooting/kktResidual.m
 where $\mathcal W$ is diagonal, with $I_6$ for each patch state, zero weights
 for segment durations, and $w_\tau$ for each free patch epoch.
+For another differentiable cost, the KKT stationarity row below is
+$\nabla J(X)+Dc^{\mathsf T}\gamma$; its cost Hessian may be approximated.
 
 Let $x_{f,i}$ be the result of propagating segment $i$. The state and epoch
 continuity constraints are

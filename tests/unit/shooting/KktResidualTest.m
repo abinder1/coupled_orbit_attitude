@@ -121,7 +121,110 @@ classdef KktResidualTest < matlab.unittest.TestCase
             tc.verifyLessThan(norm(corrected(1:count) - reference, Inf), 1e-8);
         end
 
+        function customQuadraticReproducesDefaultExactly(tc)
+            matrix = [1, 2, -1; -2, 1, 0.5];
+            slope = [0.3, -0.5, 0.4; 0.2, 0.1, -0.6];
+            reference = [0.1; -0.2; 0.3];
+            problem = linearProblem(matrix, slope, [0.2; -0.3], reference, [2; 3; 4]);
+            unknowns = [0.4; -0.7; 0.2; 0.8; -0.5];
+            epsilon = 0.4;
+            [residual, jacobian, partial, info] = ...
+                coa.shooting.kktResidual(unknowns, epsilon, problem);
+            dc = sparse(matrix + epsilon * slope);
+            displacement = unknowns(1:3) - reference;
+            expected_residual = [problem.weights * displacement + ...
+                                 dc.' * unknowns(4:5); dc * unknowns(1:3) - ...
+                                 [0.2; -0.3]];
+            tc.verifyTrue(isequal(residual, expected_residual));
+            tc.verifyTrue(isequal(jacobian, [problem.weights, dc.'; dc, sparse(2, 2)]));
+            tc.verifyTrue(isequal(partial, [zeros(3, 1); slope * unknowns(1:3)]));
+            tc.verifyTrue(isequal(info.cost, ...
+                                  0.5 * (displacement.' * problem.weights * ...
+                                         displacement)));
+
+            weights = problem.weights;
+            problem = rmfield(problem, {'reference', 'weights'});
+            problem.variable_count = 3;
+            problem.cost_fn = @(x) quadraticCost(x, reference, weights);
+            [custom_residual, custom_jacobian, custom_partial, custom_info] = ...
+                coa.shooting.kktResidual(unknowns, epsilon, problem);
+            tc.verifyTrue(isequal(custom_residual, residual));
+            tc.verifyTrue(isequal(custom_jacobian, jacobian));
+            tc.verifyTrue(isequal(custom_partial, partial));
+            tc.verifyTrue(isequal(custom_info, info));
+        end
+
+        function customCostSupportsOffDiagonalHessianAndOutputGating(tc)
+            matrix = [1, 2, -1];
+            problem = linearProblem(matrix, zeros(1, 3), 0.2, zeros(3, 1), ...
+                                    ones(3, 1));
+            weights = sparse([2, 0.3, 0; 0.3, 3, 0.4; 0, 0.4, 4]);
+            problem = rmfield(problem, {'reference', 'weights'});
+            problem.variable_count = 3;
+            problem.cost_fn = @(x) quadraticCost(x, zeros(3, 1), weights);
+            unknowns = [0.4; -0.7; 0.2; 0.8];
+            [residual, jacobian] = coa.shooting.kktResidual(unknowns, 0, problem);
+            tc.verifyEqual(residual, [weights * unknowns(1:3) + matrix.' * 0.8; ...
+                                      matrix * unknowns(1:3) - 0.2]);
+            tc.verifyEqual(jacobian, [weights, sparse(matrix.'); ...
+                                      sparse(matrix), sparse(1, 1)]);
+            problem.cost_fn = @gradientOnly;
+            tc.verifyEqual(coa.shooting.kktResidual(unknowns, 0, problem), ...
+                           [unknowns(1:3) + matrix.' * 0.8; ...
+                            matrix * unknowns(1:3) - 0.2]);
+        end
+
+        function rejectsInvalidCustomCostOutputs(tc)
+            problem = linearProblem([1, 2, -1], zeros(1, 3), 0.2, ...
+                                    zeros(3, 1), ones(3, 1));
+            problem = rmfield(problem, {'reference', 'weights'});
+            problem.variable_count = 3;
+            unknowns = [0.4; -0.7; 0.2; 0.8];
+            for kind = ["gradient", "dense", "asymmetric", "nonfinite", "cost"]
+                problem.cost_fn = @(x) invalidCost(x, kind);
+                tc.verifyError(@() evaluateFullKkt(unknowns, problem), ...
+                               'coa:shooting:kktResidual:InvalidCost');
+            end
+        end
+
     end
+end
+
+function [gradient, hessian, cost] = quadraticCost(x, reference, weights)
+    displacement = x - reference;
+    gradient = weights * displacement;
+    if nargout > 1
+        hessian = weights;
+    end
+    if nargout > 2
+        cost = 0.5 * (displacement.' * weights * displacement);
+    end
+end
+
+function gradient = gradientOnly(x)
+    gradient = x;
+end
+
+function [gradient, hessian, cost] = invalidCost(x, kind)
+    gradient = x;
+    hessian = speye(numel(x));
+    cost = 0;
+    switch kind
+        case "gradient"
+            gradient = x.';
+        case "dense"
+            hessian = full(hessian);
+        case "asymmetric"
+            hessian(1, 2) = 1;
+        case "nonfinite"
+            hessian(1, 1) = Inf;
+        case "cost"
+            cost = NaN;
+    end
+end
+
+function evaluateFullKkt(unknowns, problem)
+    [~, ~, ~, ~] = coa.shooting.kktResidual(unknowns, 0, problem);
 end
 
 function problem = linearProblem(matrix, slope, target, reference, diagonal)

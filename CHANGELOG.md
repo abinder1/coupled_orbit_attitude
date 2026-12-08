@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Unreleased]
+- Allow `coa.shooting.kktResidual` to use a custom cost callback while retaining
+  the existing diagonal least-change cost by default.
 - Add `coa.orbit.haloCurve`, a periodic CR3BP halo evaluator with first and
   second Kepler-time derivatives and a one-revolution closure check.
 - Polish of the perigee experiment: one `ephemerisHaloSupport.retainedArc`
