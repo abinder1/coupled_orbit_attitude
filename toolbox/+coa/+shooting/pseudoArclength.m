@@ -131,10 +131,10 @@ function [path, log, info] = pseudoArclength(residual_fn, unknowns, epsilon, opt
             end
             if accepted && strcmp(settings.step_control, 'adaptive')
                 step_control = @coa.shooting.internal.adaptiveStepFactor;
-                [step_factor, diagnostic] = step_control(corrector_iterations, ...
-                                                         stats.omega, turn, settings);
+                [step_factor, diagnostic, reject] = ...
+                    step_control(corrector_iterations, stats.omega, turn, settings);
                 stats.diagnostic = joinDiagnostic(stats.diagnostic, diagnostic);
-                if step_factor >= 2
+                if reject
                     accepted = false;
                     correction_reason = 'adaptive step factor reached rejection limit';
                 end

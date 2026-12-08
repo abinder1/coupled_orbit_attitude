@@ -106,6 +106,20 @@ classdef PseudoArclengthTest < matlab.unittest.TestCase
             tc.verifyEqual(factor(2, Inf, 0, settings), 2);
         end
 
+        function convergedStepIsKeptUnlessTheTangentTurns(tc)
+            % A slow but converged step only shrinks the next step (Allgower &
+            % Georg 6.2.1); only the angle guard or a bad ratio rejects it.
+            settings = struct('target_iterations', 3, 'nominal_angle', 0.1);
+            factor = @coa.shooting.internal.adaptiveStepFactor;
+            [value, ~, reject] = factor(4, 1e-8, 0, settings);
+            tc.verifyEqual(value, 2);
+            tc.verifyFalse(reject);
+            [~, ~, reject] = factor(2, 0.1, 0.2, settings);
+            tc.verifyTrue(reject);
+            [~, ~, reject] = factor(2, Inf, 0, settings);
+            tc.verifyTrue(reject);
+        end
+
         function multiplierOnlyCorrectionsReportUnavailableRatios(tc)
             options = struct('metric_mask', [true; false], 'initial_step', 0.1, ...
                              'max_corrector_iterations', 30, 'max_steps', 1);

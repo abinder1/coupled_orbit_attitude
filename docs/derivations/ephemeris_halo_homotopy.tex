@@ -243,7 +243,10 @@ f&=\operatorname{clamp}_{[1/2,2]}
 \end{aligned}
 \end{equation}
 Reject and halve a step if $\kappa>\kappa_{\max}$ after the second
-correction, if correction fails, or if $f=2$; stop if the next step falls
+correction, if correction fails, or if $\vartheta\ge2\widetilde\vartheta$.
+A converged step is otherwise accepted even when $f_{\mathrm{iter}}$ reaches
+the clamp; $f$ only shrinks the next step, as in the error-model algorithm
+of Den Heijer and Rheinboldt. Stop if the next step falls
 below $\Delta s_{\min}$, except when shortening an attempt for landing.
 When the denominator of $\kappa$ vanishes, log it as unavailable and skip
 that test. When the denominator of $\omega_{\mathrm p}$ vanishes, log it

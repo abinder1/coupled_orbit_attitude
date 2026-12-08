@@ -392,7 +392,10 @@ measured in the masked extended metric.
 
 Every proposed rule produces a deceleration factor f and sets the next step
 to Δs ← Δs/f. As in the book, f is clamped to [½, 2]: the step can at most
-double, and f = 2 means "reject the step and retry".
+double or halve. Only the angle guard (f_angle ≥ 2) rejects a converged
+step: in Algorithm 6.2.1 the iteration factor only shrinks the next step.
+(Fixed in review: an earlier version also rejected on f_iter = 2, which
+discarded converged steps that needed more than k̃ iterations.)
 
 ### 8.2 The book's methods
 
@@ -465,8 +468,8 @@ repeat
         f_iter  = 1/2 if k ≤ 1, else ω^((k̃ − k)/(2(k − 1)))
         f_angle = ϑ/α̃
         f = clamp(max(f_iter, f_angle), 1/2, 2)
-        if f < 2: accept the point and set Δs ← min(Δs/f, max_step)
-        else:     reject the attempt and set Δs ← Δs/2
+        if f_angle < 2: accept the point and set Δs ← min(Δs/f, max_step)
+        else:           reject the attempt and set Δs ← Δs/2
     else (aborted or not converged):
         reject the attempt and set Δs ← Δs/2
     if Δs < min_step: stop and report (D5), except for a shortened target landing
