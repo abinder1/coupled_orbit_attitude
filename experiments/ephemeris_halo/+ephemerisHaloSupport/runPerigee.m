@@ -112,6 +112,7 @@ end
 
 function metadata = makeMetadata(data, mu, period, halo_info, perigee_et, ...
                                  perigee_tau, options)
+    % Provenance for the saved run: repository revisions, DE440 files, halo and anchor.
     root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
     emframe_root = fullfile(root, 'external', 'ephem_integrator');
     [coa_revision, coa_dirty] = repositoryState(root);
@@ -129,6 +130,7 @@ function metadata = makeMetadata(data, mu, period, halo_info, perigee_et, ...
 end
 
 function [revision, dirty] = repositoryState(folder)
+    % HEAD revision of a Git checkout and whether it has uncommitted changes.
     [status, revision] = system(sprintf('git -C "%s" rev-parse HEAD', folder));
     if status ~= 0
         error('ephemerisHaloSupport:runPerigee:GitFailed', ...
@@ -144,6 +146,7 @@ function [revision, dirty] = repositoryState(folder)
 end
 
 function product = makeDataProduct(result, validation, parameters, scales, options)
+    % Patch and dense states in solver units and EMB J2000 km, km/s, with ET epochs.
     epochs = result.patches.epochs;
     inertial = zeros(size(result.patches.states));
     convert = @emframe.orbit.pulsatingToEmbInertial;
@@ -170,6 +173,7 @@ function product = makeDataProduct(result, validation, parameters, scales, optio
 end
 
 function reportAttempt(event, started, reference, parameters, options)
+    % Print one continuation attempt and save a snapshot frame when it is accepted.
     fprintf(['Attempt %d: epsilon %.9f, step %.4g, corrections %d, ', ...
              'accepted %d, elapsed %.1f min, %s\n'], ...
             event.attempt, event.epsilon, event.step, event.iterations, ...
@@ -184,6 +188,7 @@ function reportAttempt(event, started, reference, parameters, options)
 end
 
 function reportSegment(event, started)
+    % Print segment progress at most every 30 s; a smaller elapsed time means a new run.
     persistent last_report
     elapsed = toc(started);
     if isempty(last_report) || elapsed < last_report || elapsed - last_report >= 30

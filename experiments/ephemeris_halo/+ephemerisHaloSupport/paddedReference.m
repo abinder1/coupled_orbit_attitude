@@ -71,6 +71,7 @@ function [patches, retained_index] = paddedReference(halo, period, retained_time
 end
 
 function checkClosure(state, rate, halo)
+    % Error unless a revolution-end state matches the halo after unscaling velocity.
     rotating = [state(1:3); state(4:6) / rate];
     mismatch = norm(rotating - halo, Inf);
     if ~isfinite(mismatch) || mismatch > 1e-8
@@ -81,12 +82,14 @@ function checkClosure(state, rate, halo)
 end
 
 function derivative = referenceDerivative(time, state, parameters)
+    % Epsilon-zero dynamics augmented with Kepler time, whose rate is the frame rate.
     frame = coa.frame.scales(time, parameters);
     derivative = [coa.shooting.homotopyDynamics(time, state(1:6), 0, parameters); ...
                   frame.rate];
 end
 
 function [value, isterminal, direction] = keplerEvent(~, state, target)
+    % Terminal event when the accumulated Kepler time reaches target.
     value = state(7) - target;
     isterminal = 1;
     direction = 0;

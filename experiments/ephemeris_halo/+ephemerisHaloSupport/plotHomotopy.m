@@ -182,12 +182,14 @@ function plotHomotopy(result, reference, validation, options, parameters)
 end
 
 function integerAttemptTicks(ax, attempts)
+    % Label every attempt only when there are few enough to stay legible.
     if numel(attempts) <= 10
         xticks(ax, attempts);
     end
 end
 
 function visible = visibility(mode)
+    % Figure Visible value for a plot mode; 'off' mode never reaches here.
     if strcmp(mode, 'show')
         visible = 'on';
     elseif strcmp(mode, 'save')
@@ -199,6 +201,7 @@ function visible = visibility(mode)
 end
 
 function finishPlot(fig, mode, folder, name)
+    % Apply the shared styling, and in save mode export PNG and vector PDF and close.
     set(findall(fig, 'Type', 'axes'), 'FontName', 'Arial', 'FontSize', 11, ...
         'LineWidth', 0.9, 'Box', 'on');
     set(findall(fig, 'Type', 'line'), 'LineWidth', 1.4);

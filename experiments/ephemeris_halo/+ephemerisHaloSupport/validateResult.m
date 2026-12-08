@@ -98,6 +98,7 @@ function validation = validateResult(result, parameters, options)
 end
 
 function solution = integrate(rhs, span, state, ode_options)
+    % ode113 that errors instead of returning a propagation cut short.
     solution = ode113(rhs, span, state, ode_options);
     if solution.x(end) ~= span(end)
         error('ephemerisHaloSupport:validateResult:IncompletePropagation', ...
@@ -106,6 +107,7 @@ function solution = integrate(rhs, span, state, ode_options)
 end
 
 function inertial = convertStates(times, states, parameters)
+    % Convert pulsating states to EMB inertial, one epoch per column.
     inertial = zeros(size(states));
     convert = @emframe.orbit.pulsatingToEmbInertial;
     for k = 1:numel(times)
