@@ -13,8 +13,7 @@ function validation = validateResult(result, parameters, options)
     end
     patches = result.patches;
     count = size(patches.states, 2);
-    first = options.padding_before * options.per_revolution + 1;
-    last = first + options.retained_revolutions * options.per_revolution;
+    [first, last] = ephemerisHaloSupport.retainedArc(options);
     if first < 1 || last > count
         error('ephemerisHaloSupport:validateResult:InvalidRetainedArc', ...
               'The requested retained arc is outside the patch sequence.');

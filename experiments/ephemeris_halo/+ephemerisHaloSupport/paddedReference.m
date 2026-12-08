@@ -50,7 +50,7 @@ function [patches, retained_index] = paddedReference(halo, period, retained_time
         kepler_times = [(options.padding_before - k + 1) * period + ...
                         backward(7, 1:end - 1), kepler_times];
     end
-    retained_index = options.padding_before * per_rev + 1;
+    retained_index = ephemerisHaloSupport.retainedArc(options);
     current_time = retained_time;
     for k = 1:options.revolutions - options.padding_before
         next = coa.shooting.discretizeReference(halo, period, 1, ...

@@ -14,8 +14,7 @@ function plotContinuationStep(patches, reference, epsilon, attempt, options, par
         end
     end
     filename = sprintf('attempt-%04d', attempt);
-    first = options.padding_before * options.per_revolution + 1;
-    last = first + options.retained_revolutions * options.per_revolution;
+    [first, last] = ephemerisHaloSupport.retainedArc(options);
     count = numel(patches.durations);
     errors = zeros(1, count);
     position_m = zeros(1, count);
