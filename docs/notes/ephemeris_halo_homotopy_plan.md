@@ -322,13 +322,14 @@ result = coa.shooting.continueHomotopy(patches, parameters, Name=Value)
   The eight-epoch spacing is deferred to Step 12.
 - Runtime experiment: the user authorized fewer patches and looser continuation
   tolerances to reach epsilon one faster. A successful perigee trial used one
-  segment per revolution, integration tolerances `3e-8`, KKT residual
+  segment per revolution, integration tolerances `3e-7`, KKT residual
   tolerance `3e-5`, and step tolerance `3e-4`. Independent validation retains
   the `1e-7` acceptance threshold, using tighter `3e-14` integration tolerances
   after a tolerance study exposed amplified frame-check integration errors.
   An initial step of `1.1` and contraction limit `1.5` yielded a single accepted
   landing step. This aggressive setting checks cost only at accepted points,
-  not between them. The looser KKT tolerance weakens the stationarity check;
+  not between them.   The demonstrated segment defect is close to the validation threshold, and
+  the looser KKT tolerance weakens the stationarity check;
   the independently validated configuration is demonstrated for one epoch,
   not certified for the later sweep.
 - The user additionally limits the weighted least-change cost to `1e-3`;
