@@ -10,12 +10,89 @@ The rotating-to-pulsating and pulsating-to-rotating state and acceleration
 maps, and the Earth-Moon separation, are in `emframe.orbit`
 (`rotatingToPulsating`, `pulsatingToRotating`, `*Acceleration`,
 `earthMoonSeparation`). `coa.frame.pulsatingFrameScales` adds the Kepler time
-scale the filter's CR3BP model uses, and `coa.frame.pulsatingThreeBodyJacobian`
+scale the filter's CR3BP model uses; `coa.frame.scales(time, parameters)`
+evaluates it at a solver time, with the mass ratio `mu`; and `coa.frame.pulsatingThreeBodyJacobian`
 maps the 18-element pulsating state. The pulsating state is `[rho; v]`, where
 `v = d(rho)/dt` in the integrator's time unit (`d(rho)/d(tau)` in solver
 units), the same convention as `emframe.dynamics.pulsatingRotating`.
 The rotating velocity and acceleration are coordinate derivatives. Frame
 quantities must use consistent physical or fixed-scaled length and time units.
+
+## Halo multiple shooting
+
+`coa.frame.lunarApsides(parameters, time_window)` finds lunar perigee and
+apogee epochs within the inclusive solver-time window. Its half-day scan
+uses the prepared ephemeris time scale; unscaled ephemerides use ET seconds.
+The [synthetic apsides demo](../../experiments/ephemeris_halo/lunarApsidesDemo.m)
+illustrates the detected distance extrema and radial sign changes.
+
+`coa.shooting.discretizeReference` samples a corrected CR3BP halo using the
+ephemeris frame rate. `coa.shooting.continueHomotopy` checks that reference
+and continues its shooting variables from epsilon = 0 to epsilon = 1 using
+pseudo-arclength. Adaptive control starts at 0.02, bounds ordinary steps to
+`[1e-5, 0.2]`, and halves rejected attempts. Pass
+`'continuation', struct('step_control', 'fixed')` to retain fixed-step behavior:
+a failed correction stops rather than reducing the step. Always inspect
+`result.converged` and `result.reason`
+before using the returned patches. `result.path`, `result.log`, and
+`result.options` retain the accepted points, attempts, and settings. The
+returned `patches.kepler_times` remain reference metadata, not recomputed
+Kepler times for the continued trajectory.
+Set the `progress_fn` field of the `continuation` struct to a function handle to receive each
+attempt's status; the circular demo prints these updates to the console.
+Accepted events also carry the corrected `unknowns`. A `progress_fn` field in
+the `segment` struct is called after each segment propagation with its
+`start_time` and `duration`. `'fixed_epoch_index', j` holds patch `j`'s epoch
+(`j >= 2`) at its reference value through continuation by adding one
+constraint and multiplier (`eq:hh-epoch-anchor`).
+The log records bordered corrections, total iterations including landing,
+step factors, ratios, tangent angles, diagnostics and residual evaluations
+per attempt (excluding the initial evaluation).
+
+The perigee-only experiment is run from the module root:
+
+```matlab
+run(fullfile('experiments', 'ephemeris_halo', 'ephemerisHaloHomotopy.m'))
+```
+
+It fixes the first retained patch at lunar perigee, retains two revolutions
+with one padded revolution on each side, and writes a report, figures, MAT
+data and console log under `runs/ephemeris_halo/`. It requires local DE440
+files and can take substantial time; segment and attempt progress is printed.
+The coarse `1e-7` solver-unit validation threshold checks independent
+continuity and frame agreement, not ballistic stability. The eight-epoch
+sweep and granule-edge check are deferred to later steps.
+
+`ephemerisHaloLongBaseline.m` retains eight revolutions with two padding
+revolutions on each side, and saves a reference frame plus an image and patch
+data for each accepted attempt in `continuation-frames/` (rejected attempts
+are only logged). Its 1e-3 weighted cost is a reported shape benchmark, not a
+validation gate. Both experiments build the CR3BP reference by stacking the
+corrected periodic halo one revolution at a time, scaling velocity by the
+local Kepler rate, and check one-revolution closure instead of accumulating
+drift over the full arc. Their per-patch position defects compare both states
+at the propagated segment end epoch; the solver-unit state infinity norm
+remains the continuity gate. The saved eight-revolution endpoint is in
+[`data/ephemeris_halo/`](../../data/ephemeris_halo/README.md).
+
+The circular synthetic-fixture demo runs from the module root:
+
+```matlab
+addpath(fullfile('experiments', 'ephemeris_halo'))
+result = circularContinuationDemo();
+comparison = pseudoArclengthDemo();
+```
+
+The demo requires the local `external/ephem_integrator` submodule and
+`tests/support` fixture; it does not load or validate a DE440 continuation.
+It uses a fixed step of 0.2 and `1e-10` segment tolerances for the fixture,
+and independently propagates the endpoint arcs with `1e-12` tolerances.
+The separate scalar fold demo compares fixed and adaptive steps, retries,
+and measured residual evaluations; it does not propagate an ephemeris.
+The equations are in
+[`ephemeris_halo_homotopy.tex`](../derivations/ephemeris_halo_homotopy.tex).
+
+## Tether and simulation
 
 `coa.tether.radialTarget` and `coa.tether.correction`
 provide the radial prescription and two-endpoint tether correction. The latter

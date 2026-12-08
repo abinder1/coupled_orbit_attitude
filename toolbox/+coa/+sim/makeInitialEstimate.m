@@ -13,7 +13,6 @@ function [state, covariance, factor] = makeInitialEstimate(config, ephemeris)
         config (1, 1) coa.sim.ScenarioConfig
         ephemeris (1, 1) struct
     end
-    import coa.sim.internal.frameScales
     import coa.sim.internal.initialCovariance
     import coa.sim.internal.makeInitialState
 
@@ -21,7 +20,7 @@ function [state, covariance, factor] = makeInitialEstimate(config, ephemeris)
     [rotating_covariance, rotating_factor] = initialCovariance(config);
 
     % Pull back through the rotating map J: P_pulsating = J^-1 P J^-T.
-    frame = frameScales(0, ephemeris);
+    frame = coa.frame.scales(0, ephemeris);
     jacobian = @coa.frame.pulsatingThreeBodyJacobian;
     J = jacobian(frame.separation, frame.separation_rate);
     factor = J \ rotating_factor;

@@ -6,7 +6,8 @@ derived in [`docs/derivations/pulsating_filter.tex`](../derivations/pulsating_fi
 which is the single source of truth. Build it in `docs/derivations/`: first
 the standalone papers it cites (`latexmk -pdf ekf_equations.tex` and
 `iekf_notes.tex`; `main.tex` links all seven with the `xr` package, which
-reads their `.aux` files), then `latexmk -pdf main.tex`.
+reads their `.aux` files), then `latexmk -pdf main.tex`. To build in VS Code instead, see
+[Building the derivations](developer_setup.md#building-the-derivations).
 
 This page maps each equation label to the code that implements it. In the
 LaTeX each equation is followed by `% IMPL:` lines naming the same files, and
@@ -45,7 +46,7 @@ in the derivation.
 
 | Label | Implementation |
 |---|---|
-| `eq:pf-scaled-frame` | [`coa.sim.internal.frameScales`](../../toolbox/+coa/+sim/+internal/frameScales.m), [`emframe.prepareScaledDynamics`](../../external/ephem_integrator/toolbox/+emframe/prepareScaledDynamics.m) |
+| `eq:pf-scaled-frame` | [`coa.frame.scales`](../../toolbox/+coa/+frame/scales.m), [`emframe.prepareScaledDynamics`](../../external/ephem_integrator/toolbox/+emframe/prepareScaledDynamics.m) |
 | `eq:pf-scaled-ephemeris` | [`emframe.prepareScaledDynamics`](../../external/ephem_integrator/toolbox/+emframe/prepareScaledDynamics.m) |
 
 ## 3. Coordinate, velocity, and acceleration maps

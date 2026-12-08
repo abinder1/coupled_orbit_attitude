@@ -18,7 +18,9 @@ them before changing public behavior.
 | `docs/guides/` | Markdown guides: `toolbox.md`, `ephemeris_setup.md`, `pulsating_filter_math.md` (equation-to-code map for `pulsating_filter.tex`), `test_report.md`, `developer_setup.md`, `HOOKS.md`, `COMMIT_CHECKLIST.md`. |
 | `docs/notes/` | Research notes and correspondence. |
 | `experiments/tether_dynamics/` | `tetherHaloDemo.m` and `tetherSpringDamperAccelDemo.m`, standalone tether dynamics demos. |
+| `experiments/ephemeris_halo/` | Halo correction, lunar apsides, homotopy segment and continuation demos, with shared helpers in `+ephemerisHaloSupport/`. |
 | `experiments/tether_filter/` | `tetherFilterDemo.m`, `tetherAccelerationComparison.m`, and their configuration and plotting helpers in `+tetherFilterDemoSupport/`. |
+| `data/ephemeris_halo/` | Saved DE440 halo baseline (`.mat`) and its field and unit notes. |
 | `scripts/` | Git-hook installers and `test_report.py` (HTML test report). `test_report.py` and `miss_hit.cfg` are shared with emframe; `SharedToolingTest` keeps them identical. |
 | `test_results/` | Generated XML/HTML test outputs (git-ignored). |
 | `CHANGELOG.md` | Changelog (`[Unreleased]`). |

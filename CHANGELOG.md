@@ -1,6 +1,53 @@
 # Changelog
 
 ## [Unreleased]
+- Polish of the perigee experiment: one `ephemerisHaloSupport.retainedArc`
+  helper for the retained patch range, one support test per helper, comments
+  on the new helpers and tests, and the experiment details moved from the
+  README to the toolbox guide. No behavior changes.
+- `coa.shooting.continueHomotopy` takes `fixed_epoch_index`, which holds one
+  free patch epoch at its reference value with an extra constraint
+  (eq:hh-epoch-anchor). `coa.shooting.propagateSegment` takes `progress_fn`,
+  called with each segment's start and duration, and accepted
+  `pseudoArclength` progress events carry the corrected `unknowns`.
+- `coa.orbit.ephemerisPulsatingJacobian` (central differences, added earlier
+  on this branch) is gone; `coa.shooting.homotopyDynamics` uses the second
+  output of `emframe.dynamics.pulsatingRotating`.
+- The long halo experiment saves trajectory and patch-defect snapshots for
+  each accepted continuation attempt and treats the 1e-3 weighted cost as a
+  reported shape benchmark rather than a convergence gate.
+- Construct the perigee experiment's CR3BP reference by stacking periodic
+  revolutions, checking closure rather than accumulating unstable long-arc
+  propagation errors.
+- Pinned emframe v0.4.0 and use its analytic pulsating state Jacobian for
+  homotopy variational equations.
+- Compute the segment start-epoch partial using the flow identity, eliminating
+  two shifted integrations per segment. **Breaking:** the `epoch_step`
+  option was removed; remove it from saved segment option structs.
+- Added a perigee-anchored single-epoch DE440 halo homotopy experiment with
+  independent validation, progress output, saved diagnostics and report.
+- Tuned that single-epoch experiment using a validated four-segment trial
+  with an aggressive direct landing and relaxed corrector tolerances, and
+  added dense reference and ballistic-drift visualization.
+- Documentation pass over the halo homotopy code: help with sizes, units and
+  outputs for `coa.shooting`, `coa.orbit.correctHalo` and
+  `coa.frame.lunarApsides`, comments on the packed layouts and step control,
+  and a one-line comment on every halo test and demo helper. No code changes.
+- `coa.orbit.correctHalo` and the `coa.shooting` correctors and continuation
+  (`propagateSegment`, `newtonCorrect`, `pseudoArclength`, `continueHomotopy`)
+  take name-value options instead of an options struct. `continueHomotopy`
+  still takes `continuation` and `segment` structs.
+- The halo demos moved from `experiments/{halo_correction, homotopy_segment,
+  lunar_apsides, multiple_shooting}/` to `experiments/ephemeris_halo/`, and
+  share one homotopy propagation helper, `ephemerisHaloSupport.propagate`.
+- `coa.sim.internal.frameScales` is now public as `coa.frame.scales` and also
+  returns the mass ratio `mu`.
+- Added `coa.frame.lunarApsides` and a synthetic apsis visualization.
+- Pseudo-arclength continuation now defaults to adaptive steps with retry
+  diagnostics and residual-evaluation counts; select `step_control = 'fixed'`
+  for the previous fixed-step behavior.
+- Added `coa.shooting.continueHomotopy` and a circular-fixture continuation
+  demo, with fixed-step pseudo-arclength and explicit continuation status.
 - Documentation pass: every toolbox function, experiment helper and test has
   help with usage, inputs and outputs, and the non-obvious steps are
   commented. The `% IMPL:` tags in `coa.meas` help, which repeated the

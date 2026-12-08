@@ -7,9 +7,8 @@ function jacobian = reportingJacobian(time, ephemeris)
         time (1, 1) double
         ephemeris (1, 1) struct
     end
-    import coa.sim.internal.frameScales
 
-    frame = frameScales(time, ephemeris);
+    frame = coa.frame.scales(time, ephemeris);
     map = @coa.frame.pulsatingThreeBodyJacobian;
     jacobian = map(frame.separation, frame.separation_rate);
 end

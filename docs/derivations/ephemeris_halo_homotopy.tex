@@ -1,0 +1,333 @@
+% Ephemeris halo homotopy: multi-shooting continuation from the
+% Kepler-rate pulsating CR3BP to ephemeris dynamics.
+% Each equation carries \label{eq:hh-...} and % IMPL: lines naming its code.
+
+\section{Ephemeris halo homotopy}\label{sec:ephemeris-halo-homotopy}
+
+This section defines a multi-shooting continuation from the Kepler-rate
+pulsating CR3BP to the ephemeris pulsating model. The CR3BP model follows the
+ephemeris Earth--Moon separation and its time-varying Kepler rate; the
+homotopy introduces the remaining differences in the frame and force model.
+The derivation uses solver time $\tau$ and solver-scaled quantities throughout.
+The homotopy parameter is $\epsilon$, distinct from the Kepler time
+$\lambda$ in Section~\ref{sec:pulsating-filter}.
+
+\subsection{Dynamics and segment sensitivities}
+
+Let $x=[\rho;v]\in\mathbb R^6$, where $v=d\rho/d\tau$. The two endpoint
+models and their linear homotopy are
+\begin{equation}\label{eq:hh-dynamics}
+f(\tau,x;\epsilon)=(1-\epsilon)f_{\mathrm C}(\tau,x)
+                    +\epsilon f_{\mathrm P}(\tau,x),\qquad \epsilon\in\mathbb R,
+\end{equation}
+where
+\begin{equation*}
+\begin{aligned}
+f_{\mathrm C}(\tau,x)&=
+\begin{bmatrix}
+v\\
+\bar n^2 a_{\lambda,\mathrm C}(\rho,v/\bar n)
++(\bar n_\tau/\bar n)v
+\end{bmatrix},\\
+f_{\mathrm P}(\tau,x)&=
+\texttt{emframe.dynamics.pulsatingRotating}(\tau,x,\texttt{parameters}).
+\end{aligned}
+\end{equation*}
+Here $\bar n$ and $\bar n_\tau$ are supplied by
+\eqref{eq:pf-kepler-rate}--\eqref{eq:pf-scaled-frame}, and
+$a_{\lambda,\mathrm C}$ is the CR3BP acceleration in Kepler time from
+\eqref{eq:pf-cr3bp-acceleration}. Both models have kinematic rows $v$.
+The physical continuation runs from $\epsilon=0$ to $\epsilon=1$; the linear
+model is also evaluated just beyond an endpoint when forming a continuation
+predictor or corrector.
+% IMPL: toolbox/+coa/+shooting/homotopyDynamics.m
+
+The state Jacobian is the same homotopy of the endpoint Jacobians:
+\begin{equation}\label{eq:hh-jacobian}
+A(\tau,x;\epsilon)=(1-\epsilon)A_{\mathrm C}(\tau,x)
+                     +\epsilon A_{\mathrm P}(\tau,x),
+\end{equation}
+where
+\begin{equation*}
+A_{\mathrm C}=
+\begin{bmatrix}
+0&I_3\\
+\bar n^2\partial a_{\lambda,\mathrm C}/\partial\rho&
+\bar n\,\partial a_{\lambda,\mathrm C}/\partial u
++(\bar n_\tau/\bar n)I_3
+\end{bmatrix}.
+\end{equation*}
+The CR3BP blocks follow from \eqref{eq:pf-cr3bp-jacobian} and
+\eqref{eq:pf-pulsating-cr3bp}.
+% IMPL: toolbox/+coa/+shooting/homotopyDynamics.m
+
+For the ephemeris model, write $f_{\mathrm P}=[v;a_{\mathrm P}]$. Its
+state Jacobian is evaluated analytically at fixed $\tau$ by
+\texttt{emframe.dynamics.pulsatingRotating}:
+\begin{equation}\label{eq:hh-ephemeris-jacobian}
+A_{\mathrm P}=
+\begin{bmatrix}
+0&I_3\\
+\partial a_{\mathrm P}/\partial\rho&
+\partial a_{\mathrm P}/\partial v
+\end{bmatrix}.
+\end{equation}
+The emframe pulsating rotating frame primer gives its gravity, transport,
+and velocity-dependent forcing terms in equations \texttt{eq:stm-jacobian},
+\texttt{eq:gravity-gradient}, and \texttt{eq:stm-forcing}.
+% IMPL: toolbox/+coa/+shooting/homotopyDynamics.m
+
+On a segment starting at $(\tau_i,x_i)$ with duration $\Delta\tau_i$, the
+state transition matrix and the sensitivity to $\epsilon$ satisfy
+\begin{equation}\label{eq:hh-variational}
+\frac{d\Phi}{d\tau}=A\Phi,\quad \Phi(\tau_i)=I_6,\qquad
+\frac{dw_\epsilon}{d\tau}=Aw_\epsilon+(f_{\mathrm P}-f_{\mathrm C}),\quad
+w_\epsilon(\tau_i)=0.
+\end{equation}
+% IMPL: toolbox/+coa/+shooting/propagateSegment.m
+The final state $x_{f,i}$ and its segment partial derivatives are therefore
+\begin{equation}\label{eq:hh-segment-partials}
+\begin{aligned}
+\frac{\partial x_{f,i}}{\partial x_i}&=\Phi_i,&
+\frac{\partial x_{f,i}}{\partial\Delta\tau_i}
+&=f(\tau_i+\Delta\tau_i,x_{f,i};\epsilon),\\
+\frac{\partial x_{f,i}}{\partial\epsilon}&=w_{\epsilon,i},&
+\frac{\partial x_{f,i}}{\partial\tau_i}&=
+f(\tau_i+\Delta\tau_i,x_{f,i};\epsilon)
+-\Phi_i f(\tau_i,x_i;\epsilon).
+\end{aligned}
+\end{equation}
+The epoch derivative shifts the segment start and end epochs together while
+holding the initial state and duration fixed. The identity follows by
+differentiating the flow composition property with respect to the initial
+time and adding the end-time derivative. Fixed interior ephemeris boundaries
+do not change the identity; at a discontinuous endpoint, one-sided
+derivatives may differ. Numerical integration still requires convergence
+checks across granule edges.
+% IMPL: toolbox/+coa/+shooting/propagateSegment.m
+
+\subsection{Multiple shooting and KKT system}
+
+For $n$ patches, fix $\tau_1$ and collect the free variables as
+\begin{equation}\label{eq:hh-variables}
+X=
+\begin{bmatrix}
+x_1\\ \vdots\\ x_n\\
+\Delta\tau_1\\ \vdots\\ \Delta\tau_{n-1}\\
+\tau_2\\ \vdots\\ \tau_n
+\end{bmatrix}\in\mathbb R^{8n-2}.
+\end{equation}
+% IMPL: toolbox/+coa/+shooting/packVariables.m
+% IMPL: toolbox/+coa/+shooting/unpackVariables.m
+The reference $X_{\mathrm{ref}}$ is the discretized CR3BP halo. Use the
+weighted least-squares cost
+\begin{equation}\label{eq:hh-cost}
+J(X)=\frac12(X-X_{\mathrm{ref}})^{\mathsf T}\mathcal W
+(X-X_{\mathrm{ref}}),
+\end{equation}
+% IMPL: toolbox/+coa/+shooting/kktResidual.m
+where $\mathcal W$ is diagonal, with $I_6$ for each patch state, zero weights
+for segment durations, and $w_\tau$ for each free patch epoch.
+
+Let $x_{f,i}$ be the result of propagating segment $i$. The state and epoch
+continuity constraints are
+\begin{equation}\label{eq:hh-constraints}
+c_i(X;\epsilon)=
+\begin{bmatrix}
+x_{f,i}-x_{i+1}\\
+\tau_i+\Delta\tau_i-\tau_{i+1}
+\end{bmatrix}=0,\qquad i=1,\ldots,n-1.
+\end{equation}
+% IMPL: toolbox/+coa/+shooting/continuityConstraints.m
+There are $7(n-1)$ constraints. In the corresponding sparse Jacobian $Dc$,
+the state rows of segment $i$ have blocks $\Phi_i$ in the $x_i$ columns,
+$-I_6$ in the $x_{i+1}$ columns,
+$\partial x_{f,i}/\partial\Delta\tau_i$ in the duration column, and
+$\partial x_{f,i}/\partial\tau_i$ in the $\tau_i$ column when $i>1$.
+The epoch row has entries $1$ in the $\Delta\tau_i$ column, $1$ in the
+$\tau_i$ column when $i>1$, and $-1$ in the $\tau_{i+1}$ column. The
+$\tau_1$ column is absent because that epoch is fixed.
+\begin{equation}\label{eq:hh-constraint-jacobian}
+Dc=\frac{\partial c}{\partial X},\qquad
+\frac{\partial c}{\partial\epsilon}
+=\begin{bmatrix}w_{\epsilon,1}\\0\\ \vdots\\w_{\epsilon,n-1}\\0\end{bmatrix},
+\end{equation}
+where each $w_{\epsilon,i}$ occupies the six state rows for segment $i$ and
+the zero is its epoch row.
+% IMPL: toolbox/+coa/+shooting/continuityConstraints.m
+
+For an experiment requiring a specified retained epoch, append one equality
+constraint to $c$:
+\begin{equation}\label{eq:hh-epoch-anchor}
+c_{\mathrm{epoch}}(X)=\tau_j-\tau_{\mathrm{ref},j}=0,\qquad
+\frac{\partial c_{\mathrm{epoch}}}{\partial X}=e_{\tau_j}^{\mathsf T},
+\qquad \frac{\partial c_{\mathrm{epoch}}}{\partial\epsilon}=0.
+\end{equation}
+This adds one multiplier to the KKT system and keeps the selected free patch
+epoch fixed throughout continuation. The constraint is optional; the default
+system remains \eqref{eq:hh-constraints}.
+% IMPL: toolbox/+coa/+shooting/continueHomotopy.m
+
+With multipliers $\gamma$ and KKT unknowns $Z=[X;\gamma]$, the KKT residual
+and Gauss--Newton approximations to its Jacobians are
+\begin{equation}\label{eq:hh-kkt}
+\mathcal G(Z;\epsilon)=
+\begin{bmatrix}
+\mathcal W(X-X_{\mathrm{ref}})+Dc^{\mathsf T}\gamma\\c
+\end{bmatrix},\qquad
+\mathcal G_Z^{\mathrm{GN}}=
+\begin{bmatrix}
+\mathcal W&Dc^{\mathsf T}\\Dc&0
+\end{bmatrix},\qquad
+\mathcal G_\epsilon^{\mathrm{GN}}=
+\begin{bmatrix}0\\ \partial c/\partial\epsilon\end{bmatrix}.
+\end{equation}
+The exact parameter derivative has upper block
+$\left(\partial Dc/\partial\epsilon\right)^{\mathsf T}\gamma$; the
+Gauss--Newton approximation deliberately drops it, as well as the
+constraint-Hessian contribution to the upper-left block of $\mathcal G_Z$.
+Thus the continuation tangent formed from these matrices is approximate;
+the corrector still solves the KKT residual $\mathcal G=0$.
+% IMPL: toolbox/+coa/+shooting/kktResidual.m
+
+At fixed $\epsilon$, Newton's correction is
+\begin{equation}\label{eq:hh-newton}
+\mathcal G_Z^{\mathrm{GN}}\,\delta Z=-\mathcal G,\qquad
+Z\leftarrow Z+\delta Z.
+\end{equation}
+% IMPL: toolbox/+coa/+shooting/newtonCorrect.m
+
+\subsection{Pseudo-arclength continuation}
+
+Write the unit tangent as $\psi_k=[\psi_{k,Z};\psi_{k,\epsilon}]$. Let
+$S_X$ be the diagonal metric selected by \texttt{metric\_mask} on $X$ and
+define the extended metric $\widetilde S=\operatorname{diag}(S_X,0_\gamma,1)$,
+so multipliers do not contribute to arclength. The bordered tangent equation
+and its normalization are
+\begin{equation}\label{eq:hh-tangent}
+\begin{bmatrix}
+\mathcal G_Z^{\mathrm{GN}}&\mathcal G_\epsilon^{\mathrm{GN}}\\
+\psi_{k,Z}^{\mathsf T}\widetilde S_Z&\psi_{k,\epsilon}
+\end{bmatrix}
+\begin{bmatrix}\widehat\psi_{k+1,Z}\\\widehat\psi_{k+1,\epsilon}\end{bmatrix}
+=\begin{bmatrix}0\\1\end{bmatrix},\qquad
+\psi_{k+1}=
+\frac{\widehat\psi_{k+1}}
+{\sqrt{\widehat\psi_{k+1}^{\mathsf T}\widetilde S\widehat\psi_{k+1}}},
+\end{equation}
+where $\widetilde S_Z=\operatorname{diag}(S_X,0_\gamma)$; choose the
+orientation consistent with the previous tangent.
+% IMPL: toolbox/+coa/+shooting/pseudoArclength.m
+% IMPL: toolbox/+coa/+shooting/+internal/landingTangent.m
+% IMPL: toolbox/+coa/+shooting/+internal/normalizeTangent.m
+
+For a predictor from $(Z_k,\epsilon_k)$ with step $\Delta s$, correct the
+point by solving the KKT equations together with the arclength condition
+\begin{equation}\label{eq:hh-arclength}
+\mathcal N=
+\begin{bmatrix}Z-Z_k\\ \epsilon-\epsilon_k\end{bmatrix}^{\mathsf T}
+\widetilde S
+\begin{bmatrix}\psi_{k,Z}\\\psi_{k,\epsilon}\end{bmatrix}
+-\Delta s=0.
+\end{equation}
+The bordered Newton system uses the derivative of $\mathcal N$ with respect
+to $(Z,\epsilon)$ as its final row. Step sizes may be reduced after a failed
+corrector; when a predictor would pass the target, shorten the step and
+correct at $\epsilon=1$.
+% IMPL: toolbox/+coa/+shooting/pseudoArclength.m
+% IMPL: toolbox/+coa/+shooting/+internal/correctBordered.m
+
+For adaptive steps, let $Y_0$ be the predictor and $Y_j$ the bordered
+corrector iterates, with $k$ applied corrections and
+$\|v\|_{\widetilde S}=\sqrt{v^{\mathsf T}\widetilde S v}$. Define
+$\omega_{\mathrm p}=\|Y_k-Y_{k-1}\|_{\widetilde S}/
+\|Y_k-Y_0\|_{\widetilde S}$ for $k\ge2$,
+$\kappa=\|\delta_2\|_{\widetilde S}/\|\delta_1\|_{\widetilde S}$, and
+$\vartheta=\arccos(\psi_k^{\mathsf T}\widetilde S\psi_{k+1})$.
+The method-B linear error model, with the method-A angle guard (Allgower
+and Georg, \emph{Introduction to Numerical Continuation Methods}, 2003,
+Sections 6.1--6.2),
+gives the heuristic rule
+\begin{equation}\label{eq:hh-step-control}
+\begin{aligned}
+f_{\mathrm{iter}}&=
+\begin{cases}
+1/2,&k\le1,\\
+\omega_{\mathrm p}^{(\widetilde k-k)/(2(k-1))},&k\ge2,
+\end{cases}\\
+f&=\operatorname{clamp}_{[1/2,2]}
+\left(\max\{f_{\mathrm{iter}},\vartheta/\widetilde\vartheta\}\right),&
+\Delta s_{\mathrm{next}}&=\min(\Delta s/f,\Delta s_{\max}).
+\end{aligned}
+\end{equation}
+Reject and halve a step if $\kappa>\kappa_{\max}$ after the second
+correction, if correction fails, or if $\vartheta\ge2\widetilde\vartheta$.
+A converged step is otherwise accepted even when $f_{\mathrm{iter}}$ reaches
+the clamp; $f$ only shrinks the next step, as in the error-model algorithm
+of Den Heijer and Rheinboldt. Stop if the next step falls
+below $\Delta s_{\min}$, except when shortening an attempt for landing.
+When the denominator of $\kappa$ vanishes, log it as unavailable and skip
+that test. When the denominator of $\omega_{\mathrm p}$ vanishes, log it
+as unavailable and use $f_{\mathrm{iter}}=1$, retaining the angle guard.
+For a valid zero ratio, use the limiting power value. Nonfinite metric
+calculations reject the attempt. The landing correction is not included in
+$k$; its Newton iterations are counted separately in the total.
+% IMPL: toolbox/+coa/+shooting/pseudoArclength.m
+% IMPL: toolbox/+coa/+shooting/+internal/correctBordered.m
+% IMPL: toolbox/+coa/+shooting/+internal/adaptiveStepFactor.m
+
+\subsection{Reference halo and apsis epochs}
+
+Correct the initial CR3BP halo state, denoted $(\rho_0,u_0)$, and its
+Kepler-time period $P_K$. At the fixed start epoch $\tau_1$, convert the
+Kepler-time velocity to solver-time velocity and propagate the reference
+using $f_{\mathrm C}$ together with accumulated Kepler time $K$:
+\begin{equation}\label{eq:hh-reference}
+x(\tau_1)=
+\begin{bmatrix}\rho_0\\ \bar n(\tau_1)u_0\end{bmatrix},\qquad
+\frac{dx}{d\tau}=f_{\mathrm C}(\tau,x),\qquad
+\frac{dK}{d\tau}=\bar n(\tau),\quad K(\tau_1)=0.
+\end{equation}
+Stop when $K=N P_K$ and sample $n=N m+1$ states evenly in $\tau$ over this
+interval; these samples define the patches and their durations.
+% IMPL: toolbox/+coa/+shooting/discretizeReference.m
+
+The physical apsis epochs are roots of the radial rate of the Moon relative
+to Earth. For relative position $R$ and velocity $V$, classify the crossings
+as
+\begin{equation}\label{eq:hh-apsides}
+g(\tau)=R(\tau)^{\mathsf T}V(\tau)=0,\qquad
+\begin{cases}
+\text{perigee: }g\text{ crosses from negative to positive},\\
+\text{apogee: }g\text{ crosses from positive to negative}.
+\end{cases}
+\end{equation}
+Scan with spacing at most 0.5 physical day, converted to solver time with the
+ephemeris time scale, and refine each detected sign change. Exact grid roots
+are classified from their adjacent signs; at the window endpoints use
+$g'=V^{\mathsf T}V+R^{\mathsf T}A$. Stationary points without a sign
+crossing are not classified as apsides. A sign scan cannot guarantee
+detection of multiple crossings inside one grid interval.
+% IMPL: toolbox/+coa/+frame/lunarApsides.m
+
+The CR3BP halo correction fixes $x_0$ and solves for $z_0$, $\dot y_0$, and
+the half-period $T_h$. Propagate the state and state transition matrix from
+\begin{equation*}
+x(0)=
+\begin{bmatrix}x_0&0&z_0&0&\dot y_0&0\end{bmatrix}^{\mathsf T},
+\qquad \Phi(0)=I_6.
+\end{equation*}
+The symmetry-plane residual and its Newton Jacobian are
+\begin{equation}\label{eq:hh-halo-correction}
+r=
+\begin{bmatrix}y(T_h)\\\dot x(T_h)\\\dot z(T_h)\end{bmatrix}=0,\qquad
+\frac{\partial r}{\partial(z_0,\dot y_0,T_h)}
+=
+\begin{bmatrix}
+\Phi_{2,3}&\Phi_{2,5}&f_2(T_h)\\
+\Phi_{4,3}&\Phi_{4,5}&f_4(T_h)\\
+\Phi_{6,3}&\Phi_{6,5}&f_6(T_h)
+\end{bmatrix}.
+\end{equation}
+The corrected full period is $P_K=2T_h$.
+% IMPL: toolbox/+coa/+orbit/correctHalo.m

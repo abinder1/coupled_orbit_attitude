@@ -2,7 +2,8 @@
 
 classdef EphemerisPulsatingAccelerationTest < matlab.unittest.TestCase
     % Tests for coa.orbit.ephemerisPulsatingAcceleration
-    % (eq:pf-rotating-ephemeris-acceleration)
+    % (eq:pf-rotating-ephemeris-acceleration) and the emframe state Jacobian
+    % (eq:hh-ephemeris-jacobian).
     methods (TestMethodSetup)
 
         function addDependencyPaths(tc)
@@ -67,56 +68,43 @@ classdef EphemerisPulsatingAccelerationTest < matlab.unittest.TestCase
             % truth is the CR3BP in Kepler-scaled time.
             import coa.orbit.ephemerisPulsatingAcceleration
 
-            fixture = refinementPointwiseInputs();
-            force = emframe.makeForceModel(fixture.constants, ...
-                                           [399, 301], false);
-            total_gm = force.earth_gm + force.moon_gm;
-            mu = force.moon_gm / total_gm;
-            radius = 384400;
-            rate = sqrt(total_gm / radius^3);
-            ephemeris = struct('moon', @(t) circularMoon(t, radius, rate), ...
-                               'emb', @(~) zeros(3, 3), ...
-                               'body_state', @(id, t) circularBody(id, t, radius, ...
-                                                                   rate, mu));
-            parameters = struct('force', force, 'ephemeris', ephemeris);
+            [parameters, mu] = circularEphemerisInputs();
             states = [0.6, 0.8; 0.1, -0.2; 0.12, 0.05; ...
-                      rate * [0.02, -0.03; 0.24, 0.1; 0.01, -0.04]];
-            for time = [0, 50000, 100000]
+                      0.02, -0.03; 0.24, 0.1; 0.01, -0.04];
+            for time = [0, 0.12, 0.3]
                 for k = 1:size(states, 2)
                     actual = ephemerisPulsatingAcceleration(time, states(:, k), ...
                                                             parameters);
-                    expected = coa.orbit.pulsatingCr3bp(states(:, k), mu, rate, 0);
+                    expected = coa.orbit.pulsatingCr3bp(states(:, k), mu, 1, 0);
 
-                    tc.verifyEqual(actual / rate^2, expected / rate^2, ...
+                    tc.verifyEqual(actual, expected, ...
+                                   'RelTol', 1e-12, 'AbsTol', 1e-12);
+                end
+            end
+        end
+
+        function circularEphemerisJacobianMatchesPulsatingCr3bp(tc)
+            % On the circular fixture the ephemeris Jacobian equals the analytic CR3BP
+            % partials.
+            import coa.orbit.pulsatingCr3bp
+
+            [parameters, mu] = circularEphemerisInputs();
+            evaluate = @emframe.dynamics.pulsatingRotating;
+            states = [0.6, 0.8; 0.1, -0.2; 0.12, 0.05; ...
+                      0.02, -0.03; 0.24, 0.1; 0.01, -0.04];
+            for time = [0, 0.12, 0.3]
+                for k = 1:size(states, 2)
+                    [~, actual] = evaluate(time, states(:, k), parameters);
+                    [~, expected_rho, expected_v] = ...
+                        pulsatingCr3bp(states(:, k), mu, 1, 0);
+
+                    tc.verifyEqual(actual(4:6, 1:3), expected_rho, ...
+                                   'RelTol', 1e-12, 'AbsTol', 1e-12);
+                    tc.verifyEqual(actual(4:6, 4:6), expected_v, ...
                                    'RelTol', 1e-12, 'AbsTol', 1e-12);
                 end
             end
         end
 
     end
-end
-
-function relative = circularMoon(time, radius, rate)
-    % Earth-to-Moon state on a circular orbit: position, velocity, acceleration and jerk
-    % columns.
-    radial = [cos(rate * time); sin(rate * time); 0];
-    transverse = [-sin(rate * time); cos(rate * time); 0];
-    relative = radius * [radial, rate * transverse, -rate^2 * radial, ...
-                         -rate^3 * transverse];
-end
-
-function state = circularBody(id, time, radius, rate, mu)
-    % Barycentric state of the Earth (399) or Moon (301) for circularMoon with mass
-    % fraction mu.
-    relative = circularMoon(time, radius, rate);
-
-    if id == 399
-        weight = -mu;
-    elseif id == 301
-        weight = 1 - mu;
-    else
-        error('tetherFilterDemoEphemerisTruthTest:UnknownBody', ...
-              'Unexpected body ID: %d.', id);
-    end
-    state = reshape(weight * relative(:, 1:2), 6, 1);
 end

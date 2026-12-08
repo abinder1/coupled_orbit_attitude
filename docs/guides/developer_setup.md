@@ -42,6 +42,21 @@ pwsh -Command "matlab -batch \"buildtool('test')\""
 - [`HOOKS.md`](HOOKS.md) — hook behavior and installer notes (Windows specifics)
 - [`COMMIT_CHECKLIST.md`](COMMIT_CHECKLIST.md) — concise commit/push checklist (Windows-focused)
 
+## Building the derivations
+
+The derivations in `docs/derivations/` build with `latexmk` (order in
+[`pulsating_filter_math.md`](pulsating_filter_math.md)). The module's VS Code
+settings offer a two-pass `pdflatex` recipe for `main.tex` and a separate
+`pdflatex -> biber -> pdflatex*2` recipe for standalone papers with
+bibliographies. Open `coupled_orbit_attitude` as the workspace folder to use
+those settings; a parent workspace's settings can override them. Automatic
+cleanup is disabled because `xr` needs the standalone papers' `.aux` files.
+`latexmk` requires Perl; when it is unavailable, the VS Code recipes do not.
+The `main.tex` compiler directive avoids an unconditional user-level BibTeX
+recipe even when the parent folder is open. It runs one pass per build, so
+build twice after changes to resolve cross-references, or select the module's
+two-pass recipe explicitly.
+
 ## CI strategy (local-only)
 
 This repository uses local hooks (`.githooks/pre-commit` and `.githooks/pre-push`) for automated checks on your machine. This avoids hosted runner costs and MATLAB licensing issues.
