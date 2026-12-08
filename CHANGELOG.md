@@ -1,6 +1,14 @@
 # Changelog
 
 ## [Unreleased]
+- `coa.shooting.continueHomotopy` takes `fixed_epoch_index`, which holds one
+  free patch epoch at its reference value with an extra constraint
+  (eq:hh-epoch-anchor). `coa.shooting.propagateSegment` takes `progress_fn`,
+  called with each segment's start and duration, and accepted
+  `pseudoArclength` progress events carry the corrected `unknowns`.
+- `coa.orbit.ephemerisPulsatingJacobian` (central differences, added earlier
+  on this branch) is gone; `coa.shooting.homotopyDynamics` uses the second
+  output of `emframe.dynamics.pulsatingRotating`.
 - The long halo experiment saves trajectory and patch-defect snapshots for
   each accepted continuation attempt and treats the 1e-3 weighted cost as a
   reported shape benchmark rather than a convergence gate.

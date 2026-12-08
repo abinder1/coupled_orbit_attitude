@@ -40,6 +40,11 @@ returned `patches.kepler_times` remain reference metadata, not recomputed
 Kepler times for the continued trajectory.
 Set the `progress_fn` field of the `continuation` struct to a function handle to receive each
 attempt's status; the circular demo prints these updates to the console.
+Accepted events also carry the corrected `unknowns`. A `progress_fn` field in
+the `segment` struct is called after each segment propagation with its
+`start_time` and `duration`. `'fixed_epoch_index', j` holds patch `j`'s epoch
+(`j >= 2`) at its reference value through continuation by adding one
+constraint and multiplier (`eq:hh-epoch-anchor`).
 The log records bordered corrections, total iterations including landing,
 step factors, ratios, tangent angles, diagnostics and residual evaluations
 per attempt (excluding the initial evaluation).
