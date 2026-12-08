@@ -1,6 +1,10 @@
 # Changelog
 
 ## [Unreleased]
+- Polish of the perigee experiment: one `ephemerisHaloSupport.retainedArc`
+  helper for the retained patch range, one support test per helper, comments
+  on the new helpers and tests, and the experiment details moved from the
+  README to the toolbox guide. No behavior changes.
 - `coa.shooting.continueHomotopy` takes `fixed_epoch_index`, which holds one
   free patch epoch at its reference value with an extra constraint
   (eq:hh-epoch-anchor). `coa.shooting.propagateSegment` takes `progress_fn`,
