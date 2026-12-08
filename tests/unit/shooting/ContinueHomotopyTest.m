@@ -18,6 +18,29 @@ classdef ContinueHomotopyTest < matlab.unittest.TestCase
 
     methods (Test)
 
+        function fixedEpochRemainsAnchoredThroughContinuation(tc)
+            [parameters, ~, ~] = syntheticEphemerisInputs();
+            state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
+            patches = coa.shooting.discretizeReference(state, 0.04, 1, 2, ...
+                                                       0.1, parameters);
+            continuation = struct('initial_step', 0.2, 'max_steps', 30);
+            segment = struct('ode', odeset('RelTol', 1e-10, 'AbsTol', 1e-10));
+            run = @coa.shooting.continueHomotopy;
+            result = run(patches, parameters, 'fixed_epoch_index', 2, ...
+                         'continuation', continuation, 'segment', segment);
+            tc.assertTrue(result.converged, result.reason);
+            variables = coa.shooting.packVariables(patches);
+            column = 7 * size(patches.states, 2);
+            unknowns = [result.path.unknowns];
+            tc.verifyEqual(unknowns(column, :), ...
+                           patches.epochs(2) * ones(1, numel(result.path)), ...
+                           'AbsTol', 1e-10);
+            tc.verifyEqual(numel(result.multipliers), 15);
+            tc.verifyEqual(size(unknowns, 1), numel(variables) + 15);
+            tc.verifyError(@() run(patches, parameters, 'fixed_epoch_index', 1), ...
+                           ?MException);
+        end
+
         function shortCircularReferenceComparesAdaptiveAndFixed(tc)
             % Fixed and adaptive continuation both reach epsilon = 1 on a short circular
             % reference.

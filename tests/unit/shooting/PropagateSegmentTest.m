@@ -2,6 +2,9 @@
 
 classdef PropagateSegmentTest < matlab.unittest.TestCase
     % Tests eq:hh-variational and eq:hh-segment-partials.
+    properties
+        progress_event = []
+    end
     methods (TestMethodSetup)
 
         function addDependencyPaths(tc)
@@ -17,6 +20,16 @@ classdef PropagateSegmentTest < matlab.unittest.TestCase
     end
 
     methods (Test)
+
+        function reportsSegmentProgress(tc)
+            [parameters, ~] = circularEphemerisInputs();
+            state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
+            progress_fn = @(event) recordEvent(tc, event);
+            coa.shooting.propagateSegment(0.3, 0.02, state, 0, parameters, ...
+                                          'progress_fn', progress_fn);
+            tc.verifyEqual(tc.progress_event.start_time, 0.3);
+            tc.verifyEqual(tc.progress_event.duration, 0.02);
+        end
 
         function partialsMatchIndependentStatePropagations(tc)
             % The STM and the epsilon, duration and start-epoch partials match central
@@ -88,6 +101,10 @@ classdef PropagateSegmentTest < matlab.unittest.TestCase
         end
 
     end
+end
+
+function recordEvent(tc, event)
+    tc.progress_event = event;
 end
 
 function final = finalState(start_time, duration, state, epsilon, parameters)

@@ -11,7 +11,9 @@ function result = continueHomotopy(patches, parameters, options)
     %   continuation, a struct of coa.shooting.pseudoArclength name-value
     %   options other than metric_mask, target and the tolerances (default
     %   adaptive steps); segment, a struct of coa.shooting.propagateSegment
-    %   name-value options. Output options hold these settings, the sparse
+    %   name-value options; fixed_epoch_index optionally fixes one free patch
+    %   epoch to its reference value by adding a constraint and multiplier.
+    %   Output options hold these settings, the sparse
     %   weights and the continuation options passed on.
     %   Implements eq:hh-cost, eq:hh-kkt, eq:hh-newton, eq:hh-tangent and
     %   eq:hh-arclength (docs/derivations/ephemeris_halo_homotopy.tex).
@@ -24,12 +26,19 @@ function result = continueHomotopy(patches, parameters, options)
         options.step_tolerance (1, 1) double {mustBeFinite, mustBePositive} = 1e-10
         options.continuation (1, 1) struct = struct()
         options.segment (1, 1) struct = struct()
+        options.fixed_epoch_index = []
     end
 
     reference = coa.shooting.packVariables(patches);
     count = size(patches.states, 2);
     variable_count = numel(reference);
     constraint_count = 7 * (count - 1);
+    if ~isempty(options.fixed_epoch_index)
+        validateattributes(options.fixed_epoch_index, {'double'}, ...
+                           {'real', 'finite', 'scalar', 'integer', ...
+                            '>=', 2, '<=', count}, mfilename, 'fixed_epoch_index');
+        constraint_count = constraint_count + 1;
+    end
 
     settings = options;
     reserved = intersect(fieldnames(settings.continuation), ...
@@ -58,6 +67,11 @@ function result = continueHomotopy(patches, parameters, options)
     problem = struct('template', patches, 'reference', reference, ...
                      'weights', settings.weights, 'parameters', parameters, ...
                      'options', settings.segment);
+    if ~isempty(settings.fixed_epoch_index)
+        index = settings.fixed_epoch_index;
+        problem.constraint_fn = @(variables, epsilon, template, params, segment) ...
+            fixedEpochConstraints(variables, epsilon, template, params, segment, index);
+    end
     residual_fn = @(z, epsilon) coa.shooting.kktResidual(z, epsilon, problem);
 
     % The reference already satisfies the epsilon = 0 constraints up to
@@ -85,4 +99,16 @@ function result = continueHomotopy(patches, parameters, options)
                     'converged', continuation_info.converged, ...
                     'reason', continuation_info.reason, ...
                     'start_correction', start_info, 'options', settings);
+end
+
+function [constraints, jacobian, partial] = ...
+        fixedEpochConstraints(variables, epsilon, template, parameters, options, index)
+    [constraints, jacobian, partial] = ...
+        coa.shooting.continuityConstraints(variables, epsilon, template, ...
+                                           parameters, options);
+    count = size(template.states, 2);
+    column = 7 * count + index - 2;
+    constraints(end + 1, 1) = variables(column) - template.epochs(index);
+    jacobian(end + 1, column) = 1;
+    partial(end + 1, 1) = 0;
 end

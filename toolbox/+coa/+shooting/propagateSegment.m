@@ -13,7 +13,8 @@ function segment = propagateSegment(start_time, duration, state_0, epsilon, ...
     %   ephemeris dynamics are not autonomous.
     %   Name-value options: ode, an odeset struct with scalar AbsTol merged
     %   over AbsTol = RelTol = 1e-12; epoch_step, positive (default 1e-5).
-    %   The prepared ephemeris must cover both shifted integrations.
+    %   progress_fn, if supplied, receives the segment start and duration
+    %   after each propagation. The prepared ephemeris must cover both shifts.
     %   Implements eq:hh-variational, eq:hh-segment-partials
     %   (docs/derivations/ephemeris_halo_homotopy.tex).
     arguments
@@ -24,8 +25,13 @@ function segment = propagateSegment(start_time, duration, state_0, epsilon, ...
         parameters (1, 1) struct
         options.ode (1, 1) struct = struct()
         options.epoch_step (1, 1) double {mustBeFinite, mustBePositive} = 1e-5
+        options.progress_fn = []
     end
 
+    if ~isempty(options.progress_fn)
+        validateattributes(options.progress_fn, {'function_handle'}, {'scalar'}, ...
+                           mfilename, 'progress_fn');
+    end
     ode_options = odeset('RelTol', 1e-12, 'AbsTol', 1e-12);
     if ~isempty(fieldnames(options.ode))
         ode_options = odeset(ode_options, options.ode);
@@ -63,6 +69,9 @@ function segment = propagateSegment(start_time, duration, state_0, epsilon, ...
                      'd_dduration', state_rhs(start_time + duration, final_state), ...
                      'd_dstart', (plus.y(:, end) - minus.y(:, end)) / ...
                      (2 * epoch_step));
+    if ~isempty(options.progress_fn)
+        options.progress_fn(struct('start_time', start_time, 'duration', duration));
+    end
 end
 
 function derivative = augmentedDerivative(time, augmented, epsilon, parameters)

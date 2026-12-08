@@ -19,6 +19,87 @@ classdef EphemerisHaloSupportTest < matlab.unittest.TestCase
 
     methods (Test)
 
+        function optionsContainRequiredExperimentSettings(tc)
+            options = ephemerisHaloSupport.homotopyOptions();
+            required = {'config_path', 'search_start_et', 'length_scale', ...
+                        'time_scale', 'halo_state', 'period_guess', ...
+                        'revolutions', 'per_revolution', 'retained_revolutions', ...
+                        'epoch_margin_days', 'continuation', 'segment', ...
+                        'validation_ode', 'validation_tolerance', 'plot_modes', ...
+                        'output_folder'};
+            tc.verifyTrue(all(isfield(options, required)));
+        end
+
+        function circularPaddedReferenceValidatesAndDetectsBrokenPatch(tc)
+            [parameters, ~] = circularEphemerisInputs();
+            scales = struct('length', 1, 'time', 1, 'origin_et', 0);
+            parameters.force.scales = scales;
+            parameters.ephemeris.scales = scales;
+            options = ephemerisHaloSupport.homotopyOptions();
+            options.length_scale = 1;
+            options.time_scale = 1;
+            options.per_revolution = 2;
+            options.samples_per_segment = 8;
+            halo = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
+            retained_time = 0.3;
+            reference = @ephemerisHaloSupport.paddedReference;
+            [patches, index] = reference(halo, 0.08, retained_time, ...
+                                         parameters, options);
+            tc.verifyEqual(index, 3);
+            tc.verifyEqual(patches.epochs(index), retained_time);
+            tc.verifyEqual(size(patches.states, 2), 9);
+            result = struct('converged', true, 'path', struct('epsilon', 1), ...
+                            'patches', patches);
+            validate = @ephemerisHaloSupport.validateResult;
+            validation = validate(result, parameters, options);
+            tc.verifyTrue(validation.passed);
+            tc.verifyLessThan(validation.max_segment_error, 1e-9);
+            tc.verifyLessThan(validation.max_frame_error, 1e-9);
+            tc.verifyLessThan(validation.ballistic_position_km, 1e-9);
+            tc.verifyLessThan(validation.ballistic_velocity_ms, 1e-6);
+            options.output_folder = tempname;
+            mkdir(options.output_folder);
+            tc.addTeardown(@rmdir, options.output_folder, 's');
+            variables = coa.shooting.packVariables(patches);
+            result.path = [struct('epsilon', 0, 'unknowns', variables), ...
+                           struct('epsilon', 1, 'unknowns', variables)];
+            result.options = struct('weights', speye(numel(variables)), ...
+                                    'residual_tolerance', 1e-11, ...
+                                    'step_tolerance', 1e-10);
+            result.reason = 'target reached';
+            result.log = struct2table(struct('attempt', 1, 'step', 0.1, ...
+                                             'epsilon', 1, 'accepted', true, ...
+                                             'residual_evaluations', 2));
+            ephemerisHaloSupport.plotHomotopy(result, patches, validation, options);
+            metadata = struct('perigee_tau', retained_time, 'perigee_et', 0, ...
+                              'elapsed_seconds', 1, 'coa_revision', 'test', ...
+                              'emframe_revision', 'test', 'coa_dirty', false, ...
+                              'emframe_dirty', false, 'header_file', 'header', ...
+                              'records_file', 'records', 'mu', 0.01);
+            ephemerisHaloSupport.writeReport(result, patches, validation, ...
+                                             metadata, options);
+            names = {'path.png', 'geometry.png', 'validation.png', 'report.md'};
+            for k = 1:numel(names)
+                tc.verifyTrue(isfile(fullfile(options.output_folder, names{k})));
+            end
+            result.converged = false;
+            result.reason = 'synthetic stall';
+            save(fullfile(options.output_folder, 'continuation.mat'), ...
+                 'result', 'metadata');
+            problem = MException('test:Stall', 'Synthetic continuation stopped.');
+            ephemerisHaloSupport.writeFailureReport(problem, options);
+            report = fileread(fullfile(options.output_folder, 'report.md'));
+            tc.verifySubstring(report, 'Step 10 did not pass');
+            tc.verifySubstring(report, 'synthetic stall');
+            tc.verifyTrue(isfile(fullfile(options.output_folder, 'partial-path.png')));
+            result.converged = true;
+            result.patches.states(1, 2) = result.patches.states(1, 2) + 1e-4;
+            validation = validate(result, parameters, options);
+            tc.verifyFalse(validation.passed);
+            tc.verifyGreaterThan(validation.max_segment_error, ...
+                                 options.validation_tolerance);
+        end
+
         function propagateMatchesShootingSegment(tc)
             % The demo propagator reaches the end and agrees with propagateSegment.
             [parameters, ~, ~] = syntheticEphemerisInputs();

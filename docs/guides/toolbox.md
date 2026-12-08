@@ -44,6 +44,20 @@ The log records bordered corrections, total iterations including landing,
 step factors, ratios, tangent angles, diagnostics and residual evaluations
 per attempt (excluding the initial evaluation).
 
+The perigee-only experiment is run from the module root:
+
+```matlab
+run(fullfile('experiments', 'ephemeris_halo', 'ephemerisHaloHomotopy.m'))
+```
+
+It fixes the first retained patch at lunar perigee, retains two revolutions
+with one padded revolution on each side, and writes a report, figures, MAT
+data and console log under `runs/ephemeris_halo/`. It requires local DE440
+files and can take substantial time; segment and attempt progress is printed.
+The coarse `1e-7` solver-unit validation threshold checks independent
+continuity and frame agreement, not ballistic stability. The eight-epoch
+sweep and granule-edge check are deferred to later steps.
+
 The circular synthetic-fixture demo runs from the module root:
 
 ```matlab

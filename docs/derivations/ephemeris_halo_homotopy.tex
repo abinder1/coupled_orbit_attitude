@@ -153,6 +153,18 @@ where each $w_{\epsilon,i}$ occupies the six state rows for segment $i$ and
 the zero is its epoch row.
 % IMPL: toolbox/+coa/+shooting/continuityConstraints.m
 
+For an experiment requiring a specified retained epoch, append one equality
+constraint to $c$:
+\begin{equation}\label{eq:hh-epoch-anchor}
+c_{\mathrm{epoch}}(X)=\tau_j-\tau_{\mathrm{ref},j}=0,\qquad
+\frac{\partial c_{\mathrm{epoch}}}{\partial X}=e_{\tau_j}^{\mathsf T},
+\qquad \frac{\partial c_{\mathrm{epoch}}}{\partial\epsilon}=0.
+\end{equation}
+This adds one multiplier to the KKT system and keeps the selected free patch
+epoch fixed throughout continuation. The constraint is optional; the default
+system remains \eqref{eq:hh-constraints}.
+% IMPL: toolbox/+coa/+shooting/continueHomotopy.m
+
 With multipliers $\gamma$ and KKT unknowns $Z=[X;\gamma]$, the KKT residual
 and Gauss--Newton approximations to its Jacobians are
 \begin{equation}\label{eq:hh-kkt}

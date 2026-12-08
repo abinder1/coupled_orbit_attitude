@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Unreleased]
+- Added a perigee-anchored single-epoch DE440 halo homotopy experiment with
+  independent validation, progress output, saved diagnostics and report.
 - Documentation pass over the halo homotopy code: help with sizes, units and
   outputs for `coa.shooting`, `coa.orbit.correctHalo` and
   `coa.frame.lunarApsides`, comments on the packed layouts and step control,
