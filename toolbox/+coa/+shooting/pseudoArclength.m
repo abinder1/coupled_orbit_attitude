@@ -11,6 +11,8 @@ function [path, log, info] = pseudoArclength(residual_fn, unknowns, epsilon, opt
     %   options.target defaults to 1, max_corrector_iterations to 6,
     %   max_steps to 1000, residual_tolerance to 1e-11 and step_tolerance
     %   to 1e-10. A failed correction stops without adapting the step.
+    %   options.progress_fn, if supplied, receives a struct after each attempt
+    %   with attempt, epsilon, step, iterations, accepted, landing and reason.
     %   path holds accepted points, log records every attempt, and info
     %   reports convergence or the reason for stopping.
     %   Implements eq:hh-tangent and eq:hh-arclength
@@ -74,6 +76,7 @@ function [path, log, info] = pseudoArclength(residual_fn, unknowns, epsilon, opt
                            'residual_norm', residual_norm, 'accepted', false, ...
                            'landing', false, 'reason', "target crossing refinement");
             entries(end + 1, 1) = entry;
+            reportProgress(settings.progress_fn, entry, corrected(end));
             fraction = (settings.target - epsilon) / (corrected(end) - epsilon);
             step = step * fraction;
             predicted = previous + step * tangent;
@@ -107,6 +110,7 @@ function [path, log, info] = pseudoArclength(residual_fn, unknowns, epsilon, opt
                        'residual_norm', residual_norm, 'accepted', accepted, ...
                        'landing', landing, 'reason', string(correction_reason));
         entries(end + 1, 1) = entry;
+        reportProgress(settings.progress_fn, entry, corrected(end));
         if ~accepted
             reason = correction_reason;
             break
@@ -134,7 +138,7 @@ function settings = parseOptions(options, count)
     settings = struct('metric_mask', true(count, 1), 'initial_step', 0.02, ...
                       'max_corrector_iterations', 6, 'max_steps', 1000, ...
                       'target', 1, 'residual_tolerance', 1e-11, ...
-                      'step_tolerance', 1e-10);
+                      'step_tolerance', 1e-10, 'progress_fn', []);
     names = fieldnames(options);
     unknown = setdiff(names, fieldnames(settings));
     if ~isempty(unknown)
@@ -160,6 +164,17 @@ function settings = parseOptions(options, count)
     end
     validateattributes(settings.target, {'double'}, {'real', 'finite', 'scalar'}, ...
                        mfilename, 'options.target');
+    if ~isempty(settings.progress_fn)
+        validateattributes(settings.progress_fn, {'function_handle'}, {'scalar'}, ...
+                           mfilename, 'options.progress_fn');
+    end
+end
+
+function reportProgress(progress_fn, entry, epsilon)
+    if ~isempty(progress_fn)
+        entry.epsilon = epsilon;
+        progress_fn(entry);
+    end
 end
 
 function [residual, jacobian, partial] = evaluate(residual_fn, unknowns, epsilon)

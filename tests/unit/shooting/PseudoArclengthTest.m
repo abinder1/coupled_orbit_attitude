@@ -2,6 +2,10 @@
 
 classdef PseudoArclengthTest < matlab.unittest.TestCase
     % Tests eq:hh-tangent and eq:hh-arclength.
+    properties
+        progress_events = {}
+    end
+
     methods (TestMethodSetup)
 
         function addDependencyPaths(tc)
@@ -113,7 +117,33 @@ classdef PseudoArclengthTest < matlab.unittest.TestCase
                            'coa:shooting:pseudoArclength:BadInitialTangent');
         end
 
+        function progressCallbackReceivesAcceptedAndFailedAttempts(tc)
+            options = struct('metric_mask', [true; false], 'initial_step', 0.3, ...
+                             'progress_fn', @(event) recordEvent(tc, event));
+            [~, log, info] = ...
+                coa.shooting.pseudoArclength(@linearToy, [0; 0], 0, options);
+            tc.assertTrue(info.converged);
+            tc.verifyEqual(numel(tc.progress_events), height(log));
+            tc.verifyTrue(all(cellfun(@(event) event.accepted, tc.progress_events)));
+            tc.verifyEqual(tc.progress_events{end}.epsilon, 1);
+            tc.verifyTrue(tc.progress_events{end}.landing);
+
+            tc.progress_events = {};
+            options = struct('target', -1, 'initial_step', 0.3, ...
+                             'max_corrector_iterations', 1, ...
+                             'progress_fn', @(event) recordEvent(tc, event));
+            [~, ~, info] = coa.shooting.pseudoArclength(@foldToy, 0, 0, options);
+            tc.verifyFalse(info.converged);
+            tc.verifyEqual(numel(tc.progress_events), 1);
+            tc.verifyFalse(tc.progress_events{1}.accepted);
+            tc.verifyEqual(tc.progress_events{1}.reason, string(info.reason));
+        end
+
     end
+end
+
+function recordEvent(tc, event)
+    tc.progress_events{end + 1} = event;
 end
 
 function [residual, jacobian, partial] = foldToy(z, epsilon)
