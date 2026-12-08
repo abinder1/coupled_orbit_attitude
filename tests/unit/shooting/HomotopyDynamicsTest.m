@@ -51,9 +51,9 @@ classdef HomotopyDynamicsTest < matlab.unittest.TestCase
             for epsilon = [0, 0.5, 1, 1.01]
                 [flow, actual] = ...
                     coa.shooting.homotopyDynamics(time, state, epsilon, parameters);
-                single = ...
+                flow_only = ...
                     coa.shooting.homotopyDynamics(time, state, epsilon, parameters);
-                tc.verifyEqual(single, flow, 'AbsTol', 1e-14);
+                tc.verifyEqual(flow_only, flow, 'AbsTol', 1e-14);
                 numeric = zeros(6);
                 for k = 1:6
                     delta = zeros(6, 1);
