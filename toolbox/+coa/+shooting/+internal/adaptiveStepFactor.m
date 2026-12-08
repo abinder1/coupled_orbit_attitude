@@ -4,13 +4,21 @@ function [factor, diagnostic, reject] = adaptiveStepFactor(iterations, omega, tu
                                                            settings)
     % ADAPTIVESTEPFACTOR Combine iteration and tangent-angle controls.
     %   [factor, diagnostic, reject] = coa.shooting.internal.adaptiveStepFactor(
-    %   iterations, omega, turn, settings) returns the clamped deceleration
-    %   factor for the next step. reject is true only when the tangent turned
+    %   iterations, omega, turn, settings) returns the deceleration factor f,
+    %   clamped to [0.5, 2], so the next step is step / f. iterations is the
+    %   corrector iteration count, omega the progress ratio from
+    %   coa.shooting.internal.correctBordered (NaN if unavailable), turn the
+    %   tangent turn angle in radians, and settings the pseudoArclength options
+    %   (target_iterations, nominal_angle). diagnostic notes a missing or
+    %   invalid ratio. reject is true only when the tangent turned
     %   by at least twice the nominal angle or the progress ratio is invalid:
     %   a converged step is otherwise kept, as in Den Heijer & Rheinboldt.
-    %   Implements eq:hh-step-control.
+    %   Implements eq:hh-step-control
+    %   (docs/derivations/ephemeris_halo_homotopy.tex).
     diagnostic = "";
     reject = false;
+    % Zero or one iteration means the corrector barely worked: allow doubling.
+    % With two or more, f = omega^((k_target - k) / (2 (k - 1))).
     if iterations <= 1
         iteration_factor = 0.5;
     elseif isnan(omega)
@@ -22,6 +30,7 @@ function [factor, diagnostic, reject] = adaptiveStepFactor(iterations, omega, tu
         reject = true;
         return
     else
+        % omega = 0 means exact convergence: the limits of omega^exponent.
         exponent = (settings.target_iterations - iterations) / (2 * (iterations - 1));
         if omega == 0 && exponent < 0
             iteration_factor = Inf;

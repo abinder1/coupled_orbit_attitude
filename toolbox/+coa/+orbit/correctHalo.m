@@ -3,10 +3,16 @@
 function [state_0, period, info] = correctHalo(guess, period_guess, mu, options)
     % CORRECTHALO Correct a symmetric CR3BP halo-orbit initial condition.
     %   [state_0, period, info] = coa.orbit.correctHalo(guess, period_guess,
-    %   mu) fixes x_0 and corrects z_0, ydot_0, and the half-period.
+    %   mu) corrects the rotating CR3BP guess [r; v] (nondimensional) and its
+    %   period guess: it keeps x_0, zeroes y_0, xdot_0 and zdot_0, and corrects
+    %   z_0, ydot_0 and the half-period until y, xdot and zdot vanish at the
+    %   half-period (infinity norm at most tolerance). It returns the 6-by-1
+    %   corrected state_0, the full period, and info with iterations,
+    %   final_residual and residual_history. Errors if it does not converge.
     %   [...] = coa.orbit.correctHalo(..., Name=Value) sets tolerance
     %   (default 1e-12) and max_iterations (default 20).
-    %   Implements eq:hh-halo-correction.
+    %   Implements eq:hh-halo-correction
+    %   (docs/derivations/ephemeris_halo_homotopy.tex).
     arguments
         guess (6, 1) double {mustBeReal, mustBeFinite}
         period_guess (1, 1) double {mustBeReal, mustBeFinite, mustBePositive}
@@ -18,6 +24,10 @@ function [state_0, period, info] = correctHalo(guess, period_guess, mu, options)
 
     tolerance = options.tolerance;
     max_iterations = options.max_iterations;
+
+    % A symmetric halo crosses the xz-plane perpendicularly: start with
+    % y = xdot = zdot = 0 and drive the same three components to zero at the
+    % half-period crossing.
     state_0 = [guess(1); 0; guess(3); 0; guess(5); 0];
     half_period = period_guess / 2;
     solver_options = odeset('AbsTol', 1e-13, 'RelTol', 1e-13);
@@ -48,6 +58,8 @@ function [state_0, period, info] = correctHalo(guess, period_guess, mu, options)
             break
         end
 
+        % Differential correction: the free variables are z_0, ydot_0 and the
+        % half-period; the last column is the flow at the crossing.
         acceleration = coa.orbit.cr3bp(state_half, mu);
         flow = [state_half(4:6); acceleration];
         jacobian = [stm_half([2, 4, 6], [3, 5]), flow([2, 4, 6])];

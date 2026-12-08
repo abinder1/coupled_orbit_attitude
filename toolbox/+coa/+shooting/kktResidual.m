@@ -3,6 +3,13 @@
 function [residual, d_unknowns, d_epsilon, info] = ...
         kktResidual(unknowns, epsilon, problem)
     % KKTRESIDUAL Evaluate the KKT residual and Gauss-Newton derivatives.
+    %   [residual, d_unknowns, d_epsilon, info] = coa.shooting.kktResidual(
+    %   unknowns, epsilon, problem) evaluates the stationarity and constraint
+    %   rows [W (x - x_ref) + Dc' lambda; c] of the weighted least-change
+    %   problem. unknowns is [x; lambda]: the packed shooting variables
+    %   followed by one multiplier per constraint. d_unknowns is the sparse
+    %   KKT matrix [W, Dc'; Dc, 0], d_epsilon is [0; dc/d_epsilon], and info
+    %   holds cost, constraint_norm and stationarity_norm.
     %   problem contains reference, weights, template, parameters and options.
     %   An optional constraint_fn has the continuityConstraints signature.
     %   The derivatives omit the constraint Hessian and the mixed derivative

@@ -9,7 +9,10 @@ function [perigee_times, apogee_times] = lunarApsides(parameters, time_window)
     %   The scan spacing is at most 0.5 day, converted using
     %   parameters.ephemeris.scales.time (seconds per solver unit); without
     %   scales the ephemeris time is interpreted as ET seconds.
-    %   Empty outputs mean no isolated crossings were detected. Exact window
+    %   Both outputs are sorted 1-by-k rows of solver times; empty outputs
+    %   mean no isolated crossings were detected. An apsis is a zero of the
+    %   radial rate R'*V: perigee where it rises through zero, apogee where it
+    %   falls. Exact window
     %   endpoints are classified by the derivative of R'*V. As with any
     %   sign-scan, multiple crossings within one grid interval may be missed.
     %   Implements eq:hh-apsides (docs/derivations/ephemeris_halo_homotopy.tex).
@@ -29,6 +32,7 @@ function [perigee_times, apogee_times] = lunarApsides(parameters, time_window)
         error('coa:frame:lunarApsides:InvalidEphemeris', ...
               'parameters.ephemeris.moon must be a function handle.');
     end
+
     time_scale = 1;
     if isfield(parameters.ephemeris, 'scales')
         scales = parameters.ephemeris.scales;
@@ -41,6 +45,8 @@ function [perigee_times, apogee_times] = lunarApsides(parameters, time_window)
                            mfilename, 'parameters.ephemeris.scales.time');
         time_scale = scales.time;
     end
+
+    % 43200 s is half a day, short against the ~27.5-day anomalistic month.
     spacing = 43200 / time_scale;
     span = time_window(2) - time_window(1);
     intervals = ceil(span / spacing);
@@ -54,11 +60,13 @@ function [perigee_times, apogee_times] = lunarApsides(parameters, time_window)
         error('coa:frame:lunarApsides:UnrepresentableGrid', ...
               'The half-day scan grid cannot be represented in solver time.');
     end
+
     radial = zeros(size(times));
     for k = 1:numel(times)
         radial(k) = radialRate(parameters.ephemeris.moon, times(k));
     end
 
+    % Refine each strict sign change between grid points with fzero.
     perigee_times = zeros(1, 0);
     apogee_times = zeros(1, 0);
     for k = 1:numel(times) - 1
@@ -78,6 +86,9 @@ function [perigee_times, apogee_times] = lunarApsides(parameters, time_window)
             end
         end
     end
+
+    % A grid point that lands exactly on a root: classify it by its
+    % neighbors, or by the analytic slope at a window endpoint.
     for k = find(radial == 0)
         if k == 1 || k == numel(times)
             [~, slope] = radialRate(parameters.ephemeris.moon, times(k));
@@ -94,11 +105,13 @@ function [perigee_times, apogee_times] = lunarApsides(parameters, time_window)
             apogee_times(end + 1) = times(k);
         end
     end
+
     perigee_times = sort(perigee_times);
     apogee_times = sort(apogee_times);
 end
 
 function [value, derivative] = radialRate(moon_fn, time)
+    % R'*V and its time derivative V'*V + R'*A from the Moon query columns.
     relative = moon_fn(time);
     validateattributes(relative, {'double'}, {'real', 'finite', '2d', 'nrows', 3}, ...
                        mfilename, 'moon ephemeris');
@@ -106,6 +119,7 @@ function [value, derivative] = radialRate(moon_fn, time)
         error('coa:frame:lunarApsides:InvalidEphemeris', ...
               'Moon ephemeris must include position, velocity and acceleration.');
     end
+
     position = relative(:, 1);
     velocity = relative(:, 2);
     value = position.' * velocity;

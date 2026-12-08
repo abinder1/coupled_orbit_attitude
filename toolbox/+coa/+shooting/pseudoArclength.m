@@ -47,12 +47,18 @@ function [path, log, info] = pseudoArclength(residual_fn, unknowns, epsilon, opt
 
     settings = options;
     checkSettings(settings, numel(unknowns));
+
+    % Every residual call goes through Counted_Residual so the log can report
+    % evaluations per attempt; evaluate_fn also checks sizes and finiteness.
     residual_evaluations = 0;
     original_residual_fn = residual_fn;
     residual_fn = @Counted_Residual;
     evaluate_fn = @(z, epsilon) evaluate(residual_fn, z, epsilon);
     metric = [double(settings.metric_mask); 1];
     count = numel(unknowns);
+
+    % The initial tangent solves J dz = -d_epsilon with d_epsilon = 1
+    % (eq:hh-tangent), so it points toward increasing epsilon.
     [residual, jacobian, partial] = evaluate(residual_fn, unknowns, epsilon);
     if norm(residual, Inf) >= settings.residual_tolerance
         error('coa:shooting:pseudoArclength:BadInitialPoint', ...
@@ -64,6 +70,7 @@ function [path, log, info] = pseudoArclength(residual_fn, unknowns, epsilon, opt
     end
     tangent = [-(jacobian \ partial); 1];
     tangent = coa.shooting.internal.normalizeTangent(tangent, metric);
+
     point = struct('unknowns', unknowns, 'epsilon', epsilon, 'tangent', tangent, ...
                    'step', 0, 'iterations', 0, 'turn_angle', 0);
     path = point;
@@ -85,6 +92,8 @@ function [path, log, info] = pseudoArclength(residual_fn, unknowns, epsilon, opt
         if converged
             break
         end
+        % Predict along the tangent. If the predictor reaches or passes the
+        % target, shorten the step so its epsilon lands exactly on it.
         previous = [unknowns; epsilon];
         evaluations_before = residual_evaluations;
         step = next_step;
@@ -96,6 +105,7 @@ function [path, log, info] = pseudoArclength(residual_fn, unknowns, epsilon, opt
             step = (settings.target - epsilon) / tangent(end);
             predicted = previous + step * tangent;
         end
+
         [corrected, new_tangent, iterations, residual_norm, ...
          correction_reason, stats] = ...
             correct(evaluate_fn, previous, tangent, metric, step, predicted, ...
@@ -103,6 +113,8 @@ function [path, log, info] = pseudoArclength(residual_fn, unknowns, epsilon, opt
         if isempty(correction_reason) && ~landing && ...
                 (epsilon - settings.target) * (corrected(end) - settings.target) <= 0
             % Curvature can move the corrected point across an un-crossed predictor.
+            % Log this attempt, then retry with the step scaled so the linear
+            % estimate of epsilon lands on the target.
             entry = makeEntry(numel(entries) + 1, step, predicted(end), iterations, ...
                               residual_norm, false, false, ...
                               "target crossing refinement", stats, NaN, NaN, ...
@@ -119,6 +131,9 @@ function [path, log, info] = pseudoArclength(residual_fn, unknowns, epsilon, opt
                         settings);
             landing = true;
         end
+
+        % A landing point is polished at fixed epsilon = target, and its
+        % tangent recomputed there.
         corrector_iterations = iterations;
         if isempty(correction_reason) && landing
             newton = @coa.shooting.newtonCorrect;
@@ -140,6 +155,9 @@ function [path, log, info] = pseudoArclength(residual_fn, unknowns, epsilon, opt
                 correction_reason = ['landing: ', landing_info.reason];
             end
         end
+
+        % Accept unless the corrector failed, the turn angle is undefined or
+        % the adaptive angle guard rejects the step.
         accepted = isempty(correction_reason);
         turn = NaN;
         step_factor = NaN;
@@ -163,6 +181,7 @@ function [path, log, info] = pseudoArclength(residual_fn, unknowns, epsilon, opt
                 end
             end
         end
+
         entry = makeEntry(numel(entries) + 1, step, predicted(end), iterations, ...
                           residual_norm, accepted, landing, ...
                           string(correction_reason), ...
@@ -182,12 +201,15 @@ function [path, log, info] = pseudoArclength(residual_fn, unknowns, epsilon, opt
             end
             continue
         end
+
         unknowns = corrected(1:count);
         epsilon = corrected(end);
         tangent = new_tangent;
         point = struct('unknowns', unknowns, 'epsilon', epsilon, 'tangent', tangent, ...
                        'step', step, 'iterations', iterations, 'turn_angle', turn);
         path(end + 1, 1) = point;
+
+        % Fixed mode keeps next_step; adaptive mode divides by the step factor.
         if landing
             converged = true;
             reason = 'target reached';
@@ -199,6 +221,7 @@ function [path, log, info] = pseudoArclength(residual_fn, unknowns, epsilon, opt
             end
         end
     end
+
     log = struct2table(entries);
     info = struct('converged', converged, 'reason', reason);
     if ~converged && nargout < 3
@@ -213,6 +236,7 @@ function [path, log, info] = pseudoArclength(residual_fn, unknowns, epsilon, opt
 end
 
 function checkSettings(settings, count)
+    % Cross-option checks the arguments block cannot express.
     validateattributes(settings.metric_mask, {'logical'}, {'size', [count, 1]}, ...
                        mfilename, 'metric_mask');
     if settings.min_step > settings.max_step || ...
@@ -225,6 +249,7 @@ function checkSettings(settings, count)
 end
 
 function mustBeEmptyOrHandle(value)
+    % progress_fn validator: [] or a scalar function handle.
     if ~isempty(value)
         validateattributes(value, {'function_handle'}, {'scalar'}, ...
                            mfilename, 'progress_fn');
@@ -233,6 +258,7 @@ end
 
 function entry = makeEntry(attempt, step, epsilon, iterations, residual_norm, ...
                            accepted, landing, reason, stats, turn, factor, evaluations)
+    % One log row; epsilon is the predicted epsilon of the attempt.
     entry = struct('attempt', attempt, 'step', step, 'epsilon', epsilon, ...
                    'iterations', iterations, 'residual_norm', residual_norm, ...
                    'accepted', accepted, 'landing', landing, 'reason', reason, ...
@@ -243,6 +269,7 @@ function entry = makeEntry(attempt, step, epsilon, iterations, residual_norm, ..
 end
 
 function reportProgress(progress_fn, entry, epsilon)
+    % The callback sees the corrected epsilon rather than the predicted one.
     if ~isempty(progress_fn)
         entry.epsilon = epsilon;
         progress_fn(entry);
@@ -250,7 +277,9 @@ function reportProgress(progress_fn, entry, epsilon)
 end
 
 function [residual, jacobian, partial] = evaluate(residual_fn, unknowns, epsilon)
+    % Call residual_fn, check sizes and finiteness, and return a sparse Jacobian.
     [residual, jacobian, partial] = residual_fn(unknowns, epsilon);
+
     count = numel(unknowns);
     validateattributes(residual, {'double'}, ...
                        {'real', 'finite', 'size', [count, 1]}, mfilename, 'residual');

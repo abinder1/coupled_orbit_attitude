@@ -4,9 +4,12 @@ function [derivative, jacobian, d_depsilon] = ...
         homotopyDynamics(time, state, epsilon, parameters)
     % HOMOTOPYDYNAMICS Blend Kepler-rate CR3BP and ephemeris dynamics.
     %   [derivative, jacobian, d_depsilon] = coa.shooting.homotopyDynamics(
-    %   time, state, epsilon, parameters) evaluates the blended six-state
-    %   derivative, its state Jacobian, and its epsilon partial. Time and
-    %   state use the units of parameters; epsilon may extend beyond [0, 1].
+    %   time, state, epsilon, parameters) evaluates the blended derivative
+    %   (1 - epsilon) * f_CR3BP + epsilon * f_ephemeris of the 6-by-1
+    %   pulsating state [rho; v], its 6-by-6 state Jacobian and its 6-by-1
+    %   epsilon partial f_ephemeris - f_CR3BP. Time and state use the units of
+    %   parameters (prepared emframe dynamics); epsilon may extend beyond
+    %   [0, 1], which the continuation corrector uses near the target.
     %   Implements eq:hh-dynamics, eq:hh-jacobian
     %   (docs/derivations/ephemeris_halo_homotopy.tex).
     arguments
@@ -16,6 +19,8 @@ function [derivative, jacobian, d_depsilon] = ...
         parameters (1, 1) struct
     end
 
+    % The CR3BP end uses the instantaneous Kepler rate and mass ratio, so it
+    % shares the ephemeris frame's time scaling.
     frame = coa.frame.scales(time, parameters);
     mu = frame.mu;
     if nargout > 1
@@ -25,12 +30,14 @@ function [derivative, jacobian, d_depsilon] = ...
         cr3bp_acceleration = ...
             coa.orbit.pulsatingCr3bp(state, mu, frame.rate, frame.rate_dot);
     end
+
     cr3bp_derivative = [state(4:6); cr3bp_acceleration];
     ephemeris_derivative = ...
         emframe.dynamics.pulsatingRotating(time, state, parameters);
     derivative = (1 - epsilon) * cr3bp_derivative + epsilon * ephemeris_derivative;
 
     if nargout > 1
+        % Both models share d(rho)/dt = v, so only the acceleration rows blend.
         [ephemeris_rho, ephemeris_v] = ...
             coa.orbit.ephemerisPulsatingJacobian(time, state, parameters);
         jacobian = [zeros(3), eye(3); ...

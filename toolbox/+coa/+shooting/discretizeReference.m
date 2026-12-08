@@ -4,9 +4,12 @@ function patches = discretizeReference(halo_state, period, revolutions, ...
                                        per_revolution, start_time, parameters)
     % DISCRETIZEREFERENCE Sample the Kepler-rate CR3BP reference in solver time.
     %   patches = coa.shooting.discretizeReference(halo_state, period,
-    %   revolutions, per_revolution, start_time, parameters) propagates until
-    %   Kepler time reaches revolutions * period. It returns equally spaced
-    %   solver-time states, epochs, durations, kepler_times and start_time.
+    %   revolutions, per_revolution, start_time, parameters) propagates the
+    %   epsilon = 0 dynamics from the rotating CR3BP halo_state ([r; v] in
+    %   CR3BP units, with period its CR3BP period) until the Kepler time
+    %   reaches revolutions * period. It returns revolutions * per_revolution
+    %   + 1 patches equally spaced in solver time: states (6-by-n pulsating),
+    %   epochs, durations, kepler_times and start_time.
     %   The ephemeris must cover the reference and an integration margin.
     %   Implements eq:hh-reference (docs/derivations/ephemeris_halo_homotopy.tex).
     arguments
@@ -20,6 +23,8 @@ function patches = discretizeReference(halo_state, period, revolutions, ...
         parameters (1, 1) struct
     end
 
+    % CR3BP velocities are per unit Kepler time; scaling by the Kepler rate
+    % converts them to solver time. The seventh state integrates Kepler time.
     frame = coa.frame.scales(start_time, parameters);
     state = [halo_state(1:3); frame.rate * halo_state(4:6); 0];
     target = revolutions * period;
@@ -31,6 +36,9 @@ function patches = discretizeReference(halo_state, period, revolutions, ...
     ode_options = odeset('RelTol', 1e-12, 'AbsTol', 1e-12, ...
                          'Events', @(time, x) keplerEvent(time, x, target));
     rhs = @(time, x) referenceDerivative(time, x, parameters);
+
+    % Each pass integrates 10% beyond the time the current Kepler rate needs to
+    % reach the target, and restarts if the rate slowed; 20 passes is a guard.
     solutions = cell(1, 20);
     current_time = start_time;
 
@@ -59,6 +67,7 @@ function patches = discretizeReference(halo_state, period, revolutions, ...
               'Reference integration did not reach the target Kepler time.');
     end
 
+    % Sample every patch epoch from whichever pass covers it.
     epochs = linspace(start_time, solution.xe(end), count);
     samples = zeros(7, count);
     sampled = false(1, count);
@@ -73,18 +82,21 @@ function patches = discretizeReference(halo_state, period, revolutions, ...
         error('coa:shooting:discretizeReference:SamplingFailed', ...
               'The integration solutions did not cover all requested patch epochs.');
     end
+
     patches = struct('states', samples(1:6, :), 'epochs', epochs, ...
                      'durations', diff(epochs), 'kepler_times', samples(7, :), ...
                      'start_time', start_time);
 end
 
 function derivative = referenceDerivative(time, augmented, parameters)
+    % The epsilon = 0 flow plus d(Kepler time)/dt = Kepler rate.
     frame = coa.frame.scales(time, parameters);
     flow = coa.shooting.homotopyDynamics(time, augmented(1:6), 0, parameters);
     derivative = [flow; frame.rate];
 end
 
 function [value, isterminal, direction] = keplerEvent(~, augmented, target)
+    % Stop when the integrated Kepler time first rises through the target.
     value = augmented(7) - target;
     isterminal = 1;
     direction = 1;

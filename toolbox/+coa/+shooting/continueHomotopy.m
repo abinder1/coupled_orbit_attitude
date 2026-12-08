@@ -30,6 +30,7 @@ function result = continueHomotopy(patches, parameters, options)
     count = size(patches.states, 2);
     variable_count = numel(reference);
     constraint_count = 7 * (count - 1);
+
     settings = options;
     reserved = intersect(fieldnames(settings.continuation), ...
                          {'metric_mask', 'target', 'residual_tolerance', ...
@@ -39,18 +40,28 @@ function result = continueHomotopy(patches, parameters, options)
               'continueHomotopy sets continuation option(s): %s.', ...
               strjoin(reserved, ', '));
     end
+
+    % Weights: 1 on the states, 0 on the durations (free to stretch) and
+    % epoch_weight on the free epochs (eq:hh-cost).
     diagonal = [ones(6 * count, 1); zeros(count - 1, 1); ...
                 settings.epoch_weight * ones(count - 1, 1)];
     settings.weights = spdiags(diagonal, 0, variable_count, variable_count);
+
+    % The arclength metric measures the shooting variables, not the
+    % multipliers, whose scale is arbitrary.
     settings.continuation.metric_mask = [true(variable_count, 1); ...
                                          false(constraint_count, 1)];
     settings.continuation.target = 1;
     settings.continuation.residual_tolerance = settings.residual_tolerance;
     settings.continuation.step_tolerance = settings.step_tolerance;
+
     problem = struct('template', patches, 'reference', reference, ...
                      'weights', settings.weights, 'parameters', parameters, ...
                      'options', settings.segment);
     residual_fn = @(z, epsilon) coa.shooting.kktResidual(z, epsilon, problem);
+
+    % The reference already satisfies the epsilon = 0 constraints up to
+    % integration error, so one Newton step must reach tolerance.
     initial = [reference; zeros(constraint_count, 1)];
     tolerances = {'residual_tolerance', settings.residual_tolerance, ...
                   'step_tolerance', settings.step_tolerance};
@@ -61,9 +72,11 @@ function result = continueHomotopy(patches, parameters, options)
               'Reference correction failed the one-iteration gate: %s (%d steps).', ...
               start_info.reason, start_info.iterations);
     end
+
     continuation_options = namedargs2cell(settings.continuation);
     [path, log, continuation_info] = ...
         coa.shooting.pseudoArclength(residual_fn, initial, 0, continuation_options{:});
+
     final = path(end).unknowns;
     result = struct('patches', coa.shooting.unpackVariables(final(1:variable_count), ...
                                                             patches), ...

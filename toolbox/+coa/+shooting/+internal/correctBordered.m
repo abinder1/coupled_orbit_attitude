@@ -26,8 +26,11 @@ function [corrected, tangent, iteration, residual_norm, reason, stats] = ...
                    'diagnostic', "");
     first_norm = NaN;
     last_corrected = corrected;
+
     for iteration = 0:settings.max_corrector_iterations
         [residual, jacobian, partial] = evaluate_fn(corrected(1:count), corrected(end));
+        % Augmented system: H(z, epsilon) = 0 plus the arclength row
+        % t' M (y - y_prev) = step, bordered by the old tangent (eq:hh-arclength).
         arclength = (metric .* old_tangent).' * (corrected - previous) - step;
         augmented = [residual; arclength];
         residual_norm = norm(augmented, Inf);
@@ -36,6 +39,7 @@ function [corrected, tangent, iteration, residual_norm, reason, stats] = ...
             reason = 'singular or ill-conditioned bordered Jacobian';
             return
         end
+
         factor = decomposition(bordered, 'lu');
         delta = -(factor \ augmented);
         if any(~isfinite(delta))
@@ -44,6 +48,8 @@ function [corrected, tangent, iteration, residual_norm, reason, stats] = ...
         end
         if residual_norm < settings.residual_tolerance && ...
                 norm(delta, Inf) < settings.step_tolerance
+            % Converged: the new tangent reuses the factorization, solving
+            % [J, d_epsilon; t_old' M] t = [0; 1].
             tangent = factor \ [zeros(count, 1); 1];
             [tangent, valid] = ...
                 coa.shooting.internal.normalizeTangent(tangent, metric, adaptive);
@@ -51,6 +57,9 @@ function [corrected, tangent, iteration, residual_norm, reason, stats] = ...
                 reason = 'zero or nonfinite tangent metric';
                 return
             end
+
+            % Progress ratio omega = |y_k - y_(k-1)| / |y_k - y_0|, a
+            % contraction estimate for the step control (needs two steps).
             if adaptive && iteration >= 2
                 numerator = metricNorm(corrected - last_corrected, metric);
                 denominator = metricNorm(corrected - predicted, metric);
@@ -76,6 +85,9 @@ function [corrected, tangent, iteration, residual_norm, reason, stats] = ...
             stats.iterations = iteration;
             return
         end
+
+        % First contraction ratio |delta_1| / |delta_0|, compared with
+        % max_contraction after the second step.
         if adaptive && iteration < 2
             delta_norm = metricNorm(delta, metric);
             if ~isfinite(delta_norm)
@@ -94,6 +106,7 @@ function [corrected, tangent, iteration, residual_norm, reason, stats] = ...
                 end
             end
         end
+
         last_corrected = corrected;
         corrected = corrected + delta;
         stats.iterations = iteration + 1;
@@ -111,10 +124,12 @@ function [corrected, tangent, iteration, residual_norm, reason, stats] = ...
 end
 
 function magnitude = metricNorm(value, metric)
+    % 2-norm over the components the 0/1 metric selects.
     magnitude = norm(value(logical(metric)));
 end
 
 function combined = joinDiagnostic(first, second)
+    % Join two diagnostic strings with "; ", skipping empty ones.
     if strlength(first) == 0
         combined = second;
     elseif strlength(second) == 0

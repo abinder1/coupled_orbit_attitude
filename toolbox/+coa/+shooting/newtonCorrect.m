@@ -6,7 +6,12 @@ function [unknowns, info] = newtonCorrect(residual_fn, unknowns, epsilon, option
     %   epsilon, Name=Value) uses residual_fn returning [residual, jacobian]
     %   for (unknowns, epsilon). Name-value options: residual_tolerance
     %   (default 1e-11), step_tolerance (1e-10) and max_iterations (10).
-    %   info records accepted residuals and failure reason.
+    %   unknowns is the n-by-1 starting point, and residual_fn must return an
+    %   n-by-1 residual and an n-by-n Jacobian. Each step halves the Newton
+    %   correction up to 10 times until the residual infinity norm does not
+    %   grow. Convergence needs both the residual and the step below their
+    %   tolerances. info has fields iterations, residual_history (accepted
+    %   residual norms), converged, reason, final_residual and step_norm.
     %   Implements eq:hh-newton (docs/derivations/ephemeris_halo_homotopy.tex).
     arguments
         residual_fn (1, 1) function_handle
@@ -37,6 +42,7 @@ function [unknowns, info] = newtonCorrect(residual_fn, unknowns, epsilon, option
         validateattributes(jacobian, {'double'}, ...
                            {'real', 'finite', 'size', jacobian_size}, ...
                            mfilename, 'jacobian');
+
         residual_norm = norm(residual, Inf);
         history(iteration + 1) = residual_norm;
         if coa.shooting.internal.illConditioned(jacobian)
@@ -59,6 +65,8 @@ function [unknowns, info] = newtonCorrect(residual_fn, unknowns, epsilon, option
             break
         end
 
+        % Backtracking line search: accept the first halving that does not
+        % increase the residual infinity norm.
         accepted = false;
         for halvings = 0:10
             candidate = unknowns + correction / 2^halvings;
@@ -79,6 +87,7 @@ function [unknowns, info] = newtonCorrect(residual_fn, unknowns, epsilon, option
         end
         unknowns = candidate;
     end
+
     info = struct('iterations', iteration, ...
                   'residual_history', history(1:iteration + 1), ...
                   'converged', converged, 'reason', reason, ...
