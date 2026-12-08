@@ -21,7 +21,7 @@ classdef HomotopyDynamicsTest < matlab.unittest.TestCase
             [parameters, ~, ~] = syntheticEphemerisInputs();
             time = 0.12;
             state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
-            frame = coa.sim.internal.frameScales(time, parameters);
+            frame = coa.frame.scales(time, parameters);
             force = parameters.force;
             mu = force.moon_gm / (force.earth_gm + force.moon_gm);
             cr3bp = [state(4:6); ...

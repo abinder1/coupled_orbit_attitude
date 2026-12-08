@@ -16,9 +16,8 @@ function [derivative, jacobian, d_depsilon] = ...
         parameters (1, 1) struct
     end
 
-    frame = coa.sim.internal.frameScales(time, parameters);
-    force = parameters.force;
-    mu = force.moon_gm / (force.earth_gm + force.moon_gm);
+    frame = coa.frame.scales(time, parameters);
+    mu = frame.mu;
     if nargout > 1
         [cr3bp_acceleration, cr3bp_rho, cr3bp_v] = ...
             coa.orbit.pulsatingCr3bp(state, mu, frame.rate, frame.rate_dot);

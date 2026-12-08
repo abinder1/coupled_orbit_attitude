@@ -22,7 +22,7 @@ gate in §6 sends you to it, and ask the user first.
 | # | Question | Recommended | Alternative | Effect of the alternative |
 |---|---|---|---|---|
 | D1 | Homotopy-parameter symbol. `pulsating_filter.tex` already uses λ for Kepler time. | ε (code: `epsilon`) | Rename the Kepler time | Edits to the published filter section |
-| D2 | CR3BP end f_C | **Kepler-rate pulsating CR3BP**, the filter's own model (`coa.orbit.pulsatingCr3bp` with `coa.sim.internal.frameScales`) | The autonomous CR3BP in τ (old plan) | Old plan §1–2. f_C becomes autonomous and the reference halo is sampled, not propagated. The path then has to absorb the ±11% frame-rate swing (old §12 risk 1). |
+| D2 | CR3BP end f_C | **Kepler-rate pulsating CR3BP**, the filter's own model (`coa.orbit.pulsatingCr3bp` with `coa.frame.scales`) | The autonomous CR3BP in τ (old plan) | Old plan §1–2. f_C becomes autonomous and the reference halo is sampled, not propagated. The path then has to absorb the ±11% frame-rate swing (old §12 risk 1). |
 | D3 | Source of the ephemeris Jacobian A_P and the epoch partial | **coa-side finite differences:** central differences of `emframe.dynamics.pulsatingRotating` for A_P, and central differences of the segment propagation for ∂x_f/∂τ_i. **No emframe changes.** | Analytic partials in emframe (old §3.2, §4): Moon at nd = 4, EMB at nd = 3, Sun acceleration, breakpoints, left limits, ω̈ and ℓ⃛, plus new outputs on four functions | About 600 lines across both repos. A new public emframe signature, which emframe's CLAUDE.md says to design with you. Kept as the upgrade path (Step 13). |
 | D4 | Hessian | Gauss–Newton only (H = W) | Staged GN → BFGS → L-BFGS (old §5.4) | Only if GN visibly stalls |
 | D5 | Path stalls | No fidelity-staging code. If a path stalls, stop and report. | Staged f_P with a second parameter (old §6.8) | Added only after a real stall |
@@ -197,7 +197,7 @@ unless stated. Each function's help ends with `Implements eq:hh-... (docs/deriva
 ```
 [derivative, jacobian, d_depsilon] = coa.shooting.homotopyDynamics(time, state, epsilon, parameters)
 ```
-- `frame = coa.sim.internal.frameScales(time, parameters)` and `mu` from `parameters.force` work exactly as in `coa.sim.internal.filterDerivative`. f_C = [v; pulsatingCr3bp(state, mu, frame.rate, frame.rate_dot)], and f_P = `emframe.dynamics.pulsatingRotating(time, state, parameters)`.
+- `frame = coa.frame.scales(time, parameters)` supplies n̄, n̄_τ and μ, exactly as in `coa.sim.internal.filterDerivative`. f_C = [v; pulsatingCr3bp(state, mu, frame.rate, frame.rate_dot)], and f_P = `emframe.dynamics.pulsatingRotating(time, state, parameters)`.
 - `jacobian` (6×6) and `d_depsilon` = f_P − f_C are computed only when `nargout > 1`.
 - Requires 0 ≤ ε ≤ 1, except that `pseudoArclength` may evaluate slightly past 1. Validate `epsilon` as real and finite only.
 - Implements `eq:hh-dynamics`, `eq:hh-jacobian`.
@@ -222,7 +222,7 @@ segment = coa.shooting.propagateSegment(start_time, duration, state_0, epsilon, 
 ```
 patches = coa.shooting.discretizeReference(halo_state, period, revolutions, per_revolution, start_time, parameters)
 ```
-- Converts CR3BP velocity to pulsating velocity: v = n̄(start_time)·u (`frameScales`).
+- Converts CR3BP velocity to pulsating velocity: v = n̄(start_time)·u (`coa.frame.scales`).
 - Propagates [state; Kepler time] at ε = 0 with dK/dτ = n̄(τ), and stops on the `ode113` event K = revolutions·period.
 - Samples n = revolutions·per_revolution + 1 points evenly in τ with `deval`. Returns `states` 6×n, `epochs` 1×n, `durations` 1×(n−1), `kepler_times` 1×n, `start_time`.
 - Implements `eq:hh-reference`.

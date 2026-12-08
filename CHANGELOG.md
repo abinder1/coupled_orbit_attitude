@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Unreleased]
+- `coa.sim.internal.frameScales` is now public as `coa.frame.scales` and also
+  returns the mass ratio `mu`.
 - Added `coa.frame.lunarApsides` and a synthetic apsis visualization.
 - Pseudo-arclength continuation now defaults to adaptive steps with retry
   diagnostics and residual-evaluation counts; select `step_control = 'fixed'`

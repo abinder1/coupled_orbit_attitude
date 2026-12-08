@@ -10,7 +10,8 @@ The rotating-to-pulsating and pulsating-to-rotating state and acceleration
 maps, and the Earth-Moon separation, are in `emframe.orbit`
 (`rotatingToPulsating`, `pulsatingToRotating`, `*Acceleration`,
 `earthMoonSeparation`). `coa.frame.pulsatingFrameScales` adds the Kepler time
-scale the filter's CR3BP model uses, and `coa.frame.pulsatingThreeBodyJacobian`
+scale the filter's CR3BP model uses; `coa.frame.scales(time, parameters)`
+evaluates it at a solver time, with the mass ratio `mu`; and `coa.frame.pulsatingThreeBodyJacobian`
 maps the 18-element pulsating state. The pulsating state is `[rho; v]`, where
 `v = d(rho)/dt` in the integrator's time unit (`d(rho)/d(tau)` in solver
 units), the same convention as `emframe.dynamics.pulsatingRotating`.

@@ -20,7 +20,7 @@ function patches = discretizeReference(halo_state, period, revolutions, ...
         parameters (1, 1) struct
     end
 
-    frame = coa.sim.internal.frameScales(start_time, parameters);
+    frame = coa.frame.scales(start_time, parameters);
     state = [halo_state(1:3); frame.rate * halo_state(4:6); 0];
     target = revolutions * period;
     count = revolutions * per_revolution + 1;
@@ -35,7 +35,7 @@ function patches = discretizeReference(halo_state, period, revolutions, ...
     current_time = start_time;
 
     for k = 1:numel(solutions)
-        frame = coa.sim.internal.frameScales(current_time, parameters);
+        frame = coa.frame.scales(current_time, parameters);
         span = 1.1 * (target - state(7)) / frame.rate;
         end_time = current_time + span;
         if ~isfinite(end_time) || end_time <= current_time
@@ -79,7 +79,7 @@ function patches = discretizeReference(halo_state, period, revolutions, ...
 end
 
 function derivative = referenceDerivative(time, augmented, parameters)
-    frame = coa.sim.internal.frameScales(time, parameters);
+    frame = coa.frame.scales(time, parameters);
     flow = coa.shooting.homotopyDynamics(time, augmented(1:6), 0, parameters);
     derivative = [flow; frame.rate];
 end

@@ -47,7 +47,7 @@ classdef DiscretizeReferenceTest < matlab.unittest.TestCase
             state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
             discretize = @coa.shooting.discretizeReference;
             patches = discretize(state, 0.08, 1, 3, 0.12, parameters);
-            frame = coa.sim.internal.frameScales(patches.start_time, parameters);
+            frame = coa.frame.scales(patches.start_time, parameters);
             tc.verifyEqual(patches.states(4:6, 1), frame.rate * state(4:6), ...
                            'AbsTol', 1e-14);
             tc.verifyEqual(patches.kepler_times(end), 0.08, 'AbsTol', 1e-10);

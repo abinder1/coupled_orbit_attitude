@@ -25,7 +25,6 @@ classdef FilterRunTest < matlab.unittest.TestCase
             import coa.sim.makeInitialEstimate
             import coa.sim.internal.calibratedProcessNoise
             import coa.sim.internal.filterDynamicsFunction
-            import coa.sim.internal.frameScales
             import coa.sim.internal.initialCovariance
 
             % The pulsating covariance maps back to the rotating one through J,
@@ -33,7 +32,7 @@ classdef FilterRunTest < matlab.unittest.TestCase
             [parameters, config] = syntheticScenarioInputs();
             [state, covariance, factor] = makeInitialEstimate(config, parameters);
             [rotating_covariance, rotating_factor] = initialCovariance(config);
-            frame = frameScales(0, parameters);
+            frame = coa.frame.scales(0, parameters);
             jacobian = @coa.frame.pulsatingThreeBodyJacobian;
             J = jacobian(frame.separation, frame.separation_rate);
 
@@ -47,7 +46,7 @@ classdef FilterRunTest < matlab.unittest.TestCase
             rhs = filterDynamicsFunction(config, parameters, noise);
             time = config.duration / 2;
             derivative = rhs(time, [state; covariance(:)]);
-            frame = frameScales(time, parameters);
+            frame = coa.frame.scales(time, parameters);
             force = parameters.force;
             mu = force.moon_gm / (force.earth_gm + force.moon_gm);
             payload = state([7:9, 16:18]);

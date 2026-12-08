@@ -45,7 +45,7 @@ in the derivation.
 
 | Label | Implementation |
 |---|---|
-| `eq:pf-scaled-frame` | [`coa.sim.internal.frameScales`](../../toolbox/+coa/+sim/+internal/frameScales.m), [`emframe.prepareScaledDynamics`](../../external/ephem_integrator/toolbox/+emframe/prepareScaledDynamics.m) |
+| `eq:pf-scaled-frame` | [`coa.frame.scales`](../../toolbox/+coa/+frame/scales.m), [`emframe.prepareScaledDynamics`](../../external/ephem_integrator/toolbox/+emframe/prepareScaledDynamics.m) |
 | `eq:pf-scaled-ephemeris` | [`emframe.prepareScaledDynamics`](../../external/ephem_integrator/toolbox/+emframe/prepareScaledDynamics.m) |
 
 ## 3. Coordinate, velocity, and acceleration maps

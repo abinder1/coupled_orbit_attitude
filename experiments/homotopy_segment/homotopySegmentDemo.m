@@ -34,7 +34,7 @@ function result = homotopySegmentDemo(config_path)
     force = parameters.force;
     mu = force.moon_gm / (force.earth_gm + force.moon_gm);
     [state_0, ~] = coa.orbit.correctHalo(config.halo_state, 2.78261469, mu);
-    frame = coa.sim.internal.frameScales(start_time, parameters);
+    frame = coa.frame.scales(start_time, parameters);
     state_0(4:6) = frame.rate * state_0(4:6);
     ode_options = odeset('RelTol', 1e-13, 'AbsTol', 1e-13);
 

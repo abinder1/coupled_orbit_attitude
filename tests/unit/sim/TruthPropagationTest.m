@@ -110,13 +110,12 @@ classdef TruthPropagationTest < matlab.unittest.TestCase
 
         function pulsatingInitializationPreservesPhysicalSpinAndRate(tc)
             % Check that pulsating initialization preserves physical spin and rate.
-            import coa.sim.internal.frameScales
             import coa.sim.internal.makeInitialState
 
             [parameters, config] = syntheticScenarioInputs();
             config.tether_length_rate = -0.001;
             initial = makeInitialState(config, parameters);
-            frame = frameScales(0, parameters);
+            frame = coa.frame.scales(0, parameters);
             d = initial(4:6) - initial(1:3);
             w = initial(13:15) - initial(10:12);
             separation = frame.separation * d;
@@ -234,7 +233,7 @@ end
 
 function rotating = pulsatingToRotating(state, time, parameters)
     % Map an 18-element pulsating state to rotating at time.
-    frame = coa.sim.internal.frameScales(time, parameters);
+    frame = coa.frame.scales(time, parameters);
     rotating = zeros(18, 1);
 
     for body = 1:3
