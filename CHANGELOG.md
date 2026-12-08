@@ -1,6 +1,9 @@
 # Changelog
 
 ## [Unreleased]
+- Construct the perigee experiment's CR3BP reference by stacking periodic
+  revolutions, checking closure rather than accumulating unstable long-arc
+  propagation errors.
 - Pinned emframe v0.4.0 and use its analytic pulsating state Jacobian for
   homotopy variational equations.
 - Compute the segment start-epoch partial using the flow identity, eliminating

@@ -5,8 +5,10 @@ function [patches, retained_index] = paddedReference(halo, period, retained_time
     % PADDEDREFERENCE Sample a halo with perigee at the first retained patch.
     %   [patches, retained_index] = ephemerisHaloSupport.paddedReference(
     %   halo, period, retained_time, parameters, options) places the requested
-    %   padding before the retained arc. The first retained patch is exactly at
-    %   retained_time, not at an evenly spaced solver-time approximation.
+    %   padding before the retained arc. Each revolution starts from the same
+    %   periodic halo phase, with velocity scaled by the local Kepler rate.
+    %   The first retained patch is exactly at retained_time. The supplied halo
+    %   and period must close to 1e-8 in rotating CR3BP state units.
     validateattributes(options.revolutions, {'double'}, ...
                        {'scalar', 'integer', 'positive', 'finite'});
     validateattributes(options.padding_before, {'double'}, ...
@@ -31,7 +33,7 @@ function [patches, retained_index] = paddedReference(halo, period, retained_time
     for k = 1:options.padding_before
         current_time = epochs(1);
         frame = coa.frame.scales(current_time, parameters);
-        state = [states(:, 1); 0];
+        state = [halo(1:3); frame.rate * halo(4:6); 0];
         end_time = current_time - 1.5 * period / frame.rate;
         solution = ode113(rhs, [current_time, end_time], state, ode_options);
         if isempty(solution.xe)
@@ -40,6 +42,9 @@ function [patches, retained_index] = paddedReference(halo, period, retained_time
         end
         backward_epochs = linspace(solution.xe(end), current_time, per_rev + 1);
         backward = deval(solution, backward_epochs);
+        frame = coa.frame.scales(backward_epochs(1), parameters);
+        checkClosure(backward(1:6, 1), frame.rate, halo);
+        backward(1:6, 1) = [halo(1:3); frame.rate * halo(4:6)];
         epochs = [backward_epochs(1:end - 1), epochs];
         states = [backward(1:6, 1:end - 1), states];
         kepler_times = [(options.padding_before - k + 1) * period + ...
@@ -48,10 +53,11 @@ function [patches, retained_index] = paddedReference(halo, period, retained_time
     retained_index = options.padding_before * per_rev + 1;
     current_time = retained_time;
     for k = 1:options.revolutions - options.padding_before
-        frame = coa.frame.scales(current_time, parameters);
-        current_halo = [states(1:3, end); states(4:6, end) / frame.rate];
-        next = coa.shooting.discretizeReference(current_halo, period, 1, ...
+        next = coa.shooting.discretizeReference(halo, period, 1, ...
                                                 per_rev, current_time, parameters);
+        frame = coa.frame.scales(next.epochs(end), parameters);
+        checkClosure(next.states(:, end), frame.rate, halo);
+        next.states(:, end) = [halo(1:3); frame.rate * halo(4:6)];
         states = [states, next.states(:, 2:end)];
         epochs = [epochs, next.epochs(2:end)];
         kepler_times = [kepler_times, ...
@@ -62,6 +68,16 @@ function [patches, retained_index] = paddedReference(halo, period, retained_time
     patches = struct('states', states, 'epochs', epochs, ...
                      'durations', diff(epochs), 'kepler_times', kepler_times, ...
                      'start_time', epochs(1));
+end
+
+function checkClosure(state, rate, halo)
+    rotating = [state(1:3); state(4:6) / rate];
+    mismatch = norm(rotating - halo, Inf);
+    if ~isfinite(mismatch) || mismatch > 1e-8
+        error('ephemerisHaloSupport:paddedReference:NonperiodicHalo', ...
+              'The halo does not close after one revolution (state mismatch %.3g).', ...
+              mismatch);
+    end
 end
 
 function derivative = referenceDerivative(time, state, parameters)

@@ -45,6 +45,9 @@ For the single-perigee halo homotopy, run
 The longer `ephemerisHaloLongBaseline.m` experiment retains eight revolutions
 with two padding revolutions on each side. Both write local, Git-ignored run
 folders, including independent per-patch state and physical position defects.
+Their CR3BP reference stacks the corrected periodic halo one revolution at a
+time, scaling velocity by the local Kepler rate; it checks one-revolution
+closure instead of accumulating numerical drift across the full arc.
 The position defect compares both states at the propagated segment end epoch;
 the existing solver-unit state infinity norm remains the continuity gate.
 The homotopy uses emframe's analytic state Jacobian and the flow identity for

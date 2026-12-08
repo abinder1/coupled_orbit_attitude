@@ -33,7 +33,7 @@ classdef EphemerisHaloSupportTest < matlab.unittest.TestCase
         end
 
         function circularPaddedReferenceValidatesAndDetectsBrokenPatch(tc)
-            [parameters, ~] = circularEphemerisInputs();
+            [parameters, mu] = circularEphemerisInputs();
             scales = struct('length', 1, 'time', 1, 'origin_et', 0);
             parameters.force.scales = scales;
             parameters.ephemeris.scales = scales;
@@ -42,7 +42,7 @@ classdef EphemerisHaloSupportTest < matlab.unittest.TestCase
             options.time_scale = 1;
             options.per_revolution = 2;
             options.samples_per_segment = 8;
-            halo = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
+            halo = equilibriumHalo(mu);
             retained_time = 0.3;
             reference = @ephemerisHaloSupport.paddedReference;
             [patches, index] = reference(halo, 0.08, retained_time, ...
@@ -122,13 +122,13 @@ classdef EphemerisHaloSupportTest < matlab.unittest.TestCase
         end
 
         function longPaddedReferenceKeepsAnchorAndRevolutionCount(tc)
-            [parameters, ~] = circularEphemerisInputs();
+            [parameters, mu] = circularEphemerisInputs();
             options = ephemerisHaloSupport.homotopyOptions();
             options.revolutions = 12;
             options.padding_before = 2;
             options.retained_revolutions = 8;
             options.per_revolution = 2;
-            halo = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
+            halo = equilibriumHalo(mu);
             reference = @ephemerisHaloSupport.paddedReference;
             [patches, index] = reference(halo, 0.08, 0.3, parameters, options);
             tc.verifyEqual(index, 5);
@@ -140,6 +140,40 @@ classdef EphemerisHaloSupportTest < matlab.unittest.TestCase
             options.retained_revolutions = 11;
             tc.verifyError(@() reference(halo, 0.08, 0.3, parameters, options), ...
                            'ephemerisHaloSupport:paddedReference:InvalidPadding');
+        end
+
+        function longReferenceStacksPeriodicHaloWithoutDrift(tc)
+            [parameters, mu] = circularEphemerisInputs();
+            config = coa.sim.ScenarioConfig();
+            [halo, period] = coa.orbit.correctHalo(config.halo_state, 2.78261469, mu);
+            options = ephemerisHaloSupport.homotopyOptions();
+            options.revolutions = 12;
+            options.padding_before = 2;
+            options.retained_revolutions = 8;
+            options.per_revolution = 2;
+            patches = ephemerisHaloSupport.paddedReference(halo, period, 0.3, ...
+                                                           parameters, options);
+            tc.verifyEqual(patches.states(:, 1:2:end), repmat(halo, 1, 13), ...
+                           'AbsTol', 1e-10);
+            rhs = @(~, x) [x(4:6); coa.orbit.cr3bp(x, mu)];
+            solution = ode113(rhs, [0, period / 2], halo, ...
+                              odeset('RelTol', 1e-13, 'AbsTol', 1e-13));
+            midpoint = solution.y(:, end);
+            tc.verifyEqual(patches.states(:, 2:2:end), repmat(midpoint, 1, 12), ...
+                           'AbsTol', 1e-8);
+            variables = coa.shooting.packVariables(patches);
+            constraints = coa.shooting.continuityConstraints(variables, 0, ...
+                                                             patches, parameters);
+            tc.verifyLessThan(norm(constraints, Inf), 1e-8);
+        end
+
+        function rejectsNonperiodicReference(tc)
+            [parameters, ~] = circularEphemerisInputs();
+            options = ephemerisHaloSupport.homotopyOptions();
+            state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
+            reference = @ephemerisHaloSupport.paddedReference;
+            tc.verifyError(@() reference(state, 0.08, 0.3, parameters, options), ...
+                           'ephemerisHaloSupport:paddedReference:NonperiodicHalo');
         end
 
         function propagateMatchesShootingSegment(tc)
@@ -155,4 +189,14 @@ classdef EphemerisHaloSupportTest < matlab.unittest.TestCase
         end
 
     end
+end
+
+function halo = equilibriumHalo(mu)
+    x = fzero(@(value) collinearAcceleration(value, mu), [0.7, 0.85]);
+    halo = [x; 0; 0; 0; 0; 0];
+end
+
+function value = collinearAcceleration(x, mu)
+    acceleration = coa.orbit.cr3bp([x; 0; 0; 0; 0; 0], mu);
+    value = acceleration(1);
 end

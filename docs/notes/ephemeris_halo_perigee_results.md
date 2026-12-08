@@ -9,6 +9,16 @@ corrected CR3BP halo into a DE440 ephemeris-model trajectory. The default force
 model includes eleven point-mass attractors (Sun, Mercury, Venus, Earth, Moon,
 and Mars through Pluto barycenters) and a solar first-post-Newtonian term.
 
+The later 12-revolution experiments used a reference propagated sequentially
+from one revolution to the next. Inspection showed that reference departing
+far from the halo, so those long-run continuations do not establish an
+eight-revolution halo-shaped result. The revised experiment stacks the
+corrected periodic halo by revolution, adjusting velocities for the local
+Kepler rate and checking closure. At the same DE440 epoch, independent
+state-only propagations of all 12 stacked segments gave a maximum patch
+defect of 1.576e-12 in solver units and a maximum position defect of
+0.284 mm. This is a reference check, not an epsilon-one homotopy result.
+
 The four-segment trial
 [`20261208_015542_954`](../../runs/ephemeris_halo/20261208_015542_954/report.md)
 reached epsilon = 1 and passed the specified checks with an accepted-path
