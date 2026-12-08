@@ -16,17 +16,18 @@ function options = homotopyOptions()
     options.halo_state = base.halo_state;
     options.period_guess = 2.78261469;
     options.revolutions = 4;
-    options.per_revolution = 4;
+    options.per_revolution = 2;
     options.retained_revolutions = 2;
     options.padding_before = 1;
     options.epoch_margin_days = 5;
-    options.residual_tolerance = 1e-9;
-    options.step_tolerance = 1e-8;
+    options.residual_tolerance = 1e-8;
+    options.step_tolerance = 1e-7;
     options.continuation = struct('initial_step', 0.1, ...
+                                  'max_step', 0.3, ...
                                   'max_corrector_iterations', 8, ...
                                   'target_iterations', 4);
-    options.segment = struct('ode', odeset('RelTol', 1e-10, 'AbsTol', 1e-10), ...
-                             'epoch_step', 1e-4);
+    options.segment = struct('ode', odeset('RelTol', 1e-9, 'AbsTol', 1e-9), ...
+                             'epoch_step', 1e-3);
     options.validation_ode = odeset('RelTol', 1e-12, 'AbsTol', 1e-12);
     options.validation_tolerance = 1e-7;
     options.samples_per_segment = 40;

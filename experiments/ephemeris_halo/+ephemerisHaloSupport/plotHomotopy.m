@@ -1,9 +1,9 @@
 % Copyright (c) 2026 Andrew Binder
 
-function plotHomotopy(result, reference, validation, options)
+function plotHomotopy(result, reference, validation, options, parameters)
     % PLOTHOMOTOPY Plot continuation, retained geometry and validation.
     %   ephemerisHaloSupport.plotHomotopy(result, reference, validation,
-    %   options) follows options.plot_modes: 'save', 'show' or 'off'.
+    %   options, parameters) follows options.plot_modes: 'save', 'show' or 'off'.
     variables = coa.shooting.packVariables(reference);
     unknowns = [result.path.unknowns];
     displacement = unknowns(1:numel(variables), :) - variables;
@@ -56,8 +56,17 @@ function plotHomotopy(result, reference, validation, options)
         retained = times >= result.patches.epochs(first) & ...
                    times <= result.patches.epochs(last);
         trajectory = validation.pulsating(:, retained);
-        plot3(ax, reference.states(1, first:last), reference.states(2, first:last), ...
-              reference.states(3, first:last), 'k.-', 'DisplayName', 'CR3BP patches');
+        reference_arc = [];
+        for k = first:last - 1
+            span = reference.epochs(k) + [0, reference.durations(k)];
+            solution = ephemerisHaloSupport.propagate(span, reference.states(:, k), ...
+                                                      0, parameters, ...
+                                                      options.validation_ode);
+            sample_times = linspace(span(1), span(2), options.samples_per_segment + 1);
+            reference_arc = [reference_arc, deval(solution, sample_times)];
+        end
+        plot3(ax, reference_arc(1, :), reference_arc(2, :), reference_arc(3, :), ...
+              'k-', 'DisplayName', 'CR3BP reference');
         hold(ax, 'on');
         plot3(ax, trajectory(1, :), trajectory(2, :), trajectory(3, :), 'b-', ...
               'DisplayName', 'Ephemeris shooting arcs');
@@ -83,7 +92,7 @@ function plotHomotopy(result, reference, validation, options)
     if ~strcmp(options.plot_modes.validation, 'off')
         fig = figure('Name', 'Independent validation', 'Color', 'w', 'Visible', ...
                      visibility(options.plot_modes.validation));
-        layout = tiledlayout(fig, 1, 2, 'TileSpacing', 'compact');
+        layout = tiledlayout(fig, 2, 2, 'TileSpacing', 'compact');
         ax = nexttile(layout);
         semilogy(ax, max(validation.segment_error, realmin), '.-');
         hold(ax, 'on');
@@ -100,6 +109,27 @@ function plotHomotopy(result, reference, validation, options)
         xlabel(ax, 'Solver time');
         ylabel(ax, 'Position difference (km)');
         title(ax, 'Independent inertial frame cross-check');
+        first = validation.retained_first;
+        last = validation.retained_last;
+        retained = validation.times >= result.patches.epochs(first) & ...
+                   validation.times <= result.patches.epochs(last);
+        difference = validation.ballistic_inertial - ...
+                     validation.emb_inertial(:, retained);
+        days = (validation.retained_times - result.patches.epochs(first)) * ...
+               options.time_scale / 86400;
+        ax = nexttile(layout);
+        plot(ax, days, vecnorm(difference(1:3, :), 2, 1) * options.length_scale);
+        grid(ax, 'on');
+        xlabel(ax, 'Days from retained start');
+        ylabel(ax, 'Position difference (km)');
+        title(ax, 'Ballistic versus shooting');
+        ax = nexttile(layout);
+        plot(ax, days, vecnorm(difference(4:6, :), 2, 1) * ...
+             options.length_scale / options.time_scale * 1000);
+        grid(ax, 'on');
+        xlabel(ax, 'Days from retained start');
+        ylabel(ax, 'Velocity difference (m/s)');
+        title(ax, 'Ballistic versus shooting');
         finishPlot(fig, options.plot_modes.validation, options.output_folder, ...
                    'validation.png');
     end

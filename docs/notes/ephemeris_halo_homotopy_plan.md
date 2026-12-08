@@ -321,13 +321,14 @@ result = coa.shooting.continueHomotopy(patches, parameters, Name=Value)
   `1e-7` solver-unit threshold for independent continuity and frame checks.
   The eight-epoch spacing is deferred to Step 12.
 - Runtime experiment: the user authorized fewer patches and looser continuation
-  tolerances to reach epsilon one faster. The initial comparison uses four
-  segments per revolution, integration tolerances `1e-10`, KKT residual
-  tolerance `1e-9`, and step tolerance `1e-8`; independent validation retains
-  its `1e-12` integration tolerances and `1e-7` acceptance threshold.
+  tolerances to reach epsilon one faster. A successful perigee trial used two
+  segments per revolution, integration tolerances `1e-9`, KKT residual
+  tolerance `1e-8`, and step tolerance `1e-7`; independent validation retains
+  its `1e-12` integration tolerances and `1e-7` acceptance threshold. This
+  setting is demonstrated for one epoch, not certified for the later sweep.
 - The folder already holds the halo correction, apsides, segment, reference-continuity, circular-continuation and scalar-fold demos, and `+ephemerisHaloSupport/propagate.m`, which integrates `coa.shooting.homotopyDynamics` with `ode113` and errors on early stops.
 - `+ephemerisHaloSupport/homotopyOptions.m`: modeled on `tetherFilterDemoSupport.demoOptions`, it returns a struct with:
-  - `config_path` (reuse `experiments/tether_filter/ephemeris-truth-config.json`), `search_start_et`, `length_scale` and `time_scale` (the filter's values), the halo seed and period, `revolutions` 4, `per_revolution` 4, `retained_revolutions` 2, `epoch_margin_days` 5;
+  - `config_path` (reuse `experiments/tether_filter/ephemeris-truth-config.json`), `search_start_et`, `length_scale` and `time_scale` (the filter's values), the halo seed and period, `revolutions` 4, `per_revolution` 2, `retained_revolutions` 2, `epoch_margin_days` 5;
   - the continuation and ODE options, `plot_modes` and `output_folder` (`runs/ephemeris_halo/<timestamp>`).
 - `prepareEpochParameters(data, start_et, span_s, options)`: window = [start_et − margin, start_et + span_s + margin]. Calls `emframe.prepareScaledDynamics(data, window, emframe.makeForceModel(emframe.de440.constants(data)), scales)`, the same force model as `coa.sim.prepareEphemeris`, and returns parameters and τ₁.
 - `validateResult(result, parameters, options)` (old §8):
