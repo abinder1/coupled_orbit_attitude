@@ -62,22 +62,20 @@ The CR3BP blocks follow from \eqref{eq:pf-cr3bp-jacobian} and
 % IMPL: toolbox/+coa/+shooting/homotopyDynamics.m
 
 For the ephemeris model, write $f_{\mathrm P}=[v;a_{\mathrm P}]$. Its
-acceleration Jacobian is evaluated by central differences at fixed $\tau$.
-For state component $j$, let $h_j=\delta\max(1,|x_j|)$, with
-$\delta=10^{-6}$. Then
+state Jacobian is evaluated analytically at fixed $\tau$ by
+\texttt{emframe.dynamics.pulsatingRotating}:
 \begin{equation}\label{eq:hh-ephemeris-jacobian}
 A_{\mathrm P}=
 \begin{bmatrix}
 0&I_3\\
 \partial a_{\mathrm P}/\partial\rho&
 \partial a_{\mathrm P}/\partial v
-\end{bmatrix},\qquad
-\frac{\partial a_{\mathrm P}}{\partial x_j}\simeq
-\frac{a_{\mathrm P}(\tau,x+h_je_j)-a_{\mathrm P}(\tau,x-h_je_j)}
-{2h_j},
+\end{bmatrix}.
 \end{equation}
-with truncation error $O(h_j^2)$.
-% IMPL: toolbox/+coa/+orbit/ephemerisPulsatingJacobian.m
+The emframe pulsating rotating frame primer gives its gravity, transport,
+and velocity-dependent forcing terms in equations \texttt{eq:stm-jacobian},
+\texttt{eq:gravity-gradient}, and \texttt{eq:stm-forcing}.
+% IMPL: toolbox/+coa/+shooting/homotopyDynamics.m
 
 On a segment starting at $(\tau_i,x_i)$ with duration $\Delta\tau_i$, the
 state transition matrix and the sensitivity to $\epsilon$ satisfy
@@ -94,13 +92,18 @@ The final state $x_{f,i}$ and its segment partial derivatives are therefore
 \frac{\partial x_{f,i}}{\partial\Delta\tau_i}
 &=f(\tau_i+\Delta\tau_i,x_{f,i};\epsilon),\\
 \frac{\partial x_{f,i}}{\partial\epsilon}&=w_{\epsilon,i},&
-\frac{\partial x_{f,i}}{\partial\tau_i}&\simeq
-\frac{x_f(\tau_i+h,x_i,\Delta\tau_i;\epsilon)
--x_f(\tau_i-h,x_i,\Delta\tau_i;\epsilon)}{2h}.
+\frac{\partial x_{f,i}}{\partial\tau_i}&=
+f(\tau_i+\Delta\tau_i,x_{f,i};\epsilon)
+-\Phi_i f(\tau_i,x_i;\epsilon).
 \end{aligned}
 \end{equation}
-The epoch difference shifts the segment start epoch while holding its initial
-state and duration fixed.
+The epoch derivative shifts the segment start and end epochs together while
+holding the initial state and duration fixed. The identity follows by
+differentiating the flow composition property with respect to the initial
+time and adding the end-time derivative. Fixed interior ephemeris boundaries
+do not change the identity; at a discontinuous endpoint, one-sided
+derivatives may differ. Numerical integration still requires convergence
+checks across granule edges.
 % IMPL: toolbox/+coa/+shooting/propagateSegment.m
 
 \subsection{Multiple shooting and KKT system}

@@ -68,6 +68,10 @@ Symbol & Code name & Units & Meaning \\
 \endfoot
 $\epsilon$ & \texttt{epsilon} & -- & Homotopy parameter, from CR3BP (0) to ephemeris (1) \\
 $f_{\mathrm C}$, $f_{\mathrm P}$ & -- & solver & Kepler-rate CR3BP and ephemeris pulsating dynamics \\
+$A_{\mathrm C}$, $A_{\mathrm P}$ & \texttt{cr3bp\_jacobian}, \texttt{ephemeris\_jacobian} & mixed & State Jacobians of the two models \\
+$\Phi_i$ & \texttt{segment.stm} & mixed & Segment state transition matrix \\
+$w_{\epsilon,i}$ & \texttt{segment.d\_depsilon} & solver & Segment final-state sensitivity to $\epsilon$ \\
+$x_{f,i}$ & \texttt{segment.final\_state} & solver & Propagated final state of segment $i$ \\
 $x_i$ & \texttt{patches.states(:, i)} & solver & State at patch $i$, $[\rho;v]$ \\
 $\tau_i$ & \texttt{patches.epochs(i)} & solver & Patch epoch; $\tau_1$ is fixed \\
 $\Delta\tau_i$ & \texttt{patches.durations(i)} & solver & Duration of segment $i$ \\

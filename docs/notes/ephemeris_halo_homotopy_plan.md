@@ -1,8 +1,8 @@
 # Ephemeris Halo Homotopy: Implementation Plan (v2)
 
 Replaces the Artifact "Ephemeris Halo Homotopy: Implementation Plan" (Nov 24,
-2026, checked against coa e83f8cb / emframe 6207edb). This version is checked
-against coa `main` 9965be1 and emframe `main` 4da1729 (v0.3.1+docs).
+2026, checked against coa e83f8cb / emframe 6207edb). This plan is updated
+for the analytic state Jacobian in emframe v0.4.0.
 
 **Audience:** an implementing agent. Read `CLAUDE.md` in both repositories first.
 Their conventions bind every step: help format, `arguments` blocks, extra outputs
@@ -16,14 +16,14 @@ math authority.** Step 1 writes the derivation, and the code follows it.
 ## 0. Decisions (approved 2026-12-07)
 
 The user approved the recommended option for every decision, D1–D7. The
-alternatives column is kept for reference; take an alternative only when a
-gate in §6 sends you to it, and ask the user first.
+alternatives column is kept for reference. D3 was superseded by the user's
+approval of the v0.4.0 analytic Jacobian and the epoch flow identity.
 
 | # | Question | Recommended | Alternative | Effect of the alternative |
 |---|---|---|---|---|
 | D1 | Homotopy-parameter symbol. `pulsating_filter.tex` already uses λ for Kepler time. | ε (code: `epsilon`) | Rename the Kepler time | Edits to the published filter section |
 | D2 | CR3BP end f_C | **Kepler-rate pulsating CR3BP**, the filter's own model (`coa.orbit.pulsatingCr3bp` with `coa.frame.scales`) | The autonomous CR3BP in τ (old plan) | Old plan §1–2. f_C becomes autonomous and the reference halo is sampled, not propagated. The path then has to absorb the ±11% frame-rate swing (old §12 risk 1). |
-| D3 | Source of the ephemeris Jacobian A_P and the epoch partial | **coa-side finite differences:** central differences of `emframe.dynamics.pulsatingRotating` for A_P, and central differences of the segment propagation for ∂x_f/∂τ_i. **No emframe changes.** | Analytic partials in emframe (old §3.2, §4): Moon at nd = 4, EMB at nd = 3, Sun acceleration, breakpoints, left limits, ω̈ and ℓ⃛, plus new outputs on four functions | About 600 lines across both repos. A new public emframe signature, which emframe's CLAUDE.md says to design with you. Kept as the upgrade path (Step 13). |
+| D3 | Source of the ephemeris Jacobian A_P and the epoch partial | **Superseded:** use the analytic state Jacobian from emframe v0.4.0 and the flow identity for the start-epoch partial. | None for the current implementation | No explicit time partial or shifted-epoch propagation is needed. |
 | D4 | Hessian | Gauss–Newton only (H = W) | Staged GN → BFGS → L-BFGS (old §5.4) | Only if GN visibly stalls |
 | D5 | Path stalls | No fidelity-staging code. If a path stalls, stop and report. | Staged f_P with a second parameter (old §6.8) | Added only after a real stall |
 | D6 | Granule breakpoints (integrator restarts at DE440 granule edges) | Not up front. Step 11 measures whether ode113 at 1e-12 loses accuracy across granule edges. | Expose `prepared.breakpoints` from emframe now | Small emframe API addition (Step 13b) |
@@ -39,13 +39,12 @@ shorter path than the old plan's, and it reuses code the filter already
 tests. The cost is that f_C now depends on τ, so the epoch partial is nonzero
 at ε = 0. D3 handles that.
 
-Why D3 is recommended: Newton and the tangent only need Jacobians accurate to
-about 1e-8 relative, and the converged solution does not depend on Jacobian
-error. All of the Jacobian code sits behind one coa function,
-`coa.orbit.ephemerisPulsatingJacobian`, so switching to analytic partials later
-changes that one function plus emframe. Also, the epoch partial taken from
-finite differences of the propagation crosses DE440 granule jumps correctly
-without the saltation/epoch-jump formula (old §4.3).
+Under D3, emframe evaluates A_P analytically at fixed epoch, including the
+solar 1PN terms. The segment integrates the STM and epsilon sensitivity and
+computes the start-epoch partial as f_f − Φ f_0. These formulas are analytic;
+their numerical values still depend on integration accuracy. Fixed interior
+granule boundaries do not change the identity; endpoint discontinuities need
+one-sided interpretation and the Step 11 numerical study remains open.
 
 ---
 
@@ -55,12 +54,12 @@ without the saltation/epoch-jump formula (old §4.3).
 |---|---|
 | `ephem_integrator` functions `pulsatingRotatingDerivative`, `+interp/prepareScalarDe440`, `prepareDe440BodyStates` | Namespace `emframe`: `emframe.dynamics.pulsatingRotating`, `emframe.de440.prepareScalar`, `emframe.de440.prepareBodyStates`, `emframe.de440.prepareDynamicsEphemeris` |
 | Plumbing missing: coa → emframe dependency, DE440 paths | Done. The submodule is at `external/ephem_integrator`, and `buildfile` adds it to the path. DE440 is read through `emframe.de440.load(config_path)` with a JSON config (see `experiments/tether_filter/ephemeris-truth-config.example.json`). |
-| "Freeze and pin the submodule" step | Normal submodule bump, needed only if emframe changes (D3/D6 alternatives) |
-| Moon at nd = 3 is the evaluator's cap | Still true; nd = 4 is needed only for analytic partials |
+| "Freeze and pin the submodule" step | Normal submodule pin; emframe v0.4.0 supplies the analytic state Jacobian |
+| Moon at nd = 3 is the evaluator's cap | Still true; the state Jacobian and epoch identity need no higher time derivatives |
 | `examples/ephemerisHaloHomotopy.m` | coa has no `examples/`. Experiments live in `experiments/<topic>/`, with support packages `+<topic>Support/`, and outputs go to the git-ignored `runs/`. |
 | τ₁ = 0 at the start epoch | `prepareScaledDynamics` puts τ = 0 at `window(1)`. With a margin before ET₀, τ₁ = (ET₀ − window(1))/T*. |
 | f_C autonomous in τ | D2: the Kepler-rate model the filter already uses |
-| 54 equations per segment (state, STM, λ, epoch) | 48 (state, STM, ε). The epoch partial comes from two extra state-only propagations. |
+| 54 equations per segment (state, STM, λ, epoch) | 48 (state, STM, ε). The epoch partial follows from the flow identity. |
 | Synthetic circular ephemeris helper in emframe | coa test fixture built from function handles. emframe's `prepared` struct is just handles, so emframe needs no change. |
 | Symbols λ, ν, T_i, W, F, t, G | Clash with `nomenclature.tex` (Kepler time λ, innovation ν, tension T, diffusion W_*, filter Jacobian F, time t). New symbols are in §2. |
 | BFGS/L-BFGS, fidelity staging, epoch-jump formula, fourth-order evaluator | Deferred (D3–D6) |
@@ -102,9 +101,9 @@ Every label below gets `% IMPL:` lines naming the function that implements it.
 |---|---|
 | `eq:hh-dynamics` | f = (1−ε)f_C(τ, x) + εf_P(τ, x). Both have kinematic rows v. f_C is `eq:pf-pulsating-cr3bp` with n̄(τ) and n̄_τ(τ) from `eq:pf-kepler-rate`/`eq:pf-scaled-frame`; f_P is `emframe.dynamics.pulsatingRotating`. |
 | `eq:hh-jacobian` | A(τ, x; ε) = (1−ε)A_C + εA_P. A_C comes from `eq:pf-pulsating-cr3bp`. |
-| `eq:hh-ephemeris-jacobian` | A_P lower blocks by central differences in ρ and v, with step h_j = δ·max(1, \|x_j\|), δ = 1e-6. State the O(h²) truncation error. |
+| `eq:hh-ephemeris-jacobian` | A_P is the analytic state Jacobian returned by emframe, including 1PN terms. |
 | `eq:hh-variational` | Φ' = AΦ, Φ(0) = I; w_ε' = A w_ε + (f_P − f_C), w_ε(0) = 0. |
-| `eq:hh-segment-partials` | ∂x_f/∂x_i = Φ; ∂x_f/∂Δτ_i = f(τ_i+Δτ_i, x_f; ε); ∂x_f/∂ε = w_ε; ∂x_f/∂τ_i ≈ [x_f(τ_i+h) − x_f(τ_i−h)]/2h (shift the epoch, keep the duration) |
+| `eq:hh-segment-partials` | ∂x_f/∂x_i = Φ; ∂x_f/∂Δτ_i = f_f; ∂x_f/∂ε = w_ε; ∂x_f/∂τ_i = f_f − Φ f_i (fixed initial state and duration). |
 | `eq:hh-variables` | X; τ₁ fixed |
 | `eq:hh-cost` | J = ½(X − X_ref)ᵀ𝒲(X − X_ref) |
 | `eq:hh-constraints` | c_i = [x_f,i − x_{i+1}; τ_i + Δτ_i − τ_{i+1}] |
@@ -122,14 +121,14 @@ Every label below gets `% IMPL:` lines naming the function that implements it.
 
 ## 4. Code layout
 
-**emframe: no changes** under D3/D6 as recommended.
+**emframe:** v0.4.0 supplies the state Jacobian; D6's breakpoint API remains
+deferred.
 
 **coa: new package `toolbox/+coa/+shooting/`**, with tests in `tests/unit/shooting/`.
 Two functions go in existing packages, plus one new experiment folder.
 
 ```
 toolbox/+coa/+orbit/correctHalo.m                  (new)
-toolbox/+coa/+orbit/ephemerisPulsatingJacobian.m   (new)
 toolbox/+coa/+frame/lunarApsides.m                 (new)
 toolbox/+coa/+shooting/homotopyDynamics.m
 toolbox/+coa/+shooting/propagateSegment.m
@@ -174,16 +173,17 @@ unless stated. Each function's help ends with `Implements eq:hh-... (docs/deriva
 - Implements `eq:hh-halo-correction`.
 - **Test** `tests/unit/orbit/CorrectHaloTest.m`: seed `ScenarioConfig().halo_state` (JPL μ = 0.012150585609624) with period 2.78261469. Check that it converges, that the full-period return error is < 1e-10, and that the period is within 1e-6 of the seed. A run at the DE440 μ also converges.
 
-### 5.2 `coa.orbit.ephemerisPulsatingJacobian`
+### 5.2 Analytic ephemeris state Jacobian
 ```
-[da_drho, da_dv] = coa.orbit.ephemerisPulsatingJacobian(time, pulsating, parameters)
+[derivative, jacobian] = emframe.dynamics.pulsatingRotating(time, state, parameters)
 ```
-- Central differences of `coa.orbit.ephemerisPulsatingAcceleration` in each of the 6 state entries, at fixed `time`. Step h_j = 1e-6·max(1, |x_j|).
-- Add the comment `% shortcut: central differences (~1e-10 relative, 12 RHS calls); replace with analytic partials in emframe (plan Step 13) if correction stalls or runtime dominates.`
-- Implements `eq:hh-ephemeris-jacobian`.
+- The second output is the analytic 6-by-6 state Jacobian at fixed `time`, in
+  the call's units; it is computed only when requested.
+- `coa.shooting.homotopyDynamics` implements `eq:hh-ephemeris-jacobian`.
 - **Test** in `tests/unit/orbit/EphemerisPulsatingAccelerationTest.m`, extended:
-  - On `circularEphemerisInputs`, it equals the `coa.orbit.pulsatingCr3bp` Jacobian to 1e-8.
-  - On `syntheticEphemerisInputs`, it agrees with a 4th-order stencil to 1e-7.
+  - On `circularEphemerisInputs`, it equals the `coa.orbit.pulsatingCr3bp`
+    acceleration Jacobian to 1e-12. Independent state-derivative checks
+    are also provided by emframe.
 
 ### 5.3 `coa.frame.lunarApsides`
 ```
@@ -198,7 +198,8 @@ unless stated. Each function's help ends with `Implements eq:hh-... (docs/deriva
 [derivative, jacobian, d_depsilon] = coa.shooting.homotopyDynamics(time, state, epsilon, parameters)
 ```
 - `frame = coa.frame.scales(time, parameters)` supplies n̄, n̄_τ and μ, exactly as in `coa.sim.internal.filterDerivative`. f_C = [v; pulsatingCr3bp(state, mu, frame.rate, frame.rate_dot)], and f_P = `emframe.dynamics.pulsatingRotating(time, state, parameters)`.
-- `jacobian` (6×6) and `d_depsilon` = f_P − f_C are computed only when `nargout > 1`.
+- `jacobian` (6×6) is computed when `nargout > 1`; `d_depsilon` = f_P − f_C
+  is returned when `nargout > 2`.
 - Requires 0 ≤ ε ≤ 1, except that `pseudoArclength` may evaluate slightly past 1. Validate `epsilon` as real and finite only.
 - Implements `eq:hh-dynamics`, `eq:hh-jacobian`.
 - **Test** `tests/unit/shooting/HomotopyDynamicsTest.m`:
@@ -211,7 +212,8 @@ unless stated. Each function's help ends with `Implements eq:hh-... (docs/deriva
 segment = coa.shooting.propagateSegment(start_time, duration, state_0, epsilon, parameters, Name=Value)
 ```
 - Integrates 48 equations (state, Φ(:), w_ε) with `ode113` (name-value `ode`, default RelTol = AbsTol = 1e-12) from `start_time` to `start_time + duration`.
-- The epoch partial comes from two state-only `ode113` runs starting at `start_time ± h`, h = name-value `epoch_step` (default 1e-5), each over the same `duration`. Use a central difference.
+- The epoch partial is `f(end) - stm * f(start)` with initial state and
+  duration fixed. The `epoch_step` option has been removed.
 - Returns the struct fields `final_state`, `stm`, `d_depsilon`, `d_dduration` (f at the end) and `d_dstart`.
 - Implements `eq:hh-variational`, `eq:hh-segment-partials`.
 - **Test** `tests/unit/shooting/PropagateSegmentTest.m` on `syntheticEphemerisInputs`, ε = 0.5:
@@ -360,7 +362,7 @@ result = coa.shooting.continueHomotopy(patches, parameters, Name=Value)
 | Step | Work | Gate |
 |---|---|---|
 | 1 | LaTeX section, nomenclature subsection, `main.tex` input | `latexmk -pdf main.tex` builds; user reviews the math |
-| 2 | `circularEphemerisInputs` + `ephemerisPulsatingJacobian` | 5.2 tests pass |
+| 2 | `circularEphemerisInputs` + analytic emframe Jacobian | 5.2 tests pass |
 | 3 | `correctHalo` | 5.1 tests pass |
 | 4 | `homotopyDynamics` + `propagateSegment` | 5.4, 5.5 tests pass. **Benchmark one 1.4-day segment on real DE440 at ε = 1 and report seconds.** If it takes more than about 30 s, stop and ask (go to Step 13 or `parfor`). |
 | 5 | `discretizeReference`, pack/unpack, `continuityConstraints` | 5.6–5.8 tests pass |
@@ -372,7 +374,7 @@ result = coa.shooting.continueHomotopy(patches, parameters, Name=Value)
 | 10 | Experiment support + script; first real run at the perigee epoch only | ε = 1 reached; §5.14 validation passes; user reviews the plots |
 | 11 | Granule-jump measurement (decides D6): along the converged arc, compare the segment end states from (a) plain `ode113` and (b) `ode113` restarted at each granule edge, where the edges are computed locally in the experiment from `data.record_start_jd` and the pointer granule counts | If the difference is < 1e-11, D6 stays "no". Otherwise go to Step 13b. |
 | 12 | Eight-epoch sweep | Summary table; MAT outputs with metadata |
-| 13 | *Only if a gate sent you here:* analytic partials in emframe (old §3.2–4.3, renamed to the emframe API) behind the same `ephemerisPulsatingJacobian` signature. 13b: `prepared.breakpoints`. Design the emframe public signature with the user first, then release emframe (CHANGELOG, tag) and bump the submodule. | Analytic partials match the step-2 finite differences |
+| 13 | **Done:** emframe v0.4.0 analytic state Jacobian and the epoch flow identity. Step 13b (`prepared.breakpoints`) remains deferred. | The analytic Jacobian and epoch identity pass independent checks |
 | 14 | Docs: `docs/guides/ephemeris_halo_homotopy.md` (usage + label → code map), `toolbox.md` section for `coa.shooting`, README feature list, the CLAUDE.md layout table (`coa.shooting`, `experiments/ephemeris_halo/`), CHANGELOG `[Unreleased]` | `grep -r "eq:hh-"` finds the equation, the implementation and the tests for every label |
 
 Runs are slow (see memory: demos are slow). Unit tests use the circular and
@@ -382,8 +384,12 @@ synthetic fixtures only, and real DE440 runs happen only at Steps 4, 10, 11 and 
 
 ## 7. Risks
 
-- **Cost.** Finite-difference A_P is about 13 RHS calls per step, and each RHS evaluates up to 11 bodies. The Step 4 benchmark decides between `parfor` over segments and analytic partials.
-- **Jacobian accuracy.** The finite-difference error is about 1e-10 relative. This slows Newton only near convergence, and the converged solution is unaffected. The epoch partial from propagation finite differences is accurate to about tol/h ≈ 1e-7, which is enough for Newton but limits the precision of the tangent. Watch the corrector iteration counts.
+- **Cost.** The analytic A_P avoids repeated perturbed RHS evaluations, and
+  the epoch identity avoids two extra segment propagations. Measure total
+  runtime and correction counts rather than assuming a full-run speedup.
+- **Sensitivity accuracy.** The Jacobian formula is analytic, but the STM and
+  epsilon sensitivity are integrated numerically; assess tolerance and
+  granule-edge effects, especially on unstable long segments.
 - **Folds in ε.** Pseudo-arclength handles them.
 - **Path stall.** Stop and report (D5).
 - **Adaptive-control assumptions.** The §8 iteration model and contraction safeguard are heuristics for this Gauss–Newton corrector. Compare actual residual evaluations, accepted and rejected steps, and convergence in fixed and adaptive modes; do not assume fewer Newton updates imply lower cost.
@@ -455,11 +461,9 @@ discarded converged steps that needed more than k̃ iterations.)
 
 ### 8.3 Fit to this problem
 
-- **Our corrector is not exact Newton.** Three things make it inexact:
-  - the Gauss–Newton 𝒢_Z drops the γ-weighted constraint curvature;
-  - A_P comes from finite differences, with an error of about 1e-10 relative;
-  - the epoch partial comes from finite differences of the propagation, with an
-    error of about 1e-7.
+- **Our corrector is not exact Newton.** The Gauss–Newton 𝒢_Z drops the
+  γ-weighted constraint curvature, and 𝒢_ε drops a mixed derivative. The
+  analytic first-derivative formulas are evaluated by numerical propagation.
 
   Convergence can become linear or stall; quadratic convergence and its
   κ ∝ h² premise are not guaranteed. The linear model of method B is a
@@ -545,4 +549,4 @@ per attempt, including landing and rejected attempts.
 
 [1] Howell & Pernicka 1988; [2] Marchand, Howell & Wilson 2007; [3] Pavlak 2013,
 §3.2.3.2; [4] Zimovan 2017; [5] Allgower & Georg 2003. Full citations are in the old
-Artifact; the analytic-partial derivation (old §3.2–4.3) stays there for Step 13.
+Artifact. The current state-Jacobian derivation is in the emframe primer.

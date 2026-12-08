@@ -47,6 +47,9 @@ with two padding revolutions on each side. Both write local, Git-ignored run
 folders, including independent per-patch state and physical position defects.
 The position defect compares both states at the propagated segment end epoch;
 the existing solver-unit state infinity norm remains the continuity gate.
+The homotopy uses emframe's analytic state Jacobian and the flow identity for
+start-epoch sensitivity. Remove `epoch_step` from segment options restored
+from older saved runs; that option is no longer accepted.
 
 ## Documentation
 

@@ -1,6 +1,11 @@
 # Changelog
 
 ## [Unreleased]
+- Pinned emframe v0.4.0 and use its analytic pulsating state Jacobian for
+  homotopy variational equations.
+- Compute the segment start-epoch partial using the flow identity, eliminating
+  two shifted integrations per segment. **Breaking:** the `epoch_step`
+  option was removed; remove it from saved segment option structs.
 - Added a perigee-anchored single-epoch DE440 halo homotopy experiment with
   independent validation, progress output, saved diagnostics and report.
 - Tuned that single-epoch experiment using a validated four-segment trial

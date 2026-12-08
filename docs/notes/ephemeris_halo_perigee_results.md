@@ -280,7 +280,8 @@ are motivation for reporting continuity and reference displacement; neither
 validates this experiment or implies that the methods and force models are
 identical.
 
-This result uses finite-difference dynamics sensitivities and a Gauss-Newton
-approximation. One lunar epoch, one seed and the tested tolerances do not
-establish global convergence. The DE440 granule-edge study and the other
-epochs remain for Steps 11 and 12, subject to approval.
+These historical results used the pre-v0.4.0 implementation; current runs use
+the analytic dynamics Jacobian and the flow identity for epoch sensitivity.
+The Gauss-Newton approximation remains. One lunar epoch, one seed and the
+tested tolerances do not establish global convergence. The DE440 granule-edge
+study and the other epochs remain for Steps 11 and 12, subject to approval.
