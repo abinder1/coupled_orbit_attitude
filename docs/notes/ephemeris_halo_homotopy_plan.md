@@ -28,6 +28,7 @@ gate in §6 sends you to it, and ask the user first.
 | D5 | Path stalls | No fidelity-staging code. If a path stalls, stop and report. | Staged f_P with a second parameter (old §6.8) | Added only after a real stall |
 | D6 | Granule breakpoints (integrator restarts at DE440 granule edges) | Not up front. Step 11 measures whether ode113 at 1e-12 loses accuracy across granule edges. | Expose `prepared.breakpoints` from emframe now | Small emframe API addition (Step 13b) |
 | D7 | Feeding the result into the tether filter demo | Out of scope here. The experiment saves the rotating solver-unit state at the start epoch in the form `ScenarioConfig.halo_state` uses. | Wire it into `tetherFilterDemo` now | A separate change after the sweep |
+| D8 | Pseudo-arclength step control | Fixed step for Step 8; add the adaptive method B rule and safeguards in §8 at Step 8b | Retain fixed step throughout | Adaptive control is introduced and reviewed at its own gate; fixed mode remains available |
 
 Why D2 is recommended: with f_C = n̄²·a_CR3BP(ρ, v/n̄) + (n̄_τ/n̄)·v, the
 λ-start reference is still an exact f_C trajectory, since the CR3BP halo is
@@ -67,7 +68,8 @@ without the saltation/epoch-jump formula (old §4.3).
 Still valid, and carried forward: the KKT formulation (cost, constraints, Gauss–Newton),
 pseudo-arclength (tangent, bordered corrector, landing at ε = 1),
 the eight-epoch apsis sweep, the validation checks, the risks, and the sources [1]–[5].
-For now, use a small fixed continuation step instead of the old adaptive step-size table.
+Steps 7–8 use a small fixed continuation step; Step 8b introduces the adaptive
+replacement in §8 (decision D8, approved 2026-12-07).
 
 ---
 
@@ -111,6 +113,7 @@ Every label below gets `% IMPL:` lines naming the function that implements it.
 | `eq:hh-newton` | Fixed-ε Newton: 𝒢_Z δZ = −𝒢 |
 | `eq:hh-tangent` | Bordered tangent: [𝒢_Z 𝒢_ε; ψ_{k,Z}ᵀS ψ_{k,ε}] ψ = [0; 1], then normalize in the S-metric on (X, ε) |
 | `eq:hh-arclength` | N = (Z − Z_k)ᵀSψ_{k,Z} + (ε − ε_k)ψ_{k,ε} − Δs = 0, with the bordered Newton step |
+| `eq:hh-step-control` (Step 8b, planned) | Adaptive step rule, rejection and safeguards in §8 |
 | `eq:hh-reference` | The reference: propagate f_C from [ρ₀; n̄(τ₁)u₀], where (ρ₀, u₀) is the corrected CR3BP halo state. Stop when the Kepler time ∫n̄ dτ reaches N·P_K, and sample n points evenly in τ. |
 | `eq:hh-apsides` | Perigee and apogee as zeros of RᵀV, with the eight-epoch spacing (old §7.1) |
 | `eq:hh-halo-correction` | Symmetric single shooting in the CR3BP: unknowns (z₀, ẏ₀, P_K/2) with x₀ fixed; targets y = ẋ = ż = 0 at P_K/2 |
@@ -276,17 +279,19 @@ patches = coa.shooting.unpackVariables(variables, template)
 ```
 [path, log, info] = coa.shooting.pseudoArclength(residual_fn, unknowns, epsilon, options)
 ```
-- `options` fields: `metric_mask` (logical, which unknowns count in the arclength: X, not γ), `initial_step` 0.02 (fixed nominal step), `max_corrector_iterations` 6, `target` 1, `max_steps` 1000, `residual_tolerance` 1e-11 and `step_tolerance` 1e-10. The mask defaults to all unknowns and must be specified to exclude multipliers.
+- `options` fields: `metric_mask` (logical, which unknowns count in the arclength: X, not γ), `initial_step` 0.02 (fixed nominal step), `max_corrector_iterations` 6, `target` 1, `max_steps` 1000, `residual_tolerance` 1e-11, `step_tolerance` 1e-10, and optional `progress_fn` for per-attempt status. The mask defaults to all unknowns and must be specified to exclude multipliers.
 - Algorithm (old §6, with the renamed symbols):
   - Initial tangent: solve 𝒢_Z b = −𝒢_ε, set ψ ∝ (b, 1) and normalize in the masked metric.
   - Then repeat: predict, run the bordered Newton (sparse LU via `\`), and take the new tangent by the bordered solve reusing the matrix. Use the fixed nominal step for now; if a corrector fails, stop and report rather than adapt the step.
   - Landing: when the predictor crosses `target` in either direction, shorten Δs to land on it. If the corrected point crosses the target but the predictor did not, shorten Δs using the corrected crossing and repeat the bordered correction. Then call `newtonCorrect` at ε = `target`.
 - Returns a struct array of accepted points (unknowns, ε, ψ, Δs, iterations, ϑ), a `log` table of every attempt including target-crossing refinements and failures, and `info` with the convergence status and reason. If `info` is not requested, failure also raises a warning.
 - Implements `eq:hh-tangent`, `eq:hh-arclength`.
+- **Step 8b:** add `step_control`, the adaptive options, per-attempt diagnostics and retry behavior in §8.4–8.5; keep `"fixed"` mode and the progress callback. Adaptive mode becomes the default only in that step, after the Step 8 fixed-step gate.
 - **Test** `tests/unit/shooting/PseudoArclengthTest.m`:
   - The scalar fold toy 𝒢(z, ε) = ε − 4z(1−z), started at (0, 0) with target −1, is traversed. With the specified positive-ε initial tangent, the path passes the fold at z = ½, continues when ψ_ε changes sign, and lands on ε = −1.
   - A linear toy lands exactly on the target.
   - The fold toy cannot both traverse the fold and land on ε = 1: ε = 1 is its maximum, where the fixed-ε Jacobian is singular.
+  - At Step 8b, retain the fixed-mode tests and add the adaptive, rejection, zero-correction and logging tests in §8.6.
 
 ### 5.12 `coa.shooting.continueHomotopy`
 ```
@@ -295,9 +300,10 @@ result = coa.shooting.continueHomotopy(patches, parameters, options)
 - Builds `problem` and Z₀ = [packVariables(patches); zeros(7(n−1), 1)].
 - Start check: `newtonCorrect` at ε = 0 must converge in ≤ 1 iteration. Otherwise error `coa:shooting:continueHomotopy:BadReference`.
 - Runs `pseudoArclength` to ε = 1, then unpacks the final patches.
-- `result` fields: `patches`, `multipliers`, `path`, `log`, `converged`, `options`. `options` holds the weights (`epoch_weight` w_τ = 1e-3), tolerances, the pseudo-arclength options and the ODE options.
+- `result` fields: `patches`, `multipliers`, `path`, `log`, `converged`, `reason`, `start_correction`, `options`. `options` holds the weights (`epoch_weight` w_τ = 1e-3), tolerances, the pseudo-arclength options and the segment options.
 - **Test** `tests/unit/shooting/ContinueHomotopyTest.m`:
-  - On the circular fixture (f_P = f_C), the patches stay at the reference for every ε (max deviation ≤ 1e-9) and ε = 1 is reached in ≤ 10 steps. Use 1 revolution with 4 patches to keep it fast.
+  - On the circular fixture (f_P = f_C), the patches stay at the reference for every ε (max deviation ≤ 1e-9) and ε = 1 is reached in ≤ 51 steps with the fixed nominal step of 0.02. Use 1 revolution with 4 patches to keep it fast; the extra step allows for floating-point landing.
+  - At Step 8b, keep the fixed-step test explicit and add an adaptive-mode check of the same invariance and target landing, including its step count and total residual evaluations.
 
 ### 5.13 `tests/support/circularEphemerisInputs.m`
 ```
@@ -340,6 +346,7 @@ result = coa.shooting.continueHomotopy(patches, parameters, options)
 | 6 | `kktResidual`, `newtonCorrect` | 5.9, 5.10 tests pass |
 | 7 | `pseudoArclength` | The fold toy is traversed |
 | 8 | `continueHomotopy` | The circular path stays at the reference |
+| 8b | Adaptive step control, derivation and continuation options (§8) | §8.6 tests pass; compare accepted steps and total residual evaluations against fixed mode on the circular and fold fixtures; review the plots and logs |
 | 9 | `lunarApsides` | 5.3 test passes |
 | 10 | Experiment support + script; first real run at the perigee epoch only | ε = 1 reached; §5.14 validation passes; user reviews the plots |
 | 11 | Granule-jump measurement (decides D6): along the converged arc, compare the segment end states from (a) plain `ode113` and (b) `ode113` restarted at each granule edge, where the edges are computed locally in the experiment from `data.record_start_jd` and the pointer granule counts | If the difference is < 1e-11, D6 stays "no". Otherwise go to Step 13b. |
@@ -358,8 +365,154 @@ synthetic fixtures only, and real DE440 runs happen only at Steps 4, 10, 11 and 
 - **Jacobian accuracy.** The finite-difference error is about 1e-10 relative. This slows Newton only near convergence, and the converged solution is unaffected. The epoch partial from propagation finite differences is accurate to about tol/h ≈ 1e-7, which is enough for Newton but limits the precision of the tangent. Watch the corrector iteration counts.
 - **Folds in ε.** Pseudo-arclength handles them.
 - **Path stall.** Stop and report (D5).
+- **Adaptive-control assumptions.** The §8 iteration model and contraction safeguard are heuristics for this Gauss–Newton corrector. Compare actual residual evaluations, accepted and rejected steps, and convergence in fixed and adaptive modes; do not assume fewer Newton updates imply lower cost.
 - **Window.** It must cover the padded span plus epoch drift; the margin defaults to 5 days. Prepared queries error outside the window, by design.
 - **Singular 𝒢_Z at ε = 0.** It is singular if 𝒲 is not positive definite on null(Dc). The 5.12 circular test and the start check catch this; the fix is a small weight on Δτ_i.
+
+## 8. Adaptive step size (decision D8, approved 2026-12-07)
+
+Source: Allgower & Georg [5], ch. 6 (book pp. 44–60) and §9.2 (pp. 92–93).
+The equation numbers below are the book's. **Status:** `pseudoArclength`
+currently uses a fixed Δs = 0.02. This section specifies its replacement (Step 8b).
+The user approved §8.4 (method B plus two safeguards from method A) as D8.
+
+### 8.1 Quantities each attempt already produces
+
+The adaptive rules can be computed from the corrector's iterates and tangent;
+Step 8b must retain and log the necessary quantities explicitly. Write
+Y_j = [Z_j; ε_j] for corrector iterates, with Y_0 the predictor and norms
+measured in the masked extended metric.
+
+| Symbol | Meaning | Cost |
+|---|---|---|
+| k | Bordered-Newton iterations to convergence | free |
+| ‖δ₁‖, ‖δ₂‖ | First and second Newton step norms in the masked extended metric | free |
+| ω | ‖Y_k − Y_{k−1}‖ / ‖Y_k − Y_0‖, for k ≥ 2 | free |
+| ϑ | Angle between consecutive tangents (the S-metric of `eq:hh-tangent`) | free, since the new tangent reuses the factored matrix |
+
+Every proposed rule produces a deceleration factor f and sets the next step
+to Δs ← Δs/f. As in the book, f is clamped to [½, 2]: the step can at most
+double, and f = 2 means "reject the step and retry".
+
+### 8.2 The book's methods
+
+- **A. Asymptotic expansion (Georg; §6.1, Algorithm 6.1.10).** For an
+  Euler–Newton method these hold as h → 0:
+  - the contraction rate κ = ‖δ₂‖/‖δ₁‖ = κ₂h² + O(h³) (6.1.1–6.1.3);
+  - the first corrector step δ = ‖δ₁‖ = δ₂h² + O(h³);
+  - the tangent angle α = α₁h + O(h²) (6.1.6–6.1.8).
+
+  Fixing nominal values κ̃, δ̃ and α̃ gives three step factors (6.1.5, 6.1.9).
+  Take f = max{√(κ/κ̃), √(δ/δ̃), α/α̃}, which is the smallest of the three
+  steps. The κ and δ tests can run inside the corrector after its second
+  iteration, so a doomed step stops before it spends more iterations.
+  **Assumption:** quadratically convergent Newton, which Lemma 6.1.2 needs.
+  For a chord-type corrector κ is O(h) instead, and the rule becomes
+  f = κ/κ̃ (book p. 49).
+- **B. Error model (Den Heijer & Rheinboldt; §6.2, Algorithm 6.2.1).** Choose Δs
+  so the corrector converges in a target number k̃ of iterations. It needs no
+  asymptotic expansion, only an error model ψ for the corrector:
+  ε_{i+1} ≤ ψ(ε_i).
+  - **Linear model** ε_{i+1} ≤ λε_i (6.2.13): λ ≈ ω^{1/(k−1)} and
+    f = ω^{(k̃−k)/(2(k−1))} (6.2.12, 6.2.14).
+  - **Superlinear model** ψ(ε) = ε^p (6.2.10, 6.2.11), with a closed-form f.
+  - **h-dependent chord model** ε_{i+1} ≤ λh^q ε_i: f^{2+qk̃} = ω^{(k̃−k)/(k−1)}
+    (6.2.15, 6.2.16).
+  - When k = 1, ω is undefined; take f = ½, so the step doubles (Algorithm
+    6.3.11). A failed corrector halves Δs.
+- **C. Variable-order predictor (§6.3, Algorithm 6.3.11).** Replace the Euler
+  (tangent) predictor with a degree-q interpolating polynomial through past
+  points. Choose q and Δs from the error estimate e(h, n, q) = ε_tol (6.3.6,
+  6.3.7), cap the step at 2Δs (6.3.9), and adapt ε_tol toward k̃ iterations
+  (6.3.10).
+- **Landing (§9.2, Algorithm 9.2.3).** Newton steplength adaptation on
+  f(u) = ε − 1 gives Δs = (1 − ε_k)/ψ_{k,ε}, starting when f changes sign. This
+  is the landing rule `pseudoArclength` already uses; keep it.
+
+### 8.3 Fit to this problem
+
+- **Our corrector is not exact Newton.** Three things make it inexact:
+  - the Gauss–Newton 𝒢_Z drops the γ-weighted constraint curvature;
+  - A_P comes from finite differences, with an error of about 1e-10 relative;
+  - the epoch partial comes from finite differences of the propagation, with an
+    error of about 1e-7.
+
+  Convergence can become linear or stall; quadratic convergence and its
+  κ ∝ h² premise are not guaranteed. The linear model of method B is a
+  working approximation, not a guarantee.
+- **Residual evaluations dominate the cost.** Each evaluation propagates every
+  segment with its STM (§5.8), including the evaluation at a predictor that
+  needs zero corrections. Method B uses iteration count as a proxy; measure
+  total evaluations, including rejected attempts.
+- **Method A's angle factor is a curvature guard.** For a smooth path the
+  tangent angle is O(h); use it where the path turns, including folds in ε.
+- **Method A's contraction test is a heuristic early abort.** A large κ after
+  the second iteration signals a risky attempt, but does not prove failure.
+- **Defer method C.** It pays off when steps are many and short. Revisit it only
+  if Step 10 or Step 12 logs show hundreds of accepted steps per epoch.
+
+### 8.4 Proposed rule (method B, with A's angle factor and early abort)
+
+```
+inputs: target_iterations k̃ = 3, nominal_angle α̃ = 0.1 rad,
+        max_contraction κ_max = 0.5, initial_step 0.02,
+        min_step 1e-5, max_step 0.2, max_corrector_iterations 6
+repeat
+    predict along ψ_k with step Δs, capped at the target crossing (landing, §9.2)
+    run the bordered Newton
+        after iteration 2: if ‖δ₂‖/‖δ₁‖ > κ_max, abort the attempt
+    if converged in k iterations:
+        f_iter  = 1/2 if k ≤ 1, else ω^((k̃ − k)/(2(k − 1)))
+        f_angle = ϑ/α̃
+        f = clamp(max(f_iter, f_angle), 1/2, 2)
+        if f < 2: accept the point and set Δs ← min(Δs/f, max_step)
+        else:     reject the attempt and set Δs ← Δs/2
+    else (aborted or not converged):
+        reject the attempt and set Δs ← Δs/2
+    if Δs < min_step: stop and report (D5), except for a shortened target landing
+until the point lands on ε = target
+```
+
+The tunables k̃, α̃ and κ_max are **starting guesses, not values from the book**.
+The book leaves κ̃, δ̃ and α̃ to the problem at hand and the desired safety.
+Calibrate them on the first real run (Step 10) by reading the log for k, ω, κ
+and ϑ.
+The k = 0 case extends the k = 1 growth rule to a predictor already satisfying
+both convergence tolerances; the current circular fixture exhibits this case.
+Before implementing, specify and test how zero or nonfinite denominators in κ
+or ω, and ω = 0, are handled; record unavailable diagnostics and never apply
+the power formula to an undefined ratio silently.
+
+### 8.5 Code and math changes
+
+- **`eq:hh-step-control`:** a new label in `ephemeris_halo_homotopy.tex` holding
+  the rule above, citing [5] §6.1–6.2 and §9.2.
+- **New options in `pseudoArclength`:**
+  - `step_control`: `"adaptive"` (the default, per D8) or `"fixed"`;
+  - `target_iterations`, `nominal_angle`, `max_contraction`, `min_step`,
+    `max_step`.
+
+  The fixed path stays bit-identical. Tests that pin the fixed step
+  (for example the 5.12 step-count bound) pass `step_control = "fixed"`
+  explicitly or are updated to the adaptive bound.
+- **Log columns:** k, ω, κ, ϑ, f, accepted. They are needed for calibration.
+- **Integration:** extend `continueHomotopy` to pass the adaptive options and
+  preserve progress reporting on accepted and rejected attempts. Keep the
+  existing predictor and corrected-point crossing checks for landing.
+
+### 8.6 Tests (in `PseudoArclengthTest.m`)
+
+- **Circular-style flat path** (a linear toy requiring zero or one correction):
+  the step doubles each time up to `max_step`, and the path lands exactly on
+  the target in fewer steps than with the fixed step.
+- **Fold toy** 𝒢 = ε − 4z(1 − z): the step shrinks near the fold, where ϑ is
+  large, and grows away from it. The fold is still traversed.
+- **Rejection:** use a toy whose corrector diverges for Δs above a threshold.
+  The log shows rejections, halvings and then acceptance.
+- **min_step stop:** a toy that always diverges stops with an informative reason
+  and does not error.
+- **Formula check:** for chosen k, k̃ and ω, f_iter equals ω^{(k̃−k)/(2(k−1))},
+  and the clamp holds. Exercise zero-correction and zero/undefined-ratio cases.
 
 ## Sources
 
