@@ -188,6 +188,9 @@ The exact parameter derivative has upper block
 $\left(\partial Dc/\partial\epsilon\right)^{\mathsf T}\gamma$; the
 Gauss--Newton approximation deliberately drops it, as well as the
 constraint-Hessian contribution to the upper-left block of $\mathcal G_Z$.
+For a cost with explicit $\epsilon$ dependence, the exact upper block also
+contains $\partial_\epsilon\nabla_X J$; the current cost hook assumes this
+term is zero.
 Thus the continuation tangent formed from these matrices is approximate;
 the corrector still solves the KKT residual $\mathcal G=0$.
 % IMPL: toolbox/+coa/+shooting/kktResidual.m

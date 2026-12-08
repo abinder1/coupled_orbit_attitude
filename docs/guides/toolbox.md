@@ -47,6 +47,8 @@ Kepler times for the continued trajectory.
 For custom shooting costs, `coa.shooting.kktResidual` accepts `problem.cost_fn`
 and `problem.variable_count` instead of `reference` and `weights`; the cost
 callback supplies the gradient, sparse symmetric Hessian and scalar cost.
+The current callback has no epsilon argument and assumes the cost has no
+explicit epsilon dependence.
 Set the `progress_fn` field of the `continuation` struct to a function handle to receive each
 attempt's status; the circular demo prints these updates to the console.
 Accepted events also carry the corrected `unknowns`. A `progress_fn` field in

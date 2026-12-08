@@ -17,7 +17,8 @@ function [residual, d_unknowns, d_epsilon, info] = ...
     %   and weights are not used in that mode. An optional constraint_fn has the
     %   continuityConstraints signature.
     %   The derivatives omit the constraint Hessian and the mixed derivative
-    %   of the constraint Jacobian with respect to epsilon.
+    %   of the constraint Jacobian with respect to epsilon. A custom cost is
+    %   assumed to have no explicit epsilon dependence.
     %   Implements eq:hh-kkt (docs/derivations/ephemeris_halo_homotopy.tex).
     arguments
         unknowns (:, 1) double {mustBeReal, mustBeFinite}

@@ -9,9 +9,11 @@ user review. The existing fixed-phase continuation remains the default; no
 phase-free continuation or DE440 ablation has been implemented or run.
 
 The original eight-step phase-free proposal was revised with the user: phases
-are **nested local projections**, not additional KKT unknowns. The design below
-is approved, but its projection, cost, continuation plumbing, metrics and
-experiments remain to be implemented and reviewed at checkpoints.
+are **nested local projections**, not additional KKT unknowns. The user has
+subsequently restored the continuous integral shape cost; the earlier
+unweighted patch sum was not an approved replacement. The revised integral
+design, its derivatives, projection, continuation plumbing, metrics and
+experiments remain to be worked out and reviewed at checkpoints.
 
 ## Implemented
 
@@ -37,82 +39,89 @@ experiments remain to be implemented and reviewed at checkpoints.
   symmetric Hessian and scalar cost. Custom problems specify `variable_count`;
   the original diagonal-weight path remains the default.
 
-## Approved mathematical design
+## Mathematical design: integral restored
 
-For each patch, convert solver-time velocity to Kepler-time velocity. Let
-$h(\theta)$ be the periodic CR3BP halo and $S$ a positive diagonal state
-metric:
+At each trajectory time, convert solver-time velocity to Kepler-time
+velocity. Let $h(\theta)$ be the periodic CR3BP halo and $S$ a positive
+diagonal state metric:
 
 $$
-\widehat{x}_i =
+\widehat{x}(\tau;X) =
 \begin{bmatrix}
-\rho_i \\
-v_i / \bar{n}(\tau_i)
+\rho(\tau;X) \\
+v(\tau;X) / \bar{n}(\tau)
 \end{bmatrix},
 \qquad
-r_i = \widehat{x}_i - h(\theta_i).
+r(\tau;X) = \widehat{x}(\tau;X) - h(\theta(\tau;X)).
 $$
 
-Each unwrapped $\theta_i$ is a locally closest phase selected independently
-of the phase regularizer. Its normality condition and local curvature are
+At each evaluation time, the unwrapped $\theta$ is a locally closest phase
+selected independently of the phase regularizer. Its normality condition and
+local curvature are
 
 $$
-h'(\theta_i)^{\mathsf T} S r_i = 0,
+h'(\theta)^{\mathsf T} S r = 0,
 \qquad
-a_i =
-h'(\theta_i)^{\mathsf T} S h'(\theta_i)
-- h''(\theta_i)^{\mathsf T} S r_i > 0.
+a =
+h'(\theta)^{\mathsf T} S h'(\theta)
+- h''(\theta)^{\mathsf T} S r > 0.
 $$
 
-The reduced cost is
+The shape cost is an **integral over the propagated trajectory**, not an
+unweighted sum at patch points:
 
 $$
-J(X) =
-\frac{1}{2}\sum_i r_i^{\mathsf T} S r_i
-+ \frac{w_\theta}{2}\lVert D\theta - D\theta_{\mathrm{ref}}\rVert^2
+J_{\mathrm{shape}}(X) =
+\frac{1}{2}\int_{\mathcal T} r(\tau;X)^{\mathsf T} S r(\tau;X)\,d\tau.
+$$
+
+Here $\mathcal T$ denotes the selected trajectory time domain; its exact
+scope, integration measure and normalization need user review before
+implementation. The time integral must account for the propagated segments
+between patches, and its numerical approximation must be checked for
+quadrature convergence. An unweighted patch sum is not equivalent to this
+integral.
+
+The previously discussed phase-increment and epoch penalties were
+
+$$
+J(X) = J_{\mathrm{shape}}(X)
++ \frac{w_\theta}{2}\lVert D\theta_{\mathrm{patch}}
+  - D\theta_{\mathrm{ref}}\rVert^2
 + \frac{w_\tau}{2}\sum_{i\geq 2}
   (\tau_i-\tau_{\mathrm{ref},i})^2.
 $$
 
-$D$ takes first differences. Durations remain unweighted; the first epoch
-remains fixed, and the existing optional retained-epoch anchor remains
+$D$ takes first differences. Whether these discrete penalties remain as
+written alongside the integral, or should themselves be reformulated, needs
+user review. Durations remain unweighted by a separate penalty; the first
+epoch remains fixed, and the existing optional retained-epoch anchor remains
 available. $w_\tau$ stays strictly positive under the current API. The user
 selected the $S$-weighted projected phase for both state-distance and position
 distance reporting; the position distance is evaluated at that same phase.
 
-The phase penalty changes the shooting-variable gradient. Define the patch
-state Jacobian $B_i$ and the projected phase Jacobian $T_i$ by
+At a smooth local projection, the implicit phase sensitivity is
 
 $$
-B_i = \frac{\partial \widehat{x}_i}{\partial X},
+B = \frac{\partial \widehat{x}}{\partial X},
 \qquad
-T_i = \frac{\partial\theta_i}{\partial X}
-= \frac{h'(\theta_i)^{\mathsf T} S B_i}{a_i}.
+T = \frac{\partial\theta}{\partial X}
+= \frac{h'(\theta)^{\mathsf T} S B}{a}.
 $$
 
-Stack the $T_i$ rows into $T$, and let $E$ select the free epochs from $X$;
-$\tau_{\mathrm{ref}}$ contains their reference values. Implicit differentiation
-gives the reduced gradient
+The reduced integral's gradient and Gauss--Newton approximation must be
+derived for the chosen integration measure, numerical quadrature and
+variable segment boundaries. They must include propagation sensitivities and
+any contributions from changing epochs, durations or integration limits.
+The earlier patch-sum gradient and Hessian do not apply unchanged.
 
-$$
-\nabla J =
-\sum_i B_i^{\mathsf T} S r_i
-+ w_\theta T^{\mathsf T}D^{\mathsf T}(D\theta-D\theta_{\mathrm{ref}})
-+ w_\tau E^{\mathsf T}(EX-\tau_{\mathrm{ref}}).
-$$
-
-Writing $R_i = B_i-h'(\theta_i)T_i$, the proposed sparse Gauss--Newton
-approximation is
-
-$$
-H_{\mathrm{GN}} =
-\sum_i R_i^{\mathsf T} S R_i
-+ w_\theta T^{\mathsf T}D^{\mathsf T}DT
-+ w_\tau E^{\mathsf T}E.
-$$
-
-It omits residual-weighted second derivatives and is not the exact Hessian at
-arbitrary residuals.
+The propagated interior states also depend on the homotopy parameter
+$\epsilon$. Consequently the integral cost generally depends on $\epsilon$,
+and its gradient contributes to the KKT residual's $\epsilon$ derivative.
+The current cost hook receives only `variables`, and `kktResidual` currently
+uses a zero cost contribution to that derivative. Both must be revisited for
+the integral; the existing omission of mixed constraint derivatives is a
+separate Gauss--Newton approximation.
 
 This differs materially from optimizing free phases jointly with the phase
 penalty: in the latter formulation normality is not generally implied by
@@ -121,13 +130,33 @@ $w_\theta$ constrains phase increments, not the global phase shift, unless an
 additional phase anchor is explicitly introduced. No such anchor has been
 approved.
 
+### Integral implementation considerations
+
+The integral was replaced by a patch sum in the supplied implementation
+proposal; no numerical experiment established that the integral was
+unsuitable. It should not have been treated as an approved substitution.
+
+- Integrating the objective and its derivatives requires interior segment
+  states and sensitivities, accurate quadrature, and projection at interior
+  points. This may cost more than evaluating patches alone.
+- Moving segment durations and epochs affect the integration limits and
+  sensitivities. The explicit epsilon dependence also affects the
+  continuation tangent, as noted above.
+- Local projections can become ambiguous or ill-conditioned near focal
+  points, and the numerical reference has small seams. These are projection
+  issues, not evidence that an integral objective is invalid.
+- An unnormalized integral changes with arc duration; normalization and the
+  domain must be chosen deliberately. Its numerical value is not directly
+  comparable to the prior unweighted patch-cost benchmark.
+
 ## Projection and continuation decisions
 
 - Initialize the unwrapped phases from the reference patches' `kepler_times`.
   Track each patch's last accepted phase. Hold these seeds fixed throughout an
-  attempted correction; update them only after acceptance.
+  attempted correction; update them only after acceptance. How those seeds
+  guide the local projections between patches remains to be designed.
 - Accept only a numerically verified local minimum with positive, safely
-  nonzero projection curvature. A small or nonpositive $a_i$ is a projection
+  nonzero projection curvature. A small or nonpositive $a$ is a projection
   failure; dropping the curvature term would not make the implicit derivative
   valid. Local checks do not prove global closest-point uniqueness.
 - A failed projection during a line-search trial rejects that trial. A failed
@@ -144,9 +173,12 @@ approved.
 
 ## Remaining work and gates
 
-1. Implement and independently test local weighted projection, branch
-   tracking and the reduced cost, including finite-difference gradient checks
-   with nonzero phase-penalty residual and Gauss-Newton checks at zero residual.
+1. Agree on the integral's measure, domain, normalization and penalties, then
+   derive and review the segment-integral formulation and its sensitivities.
+   Implement and independently test local weighted projection, branch tracking,
+   quadrature convergence and the reduced cost, including finite-difference
+   gradient checks and appropriate Gauss--Newton checks. Update the cost hook
+   and continuation derivative to handle explicit epsilon dependence.
 2. Integrate the opt-in `phase_free` mode and projection-failure handling into
    the continuation and correctors. The intended options are `cost`
    (default `fixed_phase`), `phase_weight` (default 1), `state_metric`
