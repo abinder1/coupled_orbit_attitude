@@ -4,6 +4,10 @@ Replaces the Artifact "Ephemeris Halo Homotopy: Implementation Plan" (Nov 24,
 2026, checked against coa e83f8cb / emframe 6207edb). This plan is updated
 for the analytic state Jacobian in emframe v0.4.0.
 
+An experimental phase-free continuation is being developed separately; its
+approved revised formulation, checkpoint status and remaining review gates
+are recorded in [phase_free_continuation_progress.md](phase_free_continuation_progress.md).
+
 **Audience:** an implementing agent. Read `CLAUDE.md` in both repositories first.
 Their conventions bind every step: help format, `arguments` blocks, extra outputs
 only `if nargout > 1`, `snake_case` parameters, the copyright line, and MISS_HIT
