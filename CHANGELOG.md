@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Unreleased]
+- Added `coa.shooting.continueHomotopy` and a circular-fixture continuation
+  demo, with fixed-step pseudo-arclength and explicit continuation status.
 - Documentation pass: every toolbox function, experiment helper and test has
   help with usage, inputs and outputs, and the non-obvious steps are
   commented. The `% IMPL:` tags in `coa.meas` help, which repeated the

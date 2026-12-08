@@ -302,7 +302,7 @@ result = coa.shooting.continueHomotopy(patches, parameters, options)
 - Runs `pseudoArclength` to ε = 1, then unpacks the final patches.
 - `result` fields: `patches`, `multipliers`, `path`, `log`, `converged`, `reason`, `start_correction`, `options`. `options` holds the weights (`epoch_weight` w_τ = 1e-3), tolerances, the pseudo-arclength options and the segment options.
 - **Test** `tests/unit/shooting/ContinueHomotopyTest.m`:
-  - On the circular fixture (f_P = f_C), the patches stay at the reference for every ε (max deviation ≤ 1e-9) and ε = 1 is reached in ≤ 51 steps with the fixed nominal step of 0.02. Use 1 revolution with 4 patches to keep it fast; the extra step allows for floating-point landing.
+  - On the circular fixture (f_P = f_C), the patches stay at the reference for every ε (max deviation ≤ 1e-9) and ε = 1 is reached in ≤ 10 steps using a fixed fixture-only step of 0.2. Use 1 revolution with 4 patches; the production default remains 0.02.
   - At Step 8b, keep the fixed-step test explicit and add an adaptive-mode check of the same invariance and target landing, including its step count and total residual evaluations.
 
 ### 5.13 `tests/support/circularEphemerisInputs.m`

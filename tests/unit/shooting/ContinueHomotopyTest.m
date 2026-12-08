@@ -1,0 +1,97 @@
+% Copyright (c) 2026 Andrew Binder
+
+classdef ContinueHomotopyTest < matlab.unittest.TestCase
+    % Tests the continuation assembled from eq:hh-cost through eq:hh-arclength.
+    methods (TestMethodSetup)
+
+        function addDependencyPaths(tc)
+            root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
+            original_path = path;
+            addpath(fullfile(root, 'toolbox'), fullfile(root, 'tests', 'support'), ...
+                    fullfile(root, 'external', 'ephem_integrator', 'toolbox'), ...
+                    fullfile(root, 'external', 'ephem_integrator', 'tests', 'support'));
+            tc.addTeardown(@path, original_path);
+        end
+
+    end
+
+    methods (Test)
+
+        function circularHaloRemainsAtReference(tc)
+            fprintf('Preparing the one-revolution circular continuation test...\n');
+            [parameters, mu] = circularEphemerisInputs();
+            config = coa.sim.ScenarioConfig();
+            [halo, period] = coa.orbit.correctHalo(config.halo_state, 2.78261469, mu);
+            patches = coa.shooting.discretizeReference(halo, period, 1, 3, 0, ...
+                                                       parameters);
+            reference = coa.shooting.packVariables(patches);
+            started = tic;
+            % The final continuity check below uses the stricter defaults.
+            segment = struct('ode', odeset('RelTol', 1e-10, 'AbsTol', 1e-10));
+            progress_fn = @(event) reportProgress(event, started);
+            continuation = struct('initial_step', 0.2, 'max_steps', 10, ...
+                                  'progress_fn', progress_fn);
+            options = struct('segment', segment, 'continuation', continuation);
+            result = coa.shooting.continueHomotopy(patches, parameters, options);
+            tc.assertTrue(result.converged, result.reason);
+            tc.verifyEqual(size(patches.states, 2), 4);
+            tc.verifyLessThanOrEqual(numel(result.path) - 1, 10);
+            tc.verifyEqual(result.path(end).epsilon, 1);
+            unknowns = [result.path.unknowns];
+            difference = unknowns(1:numel(reference), :) - reference;
+            tc.verifyLessThan(max(abs(difference), [], 'all'), 1e-9);
+            tc.verifyLessThanOrEqual(result.start_correction.iterations, 1);
+            tc.verifyTrue(issparse(result.options.weights));
+            tc.verifyEqual(full(diag(result.options.weights)), ...
+                           [ones(24, 1); zeros(3, 1); 1e-3 * ones(3, 1)]);
+            tc.verifyEqual(result.options.continuation.metric_mask, ...
+                           [true(numel(reference), 1); false(21, 1)]);
+            final_variables = coa.shooting.packVariables(result.patches);
+            tc.verifyEqual(final_variables, unknowns(1:numel(reference), end));
+            tc.verifyEqual(result.multipliers, unknowns(numel(reference) + 1:end, end));
+            constraints = coa.shooting.continuityConstraints(final_variables, 1, ...
+                                                             patches, parameters);
+            tc.verifyLessThan(norm(constraints, Inf), 1e-10);
+        end
+
+        function invalidReferenceFailsStartGate(tc)
+            [parameters, ~] = circularEphemerisInputs();
+            state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
+            patches = coa.shooting.discretizeReference(state, 0.08, 1, 2, 0, ...
+                                                       parameters);
+            patches.states(1, 2) = patches.states(1, 2) + 0.01;
+            tc.verifyError(@() coa.shooting.continueHomotopy(patches, parameters), ...
+                           'coa:shooting:continueHomotopy:BadReference');
+        end
+
+        function reportsIncompleteContinuation(tc)
+            [parameters, ~] = circularEphemerisInputs();
+            state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
+            patches = coa.shooting.discretizeReference(state, 0.08, 1, 2, 0, ...
+                                                       parameters);
+            options = struct('continuation', struct('max_steps', 1));
+            result = coa.shooting.continueHomotopy(patches, parameters, options);
+            tc.verifyFalse(result.converged);
+            tc.verifyEqual(result.reason, 'maximum steps reached');
+            tc.verifyEqual(numel(result.path), 2);
+            tc.verifyLessThan(result.path(end).epsilon, 1);
+            tc.verifyEqual(height(result.log), 1);
+        end
+
+    end
+end
+
+function reportProgress(event, started)
+    elapsed = toc(started);
+    if event.accepted
+        progress = min(1, max(event.epsilon, eps));
+        remaining = (1 - progress) * elapsed / progress;
+        fprintf(['Circular test: attempt %d, epsilon %.6f, elapsed %.0fs, ', ...
+                 'estimated remaining %.0fs\n'], ...
+                event.attempt, event.epsilon, elapsed, remaining);
+    else
+        fprintf('Circular test: attempt %d rejected: %s\n', ...
+                event.attempt, event.reason);
+    end
+    drawnow;
+end

@@ -17,6 +17,36 @@ units), the same convention as `emframe.dynamics.pulsatingRotating`.
 The rotating velocity and acceleration are coordinate derivatives. Frame
 quantities must use consistent physical or fixed-scaled length and time units.
 
+## Halo multiple shooting
+
+`coa.shooting.discretizeReference` samples a corrected CR3BP halo using the
+ephemeris frame rate. `coa.shooting.continueHomotopy` checks that reference
+and continues its shooting variables from epsilon = 0 to epsilon = 1 using fixed-step
+pseudo-arclength. The default step is 0.02; a failed correction stops rather
+than reducing the step. Always inspect `result.converged` and `result.reason`
+before using the returned patches. `result.path`, `result.log`, and
+`result.options` retain the accepted points, attempts, and settings. The
+returned `patches.kepler_times` remain reference metadata, not recomputed
+Kepler times for the continued trajectory.
+Set `options.continuation.progress_fn` to a function handle to receive each
+attempt's status; the circular demo prints these updates to the console.
+
+The circular synthetic-fixture demo runs from the module root:
+
+```matlab
+addpath(fullfile('experiments', 'multiple_shooting'))
+result = circularContinuationDemo();
+```
+
+The demo requires the local `external/ephem_integrator` submodule and
+`tests/support` fixture; it does not load or validate a DE440 continuation.
+It uses a fixed step of 0.2 and `1e-10` segment tolerances for the fixture,
+and independently propagates the endpoint arcs with `1e-12` tolerances.
+The equations are in
+[`ephemeris_halo_homotopy.tex`](../derivations/ephemeris_halo_homotopy.tex).
+
+## Tether and simulation
+
 `coa.tether.radialTarget` and `coa.tether.correction`
 provide the radial prescription and two-endpoint tether correction. The latter
 accepts a free-body acceleration callback and can return fixed-time Jacobians.
