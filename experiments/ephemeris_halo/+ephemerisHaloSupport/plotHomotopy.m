@@ -100,7 +100,8 @@ function plotHomotopy(result, reference, validation, options, parameters)
         xlabel(ax, 'x (pulsating units)');
         ylabel(ax, 'y (pulsating units)');
         zlabel(ax, 'z (pulsating units)');
-        title(ax, 'Retained two-revolution halo arc');
+        title(ax, sprintf('Retained %d-revolution halo arc', ...
+                          options.retained_revolutions));
         legend(ax, 'Location', 'southoutside', 'Orientation', 'horizontal');
         finishPlot(fig, options.plot_modes.geometry, options.output_folder, ...
                    'geometry.png');
@@ -150,6 +151,28 @@ function plotHomotopy(result, reference, validation, options, parameters)
         title(ax, '(d) Ballistic versus shooting: velocity');
         finishPlot(fig, options.plot_modes.validation, options.output_folder, ...
                    'validation.png');
+        fig = figure('Name', 'Per-patch continuity', 'Color', 'w', ...
+                     'Position', [100, 100, 1100, 750], 'Visible', ...
+                     visibility(options.plot_modes.validation));
+        layout = tiledlayout(fig, 2, 1, 'TileSpacing', 'compact');
+        ax = nexttile(layout);
+        semilogy(ax, 2:numel(result.patches.epochs), ...
+                 max(validation.segment_error, realmin), 'o-');
+        hold(ax, 'on');
+        yline(ax, options.validation_tolerance, 'r--', 'State gate');
+        grid(ax, 'on');
+        xlabel(ax, 'End patch index');
+        ylabel(ax, 'State defect (solver infinity norm)');
+        title(ax, '(a) Independently propagated state continuity');
+        ax = nexttile(layout);
+        semilogy(ax, 2:numel(result.patches.epochs), ...
+                 max(validation.segment_position_m, realmin), 'o-');
+        grid(ax, 'on');
+        xlabel(ax, 'End patch index');
+        ylabel(ax, 'EMB-inertial position defect (m)');
+        title(ax, '(b) Independently propagated position continuity');
+        finishPlot(fig, options.plot_modes.validation, options.output_folder, ...
+                   'patch-defects.png');
     end
 end
 

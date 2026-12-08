@@ -24,6 +24,8 @@ function validation = validateResult(result, parameters, options)
                        {'real', 'finite', 'scalar', 'integer', 'positive'});
     ode_options = options.validation_ode;
     segment_error = zeros(1, count - 1);
+    segment_state_defect = zeros(6, count - 1);
+    segment_position_m = zeros(1, count - 1);
     epoch_error = zeros(1, count - 1);
     times = [];
     pulsating = zeros(6, 0);
@@ -32,7 +34,13 @@ function validation = validateResult(result, parameters, options)
         start = patches.epochs(k);
         finish = start + patches.durations(k);
         solution = integrate(rhs, [start, finish], patches.states(:, k), ode_options);
-        segment_error(k) = norm(solution.y(:, end) - patches.states(:, k + 1), Inf);
+        segment_state_defect(:, k) = solution.y(:, end) - patches.states(:, k + 1);
+        segment_error(k) = norm(segment_state_defect(:, k), Inf);
+        moon = parameters.ephemeris.moon(finish);
+        propagated = emframe.orbit.pulsatingToEmbInertial(solution.y(:, end), moon);
+        target = emframe.orbit.pulsatingToEmbInertial(patches.states(:, k + 1), moon);
+        segment_position_m(k) = norm(propagated(1:3) - target(1:3)) * ...
+                                options.length_scale * 1000;
         epoch_error(k) = abs(finish - patches.epochs(k + 1));
         sample_times = linspace(start, finish, samples + 1);
         if k < count - 1
@@ -72,6 +80,8 @@ function validation = validateResult(result, parameters, options)
              maximum_epoch <= options.validation_tolerance && ...
              cross_error <= options.validation_tolerance;
     validation = struct('passed', passed, 'segment_error', segment_error, ...
+                        'segment_state_defect', segment_state_defect, ...
+                        'segment_position_m', segment_position_m, ...
                         'epoch_error', epoch_error, ...
                         'max_segment_error', maximum_segment, ...
                         'max_epoch_error', maximum_epoch, ...

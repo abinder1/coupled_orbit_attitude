@@ -57,6 +57,8 @@ classdef EphemerisHaloSupportTest < matlab.unittest.TestCase
             tc.verifyTrue(validation.passed);
             tc.verifyLessThan(validation.max_segment_error, 1e-9);
             tc.verifyLessThan(validation.max_frame_error, 1e-9);
+            tc.verifySize(validation.segment_state_defect, [6, 8]);
+            tc.verifySize(validation.segment_position_m, [1, 8]);
             tc.verifyLessThan(validation.ballistic_position_km, 1e-9);
             tc.verifyLessThan(validation.ballistic_velocity_ms, 1e-6);
             options.output_folder = tempname;
@@ -91,8 +93,10 @@ classdef EphemerisHaloSupportTest < matlab.unittest.TestCase
                                              metadata, options);
             report = fileread(fullfile(options.output_folder, 'report.md'));
             tc.verifySubstring(report, 'patches, dense trajectories');
+            tc.verifySubstring(report, '| Segment | End patch | State infinity norm');
             names = {'path.png', 'geometry.png', 'validation.png', 'path.pdf', ...
-                     'geometry.pdf', 'validation.pdf', 'report.md'};
+                     'geometry.pdf', 'validation.pdf', 'patch-defects.png', ...
+                     'patch-defects.pdf', 'report.md'};
             for k = 1:numel(names)
                 tc.verifyTrue(isfile(fullfile(options.output_folder, names{k})));
             end
@@ -112,6 +116,30 @@ classdef EphemerisHaloSupportTest < matlab.unittest.TestCase
             tc.verifyFalse(validation.passed);
             tc.verifyGreaterThan(validation.max_segment_error, ...
                                  options.validation_tolerance);
+            tc.verifyEqual(validation.segment_position_m(1), 0.1, 'AbsTol', 1e-6);
+            tc.verifyEqual(validation.segment_error(1), ...
+                           norm(validation.segment_state_defect(:, 1), Inf));
+        end
+
+        function longPaddedReferenceKeepsAnchorAndRevolutionCount(tc)
+            [parameters, ~] = circularEphemerisInputs();
+            options = ephemerisHaloSupport.homotopyOptions();
+            options.revolutions = 12;
+            options.padding_before = 2;
+            options.retained_revolutions = 8;
+            options.per_revolution = 2;
+            halo = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
+            reference = @ephemerisHaloSupport.paddedReference;
+            [patches, index] = reference(halo, 0.08, 0.3, parameters, options);
+            tc.verifyEqual(index, 5);
+            tc.verifyEqual(patches.epochs(index), 0.3);
+            tc.verifySize(patches.states, [6, 25]);
+            tc.verifyEqual(patches.kepler_times([1, index, end]), ...
+                           [0, 0.16, 0.96], 'AbsTol', 1e-10);
+            tc.verifyGreaterThan(min(diff(patches.epochs)), 0);
+            options.retained_revolutions = 11;
+            tc.verifyError(@() reference(halo, 0.08, 0.3, parameters, options), ...
+                           'ephemerisHaloSupport:paddedReference:InvalidPadding');
         end
 
         function propagateMatchesShootingSegment(tc)

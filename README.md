@@ -15,6 +15,7 @@ and an iterated EKF checked against DE440 ephemeris truth.
 | `docs/notes/` | Research notes and correspondence |
 | `experiments/tether_dynamics/` | Tether dynamics demos: the halo-orbit tether (`tetherHaloDemo`) and the spring-damper acceleration study (`tetherSpringDamperAccelDemo`) |
 | `experiments/tether_filter/` | The tether filter demo, its acceleration comparison, and their configuration and plotting helpers (`+tetherFilterDemoSupport`) |
+| `experiments/ephemeris_halo/` | Single-epoch halo homotopy experiments and their validation helpers |
 | `.archive/` | Local legacy scripts kept for reference (git-ignored, not tracked) |
 
 ## Quick start
@@ -38,6 +39,14 @@ The filter demos need local DE440 files; configure them as described in
 ```powershell
 matlab -batch "run(fullfile('experiments', 'tether_filter', 'tetherFilterDemo.m'))"
 ```
+
+For the single-perigee halo homotopy, run
+`matlab -batch "run(fullfile('experiments', 'ephemeris_halo', 'ephemerisHaloHomotopy.m'))"`.
+The longer `ephemerisHaloLongBaseline.m` experiment retains eight revolutions
+with two padding revolutions on each side. Both write local, Git-ignored run
+folders, including independent per-patch state and physical position defects.
+The position defect compares both states at the propagated segment end epoch;
+the existing solver-unit state infinity norm remains the continuity gate.
 
 ## Documentation
 

@@ -31,14 +31,15 @@ function runPerigee(options)
             perigee_et, numel(perigees), numel(apogees));
 
     estimated_period_s = period * options.time_scale;
-    prepared_start_et = perigee_et - 1.5 * estimated_period_s;
-    prepared_span_s = 5.2 * estimated_period_s;
+    prepared_start_et = perigee_et - 1.5 * options.padding_before * estimated_period_s;
+    prepared_span_s = 1.5 * options.revolutions * estimated_period_s;
     [parameters, ~] = ...
         ephemerisHaloSupport.prepareEpochParameters(data, prepared_start_et, ...
                                                     prepared_span_s, options);
     scales = parameters.ephemeris.scales;
     perigee_tau = (perigee_et - scales.origin_et) / scales.time;
-    fprintf('Building four-revolution reference around retained perigee...\n');
+    fprintf('Building %d-revolution reference around retained perigee...\n', ...
+            options.revolutions);
     [reference, retained_index] = ...
         ephemerisHaloSupport.paddedReference(halo, period, perigee_tau, ...
                                              parameters, options);
