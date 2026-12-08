@@ -67,12 +67,13 @@ function validation = validateResult(result, parameters, options)
     inertial_arc = deval(inertial_solution, retained_times);
     cross_difference = inertial_arc - ballistic_inertial;
     ballistic_difference = ballistic_inertial - corrected_inertial;
-    length = options.length_scale;
-    velocity = length / options.time_scale;
+    length_unit = options.length_scale;
+    velocity_unit = length_unit / options.time_scale;
     cross_error = max(abs(cross_difference), [], 'all');
-    ballistic_position_km = max(vecnorm(ballistic_difference(1:3, :), 2, 1)) * length;
+    ballistic_position_km = ...
+        max(vecnorm(ballistic_difference(1:3, :), 2, 1)) * length_unit;
     ballistic_velocity_ms = ...
-        max(vecnorm(ballistic_difference(4:6, :), 2, 1)) * velocity * 1000;
+        max(vecnorm(ballistic_difference(4:6, :), 2, 1)) * velocity_unit * 1000;
     maximum_segment = max(segment_error);
     maximum_epoch = max(epoch_error);
     passed = maximum_segment <= options.validation_tolerance && ...
