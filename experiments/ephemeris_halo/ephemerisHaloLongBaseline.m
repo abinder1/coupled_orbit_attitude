@@ -13,4 +13,7 @@ options = ephemerisHaloSupport.homotopyOptions();
 options.revolutions = 12;
 options.padding_before = 2;
 options.retained_revolutions = 8;
+options.continuation.initial_step = 0.1;
+options.continuation.max_step = 0.2;
+options.segment.ode = odeset('RelTol', 2e-7, 'AbsTol', 2e-7);
 ephemerisHaloSupport.runExperiment(options);
