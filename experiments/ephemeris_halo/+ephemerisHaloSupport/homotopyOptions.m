@@ -30,6 +30,7 @@ function options = homotopyOptions()
                              'epoch_step', 1e-3);
     options.validation_ode = odeset('RelTol', 1e-12, 'AbsTol', 1e-12);
     options.validation_tolerance = 1e-7;
+    options.cost_limit = 1e-3;
     options.samples_per_segment = 40;
     options.plot_modes = struct('path', 'save', 'geometry', 'save', ...
                                 'validation', 'save');

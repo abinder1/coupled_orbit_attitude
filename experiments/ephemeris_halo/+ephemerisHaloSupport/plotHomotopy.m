@@ -7,47 +7,54 @@ function plotHomotopy(result, reference, validation, options, parameters)
     variables = coa.shooting.packVariables(reference);
     unknowns = [result.path.unknowns];
     displacement = unknowns(1:numel(variables), :) - variables;
-    costs = sum(displacement .* (result.options.weights * displacement), 1) / 2;
+    costs = validation.cost.path;
     state_count = numel(reference.states);
     state_delta = reshape(displacement(1:state_count, :), 6, [], numel(result.path));
     position_delta = reshape(vecnorm(state_delta(1:3, :, :), 2, 1), ...
                              [], numel(result.path));
     max_position = max(position_delta, [], 1);
     if ~strcmp(options.plot_modes.path, 'off')
-        fig = figure('Name', 'Homotopy path', 'Color', 'w', 'Visible', ...
+        fig = figure('Name', 'Homotopy path', 'Color', 'w', ...
+                     'Position', [100, 100, 1200, 850], 'Visible', ...
                      visibility(options.plot_modes.path));
         layout = tiledlayout(fig, 2, 2, 'TileSpacing', 'compact');
         ax = nexttile(layout);
         plot(ax, [result.path.epsilon], costs, '.-');
+        hold(ax, 'on');
+        yline(ax, validation.cost.limit, 'r--', 'Cost limit');
         grid(ax, 'on');
-        xlabel(ax, 'epsilon');
-        ylabel(ax, 'Weighted cost');
-        title(ax, 'Least-change cost');
+        xlabel(ax, 'Homotopy parameter \epsilon');
+        ylabel(ax, 'Weighted least-change cost J');
+        title(ax, '(a) Cost and prescribed limit');
         ax = nexttile(layout);
         plot(ax, [result.path.epsilon], max_position, '.-');
         grid(ax, 'on');
-        xlabel(ax, 'epsilon');
-        ylabel(ax, 'Pulsating position displacement');
-        title(ax, 'Maximum patch displacement');
+        xlabel(ax, 'Homotopy parameter \epsilon');
+        ylabel(ax, 'Maximum position change (pulsating units)');
+        title(ax, '(b) Displacement from the reference');
         ax = nexttile(layout);
         plot(ax, result.log.attempt, result.log.step, '.-');
         hold(ax, 'on');
         rejected = ~result.log.accepted;
         plot(ax, result.log.attempt(rejected), result.log.step(rejected), 'rx');
         grid(ax, 'on');
-        xlabel(ax, 'Attempt');
-        ylabel(ax, 'Arclength step');
-        title(ax, 'Steps and rejected attempts');
+        xlabel(ax, 'Continuation attempt');
+        ylabel(ax, 'Pseudo-arclength step');
+        title(ax, '(c) Steps (red crosses: rejected)');
         ax = nexttile(layout);
-        plot(ax, result.log.attempt, result.log.epsilon, '.-');
+        accepted = result.log.accepted;
+        plot(ax, result.log.attempt(accepted), [result.path(2:end).epsilon], '.-');
+        hold(ax, 'on');
+        plot(ax, result.log.attempt(~accepted), result.log.epsilon(~accepted), 'rx');
         grid(ax, 'on');
-        xlabel(ax, 'Attempt');
-        ylabel(ax, 'Predictor epsilon');
-        title(ax, 'Continuation progress');
+        xlabel(ax, 'Continuation attempt');
+        ylabel(ax, 'Homotopy parameter \epsilon');
+        title(ax, '(d) Accepted path (crosses: rejected predictions)');
         finishPlot(fig, options.plot_modes.path, options.output_folder, 'path.png');
     end
     if ~strcmp(options.plot_modes.geometry, 'off')
-        fig = figure('Name', 'Retained halo geometry', 'Color', 'w', 'Visible', ...
+        fig = figure('Name', 'Retained halo geometry', 'Color', 'w', ...
+                     'Position', [100, 100, 1200, 850], 'Visible', ...
                      visibility(options.plot_modes.geometry));
         ax = axes(fig);
         first = validation.retained_first;
@@ -56,14 +63,16 @@ function plotHomotopy(result, reference, validation, options, parameters)
         retained = times >= result.patches.epochs(first) & ...
                    times <= result.patches.epochs(last);
         trajectory = validation.pulsating(:, retained);
-        reference_arc = [];
+        reference_arc = zeros(6, (last - first) * (options.samples_per_segment + 1));
         for k = first:last - 1
             span = reference.epochs(k) + [0, reference.durations(k)];
             solution = ephemerisHaloSupport.propagate(span, reference.states(:, k), ...
                                                       0, parameters, ...
                                                       options.validation_ode);
             sample_times = linspace(span(1), span(2), options.samples_per_segment + 1);
-            reference_arc = [reference_arc, deval(solution, sample_times)];
+            columns = (k - first) * (options.samples_per_segment + 1) + ...
+                      (1:options.samples_per_segment + 1);
+            reference_arc(:, columns) = deval(solution, sample_times);
         end
         plot3(ax, reference_arc(1, :), reference_arc(2, :), reference_arc(3, :), ...
               'k-', 'DisplayName', 'CR3BP reference');
@@ -81,16 +90,17 @@ function plotHomotopy(result, reference, validation, options, parameters)
         axis(ax, 'equal');
         grid(ax, 'on');
         view(ax, 3);
-        xlabel(ax, 'x');
-        ylabel(ax, 'y');
-        zlabel(ax, 'z');
-        title(ax, 'Retained two-revolution arc');
-        legend(ax, 'Location', 'best');
+        xlabel(ax, 'x (pulsating units)');
+        ylabel(ax, 'y (pulsating units)');
+        zlabel(ax, 'z (pulsating units)');
+        title(ax, 'Retained two-revolution halo arc');
+        legend(ax, 'Location', 'southoutside', 'Orientation', 'horizontal');
         finishPlot(fig, options.plot_modes.geometry, options.output_folder, ...
                    'geometry.png');
     end
     if ~strcmp(options.plot_modes.validation, 'off')
-        fig = figure('Name', 'Independent validation', 'Color', 'w', 'Visible', ...
+        fig = figure('Name', 'Independent validation', 'Color', 'w', ...
+                     'Position', [100, 100, 1200, 850], 'Visible', ...
                      visibility(options.plot_modes.validation));
         layout = tiledlayout(fig, 2, 2, 'TileSpacing', 'compact');
         ax = nexttile(layout);
@@ -99,37 +109,38 @@ function plotHomotopy(result, reference, validation, options, parameters)
         yline(ax, options.validation_tolerance, 'r--', 'Gate');
         grid(ax, 'on');
         xlabel(ax, 'Segment');
-        ylabel(ax, 'Infinity-norm state defect');
-        title(ax, 'Independent segment continuity');
+        ylabel(ax, 'State defect (solver infinity norm)');
+        title(ax, '(a) Independent segment continuity');
         ax = nexttile(layout);
         difference = validation.inertial_arc - validation.ballistic_inertial;
-        plot(ax, validation.retained_times, vecnorm(difference(1:3, :), 2, 1) * ...
-             options.length_scale, 'b-');
+        days = (validation.retained_times - ...
+                result.patches.epochs(validation.retained_first)) * ...
+               options.time_scale / 86400;
+        plot(ax, days, vecnorm(difference(1:3, :), 2, 1) * ...
+             options.length_scale * 1000, 'b-');
         grid(ax, 'on');
-        xlabel(ax, 'Solver time');
-        ylabel(ax, 'Position difference (km)');
-        title(ax, 'Independent inertial frame cross-check');
+        xlabel(ax, 'Days from retained start');
+        ylabel(ax, 'Position difference (m)');
+        title(ax, '(b) Inertial-frame cross-check');
         first = validation.retained_first;
         last = validation.retained_last;
         retained = validation.times >= result.patches.epochs(first) & ...
                    validation.times <= result.patches.epochs(last);
         difference = validation.ballistic_inertial - ...
                      validation.emb_inertial(:, retained);
-        days = (validation.retained_times - result.patches.epochs(first)) * ...
-               options.time_scale / 86400;
         ax = nexttile(layout);
         plot(ax, days, vecnorm(difference(1:3, :), 2, 1) * options.length_scale);
         grid(ax, 'on');
         xlabel(ax, 'Days from retained start');
         ylabel(ax, 'Position difference (km)');
-        title(ax, 'Ballistic versus shooting');
+        title(ax, '(c) Ballistic versus shooting: position');
         ax = nexttile(layout);
         plot(ax, days, vecnorm(difference(4:6, :), 2, 1) * ...
              options.length_scale / options.time_scale * 1000);
         grid(ax, 'on');
         xlabel(ax, 'Days from retained start');
         ylabel(ax, 'Velocity difference (m/s)');
-        title(ax, 'Ballistic versus shooting');
+        title(ax, '(d) Ballistic versus shooting: velocity');
         finishPlot(fig, options.plot_modes.validation, options.output_folder, ...
                    'validation.png');
     end
@@ -147,8 +158,13 @@ function visible = visibility(mode)
 end
 
 function finishPlot(fig, mode, folder, name)
+    set(findall(fig, 'Type', 'axes'), 'FontName', 'Arial', 'FontSize', 11, ...
+        'LineWidth', 0.9, 'Box', 'on');
+    set(findall(fig, 'Type', 'line'), 'LineWidth', 1.4);
     if strcmp(mode, 'save')
-        exportgraphics(fig, fullfile(folder, name), 'Resolution', 150);
+        exportgraphics(fig, fullfile(folder, name), 'Resolution', 300);
+        [~, stem] = fileparts(name);
+        exportgraphics(fig, fullfile(folder, [stem, '.pdf']), 'ContentType', 'vector');
         close(fig);
     end
 end

@@ -326,6 +326,9 @@ result = coa.shooting.continueHomotopy(patches, parameters, Name=Value)
   tolerance `1e-8`, and step tolerance `1e-7`; independent validation retains
   its `1e-12` integration tolerances and `1e-7` acceptance threshold. This
   setting is demonstrated for one epoch, not certified for the later sweep.
+- The user additionally limits the weighted least-change cost to `1e-3`;
+  every accepted continuation point is checked, and any excess fails the
+  run's validation even if epsilon one and the continuity checks succeed.
 - The folder already holds the halo correction, apsides, segment, reference-continuity, circular-continuation and scalar-fold demos, and `+ephemerisHaloSupport/propagate.m`, which integrates `coa.shooting.homotopyDynamics` with `ode113` and errors on early stops.
 - `+ephemerisHaloSupport/homotopyOptions.m`: modeled on `tetherFilterDemoSupport.demoOptions`, it returns a struct with:
   - `config_path` (reuse `experiments/tether_filter/ephemeris-truth-config.json`), `search_start_et`, `length_scale` and `time_scale` (the filter's values), the halo seed and period, `revolutions` 4, `per_revolution` 2, `retained_revolutions` 2, `epoch_margin_days` 5;

@@ -14,7 +14,7 @@ function writeReport(result, reference, validation, metadata, options)
     variables = coa.shooting.packVariables(reference);
     final = coa.shooting.packVariables(result.patches);
     delta = final - variables;
-    cost = 0.5 * (delta.' * result.options.weights * delta);
+    cost = validation.cost.final;
     first = validation.retained_first;
     anchor_error_s = (result.patches.epochs(first) - metadata.perigee_tau) * ...
                      options.time_scale;
@@ -22,8 +22,8 @@ function writeReport(result, reference, validation, metadata, options)
     fprintf(file, '## Outcome\n\n');
     fprintf(file, '- Continuation: **%s**, final epsilon %.17g; %s.\n', ...
             string(result.converged), result.path(end).epsilon, result.reason);
-    fprintf(file, ['- Independent validation: **%s** ', ...
-                   'at solver-unit threshold %.1e.\n'], ...
+    fprintf(file, ['- Overall validation, including the cost cap: **%s** ', ...
+                   '(independent solver-unit threshold %.1e).\n'], ...
             string(validation.passed), options.validation_tolerance);
     fprintf(file, '- Perigee ET/TDB: `%.9f` s past J2000; anchor error %.6g s.\n', ...
             metadata.perigee_et, anchor_error_s);
@@ -34,6 +34,9 @@ function writeReport(result, reference, validation, metadata, options)
     fprintf(file, '- Final weighted cost: %.12g; maximum absolute shooting ', cost);
     fprintf(file, 'variable displacement: %.12g (mixed solver units).\n\n', ...
             norm(delta, Inf));
+    fprintf(file, ['- Maximum accepted-path weighted cost: %.12g ', ...
+                   '(limit %.12g; passed: %d).\n\n'], ...
+            validation.cost.maximum, validation.cost.limit, validation.cost.passed);
     fprintf(file, '## Independent numerical checks\n\n');
     fprintf(file, '| Measure | Result |\n|---|---:|\n');
     fprintf(file, ['| Maximum segment state defect ', ...
@@ -72,8 +75,11 @@ function writeReport(result, reference, validation, metadata, options)
                    'and other starting epochs are deferred to Step 12.\n\n']);
     fprintf(file, '## Figures and data\n\n');
     fprintf(file, '- [Continuation diagnostics](path.png)\n');
+    fprintf(file, '  ([vector PDF](path.pdf))\n');
     fprintf(file, '- [Retained geometry](geometry.png)\n');
+    fprintf(file, '  ([vector PDF](geometry.pdf))\n');
     fprintf(file, '- [Independent validation](validation.png)\n');
+    fprintf(file, '  ([vector PDF](validation.pdf))\n');
     fprintf(file, '- [MATLAB result and metadata](perigee.mat)\n');
     fprintf(file, '- [Console transcript](console.log)\n\n');
     fprintf(file, '## Reproducibility\n\n');
