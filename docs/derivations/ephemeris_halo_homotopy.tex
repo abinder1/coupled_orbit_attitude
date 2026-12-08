@@ -219,6 +219,41 @@ corrector; when a predictor would pass the target, shorten the step and
 correct at $\epsilon=1$.
 % IMPL: toolbox/+coa/+shooting/pseudoArclength.m
 
+For adaptive steps, let $Y_0$ be the predictor and $Y_j$ the bordered
+corrector iterates, with $k$ applied corrections and
+$\|v\|_{\widetilde S}=\sqrt{v^{\mathsf T}\widetilde S v}$. Define
+$\omega_{\mathrm p}=\|Y_k-Y_{k-1}\|_{\widetilde S}/
+\|Y_k-Y_0\|_{\widetilde S}$ for $k\ge2$,
+$\kappa=\|\delta_2\|_{\widetilde S}/\|\delta_1\|_{\widetilde S}$, and
+$\vartheta=\arccos(\psi_k^{\mathsf T}\widetilde S\psi_{k+1})$.
+The method-B linear error model, with the method-A angle guard (Allgower
+and Georg, \emph{Introduction to Numerical Continuation Methods}, 2003,
+Sections 6.1--6.2),
+gives the heuristic rule
+\begin{equation}\label{eq:hh-step-control}
+\begin{aligned}
+f_{\mathrm{iter}}&=
+\begin{cases}
+1/2,&k\le1,\\
+\omega_{\mathrm p}^{(\widetilde k-k)/(2(k-1))},&k\ge2,
+\end{cases}\\
+f&=\operatorname{clamp}_{[1/2,2]}
+\left(\max\{f_{\mathrm{iter}},\vartheta/\widetilde\vartheta\}\right),&
+\Delta s_{\mathrm{next}}&=\min(\Delta s/f,\Delta s_{\max}).
+\end{aligned}
+\end{equation}
+Reject and halve a step if $\kappa>\kappa_{\max}$ after the second
+correction, if correction fails, or if $f=2$; stop if the next step falls
+below $\Delta s_{\min}$, except when shortening an attempt for landing.
+When the denominator of $\kappa$ vanishes, log it as unavailable and skip
+that test. When the denominator of $\omega_{\mathrm p}$ vanishes, log it
+as unavailable and use $f_{\mathrm{iter}}=1$, retaining the angle guard.
+For a valid zero ratio, use the limiting power value. Nonfinite metric
+calculations reject the attempt. The landing correction is not included in
+$k$; its Newton iterations are counted separately in the total.
+% IMPL: toolbox/+coa/+shooting/pseudoArclength.m
+% IMPL: toolbox/+coa/+shooting/+internal/adaptiveStepFactor.m
+
 \subsection{Reference halo and apsis epochs}
 
 Correct the initial CR3BP halo state, denoted $(\rho_0,u_0)$, and its

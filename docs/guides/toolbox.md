@@ -21,27 +21,36 @@ quantities must use consistent physical or fixed-scaled length and time units.
 
 `coa.shooting.discretizeReference` samples a corrected CR3BP halo using the
 ephemeris frame rate. `coa.shooting.continueHomotopy` checks that reference
-and continues its shooting variables from epsilon = 0 to epsilon = 1 using fixed-step
-pseudo-arclength. The default step is 0.02; a failed correction stops rather
-than reducing the step. Always inspect `result.converged` and `result.reason`
+and continues its shooting variables from epsilon = 0 to epsilon = 1 using
+pseudo-arclength. Adaptive control starts at 0.02, bounds ordinary steps to
+`[1e-5, 0.2]`, and halves rejected attempts. Set
+`options.continuation.step_control = 'fixed'` to retain fixed-step behavior:
+a failed correction stops rather than reducing the step. Always inspect
+`result.converged` and `result.reason`
 before using the returned patches. `result.path`, `result.log`, and
 `result.options` retain the accepted points, attempts, and settings. The
 returned `patches.kepler_times` remain reference metadata, not recomputed
 Kepler times for the continued trajectory.
 Set `options.continuation.progress_fn` to a function handle to receive each
 attempt's status; the circular demo prints these updates to the console.
+The log records bordered corrections, total iterations including landing,
+step factors, ratios, tangent angles, diagnostics and residual evaluations
+per attempt (excluding the initial evaluation).
 
 The circular synthetic-fixture demo runs from the module root:
 
 ```matlab
 addpath(fullfile('experiments', 'multiple_shooting'))
 result = circularContinuationDemo();
+comparison = pseudoArclengthDemo();
 ```
 
 The demo requires the local `external/ephem_integrator` submodule and
 `tests/support` fixture; it does not load or validate a DE440 continuation.
 It uses a fixed step of 0.2 and `1e-10` segment tolerances for the fixture,
 and independently propagates the endpoint arcs with `1e-12` tolerances.
+The separate scalar fold demo compares fixed and adaptive steps, retries,
+and measured residual evaluations; it does not propagate an ephemeris.
 The equations are in
 [`ephemeris_halo_homotopy.tex`](../derivations/ephemeris_halo_homotopy.tex).
 

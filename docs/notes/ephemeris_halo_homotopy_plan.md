@@ -113,7 +113,7 @@ Every label below gets `% IMPL:` lines naming the function that implements it.
 | `eq:hh-newton` | Fixed-ε Newton: 𝒢_Z δZ = −𝒢 |
 | `eq:hh-tangent` | Bordered tangent: [𝒢_Z 𝒢_ε; ψ_{k,Z}ᵀS ψ_{k,ε}] ψ = [0; 1], then normalize in the S-metric on (X, ε) |
 | `eq:hh-arclength` | N = (Z − Z_k)ᵀSψ_{k,Z} + (ε − ε_k)ψ_{k,ε} − Δs = 0, with the bordered Newton step |
-| `eq:hh-step-control` (Step 8b, planned) | Adaptive step rule, rejection and safeguards in §8 |
+| `eq:hh-step-control` | Adaptive step rule, rejection and safeguards in §8 |
 | `eq:hh-reference` | The reference: propagate f_C from [ρ₀; n̄(τ₁)u₀], where (ρ₀, u₀) is the corrected CR3BP halo state. Stop when the Kepler time ∫n̄ dτ reaches N·P_K, and sample n points evenly in τ. |
 | `eq:hh-apsides` | Perigee and apogee as zeros of RᵀV, with the eight-epoch spacing (old §7.1) |
 | `eq:hh-halo-correction` | Symmetric single shooting in the CR3BP: unknowns (z₀, ẏ₀, P_K/2) with x₀ fixed; targets y = ẋ = ż = 0 at P_K/2 |
@@ -372,8 +372,8 @@ synthetic fixtures only, and real DE440 runs happen only at Steps 4, 10, 11 and 
 ## 8. Adaptive step size (decision D8, approved 2026-12-07)
 
 Source: Allgower & Georg [5], ch. 6 (book pp. 44–60) and §9.2 (pp. 92–93).
-The equation numbers below are the book's. **Status:** `pseudoArclength`
-currently uses a fixed Δs = 0.02. This section specifies its replacement (Step 8b).
+The equation numbers below are the book's. Step 8b implements the adaptive
+rule below; fixed control remains available explicitly.
 The user approved §8.4 (method B plus two safeguards from method A) as D8.
 
 ### 8.1 Quantities each attempt already produces
@@ -479,9 +479,12 @@ Calibrate them on the first real run (Step 10) by reading the log for k, ω, κ
 and ϑ.
 The k = 0 case extends the k = 1 growth rule to a predictor already satisfying
 both convergence tolerances; the current circular fixture exhibits this case.
-Before implementing, specify and test how zero or nonfinite denominators in κ
-or ω, and ω = 0, are handled; record unavailable diagnostics and never apply
-the power formula to an undefined ratio silently.
+When the denominator of κ is zero, log it as unavailable and skip the early
+abort. When the denominator of ω is zero, log it as unavailable and hold the
+step subject to the angle guard. Reject nonfinite metric calculations. A
+valid ω = 0 uses the limiting power value. The log separates bordered
+corrections from landing iterations and counts actual residual evaluations
+per attempt, including landing and rejected attempts.
 
 ### 8.5 Code and math changes
 

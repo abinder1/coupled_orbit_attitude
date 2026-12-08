@@ -4,6 +4,7 @@ classdef PseudoArclengthTest < matlab.unittest.TestCase
     % Tests eq:hh-tangent and eq:hh-arclength.
     properties
         progress_events = {}
+        evaluation_count = 0
     end
 
     methods (TestMethodSetup)
@@ -19,8 +20,108 @@ classdef PseudoArclengthTest < matlab.unittest.TestCase
 
     methods (Test)
 
+        function adaptiveLinearGrowthAndExactLanding(tc)
+            options = struct('metric_mask', [true; false]);
+            residual_fn = @(z, epsilon) countedLinear(tc, z, epsilon);
+            [path, log, info] = ...
+                coa.shooting.pseudoArclength(residual_fn, [0; 0], 0, options);
+            tc.assertTrue(info.converged, info.reason);
+            tc.verifyEqual([path(2:5).step], [0.02, 0.04, 0.08, 0.16], ...
+                           'AbsTol', 1e-14);
+            tc.verifyEqual(path(end).epsilon, 1);
+            tc.verifyEqual(path(end).unknowns, [2; 50], 'AbsTol', 1e-11);
+            tc.verifyTrue(all(log.corrector_iterations == 0));
+            tc.verifyLessThan(numel(path) - 1, 50);
+            tc.verifyTrue(all(log.residual_evaluations > 0));
+            tc.verifyEqual(sum(log.residual_evaluations) + 1, tc.evaluation_count);
+        end
+
+        function contractionAbortCountsAppliedCorrections(tc)
+            options = struct('target', -1, 'initial_step', 0.2, ...
+                             'max_contraction', 1e-12, 'max_steps', 1);
+            [~, log, info] = coa.shooting.pseudoArclength(@foldToy, 0, 0, options);
+            tc.verifyFalse(info.converged);
+            tc.verifyFalse(log.accepted);
+            tc.verifyEqual(log.reason, "contraction threshold exceeded");
+            tc.verifyEqual(log.iterations, 2);
+            tc.verifyEqual(log.corrector_iterations, 2);
+            tc.verifyGreaterThan(log.contraction, options.max_contraction);
+        end
+
+        function contractionRejectionHalvesUntilAccepted(tc)
+            options = struct('target', -1, 'initial_step', 0.2, ...
+                             'max_contraction', 0.001, 'max_steps', 10);
+            [~, log, ~] = coa.shooting.pseudoArclength(@foldToy, 0, 0, options);
+            tc.assertEqual(log.reason(1), "contraction threshold exceeded");
+            first_accepted = find(log.accepted, 1);
+            tc.assertNotEmpty(first_accepted);
+            tc.verifyEqual(log.step(2:first_accepted), ...
+                           log.step(1:first_accepted - 1) / 2, 'AbsTol', 1e-14);
+        end
+
+        function adaptiveFoldRejectsAndRetries(tc)
+            options = struct('target', -1, 'initial_step', 0.2, ...
+                             'progress_fn', @(event) recordEvent(tc, event));
+            [path, log, info] = coa.shooting.pseudoArclength(@foldToy, 0, 0, options);
+            tc.assertTrue(info.converged, info.reason);
+            tc.verifyGreaterThan(max([path.unknowns]), 0.5);
+            tc.verifyEqual(path(end).epsilon, -1);
+            tc.verifyTrue(any(~log.accepted));
+            first_rejection = find(~log.accepted, 1);
+            tc.assertLessThan(first_rejection, height(log));
+            tc.verifyEqual(log.step(first_rejection + 1), ...
+                           log.step(first_rejection) / 2, 'AbsTol', 1e-14);
+            tc.verifyTrue(any(log.accepted(first_rejection + 1:end)));
+            tc.verifyTrue(any(log.accepted & log.factor > 1 & ~log.landing));
+            tc.verifyTrue(any(log.accepted & log.factor < 1 & ~log.landing));
+            tc.verifyEqual(numel(tc.progress_events), height(log));
+            tc.verifyEqual(cellfun(@(event) event.accepted, tc.progress_events).', ...
+                           log.accepted);
+        end
+
+        function adaptiveStopsAtMinimumStep(tc)
+            options = struct('target', -1, 'initial_step', 0.2, ...
+                             'min_step', 0.1, 'max_corrector_iterations', 1);
+            [path, log, info] = coa.shooting.pseudoArclength(@foldToy, 0, 0, options);
+            tc.verifyFalse(info.converged);
+            tc.verifyTrue(contains(info.reason, 'minimum step'));
+            tc.verifyEqual(numel(path), 1);
+            tc.verifyEqual(log.step, [0.2; 0.1], 'AbsTol', 1e-14);
+            tc.verifyFalse(any(log.accepted));
+        end
+
+        function stepFactorFormulaAndUnavailableRatios(tc)
+            settings = struct('target_iterations', 3, 'nominal_angle', 0.1);
+            factor = @coa.shooting.internal.adaptiveStepFactor;
+            tc.verifyEqual(factor(4, 0.25, 0, settings), 0.25^(-1 / 6), ...
+                           'AbsTol', 1e-14);
+            tc.verifyEqual(factor(0, NaN, 0, settings), 0.5);
+            tc.verifyEqual(factor(2, 0, 0, settings), 0.5);
+            tc.verifyEqual(factor(3, 0, 0, settings), 1);
+            tc.verifyEqual(factor(4, 0, 0, settings), 2);
+            [value, diagnostic] = factor(4, NaN, 0.15, settings);
+            tc.verifyEqual(value, 1.5, 'AbsTol', 1e-14);
+            tc.verifyNotEmpty(diagnostic);
+            tc.verifyEqual(factor(2, 0.1, 1, settings), 2);
+            tc.verifyEqual(factor(2, Inf, 0, settings), 2);
+        end
+
+        function multiplierOnlyCorrectionsReportUnavailableRatios(tc)
+            options = struct('metric_mask', [true; false], 'initial_step', 0.1, ...
+                             'max_corrector_iterations', 30, 'max_steps', 1);
+            [~, log, ~] = ...
+                coa.shooting.pseudoArclength(@multiplierOnlyToy, [0; 0], 0, options);
+            tc.assertTrue(log.accepted, char(log.reason));
+            tc.verifyGreaterThan(log.corrector_iterations, 1);
+            tc.verifyTrue(isnan(log.contraction));
+            tc.verifyTrue(isnan(log.omega));
+            tc.verifyTrue(contains(log.diagnostic, "contraction ratio unavailable"));
+            tc.verifyTrue(contains(log.diagnostic, "progress ratio unavailable"));
+            tc.verifyEqual(log.factor, 1);
+        end
+
         function traversesFoldAndLandsOnDescendingBranch(tc)
-            options = struct('target', -1);
+            options = struct('target', -1, 'step_control', 'fixed');
             [path, log, info] = coa.shooting.pseudoArclength(@foldToy, 0, 0, options);
             tc.verifyTrue(info.converged, info.reason);
             states = [path.unknowns];
@@ -48,7 +149,7 @@ classdef PseudoArclengthTest < matlab.unittest.TestCase
         end
 
         function metricExcludesMultipliersAndLinearToyLandsExactly(tc)
-            options = struct('metric_mask', [true; false]);
+            options = struct('metric_mask', [true; false], 'step_control', 'fixed');
             [path, log, info] = ...
                 coa.shooting.pseudoArclength(@linearToy, [0; 0], 0, options);
             tc.verifyTrue(info.converged, info.reason);
@@ -60,7 +161,7 @@ classdef PseudoArclengthTest < matlab.unittest.TestCase
         end
 
         function landingDetectsCorrectedCrossing(tc)
-            options = struct('target', -1);
+            options = struct('target', -1, 'step_control', 'fixed');
             [reference, ~, info] = ...
                 coa.shooting.pseudoArclength(@foldToy, 0, 0, options);
             tc.assertTrue(info.converged);
@@ -80,7 +181,7 @@ classdef PseudoArclengthTest < matlab.unittest.TestCase
 
         function failedCorrectorIsLoggedAndStops(tc)
             options = struct('target', -1, 'initial_step', 0.3, ...
-                             'max_corrector_iterations', 1);
+                             'max_corrector_iterations', 1, 'step_control', 'fixed');
             [path, log, info] = coa.shooting.pseudoArclength(@foldToy, 0, 0, options);
             tc.verifyFalse(info.converged);
             tc.verifyEqual(info.reason, 'maximum corrector iterations reached');
@@ -91,7 +192,7 @@ classdef PseudoArclengthTest < matlab.unittest.TestCase
         end
 
         function maximumStepsStopsWithoutClaimingSuccess(tc)
-            options = struct('max_steps', 2);
+            options = struct('max_steps', 2, 'step_control', 'fixed');
             [path, log, info] = ...
                 coa.shooting.pseudoArclength(@linearToy, [0; 0], 0, options);
             tc.verifyFalse(info.converged);
@@ -106,7 +207,7 @@ classdef PseudoArclengthTest < matlab.unittest.TestCase
         end
 
         function failureWithoutInfoRaisesWarning(tc)
-            options = struct('max_steps', 1);
+            options = struct('max_steps', 1, 'step_control', 'fixed');
             tc.verifyWarning(@() coa.shooting.pseudoArclength(@linearToy, ...
                                                               [0; 0], 0, options), ...
                              'coa:shooting:pseudoArclength:NotConverged');
@@ -119,7 +220,8 @@ classdef PseudoArclengthTest < matlab.unittest.TestCase
 
         function progressCallbackReceivesAcceptedAndFailedAttempts(tc)
             options = struct('metric_mask', [true; false], 'initial_step', 0.3, ...
-                             'progress_fn', @(event) recordEvent(tc, event));
+                             'progress_fn', @(event) recordEvent(tc, event), ...
+                             'step_control', 'fixed');
             [~, log, info] = ...
                 coa.shooting.pseudoArclength(@linearToy, [0; 0], 0, options);
             tc.assertTrue(info.converged);
@@ -131,7 +233,8 @@ classdef PseudoArclengthTest < matlab.unittest.TestCase
             tc.progress_events = {};
             options = struct('target', -1, 'initial_step', 0.3, ...
                              'max_corrector_iterations', 1, ...
-                             'progress_fn', @(event) recordEvent(tc, event));
+                             'progress_fn', @(event) recordEvent(tc, event), ...
+                             'step_control', 'fixed');
             [~, ~, info] = coa.shooting.pseudoArclength(@foldToy, 0, 0, options);
             tc.verifyFalse(info.converged);
             tc.verifyEqual(numel(tc.progress_events), 1);
@@ -146,6 +249,11 @@ function recordEvent(tc, event)
     tc.progress_events{end + 1} = event;
 end
 
+function varargout = countedLinear(tc, z, epsilon)
+    tc.evaluation_count = tc.evaluation_count + 1;
+    [varargout{1:nargout}] = linearToy(z, epsilon);
+end
+
 function [residual, jacobian, partial] = foldToy(z, epsilon)
     residual = epsilon - 4 * z * (1 - z);
     jacobian = sparse(-4 + 8 * z);
@@ -156,4 +264,10 @@ function [residual, jacobian, partial] = linearToy(z, epsilon)
     residual = z - [2; 50] * epsilon;
     jacobian = speye(2);
     partial = [-2; -50];
+end
+
+function [residual, jacobian, partial] = multiplierOnlyToy(z, epsilon)
+    residual = [z(1); z(2) - epsilon^2];
+    jacobian = sparse(diag([1, 1.5]));
+    partial = [0; -2 * epsilon];
 end

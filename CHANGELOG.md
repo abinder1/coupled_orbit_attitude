@@ -1,6 +1,9 @@
 # Changelog
 
 ## [Unreleased]
+- Pseudo-arclength continuation now defaults to adaptive steps with retry
+  diagnostics and residual-evaluation counts; select `step_control = 'fixed'`
+  for the previous fixed-step behavior.
 - Added `coa.shooting.continueHomotopy` and a circular-fixture continuation
   demo, with fixed-step pseudo-arclength and explicit continuation status.
 - Documentation pass: every toolbox function, experiment helper and test has

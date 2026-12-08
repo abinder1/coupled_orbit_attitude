@@ -17,6 +17,37 @@ classdef ContinueHomotopyTest < matlab.unittest.TestCase
 
     methods (Test)
 
+        function shortCircularReferenceComparesAdaptiveAndFixed(tc)
+            [parameters, ~] = circularEphemerisInputs();
+            state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
+            patches = coa.shooting.discretizeReference(state, 0.08, 1, 2, 0, ...
+                                                       parameters);
+            reference = coa.shooting.packVariables(patches);
+            segment = struct('ode', odeset('RelTol', 1e-10, 'AbsTol', 1e-10));
+            fixed = struct('step_control', 'fixed', 'initial_step', 0.2);
+            adaptive = struct();
+            results = cell(1, 2);
+            settings = {fixed, adaptive};
+            labels = {'fixed', 'adaptive'};
+            for k = 1:2
+                fprintf('Short circular fixture: %s continuation\n', labels{k});
+                started = tic;
+                settings{k}.progress_fn = @(event) reportProgress(event, started);
+                options = struct('segment', segment, 'continuation', settings{k});
+                results{k} = ...
+                    coa.shooting.continueHomotopy(patches, parameters, options);
+                tc.assertTrue(results{k}.converged, results{k}.reason);
+                tc.verifyEqual(results{k}.path(end).epsilon, 1);
+                unknowns = [results{k}.path.unknowns];
+                tc.verifyLessThan(max(abs(unknowns(1:numel(reference), :) - ...
+                                          reference), [], 'all'), 1e-9);
+                fprintf(['%d accepted, %d rejected, ', ...
+                         '%d attempt residual evaluations\n'], ...
+                        numel(results{k}.path) - 1, sum(~results{k}.log.accepted), ...
+                        sum(results{k}.log.residual_evaluations));
+            end
+        end
+
         function circularHaloRemainsAtReference(tc)
             fprintf('Preparing the one-revolution circular continuation test...\n');
             [parameters, mu] = circularEphemerisInputs();
@@ -29,7 +60,8 @@ classdef ContinueHomotopyTest < matlab.unittest.TestCase
             % The final continuity check below uses the stricter defaults.
             segment = struct('ode', odeset('RelTol', 1e-10, 'AbsTol', 1e-10));
             progress_fn = @(event) reportProgress(event, started);
-            continuation = struct('initial_step', 0.2, 'max_steps', 10, ...
+            continuation = struct('step_control', 'fixed', ...
+                                  'initial_step', 0.2, 'max_steps', 10, ...
                                   'progress_fn', progress_fn);
             options = struct('segment', segment, 'continuation', continuation);
             result = coa.shooting.continueHomotopy(patches, parameters, options);
@@ -52,6 +84,25 @@ classdef ContinueHomotopyTest < matlab.unittest.TestCase
             constraints = coa.shooting.continuityConstraints(final_variables, 1, ...
                                                              patches, parameters);
             tc.verifyLessThan(norm(constraints, Inf), 1e-10);
+
+            fprintf('Comparing adaptive control on the same halo reference...\n');
+            started = tic;
+            options.continuation.step_control = 'adaptive';
+            options.continuation.progress_fn = @(event) reportProgress(event, started);
+            adaptive = coa.shooting.continueHomotopy(patches, parameters, options);
+            tc.assertTrue(adaptive.converged, adaptive.reason);
+            tc.verifyEqual(adaptive.path(end).epsilon, 1);
+            adaptive_unknowns = [adaptive.path.unknowns];
+            tc.verifyLessThan(max(abs(adaptive_unknowns(1:numel(reference), :) - ...
+                                      reference), [], 'all'), 1e-9);
+            adaptive_final = coa.shooting.packVariables(adaptive.patches);
+            constraints = coa.shooting.continuityConstraints(adaptive_final, 1, ...
+                                                             patches, parameters);
+            tc.verifyLessThan(norm(constraints, Inf), 1e-10);
+            fprintf(['Full halo fixture: fixed %d accepted / %d evaluations; ', ...
+                     'adaptive %d accepted / %d evaluations\n'], ...
+                    numel(result.path) - 1, sum(result.log.residual_evaluations), ...
+                    numel(adaptive.path) - 1, sum(adaptive.log.residual_evaluations));
         end
 
         function invalidReferenceFailsStartGate(tc)

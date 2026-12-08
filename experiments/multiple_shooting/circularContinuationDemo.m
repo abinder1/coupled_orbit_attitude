@@ -22,7 +22,8 @@ function result = circularContinuationDemo()
     [halo, period] = coa.orbit.correctHalo(config.halo_state, 2.78261469, mu);
     reference = coa.shooting.discretizeReference(halo, period, 1, 3, 0, parameters);
     variables = coa.shooting.packVariables(reference);
-    continuation = struct('initial_step', 0.2, 'max_steps', 10, ...
+    continuation = struct('step_control', 'fixed', 'initial_step', 0.2, ...
+                          'max_steps', 10, ...
                           'progress_fn', @reportProgress);
     segment = struct('ode', odeset('RelTol', 1e-10, 'AbsTol', 1e-10));
     options = struct('continuation', continuation, 'segment', segment);

@@ -1,9 +1,10 @@
 % Copyright (c) 2026 Andrew Binder
 
 function result = pseudoArclengthDemo()
-    % PSEUDOARCLENGTHDEMO Visualize fixed-step continuation through a toy fold.
-    %   result = pseudoArclengthDemo() follows epsilon = 4z(1-z) past its
-    %   maximum to epsilon = -1. This is a scalar toy, not an ephemeris run.
+    % PSEUDOARCLENGTHDEMO Compare fixed and adaptive continuation at a fold.
+    %   The scalar toy epsilon = 4z(1-z) is followed to epsilon = -1;
+    %   this is not an ephemeris run. Counts include rejected attempts and
+    %   landing evaluations, but exclude the initial residual evaluation.
     %   Clears its local workspace and the command window, and closes figures.
     clear;
     clc;
@@ -11,23 +12,33 @@ function result = pseudoArclengthDemo()
 
     root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
     addpath(fullfile(root, 'toolbox'));
-    options = struct('initial_step', 0.02, 'target', -1);
-    [path, log, info] = coa.shooting.pseudoArclength(@foldToy, 0, 0, options);
-    if ~info.converged
-        error('pseudoArclengthDemo:NotConverged', ...
-              'Fold continuation stopped: %s.', info.reason);
+    modes = {'fixed', 'adaptive'};
+    results = cell(1, 2);
+    for k = 1:2
+        fprintf('Starting %s fold continuation...\n', modes{k});
+        options = struct('step_control', modes{k}, 'target', -1, ...
+                         'progress_fn', @(event) reportProgress(event, modes{k}));
+        [path, log, info] = coa.shooting.pseudoArclength(@foldToy, 0, 0, options);
+        if ~info.converged
+            error('pseudoArclengthDemo:NotConverged', ...
+                  '%s fold continuation stopped: %s.', modes{k}, info.reason);
+        end
+        results{k} = struct('path', path, 'log', log, 'info', info);
+        fprintf('%s: %d accepted, %d rejected, %d attempt evaluations\n', ...
+                modes{k}, numel(path) - 1, sum(~log.accepted), ...
+                sum(log.residual_evaluations));
     end
-    z = [path.unknowns];
-    epsilon = [path.epsilon];
-    tangent = [path.tangent];
-    steps = [path.step];
-    residuals = abs(epsilon - 4 * z .* (1 - z));
-    fprintf('Toy fold: %d accepted steps, final (z, epsilon) = (%.12f, %.12f)\n', ...
-            numel(path) - 1, z(end), epsilon(end));
-    fprintf('Maximum toy residual %.3e; tangent epsilon changes sign: %d\n', ...
-            max(residuals), any(tangent(2, :) > 0) && any(tangent(2, :) < 0));
-    plotFold(z, epsilon, tangent, steps, residuals);
-    result = struct('path', path, 'log', log, 'info', info);
+    result = struct('fixed', results{1}, 'adaptive', results{2});
+    plotFold(result);
+end
+
+function reportProgress(event, mode)
+    if ~event.accepted || event.landing || mod(event.attempt, 20) == 0
+        fprintf('%s attempt %d: epsilon %.6f, step %.4g, accepted %d %s\n', ...
+                mode, event.attempt, event.epsilon, event.step, ...
+                event.accepted, event.reason);
+        drawnow;
+    end
 end
 
 function [residual, jacobian, partial] = foldToy(z, epsilon)
@@ -36,51 +47,58 @@ function [residual, jacobian, partial] = foldToy(z, epsilon)
     partial = 1;
 end
 
-function plotFold(z, epsilon, tangent, steps, residuals)
-    fig = figure('Name', 'Pseudo-arclength fold toy', 'Color', 'w');
+function plotFold(result)
+    fig = figure('Name', 'Fixed and adaptive pseudo-arclength fold', 'Color', 'w');
     layout = tiledlayout(fig, 2, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
     ax = nexttile(layout);
     hold(ax, 'on');
-    analytic_z = linspace(0, z(end), 300);
-    plot(ax, analytic_z, 4 * analytic_z .* (1 - analytic_z), 'k-', ...
+    exact_z = linspace(0, result.fixed.path(end).unknowns, 300);
+    plot(ax, exact_z, 4 * exact_z .* (1 - exact_z), 'k-', ...
          'DisplayName', 'Exact curve');
-    plot(ax, z, epsilon, 'b.', 'DisplayName', 'Accepted points');
-    plot(ax, 0.5, 1, 'ro', 'DisplayName', 'Fold');
-    plot(ax, z(end), epsilon(end), 'ms', 'DisplayName', 'Target');
-    indices = 1:15:numel(z);
-    quiver(ax, z(indices), epsilon(indices), 0.09 * tangent(1, indices), ...
-           0.09 * tangent(2, indices), 0, 'Color', [0.2, 0.5, 0.2], ...
-           'LineWidth', 1, ...
-           'DisplayName', 'Oriented tangents');
+    plot(ax, [result.fixed.path.unknowns], [result.fixed.path.epsilon], 'b.', ...
+         'DisplayName', 'Fixed');
+    plot(ax, [result.adaptive.path.unknowns], [result.adaptive.path.epsilon], ...
+         'ro', 'MarkerSize', 3, 'DisplayName', 'Adaptive');
     grid(ax, 'on');
     xlabel(ax, 'z');
     ylabel(ax, 'epsilon');
-    title(ax, 'Traversal through the fold');
+    title(ax, 'Fold traversal and target');
     legend(ax, 'Location', 'best');
 
     ax = nexttile(layout);
-    distance = cumsum(steps);
-    plot(ax, distance, tangent(2, :), '-');
-    yline(ax, 0, 'k:');
+    hold(ax, 'on');
+    plot(ax, result.fixed.log.attempt, result.fixed.log.step, 'b.-', ...
+         'DisplayName', 'Fixed');
+    log = result.adaptive.log;
+    plot(ax, log.attempt, log.step, 'r.-', 'DisplayName', 'Adaptive');
+    plot(ax, log.attempt(~log.accepted), log.step(~log.accepted), 'kx', ...
+         'MarkerSize', 8, 'DisplayName', 'Rejected / refined');
     grid(ax, 'on');
-    xlabel(ax, 'Cumulative nominal step');
-    ylabel(ax, 'Epsilon tangent');
-    title(ax, 'Tangent reverses at the fold');
+    xlabel(ax, 'Attempt');
+    ylabel(ax, 'Step');
+    title(ax, 'Steps and rejected attempts');
+    legend(ax, 'Location', 'best');
 
     ax = nexttile(layout);
-    plot(ax, 1:numel(steps) - 1, steps(2:end), '-o', 'MarkerSize', 3);
-    grid(ax, 'on');
-    xlabel(ax, 'Accepted step');
-    ylabel(ax, 'Predictor step');
-    title(ax, 'Fixed step and shortened landing');
-
-    ax = nexttile(layout);
-    floor_value = max(eps, max(residuals) * 1e-3);
-    residuals(residuals == 0) = floor_value;
-    semilogy(ax, 0:numel(residuals) - 1, residuals, '.-');
+    hold(ax, 'on');
+    plot(ax, [result.fixed.path.epsilon], 'b.-', 'DisplayName', 'Fixed');
+    plot(ax, [result.adaptive.path.epsilon], 'r.-', 'DisplayName', 'Adaptive');
     grid(ax, 'on');
     xlabel(ax, 'Accepted point');
-    ylabel(ax, 'Absolute residual');
-    title(ax, 'Corrected residuals (zeros shown at floor)');
-    title(layout, 'Fixed-step pseudo-arclength: scalar fold toy');
+    ylabel(ax, 'epsilon');
+    title(ax, 'Continuation reverses through fold');
+    legend(ax, 'Location', 'best');
+
+    ax = nexttile(layout);
+    hold(ax, 'on');
+    plot(ax, cumsum(result.fixed.log.residual_evaluations), ...
+         result.fixed.log.epsilon, 'b.-', 'DisplayName', 'Fixed');
+    plot(ax, cumsum(result.adaptive.log.residual_evaluations), ...
+         result.adaptive.log.epsilon, 'r.-', 'DisplayName', 'Adaptive');
+    grid(ax, 'on');
+    xlabel(ax, 'Cumulative attempt residual evaluations');
+    ylabel(ax, 'Predictor epsilon');
+    title(ax, 'Measured work including retries');
+    legend(ax, 'Location', 'best');
+    title(layout, 'Pseudo-arclength continuation: scalar fold');
 end
