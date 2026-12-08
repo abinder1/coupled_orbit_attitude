@@ -39,8 +39,7 @@ function [unknowns, info] = newtonCorrect(residual_fn, unknowns, epsilon, option
                            mfilename, 'jacobian');
         residual_norm = norm(residual, Inf);
         history(iteration + 1) = residual_norm;
-        condition = coa.shooting.internal.conditionEstimate(jacobian);
-        if ~isfinite(condition) || condition >= 1 / eps
+        if coa.shooting.internal.illConditioned(jacobian)
             reason = 'singular or ill-conditioned Newton Jacobian';
             break
         end

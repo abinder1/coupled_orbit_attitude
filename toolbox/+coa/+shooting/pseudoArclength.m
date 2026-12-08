@@ -57,7 +57,7 @@ function [path, log, info] = pseudoArclength(residual_fn, unknowns, epsilon, opt
         error('coa:shooting:pseudoArclength:BadInitialPoint', ...
               'The initial residual must be below the residual tolerance.');
     end
-    if illConditioned(jacobian)
+    if coa.shooting.internal.illConditioned(jacobian)
         error('coa:shooting:pseudoArclength:BadInitialTangent', ...
               'The initial unknown Jacobian is singular or ill-conditioned.');
     end
@@ -286,7 +286,7 @@ function [corrected, tangent, iteration, residual_norm, reason, stats] = ...
         augmented = [residual; arclength];
         residual_norm = norm(augmented, Inf);
         bordered = [jacobian, sparse(partial); sparse((metric .* old_tangent).')];
-        if illConditioned(bordered)
+        if coa.shooting.internal.illConditioned(bordered)
             reason = 'singular or ill-conditioned bordered Jacobian';
             return
         end
@@ -372,7 +372,7 @@ function [tangent, reason] = tangentAt(jacobian, partial, previous, metric, sett
     bordered = [jacobian, sparse(partial); sparse((metric .* previous).')];
     tangent = [];
     reason = '';
-    if illConditioned(bordered)
+    if coa.shooting.internal.illConditioned(bordered)
         reason = 'singular or ill-conditioned landing tangent';
         return
     end
@@ -396,9 +396,4 @@ function tangent = normalizeTangent(tangent, metric)
               'The tangent has zero or nonfinite metric norm.');
     end
     tangent = tangent / magnitude;
-end
-
-function result = illConditioned(jacobian)
-    condition = coa.shooting.internal.conditionEstimate(jacobian);
-    result = ~isfinite(condition) || condition >= 1 / eps;
 end
