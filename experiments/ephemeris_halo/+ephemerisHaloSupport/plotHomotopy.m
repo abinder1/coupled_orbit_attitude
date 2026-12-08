@@ -14,26 +14,30 @@ function plotHomotopy(result, reference, validation, options, parameters)
                              [], numel(result.path));
     max_position = max(position_delta, [], 1);
     if ~strcmp(options.plot_modes.path, 'off')
+        path_style = 'o-';
+        if numel(result.path) <= 2
+            path_style = 'o';
+        end
         fig = figure('Name', 'Homotopy path', 'Color', 'w', ...
                      'Position', [100, 100, 1200, 850], 'Visible', ...
                      visibility(options.plot_modes.path));
         layout = tiledlayout(fig, 2, 2, 'TileSpacing', 'compact');
         ax = nexttile(layout);
-        plot(ax, [result.path.epsilon], costs, '.-');
+        plot(ax, [result.path.epsilon], costs, path_style, 'MarkerSize', 5);
         hold(ax, 'on');
         yline(ax, validation.cost.limit, 'r--', 'Cost limit');
         grid(ax, 'on');
         xlabel(ax, 'Homotopy parameter \epsilon');
         ylabel(ax, 'Weighted least-change cost J');
-        title(ax, '(a) Cost and prescribed limit');
+        title(ax, '(a) Accepted cost and limit');
         ax = nexttile(layout);
-        plot(ax, [result.path.epsilon], max_position, '.-');
+        plot(ax, [result.path.epsilon], max_position, path_style, 'MarkerSize', 5);
         grid(ax, 'on');
         xlabel(ax, 'Homotopy parameter \epsilon');
         ylabel(ax, 'Maximum position change (pulsating units)');
         title(ax, '(b) Displacement from the reference');
         ax = nexttile(layout);
-        plot(ax, result.log.attempt, result.log.step, '.-');
+        plot(ax, result.log.attempt, result.log.step, 'o-', 'MarkerSize', 5);
         hold(ax, 'on');
         rejected = ~result.log.accepted;
         plot(ax, result.log.attempt(rejected), result.log.step(rejected), 'rx');
@@ -41,15 +45,18 @@ function plotHomotopy(result, reference, validation, options, parameters)
         xlabel(ax, 'Continuation attempt');
         ylabel(ax, 'Pseudo-arclength step');
         title(ax, '(c) Steps (red crosses: rejected)');
+        integerAttemptTicks(ax, result.log.attempt);
         ax = nexttile(layout);
         accepted = result.log.accepted;
-        plot(ax, result.log.attempt(accepted), [result.path(2:end).epsilon], '.-');
+        plot(ax, result.log.attempt(accepted), [result.path(2:end).epsilon], ...
+             'o-', 'MarkerSize', 5);
         hold(ax, 'on');
         plot(ax, result.log.attempt(~accepted), result.log.epsilon(~accepted), 'rx');
         grid(ax, 'on');
         xlabel(ax, 'Continuation attempt');
         ylabel(ax, 'Homotopy parameter \epsilon');
         title(ax, '(d) Accepted path (crosses: rejected predictions)');
+        integerAttemptTicks(ax, result.log.attempt);
         finishPlot(fig, options.plot_modes.path, options.output_folder, 'path.png');
     end
     if ~strcmp(options.plot_modes.geometry, 'off')
@@ -143,6 +150,12 @@ function plotHomotopy(result, reference, validation, options, parameters)
         title(ax, '(d) Ballistic versus shooting: velocity');
         finishPlot(fig, options.plot_modes.validation, options.output_folder, ...
                    'validation.png');
+    end
+end
+
+function integerAttemptTicks(ax, attempts)
+    if numel(attempts) <= 10
+        xticks(ax, attempts);
     end
 end
 
