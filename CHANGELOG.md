@@ -3,7 +3,7 @@
 ## [Unreleased]
 - Added a perigee-anchored single-epoch DE440 halo homotopy experiment with
   independent validation, progress output, saved diagnostics and report.
-- Tuned that single-epoch experiment using a validated eight-segment trial
+- Tuned that single-epoch experiment using a validated four-segment trial
   and added dense reference and ballistic-drift visualization.
 - Documentation pass over the halo homotopy code: help with sizes, units and
   outputs for `coa.shooting`, `coa.orbit.correctHalo` and
