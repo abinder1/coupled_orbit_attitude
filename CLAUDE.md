@@ -20,6 +20,7 @@ them before changing public behavior.
 | `experiments/tether_dynamics/` | `tetherHaloDemo.m` and `tetherSpringDamperAccelDemo.m`, standalone tether dynamics demos. |
 | `experiments/ephemeris_halo/` | Halo correction, lunar apsides, homotopy segment and continuation demos, with shared helpers in `+ephemerisHaloSupport/`. |
 | `experiments/tether_filter/` | `tetherFilterDemo.m`, `tetherAccelerationComparison.m`, and their configuration and plotting helpers in `+tetherFilterDemoSupport/`. |
+| `data/ephemeris_halo/` | Saved DE440 halo baseline (`.mat`) and its field and unit notes. |
 | `scripts/` | Git-hook installers and `test_report.py` (HTML test report). `test_report.py` and `miss_hit.cfg` are shared with emframe; `SharedToolingTest` keeps them identical. |
 | `test_results/` | Generated XML/HTML test outputs (git-ignored). |
 | `CHANGELOG.md` | Changelog (`[Unreleased]`). |
