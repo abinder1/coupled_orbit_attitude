@@ -6,7 +6,8 @@ function [constraints, constraint_jacobian, d_depsilon] = ...
     %   [c, Dc, dc_depsilon] = coa.shooting.continuityConstraints(variables,
     %   epsilon, template, parameters, options) returns state and epoch
     %   continuity residuals, their sparse Jacobian, and their epsilon partial.
-    %   options are passed to coa.shooting.propagateSegment.
+    %   options is a struct of coa.shooting.propagateSegment name-value
+    %   options (ode, epoch_step).
     %   Implements eq:hh-constraints, eq:hh-constraint-jacobian
     %   (docs/derivations/ephemeris_halo_homotopy.tex).
     arguments
@@ -25,9 +26,11 @@ function [constraints, constraint_jacobian, d_depsilon] = ...
         d_depsilon = zeros(7 * (count - 1), 1);
     end
     propagate = @coa.shooting.propagateSegment;
+    segment_options = namedargs2cell(options);
     for k = 1:count - 1
         segment = propagate(patches.epochs(k), patches.durations(k), ...
-                            patches.states(:, k), epsilon, parameters, options);
+                            patches.states(:, k), epsilon, parameters, ...
+                            segment_options{:});
         state_rows = 7 * (k - 1) + (1:6);
         epoch_row = 7 * k;
         current_columns = 6 * (k - 1) + (1:6);

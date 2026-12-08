@@ -2,44 +2,26 @@
 
 function [unknowns, info] = newtonCorrect(residual_fn, unknowns, epsilon, options)
     % NEWTONCORRECT Damped fixed-epsilon Gauss-Newton KKT correction.
-    %   residual_fn returns [residual, jacobian] for (unknowns, epsilon).
-    %   options may specify residual_tolerance, step_tolerance and
-    %   max_iterations. info records accepted residuals and failure reason.
+    %   [unknowns, info] = coa.shooting.newtonCorrect(residual_fn, unknowns,
+    %   epsilon, Name=Value) uses residual_fn returning [residual, jacobian]
+    %   for (unknowns, epsilon). Name-value options: residual_tolerance
+    %   (default 1e-11), step_tolerance (1e-10) and max_iterations (10).
+    %   info records accepted residuals and failure reason.
     %   Implements eq:hh-newton (docs/derivations/ephemeris_halo_homotopy.tex).
     arguments
         residual_fn (1, 1) function_handle
         unknowns (:, 1) double {mustBeReal, mustBeFinite, mustBeNonempty}
         epsilon (1, 1) double {mustBeReal, mustBeFinite}
-        options (1, 1) struct = struct()
+        options.residual_tolerance (1, 1) double ...
+            {mustBeReal, mustBeFinite, mustBePositive} = 1e-11
+        options.step_tolerance (1, 1) double ...
+            {mustBeReal, mustBeFinite, mustBePositive} = 1e-10
+        options.max_iterations (1, 1) double {mustBeInteger, mustBePositive} = 10
     end
 
-    allowed = {'residual_tolerance', 'step_tolerance', 'max_iterations'};
-    unknown_options = setdiff(fieldnames(options), allowed);
-    if ~isempty(unknown_options)
-        error('coa:shooting:newtonCorrect:InvalidOptions', ...
-              'Unknown option field(s): %s.', strjoin(unknown_options, ', '));
-    end
-    residual_tolerance = 1e-11;
-    step_tolerance = 1e-10;
-    max_iterations = 10;
-    if isfield(options, 'residual_tolerance')
-        residual_tolerance = options.residual_tolerance;
-    end
-    if isfield(options, 'step_tolerance')
-        step_tolerance = options.step_tolerance;
-    end
-    if isfield(options, 'max_iterations')
-        max_iterations = options.max_iterations;
-    end
-    validateattributes(residual_tolerance, {'double'}, ...
-                       {'real', 'finite', 'scalar', 'positive'}, ...
-                       mfilename, 'options.residual_tolerance');
-    validateattributes(step_tolerance, {'double'}, ...
-                       {'real', 'finite', 'scalar', 'positive'}, ...
-                       mfilename, 'options.step_tolerance');
-    validateattributes(max_iterations, {'double'}, ...
-                       {'real', 'finite', 'scalar', 'integer', 'positive'}, ...
-                       mfilename, 'options.max_iterations');
+    residual_tolerance = options.residual_tolerance;
+    step_tolerance = options.step_tolerance;
+    max_iterations = options.max_iterations;
 
     history = nan(max_iterations + 1, 1);
     converged = false;

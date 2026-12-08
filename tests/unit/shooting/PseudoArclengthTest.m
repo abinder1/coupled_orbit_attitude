@@ -21,10 +21,10 @@ classdef PseudoArclengthTest < matlab.unittest.TestCase
     methods (Test)
 
         function adaptiveLinearGrowthAndExactLanding(tc)
-            options = struct('metric_mask', [true; false]);
             residual_fn = @(z, epsilon) countedLinear(tc, z, epsilon);
-            [path, log, info] = ...
-                coa.shooting.pseudoArclength(residual_fn, [0; 0], 0, options);
+            continuation = @coa.shooting.pseudoArclength;
+            [path, log, info] = continuation(residual_fn, [0; 0], 0, ...
+                                             'metric_mask', [true; false]);
             tc.assertTrue(info.converged, info.reason);
             tc.verifyEqual([path(2:5).step], [0.02, 0.04, 0.08, 0.16], ...
                            'AbsTol', 1e-14);
@@ -39,7 +39,7 @@ classdef PseudoArclengthTest < matlab.unittest.TestCase
         function contractionAbortCountsAppliedCorrections(tc)
             options = struct('target', -1, 'initial_step', 0.2, ...
                              'max_contraction', 1e-12, 'max_steps', 1);
-            [~, log, info] = coa.shooting.pseudoArclength(@foldToy, 0, 0, options);
+            [~, log, info] = continueWith(@foldToy, 0, 0, options);
             tc.verifyFalse(info.converged);
             tc.verifyFalse(log.accepted);
             tc.verifyEqual(log.reason, "contraction threshold exceeded");
@@ -51,7 +51,7 @@ classdef PseudoArclengthTest < matlab.unittest.TestCase
         function contractionRejectionHalvesUntilAccepted(tc)
             options = struct('target', -1, 'initial_step', 0.2, ...
                              'max_contraction', 0.001, 'max_steps', 10);
-            [~, log, ~] = coa.shooting.pseudoArclength(@foldToy, 0, 0, options);
+            [~, log, ~] = continueWith(@foldToy, 0, 0, options);
             tc.assertEqual(log.reason(1), "contraction threshold exceeded");
             first_accepted = find(log.accepted, 1);
             tc.assertNotEmpty(first_accepted);
@@ -62,7 +62,7 @@ classdef PseudoArclengthTest < matlab.unittest.TestCase
         function adaptiveFoldRejectsAndRetries(tc)
             options = struct('target', -1, 'initial_step', 0.2, ...
                              'progress_fn', @(event) recordEvent(tc, event));
-            [path, log, info] = coa.shooting.pseudoArclength(@foldToy, 0, 0, options);
+            [path, log, info] = continueWith(@foldToy, 0, 0, options);
             tc.assertTrue(info.converged, info.reason);
             tc.verifyGreaterThan(max([path.unknowns]), 0.5);
             tc.verifyEqual(path(end).epsilon, -1);
@@ -82,7 +82,7 @@ classdef PseudoArclengthTest < matlab.unittest.TestCase
         function adaptiveStopsAtMinimumStep(tc)
             options = struct('target', -1, 'initial_step', 0.2, ...
                              'min_step', 0.1, 'max_corrector_iterations', 1);
-            [path, log, info] = coa.shooting.pseudoArclength(@foldToy, 0, 0, options);
+            [path, log, info] = continueWith(@foldToy, 0, 0, options);
             tc.verifyFalse(info.converged);
             tc.verifyTrue(contains(info.reason, 'minimum step'));
             tc.verifyEqual(numel(path), 1);
@@ -124,7 +124,7 @@ classdef PseudoArclengthTest < matlab.unittest.TestCase
             options = struct('metric_mask', [true; false], 'initial_step', 0.1, ...
                              'max_corrector_iterations', 30, 'max_steps', 1);
             [~, log, ~] = ...
-                coa.shooting.pseudoArclength(@multiplierOnlyToy, [0; 0], 0, options);
+                continueWith(@multiplierOnlyToy, [0; 0], 0, options);
             tc.assertTrue(log.accepted, char(log.reason));
             tc.verifyGreaterThan(log.corrector_iterations, 1);
             tc.verifyTrue(isnan(log.contraction));
@@ -136,7 +136,7 @@ classdef PseudoArclengthTest < matlab.unittest.TestCase
 
         function traversesFoldAndLandsOnDescendingBranch(tc)
             options = struct('target', -1, 'step_control', 'fixed');
-            [path, log, info] = coa.shooting.pseudoArclength(@foldToy, 0, 0, options);
+            [path, log, info] = continueWith(@foldToy, 0, 0, options);
             tc.verifyTrue(info.converged, info.reason);
             states = [path.unknowns];
             epsilons = [path.epsilon];
@@ -165,7 +165,7 @@ classdef PseudoArclengthTest < matlab.unittest.TestCase
         function metricExcludesMultipliersAndLinearToyLandsExactly(tc)
             options = struct('metric_mask', [true; false], 'step_control', 'fixed');
             [path, log, info] = ...
-                coa.shooting.pseudoArclength(@linearToy, [0; 0], 0, options);
+                continueWith(@linearToy, [0; 0], 0, options);
             tc.verifyTrue(info.converged, info.reason);
             tc.verifyEqual(path(1).tangent, [2; 50; 1] / sqrt(5), 'AbsTol', 1e-12);
             tc.verifyEqual(path(end).epsilon, 1);
@@ -177,14 +177,14 @@ classdef PseudoArclengthTest < matlab.unittest.TestCase
         function landingDetectsCorrectedCrossing(tc)
             options = struct('target', -1, 'step_control', 'fixed');
             [reference, ~, info] = ...
-                coa.shooting.pseudoArclength(@foldToy, 0, 0, options);
+                continueWith(@foldToy, 0, 0, options);
             tc.assertTrue(info.converged);
             index = find([reference.epsilon] < -0.1, 1);
             previous = reference(index - 1);
             predicted = previous.epsilon + 0.02 * previous.tangent(end);
             options.target = (predicted + reference(index).epsilon) / 2;
             options.max_steps = 400;
-            [path, log, info] = coa.shooting.pseudoArclength(@foldToy, 0, 0, options);
+            [path, log, info] = continueWith(@foldToy, 0, 0, options);
             tc.verifyTrue(info.converged, info.reason);
             if info.converged
                 tc.verifyEqual(path(end).epsilon, options.target);
@@ -196,7 +196,7 @@ classdef PseudoArclengthTest < matlab.unittest.TestCase
         function failedCorrectorIsLoggedAndStops(tc)
             options = struct('target', -1, 'initial_step', 0.3, ...
                              'max_corrector_iterations', 1, 'step_control', 'fixed');
-            [path, log, info] = coa.shooting.pseudoArclength(@foldToy, 0, 0, options);
+            [path, log, info] = continueWith(@foldToy, 0, 0, options);
             tc.verifyFalse(info.converged);
             tc.verifyEqual(info.reason, 'maximum corrector iterations reached');
             tc.verifyEqual(numel(path), 1);
@@ -208,7 +208,7 @@ classdef PseudoArclengthTest < matlab.unittest.TestCase
         function maximumStepsStopsWithoutClaimingSuccess(tc)
             options = struct('max_steps', 2, 'step_control', 'fixed');
             [path, log, info] = ...
-                coa.shooting.pseudoArclength(@linearToy, [0; 0], 0, options);
+                continueWith(@linearToy, [0; 0], 0, options);
             tc.verifyFalse(info.converged);
             tc.verifyEqual(info.reason, 'maximum steps reached');
             tc.verifyEqual(numel(path), 3);
@@ -222,8 +222,7 @@ classdef PseudoArclengthTest < matlab.unittest.TestCase
 
         function failureWithoutInfoRaisesWarning(tc)
             options = struct('max_steps', 1, 'step_control', 'fixed');
-            tc.verifyWarning(@() coa.shooting.pseudoArclength(@linearToy, ...
-                                                              [0; 0], 0, options), ...
+            tc.verifyWarning(@() continueWith(@linearToy, [0; 0], 0, options), ...
                              'coa:shooting:pseudoArclength:NotConverged');
         end
 
@@ -237,7 +236,7 @@ classdef PseudoArclengthTest < matlab.unittest.TestCase
                              'progress_fn', @(event) recordEvent(tc, event), ...
                              'step_control', 'fixed');
             [~, log, info] = ...
-                coa.shooting.pseudoArclength(@linearToy, [0; 0], 0, options);
+                continueWith(@linearToy, [0; 0], 0, options);
             tc.assertTrue(info.converged);
             tc.verifyEqual(numel(tc.progress_events), height(log));
             tc.verifyTrue(all(cellfun(@(event) event.accepted, tc.progress_events)));
@@ -249,7 +248,7 @@ classdef PseudoArclengthTest < matlab.unittest.TestCase
                              'max_corrector_iterations', 1, ...
                              'progress_fn', @(event) recordEvent(tc, event), ...
                              'step_control', 'fixed');
-            [~, ~, info] = coa.shooting.pseudoArclength(@foldToy, 0, 0, options);
+            [~, ~, info] = continueWith(@foldToy, 0, 0, options);
             tc.verifyFalse(info.converged);
             tc.verifyEqual(numel(tc.progress_events), 1);
             tc.verifyFalse(tc.progress_events{1}.accepted);
@@ -257,6 +256,13 @@ classdef PseudoArclengthTest < matlab.unittest.TestCase
         end
 
     end
+end
+
+function varargout = continueWith(residual_fn, unknowns, epsilon, options)
+    % Call pseudoArclength with a struct of its name-value options.
+    arguments_cell = namedargs2cell(options);
+    [varargout{1:nargout}] = coa.shooting.pseudoArclength(residual_fn, unknowns, ...
+                                                          epsilon, arguments_cell{:});
 end
 
 function recordEvent(tc, event)

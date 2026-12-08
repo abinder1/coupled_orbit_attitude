@@ -44,13 +44,13 @@ classdef NewtonCorrectTest < matlab.unittest.TestCase
         end
 
         function requiresBothConvergenceCriteria(tc)
-            options = struct('residual_tolerance', 1, 'step_tolerance', 1e-12, ...
-                             'max_iterations', 1);
-            [~, info] = coa.shooting.newtonCorrect(@nonlinearToy, [1.4; 1.7], ...
-                                                   0, options);
+            [~, info] = coa.shooting.newtonCorrect(@nonlinearToy, [1.4; 1.7], 0, ...
+                                                   'residual_tolerance', 1, ...
+                                                   'step_tolerance', 1e-12, ...
+                                                   'max_iterations', 1);
             tc.verifyFalse(info.converged);
-            tc.verifyLessThan(info.final_residual, options.residual_tolerance);
-            tc.verifyGreaterThan(info.step_norm, options.step_tolerance);
+            tc.verifyLessThan(info.final_residual, 1);
+            tc.verifyGreaterThan(info.step_norm, 1e-12);
             tc.verifyEqual(info.reason, 'maximum iterations reached');
         end
 

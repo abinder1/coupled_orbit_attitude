@@ -2,29 +2,43 @@
 
 function result = continueHomotopy(patches, parameters, options)
     % CONTINUEHOMOTOPY Continue a multiple-shooting reference to epsilon = 1.
-    %   result = coa.shooting.continueHomotopy(patches, parameters, options)
+    %   result = coa.shooting.continueHomotopy(patches, parameters, Name=Value)
     %   constructs the weighted KKT problem, checks the reference at epsilon
     %   zero, and runs pseudo-arclength continuation. It returns patches,
     %   multipliers, path, log, converged, reason, start_correction and options.
-    %   options.epoch_weight defaults to 1e-3; residual_tolerance and
-    %   step_tolerance default to 1e-11 and 1e-10. options.continuation may
-    %   set pseudoArclength's step-control settings, iteration limits and
-    %   progress_fn; the default is adaptive.
-    %   options.segment is passed to coa.shooting.propagateSegment. Output
-    %   options include the settings, sparse weights and continuation metric mask.
+    %   Name-value options: epoch_weight (default 1e-3); residual_tolerance and
+    %   step_tolerance (1e-11 and 1e-10, used by both correctors);
+    %   continuation, a struct of coa.shooting.pseudoArclength name-value
+    %   options other than metric_mask, target and the tolerances (default
+    %   adaptive steps); segment, a struct of coa.shooting.propagateSegment
+    %   name-value options. Output options hold these settings, the sparse
+    %   weights and the continuation options passed on.
     %   Implements eq:hh-cost, eq:hh-kkt, eq:hh-newton, eq:hh-tangent and
     %   eq:hh-arclength (docs/derivations/ephemeris_halo_homotopy.tex).
     arguments
         patches (1, 1) struct
         parameters (1, 1) struct
-        options (1, 1) struct = struct()
+        options.epoch_weight (1, 1) double {mustBeFinite, mustBePositive} = 1e-3
+        options.residual_tolerance (1, 1) double ...
+            {mustBeFinite, mustBePositive} = 1e-11
+        options.step_tolerance (1, 1) double {mustBeFinite, mustBePositive} = 1e-10
+        options.continuation (1, 1) struct = struct()
+        options.segment (1, 1) struct = struct()
     end
 
     reference = coa.shooting.packVariables(patches);
     count = size(patches.states, 2);
     variable_count = numel(reference);
     constraint_count = 7 * (count - 1);
-    settings = parseOptions(options);
+    settings = options;
+    reserved = intersect(fieldnames(settings.continuation), ...
+                         {'metric_mask', 'target', 'residual_tolerance', ...
+                          'step_tolerance'});
+    if ~isempty(reserved)
+        error('coa:shooting:continueHomotopy:InvalidOptions', ...
+              'continueHomotopy sets continuation option(s): %s.', ...
+              strjoin(reserved, ', '));
+    end
     diagonal = [ones(6 * count, 1); zeros(count - 1, 1); ...
                 settings.epoch_weight * ones(count - 1, 1)];
     settings.weights = spdiags(diagonal, 0, variable_count, variable_count);
@@ -38,17 +52,18 @@ function result = continueHomotopy(patches, parameters, options)
                      'options', settings.segment);
     residual_fn = @(z, epsilon) coa.shooting.kktResidual(z, epsilon, problem);
     initial = [reference; zeros(constraint_count, 1)];
-    newton_options = struct('residual_tolerance', settings.residual_tolerance, ...
-                            'step_tolerance', settings.step_tolerance);
+    tolerances = {'residual_tolerance', settings.residual_tolerance, ...
+                  'step_tolerance', settings.step_tolerance};
     [initial, start_info] = coa.shooting.newtonCorrect(residual_fn, initial, 0, ...
-                                                       newton_options);
+                                                       tolerances{:});
     if ~start_info.converged || start_info.iterations > 1
         error('coa:shooting:continueHomotopy:BadReference', ...
               'Reference correction failed the one-iteration gate: %s (%d steps).', ...
               start_info.reason, start_info.iterations);
     end
+    continuation_options = namedargs2cell(settings.continuation);
     [path, log, continuation_info] = ...
-        coa.shooting.pseudoArclength(residual_fn, initial, 0, settings.continuation);
+        coa.shooting.pseudoArclength(residual_fn, initial, 0, continuation_options{:});
     final = path(end).unknowns;
     result = struct('patches', coa.shooting.unpackVariables(final(1:variable_count), ...
                                                             patches), ...
@@ -57,54 +72,4 @@ function result = continueHomotopy(patches, parameters, options)
                     'converged', continuation_info.converged, ...
                     'reason', continuation_info.reason, ...
                     'start_correction', start_info, 'options', settings);
-end
-
-function settings = parseOptions(options)
-    settings = struct('epoch_weight', 1e-3, 'residual_tolerance', 1e-11, ...
-                      'step_tolerance', 1e-10, 'segment', struct(), ...
-                      'continuation', struct('initial_step', 0.02, ...
-                                             'max_corrector_iterations', 6, ...
-                                             'max_steps', 1000, ...
-                                             'progress_fn', [], ...
-                                             'step_control', 'adaptive', ...
-                                             'target_iterations', 3, ...
-                                             'nominal_angle', 0.1, ...
-                                             'max_contraction', 0.5, ...
-                                             'min_step', 1e-5, ...
-                                             'max_step', 0.2));
-    unknown = setdiff(fieldnames(options), fieldnames(settings));
-    if ~isempty(unknown)
-        error('coa:shooting:continueHomotopy:InvalidOptions', ...
-              'Unknown option field(s): %s.', strjoin(unknown, ', '));
-    end
-    names = fieldnames(options);
-    for k = 1:numel(names)
-        if ~strcmp(names{k}, 'continuation')
-            settings.(names{k}) = options.(names{k});
-        end
-    end
-    validateattributes(settings.epoch_weight, {'double'}, ...
-                       {'real', 'finite', 'scalar', 'positive'}, ...
-                       mfilename, 'options.epoch_weight');
-    validateattributes(settings.residual_tolerance, {'double'}, ...
-                       {'real', 'finite', 'scalar', 'positive'}, ...
-                       mfilename, 'options.residual_tolerance');
-    validateattributes(settings.step_tolerance, {'double'}, ...
-                       {'real', 'finite', 'scalar', 'positive'}, ...
-                       mfilename, 'options.step_tolerance');
-    validateattributes(settings.segment, {'struct'}, {'scalar'}, ...
-                       mfilename, 'options.segment');
-    if isfield(options, 'continuation')
-        validateattributes(options.continuation, {'struct'}, {'scalar'}, ...
-                           mfilename, 'options.continuation');
-        names = fieldnames(options.continuation);
-        unknown = setdiff(names, fieldnames(settings.continuation));
-        if ~isempty(unknown)
-            error('coa:shooting:continueHomotopy:InvalidOptions', ...
-                  'Unknown continuation option field(s): %s.', strjoin(unknown, ', '));
-        end
-        for k = 1:numel(names)
-            settings.continuation.(names{k}) = options.continuation.(names{k});
-        end
-    end
 end

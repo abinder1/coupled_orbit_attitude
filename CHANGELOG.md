@@ -1,6 +1,10 @@
 # Changelog
 
 ## [Unreleased]
+- `coa.orbit.correctHalo` and the `coa.shooting` correctors and continuation
+  (`propagateSegment`, `newtonCorrect`, `pseudoArclength`, `continueHomotopy`)
+  take name-value options instead of an options struct. `continueHomotopy`
+  still takes `continuation` and `segment` structs.
 - The halo demos moved from `experiments/{halo_correction, homotopy_segment,
   lunar_apsides, multiple_shooting}/` to `experiments/ephemeris_halo/`, and
   share one homotopy propagation helper, `ephemerisHaloSupport.propagate`.

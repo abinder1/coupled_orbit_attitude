@@ -33,9 +33,10 @@ classdef ContinueHomotopyTest < matlab.unittest.TestCase
                 fprintf('Short circular fixture: %s continuation\n', labels{k});
                 started = tic;
                 settings{k}.progress_fn = @(event) reportProgress(event, started);
-                options = struct('segment', segment, 'continuation', settings{k});
-                results{k} = ...
-                    coa.shooting.continueHomotopy(patches, parameters, options);
+                continue_homotopy = @coa.shooting.continueHomotopy;
+                results{k} = continue_homotopy(patches, parameters, ...
+                                               'segment', segment, ...
+                                               'continuation', settings{k});
                 tc.assertTrue(results{k}.converged, results{k}.reason);
                 tc.verifyEqual(results{k}.path(end).epsilon, 1);
                 unknowns = [results{k}.path.unknowns];
@@ -63,8 +64,9 @@ classdef ContinueHomotopyTest < matlab.unittest.TestCase
             continuation = struct('step_control', 'fixed', ...
                                   'initial_step', 0.2, 'max_steps', 10, ...
                                   'progress_fn', progress_fn);
-            options = struct('segment', segment, 'continuation', continuation);
-            result = coa.shooting.continueHomotopy(patches, parameters, options);
+            result = coa.shooting.continueHomotopy(patches, parameters, ...
+                                                   'segment', segment, ...
+                                                   'continuation', continuation);
             tc.assertTrue(result.converged, result.reason);
             tc.verifyEqual(size(patches.states, 2), 4);
             tc.verifyLessThanOrEqual(numel(result.path) - 1, 10);
@@ -87,9 +89,11 @@ classdef ContinueHomotopyTest < matlab.unittest.TestCase
 
             fprintf('Comparing adaptive control on the same halo reference...\n');
             started = tic;
-            options.continuation.step_control = 'adaptive';
-            options.continuation.progress_fn = @(event) reportProgress(event, started);
-            adaptive = coa.shooting.continueHomotopy(patches, parameters, options);
+            continuation.step_control = 'adaptive';
+            continuation.progress_fn = @(event) reportProgress(event, started);
+            adaptive = coa.shooting.continueHomotopy(patches, parameters, ...
+                                                     'segment', segment, ...
+                                                     'continuation', continuation);
             tc.assertTrue(adaptive.converged, adaptive.reason);
             tc.verifyEqual(adaptive.path(end).epsilon, 1);
             adaptive_unknowns = [adaptive.path.unknowns];
@@ -115,13 +119,27 @@ classdef ContinueHomotopyTest < matlab.unittest.TestCase
                            'coa:shooting:continueHomotopy:BadReference');
         end
 
+        function rejectsContinuationOptionsItSets(tc)
+            % The KKT problem fixes the metric, target and tolerances itself.
+            [parameters, ~] = circularEphemerisInputs();
+            state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
+            patches = coa.shooting.discretizeReference(state, 0.08, 1, 2, 0, ...
+                                                       parameters);
+            continuation = struct('target', 2);
+            tc.verifyError(@() coa.shooting.continueHomotopy(patches, parameters, ...
+                                                             'continuation', ...
+                                                             continuation), ...
+                           'coa:shooting:continueHomotopy:InvalidOptions');
+        end
+
         function reportsIncompleteContinuation(tc)
             [parameters, ~] = circularEphemerisInputs();
             state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
             patches = coa.shooting.discretizeReference(state, 0.08, 1, 2, 0, ...
                                                        parameters);
-            options = struct('continuation', struct('max_steps', 1));
-            result = coa.shooting.continueHomotopy(patches, parameters, options);
+            result = coa.shooting.continueHomotopy(patches, parameters, ...
+                                                   'continuation', ...
+                                                   struct('max_steps', 1));
             tc.verifyFalse(result.converged);
             tc.verifyEqual(result.reason, 'maximum steps reached');
             tc.verifyEqual(numel(result.path), 2);

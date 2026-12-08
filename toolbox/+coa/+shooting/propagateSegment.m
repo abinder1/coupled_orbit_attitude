@@ -4,11 +4,11 @@ function segment = propagateSegment(start_time, duration, state_0, epsilon, ...
                                     parameters, options)
     % PROPAGATESEGMENT Integrate a homotopy segment and its sensitivities.
     %   segment = coa.shooting.propagateSegment(start_time, duration, state_0,
-    %   epsilon, parameters, options) returns final_state, stm, d_depsilon,
+    %   epsilon, parameters, Name=Value) returns final_state, stm, d_depsilon,
     %   d_dduration, and d_dstart. The epoch derivative holds the initial
     %   state and duration fixed and uses a central difference.
-    %   options.ode is an odeset struct with scalar AbsTol; options.epoch_step
-    %   is positive. Defaults are AbsTol = RelTol = 1e-12 and step = 1e-5.
+    %   Name-value options: ode, an odeset struct with scalar AbsTol merged
+    %   over AbsTol = RelTol = 1e-12; epoch_step, positive (default 1e-5).
     %   The prepared ephemeris must cover both shifted integrations.
     %   Implements eq:hh-variational, eq:hh-segment-partials
     %   (docs/derivations/ephemeris_halo_homotopy.tex).
@@ -18,29 +18,18 @@ function segment = propagateSegment(start_time, duration, state_0, epsilon, ...
         state_0 (6, 1) double {mustBeReal, mustBeFinite}
         epsilon (1, 1) double {mustBeReal, mustBeFinite}
         parameters (1, 1) struct
-        options (1, 1) struct = struct()
+        options.ode (1, 1) struct = struct()
+        options.epoch_step (1, 1) double {mustBeFinite, mustBePositive} = 1e-5
     end
 
-    allowed = {'ode', 'epoch_step'};
-    unknown = setdiff(fieldnames(options), allowed);
-    if ~isempty(unknown)
-        error('coa:shooting:propagateSegment:InvalidOptions', ...
-              'Unknown option field(s): %s.', strjoin(unknown, ', '));
-    end
     ode_options = odeset('RelTol', 1e-12, 'AbsTol', 1e-12);
-    if isfield(options, 'ode')
+    if ~isempty(fieldnames(options.ode))
         ode_options = odeset(ode_options, options.ode);
     end
     validateattributes(odeget(ode_options, 'AbsTol'), {'double'}, ...
                        {'real', 'finite', 'scalar', 'positive'}, ...
-                       mfilename, 'options.ode.AbsTol');
-    epoch_step = 1e-5;
-    if isfield(options, 'epoch_step')
-        epoch_step = options.epoch_step;
-    end
-    validateattributes(epoch_step, {'double'}, ...
-                       {'real', 'finite', 'scalar', 'positive'}, ...
-                       mfilename, 'options.epoch_step');
+                       mfilename, 'ode.AbsTol');
+    epoch_step = options.epoch_step;
     if ~isfinite(start_time + epoch_step) || ...
             ~isfinite(start_time - epoch_step) || ...
             start_time + epoch_step == start_time || ...

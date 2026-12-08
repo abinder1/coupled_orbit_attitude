@@ -165,7 +165,7 @@ unless stated. Each function's help ends with `Implements eq:hh-... (docs/deriva
 
 ### 5.1 `coa.orbit.correctHalo`
 ```
-[state_0, period, info] = coa.orbit.correctHalo(guess, period_guess, mu, options)
+[state_0, period, info] = coa.orbit.correctHalo(guess, period_guess, mu, Name=Value)
 ```
 - `guess` 6×1 CR3BP state at the x–z plane crossing (y = ẋ = ż = 0). `period_guess` is the nondimensional period and `mu` the mass fraction. Options: `tolerance` = 1e-12, `max_iterations` = 20.
 - Unknowns: z₀, ẏ₀, half-period. Fix x₀. Propagate state + STM (42 equations) in a **local** RHS built on `coa.orbit.cr3bp` (it already returns `da_dp`, `da_dv`), using `ode113` with RelTol = AbsTol = 1e-13. Fixed-duration propagation to the half period; no events.
@@ -208,10 +208,10 @@ unless stated. Each function's help ends with `Implements eq:hh-... (docs/deriva
 
 ### 5.5 `coa.shooting.propagateSegment`
 ```
-segment = coa.shooting.propagateSegment(start_time, duration, state_0, epsilon, parameters, options)
+segment = coa.shooting.propagateSegment(start_time, duration, state_0, epsilon, parameters, Name=Value)
 ```
-- Integrates 48 equations (state, Φ(:), w_ε) with `ode113` (`options.ode` default RelTol = AbsTol = 1e-12) from `start_time` to `start_time + duration`.
-- The epoch partial comes from two state-only `ode113` runs starting at `start_time ± h`, h = `options.epoch_step` (default 1e-5), each over the same `duration`. Use a central difference.
+- Integrates 48 equations (state, Φ(:), w_ε) with `ode113` (name-value `ode`, default RelTol = AbsTol = 1e-12) from `start_time` to `start_time + duration`.
+- The epoch partial comes from two state-only `ode113` runs starting at `start_time ± h`, h = name-value `epoch_step` (default 1e-5), each over the same `duration`. Use a central difference.
 - Returns the struct fields `final_state`, `stm`, `d_depsilon`, `d_dduration` (f at the end) and `d_dstart`.
 - Implements `eq:hh-variational`, `eq:hh-segment-partials`.
 - **Test** `tests/unit/shooting/PropagateSegmentTest.m` on `syntheticEphemerisInputs`, ε = 0.5:
@@ -266,7 +266,7 @@ patches = coa.shooting.unpackVariables(variables, template)
 
 ### 5.10 `coa.shooting.newtonCorrect`
 ```
-[unknowns, info] = coa.shooting.newtonCorrect(residual_fn, unknowns, epsilon, options)
+[unknowns, info] = coa.shooting.newtonCorrect(residual_fn, unknowns, epsilon, Name=Value)
 ```
 - Each step solves δ = −d_unknowns \ residual. MATLAB's sparse `\` on a symmetric indefinite matrix uses LDLᵀ.
 - If ‖residual‖ grows, halve the step, at most 10 times.
@@ -277,7 +277,7 @@ patches = coa.shooting.unpackVariables(variables, template)
 
 ### 5.11 `coa.shooting.pseudoArclength`
 ```
-[path, log, info] = coa.shooting.pseudoArclength(residual_fn, unknowns, epsilon, options)
+[path, log, info] = coa.shooting.pseudoArclength(residual_fn, unknowns, epsilon, Name=Value)
 ```
 - `options` fields: `metric_mask` (logical, which unknowns count in the arclength: X, not γ), `initial_step` 0.02 (fixed nominal step), `max_corrector_iterations` 6, `target` 1, `max_steps` 1000, `residual_tolerance` 1e-11, `step_tolerance` 1e-10, and optional `progress_fn` for per-attempt status. The mask defaults to all unknowns and must be specified to exclude multipliers.
 - Algorithm (old §6, with the renamed symbols):
@@ -295,12 +295,12 @@ patches = coa.shooting.unpackVariables(variables, template)
 
 ### 5.12 `coa.shooting.continueHomotopy`
 ```
-result = coa.shooting.continueHomotopy(patches, parameters, options)
+result = coa.shooting.continueHomotopy(patches, parameters, Name=Value)
 ```
 - Builds `problem` and Z₀ = [packVariables(patches); zeros(7(n−1), 1)].
 - Start check: `newtonCorrect` at ε = 0 must converge in ≤ 1 iteration. Otherwise error `coa:shooting:continueHomotopy:BadReference`.
 - Runs `pseudoArclength` to ε = 1, then unpacks the final patches.
-- `result` fields: `patches`, `multipliers`, `path`, `log`, `converged`, `reason`, `start_correction`, `options`. `options` holds the weights (`epoch_weight` w_τ = 1e-3), tolerances, the pseudo-arclength options and the segment options.
+- `result` fields: `patches`, `multipliers`, `path`, `log`, `converged`, `reason`, `start_correction`, `options`. `options` holds the weights (`epoch_weight` w_τ = 1e-3), tolerances, the pseudo-arclength options and the segment options. Options are `arguments`-block name-value pairs; `continuation` and `segment` are structs of the pseudoArclength and propagateSegment name-value options, and `continuityConstraints` takes the segment struct.
 - **Test** `tests/unit/shooting/ContinueHomotopyTest.m`:
   - On the circular fixture (f_P = f_C), the patches stay at the reference for every ε (max deviation ≤ 1e-9) and ε = 1 is reached in ≤ 10 steps using a fixed fixture-only step of 0.2. Use 1 revolution with 4 patches; the production default remains 0.02.
   - At Step 8b, keep the fixed-step test explicit and add an adaptive-mode check of the same invariance and target landing, including its step count and total residual evaluations.

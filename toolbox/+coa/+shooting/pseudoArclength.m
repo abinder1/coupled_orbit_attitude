@@ -3,18 +3,20 @@
 function [path, log, info] = pseudoArclength(residual_fn, unknowns, epsilon, options)
     % PSEUDOARCLENGTH Continue a residual through folds.
     %   [path, log, info] = coa.shooting.pseudoArclength(residual_fn,
-    %   unknowns, epsilon, options) uses residual_fn(z, epsilon) returning
+    %   unknowns, epsilon, Name=Value) uses residual_fn(z, epsilon) returning
     %   [residual, d_unknowns, d_epsilon]. The initial point must be a root.
-    %   options.metric_mask selects the unknowns in the arclength metric;
-    %   it defaults to all unknowns. Multipliers should be excluded.
-    %   options.step_control defaults to "adaptive"; "fixed" retains a fixed
-    %   options.initial_step (default 0.02) except at landing.
-    %   options.target defaults to 1, max_corrector_iterations to 6,
-    %   max_steps to 1000, residual_tolerance to 1e-11 and step_tolerance
-    %   to 1e-10. Adaptive defaults: min_step 1e-5, max_step 0.2,
-    %   target_iterations 3, nominal_angle 0.1 and max_contraction 0.5.
+    %   Name-value options:
+    %     metric_mask      unknowns in the arclength metric (default all);
+    %                      exclude multipliers
+    %     step_control     'adaptive' (default) or 'fixed', which keeps
+    %                      initial_step (default 0.02) except at landing
+    %     target           final epsilon (default 1)
+    %     max_corrector_iterations, max_steps   6 and 1000
+    %     residual_tolerance, step_tolerance    1e-11 and 1e-10
+    %     min_step, max_step, target_iterations, nominal_angle,
+    %     max_contraction  adaptive settings: 1e-5, 0.2, 3, 0.1 and 0.5
     %   Adaptive failures halve the step; fixed-mode failures stop.
-    %   options.progress_fn, if supplied, receives a struct after each attempt
+    %   progress_fn, if supplied, receives a struct after each attempt
     %   with attempt, epsilon, step, iterations, accepted, landing and reason.
     %   path holds accepted points, log records every attempt, and info
     %   reports convergence or the reason for stopping.
@@ -24,10 +26,27 @@ function [path, log, info] = pseudoArclength(residual_fn, unknowns, epsilon, opt
         residual_fn (1, 1) function_handle
         unknowns (:, 1) double {mustBeReal, mustBeFinite, mustBeNonempty}
         epsilon (1, 1) double {mustBeReal, mustBeFinite}
-        options (1, 1) struct = struct()
+        options.metric_mask (:, 1) logical = true(numel(unknowns), 1)
+        options.step_control (1, :) char ...
+            {mustBeMember(options.step_control, {'adaptive', 'fixed'})} = 'adaptive'
+        options.initial_step (1, 1) double {mustBeFinite, mustBePositive} = 0.02
+        options.target (1, 1) double {mustBeReal, mustBeFinite} = 1
+        options.max_corrector_iterations (1, 1) double ...
+            {mustBeInteger, mustBePositive} = 6
+        options.max_steps (1, 1) double {mustBeInteger, mustBePositive} = 1000
+        options.residual_tolerance (1, 1) double ...
+            {mustBeFinite, mustBePositive} = 1e-11
+        options.step_tolerance (1, 1) double {mustBeFinite, mustBePositive} = 1e-10
+        options.min_step (1, 1) double {mustBeFinite, mustBePositive} = 1e-5
+        options.max_step (1, 1) double {mustBeFinite, mustBePositive} = 0.2
+        options.target_iterations (1, 1) double {mustBeInteger, mustBePositive} = 3
+        options.nominal_angle (1, 1) double {mustBeFinite, mustBePositive} = 0.1
+        options.max_contraction (1, 1) double {mustBeFinite, mustBePositive} = 0.5
+        options.progress_fn {mustBeEmptyOrHandle} = []
     end
 
-    settings = parseOptions(options, numel(unknowns));
+    settings = options;
+    checkSettings(settings, numel(unknowns));
     residual_evaluations = 0;
     original_residual_fn = residual_fn;
     residual_fn = @Counted_Residual;
@@ -100,12 +119,11 @@ function [path, log, info] = pseudoArclength(residual_fn, unknowns, epsilon, opt
         end
         corrector_iterations = iterations;
         if isempty(correction_reason) && landing
-            newton_options = struct('residual_tolerance', ...
-                                    settings.residual_tolerance, ...
-                                    'step_tolerance', settings.step_tolerance);
             newton = @coa.shooting.newtonCorrect;
-            [landed, landing_info] = newton(residual_fn, corrected(1:count), ...
-                                            settings.target, newton_options);
+            [landed, landing_info] = ...
+                newton(residual_fn, corrected(1:count), settings.target, ...
+                       'residual_tolerance', settings.residual_tolerance, ...
+                       'step_tolerance', settings.step_tolerance);
             iterations = iterations + landing_info.iterations;
             residual_norm = landing_info.final_residual;
             if landing_info.converged
@@ -189,43 +207,9 @@ function [path, log, info] = pseudoArclength(residual_fn, unknowns, epsilon, opt
 
 end
 
-function settings = parseOptions(options, count)
-    settings = struct('metric_mask', true(count, 1), 'initial_step', 0.02, ...
-                      'max_corrector_iterations', 6, 'max_steps', 1000, ...
-                      'target', 1, 'residual_tolerance', 1e-11, ...
-                      'step_tolerance', 1e-10, 'progress_fn', [], ...
-                      'step_control', 'adaptive', 'target_iterations', 3, ...
-                      'nominal_angle', 0.1, 'max_contraction', 0.5, ...
-                      'min_step', 1e-5, 'max_step', 0.2);
-    names = fieldnames(options);
-    unknown = setdiff(names, fieldnames(settings));
-    if ~isempty(unknown)
-        error('coa:shooting:pseudoArclength:InvalidOptions', ...
-              'Unknown option field(s): %s.', strjoin(unknown, ', '));
-    end
-    for k = 1:numel(names)
-        settings.(names{k}) = options.(names{k});
-    end
+function checkSettings(settings, count)
     validateattributes(settings.metric_mask, {'logical'}, {'size', [count, 1]}, ...
-                       mfilename, 'options.metric_mask');
-    positive = {'initial_step', 'residual_tolerance', 'step_tolerance', ...
-                'nominal_angle', 'max_contraction', 'min_step', 'max_step'};
-    for k = 1:numel(positive)
-        validateattributes(settings.(positive{k}), {'double'}, ...
-                           {'real', 'finite', 'scalar', 'positive'}, ...
-                           mfilename, ['options.', positive{k}]);
-    end
-    integers = {'max_corrector_iterations', 'max_steps', 'target_iterations'};
-    for k = 1:numel(integers)
-        validateattributes(settings.(integers{k}), {'double'}, ...
-                           {'real', 'finite', 'scalar', 'integer', 'positive'}, ...
-                           mfilename, ['options.', integers{k}]);
-    end
-    validateattributes(settings.target, {'double'}, {'real', 'finite', 'scalar'}, ...
-                       mfilename, 'options.target');
-    settings.step_control = validatestring(settings.step_control, ...
-                                           {'adaptive', 'fixed'}, mfilename, ...
-                                           'options.step_control');
+                       mfilename, 'metric_mask');
     if settings.min_step > settings.max_step || ...
             (strcmp(settings.step_control, 'adaptive') && ...
              (settings.initial_step < settings.min_step || ...
@@ -233,9 +217,12 @@ function settings = parseOptions(options, count)
         error('coa:shooting:pseudoArclength:InvalidOptions', ...
               'Adaptive steps must satisfy min_step <= initial_step <= max_step.');
     end
-    if ~isempty(settings.progress_fn)
-        validateattributes(settings.progress_fn, {'function_handle'}, {'scalar'}, ...
-                           mfilename, 'options.progress_fn');
+end
+
+function mustBeEmptyOrHandle(value)
+    if ~isempty(value)
+        validateattributes(value, {'function_handle'}, {'scalar'}, ...
+                           mfilename, 'progress_fn');
     end
 end
 

@@ -69,15 +69,14 @@ classdef PropagateSegmentTest < matlab.unittest.TestCase
         function rejectsBadEpochStepAndIncompletePropagation(tc)
             [parameters, ~] = circularEphemerisInputs();
             state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
-            options = struct('epoch_step', 0);
             propagate = @coa.shooting.propagateSegment;
-            run_segment = @(opts) propagate(0.3, 0.02, state, 0, parameters, opts);
-            tc.verifyError(@() run_segment(options), ?MException);
+            tc.verifyError(@() propagate(0.3, 0.02, state, 0, parameters, ...
+                                         'epoch_step', 0), ?MException);
             tc.verifyError(@() coa.shooting.propagateSegment(1e12, 1, state, ...
                                                              0, parameters), ...
                            'coa:shooting:propagateSegment:InvalidEpochStep');
-            options = struct('ode', odeset('Events', @stopEarly));
-            tc.verifyError(@() run_segment(options), ...
+            tc.verifyError(@() propagate(0.3, 0.02, state, 0, parameters, ...
+                                         'ode', odeset('Events', @stopEarly)), ...
                            'coa:shooting:propagateSegment:IncompletePropagation');
         end
 
