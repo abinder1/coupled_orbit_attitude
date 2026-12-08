@@ -119,6 +119,22 @@ should not be interpreted as reliably resolved physical stability. A separate
 [eight-segment study](../../runs/ephemeris_halo/20261208_014148_490/tolerance-study.log)
 also alternates pass/fail as tolerances change.
 
+As an additional integrator cross-check, the same retained-arc initial state
+was propagated with MATLAB's `ode89` independently in pulsating and inertial
+coordinates. The ballistic position deviation uses the original ode113
+shooting arcs for comparison:
+
+| ode89 RelTol = AbsTol | Frame error | Ballistic position (km) | Ballistic velocity (m/s) |
+|---:|---:|---:|---:|
+| 1e-12 | 5.989197249e-9 | 0.00693855547 | 4.13220847e-5 |
+| 1e-13 | 5.130404990e-10 | 0.00560288717 | 3.33679943e-5 |
+| 3e-14 | 2.024355128e-10 | 0.00578234243 | 3.44366470e-5 |
+
+These are encouraging independent-integrator checks, not a rigorous bound;
+they do not repeat the segment-continuity checks with ode89. The
+[solver-study log](../../runs/ephemeris_halo/20261208_015542_954/solver-study.log)
+and MAT data preserve the numerical results.
+
 ## Trial history
 
 Times are actual observed elapsed times, not controlled benchmarks; the
@@ -138,7 +154,9 @@ grid-independent measures of proximity.
 | [20261208_014149_543](../../runs/ephemeris_halo/20261208_014149_543/report.md) | 4 | Reached epsilon 1 and passed cost, but failed the 1e-7 frame gate at 1e-12; 452.8 s. Revalidation at 1e-13 and 3e-14 passed. |
 | [20261208_015542_954](../../runs/ephemeris_halo/20261208_015542_954/report.md) | 4 | Reached epsilon 1 and passed cost and independent checks at 3e-14; 374.7 s. |
 | [20261208_020441_594](../../runs/ephemeris_halo/20261208_020441_594/report.md) | 4 | Cleared-workspace standard demo with committed defaults repeated the same result and passed all checks; 430.3 s. |
-| [20261208_021302_448](../../runs/ephemeris_halo/20261208_021302_448/report.md) | 4 | Initial step 0.5, maximum 1; reached epsilon 1 and passed at 3e-14. The second step stopped just short of 1, requiring a third landing attempt. |
+| [20261208_021302_448](../../runs/ephemeris_halo/20261208_021302_448/report.md) | 4 | Initial step 0.5, maximum 1; reached epsilon 1 and passed at 3e-14 in 357.7 s, using 20 attempt residual evaluations. The second step stopped just short of 1, requiring a third landing attempt. |
+| [20261208_022010_685](../../runs/ephemeris_halo/20261208_022010_685/report.md) | 4 | Initial step 1.1 targeted direct landing; rejected after contraction ratio 1.3867 exceeded the 0.5 limit. Adaptive fallback reached epsilon 1 and passed the gates; the rejected attempt is not evidence that a one-step solution converged. |
+| [20261208_022705_259](../../runs/ephemeris_halo/20261208_022705_259/report.md) | 4 | Continuation tolerances 1e-8, initial step 0.5: reached epsilon 1 and passed all gates in 281.7 s, with 20 attempt residual evaluations. Maximum segment and frame errors were 3.810471e-9 and 8.457742e-10; max cost was 6.52056288349e-5. |
 
 ## Context and limitations
 
