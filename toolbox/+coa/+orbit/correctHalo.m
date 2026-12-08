@@ -45,7 +45,7 @@ function [state_0, period, info] = correctHalo(guess, period_guess, mu, options)
             break
         end
 
-        [acceleration, da_dp, da_dv] = coa.orbit.cr3bp(state_half, mu);
+        acceleration = coa.orbit.cr3bp(state_half, mu);
         flow = [state_half(4:6); acceleration];
         jacobian = [stm_half([2, 4, 6], [3, 5]), flow([2, 4, 6])];
         if any(~isfinite(jacobian(:))) || rcond(jacobian) <= eps
