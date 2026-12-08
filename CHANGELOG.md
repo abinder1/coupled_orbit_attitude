@@ -1,6 +1,10 @@
 # Changelog
 
 ## [Unreleased]
+- Documentation pass over the halo homotopy code: help with sizes, units and
+  outputs for `coa.shooting`, `coa.orbit.correctHalo` and
+  `coa.frame.lunarApsides`, comments on the packed layouts and step control,
+  and a one-line comment on every halo test and demo helper. No code changes.
 - `coa.orbit.correctHalo` and the `coa.shooting` correctors and continuation
   (`propagateSegment`, `newtonCorrect`, `pseudoArclength`, `continueHomotopy`)
   take name-value options instead of an options struct. `continueHomotopy`
