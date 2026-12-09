@@ -1,0 +1,68 @@
+% Copyright (c) 2026 Andrew Binder
+
+classdef TetherQuasiHaloSupportTest < matlab.unittest.TestCase
+    % Tests the experiments/tether_quasi_halo support package on a two-segment
+    % quasi-halo built from the circular fixture.
+    methods (TestMethodSetup)
+
+        function addDependencyPaths(tc)
+            % Put the code under test on the path for this class.
+            root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
+            original_path = path;
+            addpath(fullfile(root, 'toolbox'), fullfile(root, 'tests', 'support'), ...
+                    fullfile(root, 'experiments', 'tether_quasi_halo'), ...
+                    fullfile(root, 'external', 'ephem_integrator', 'toolbox'));
+            tc.addTeardown(@path, original_path);
+        end
+
+    end
+
+    methods (Test)
+
+        function referenceFollowsTheSegmentContainingEachTime(tc)
+            % Interior times match their own segment, and a patch time takes the
+            % later segment, so the patch defect shows as a jump.
+            [halo, config, parameters, segment_1, segment_2] = twoSegmentHalo();
+            times = [0.05, 0.12, 0.2, 0.27, 0.3];
+            actual = tetherQuasiHaloSupport.quasiHaloReference(halo, times, ...
+                                                               config, parameters);
+            expected = [deval(segment_1, times(1:2)), deval(segment_2, times(3:5))];
+            tc.verifyEqual(actual, expected, 'AbsTol', 1e-10);
+            tc.verifyGreaterThan(norm(actual(:, 3) - segment_1.y(:, end)), 1e-7);
+        end
+
+        function rejectsTimesOffTheQuasiHalo(tc)
+            % Times before the first or after the last segment raise an error.
+            [halo, config, parameters] = twoSegmentHalo();
+            reference = @tetherQuasiHaloSupport.quasiHaloReference;
+            prefix = 'tetherQuasiHaloSupport:quasiHaloReference:';
+            tc.verifyError(@() reference(halo, -0.01, config, parameters), ...
+                           [prefix, 'OutsideQuasiHalo']);
+            config.length_scale = 1000;
+            tc.verifyError(@() reference(halo, 0.1, config, parameters), ...
+                           [prefix, 'ScaleMismatch']);
+        end
+
+    end
+end
+
+function [halo, config, parameters, segment_1, segment_2] = twoSegmentHalo()
+    % Two circular-fixture segments on [0, 0.2] and [0.2, 0.3] with a 1e-6
+    % patch defect, saved in the data/ephemeris_halo field layout. Scenario
+    % time and fixture time coincide (start ET 0, unit time scale).
+    [parameters, ~] = circularEphemerisInputs();
+    rhs = @(time, state) emframe.dynamics.pulsatingRotating(time, state, parameters);
+    ode_options = odeset('RelTol', 1e-13, 'AbsTol', 1e-13);
+    segment_1 = ode113(rhs, [0, 0.2], [0.83; 0; 0.12; 0; 0.24; 0], ode_options);
+    patch_2 = segment_1.y(:, end) + [1e-6; 0; 0; 0; 0; 0];
+    segment_2 = ode113(rhs, [0.2, 0.3], patch_2, ode_options);
+
+    sample_time = [linspace(0, 0.2, 5).', linspace(0.2, 0.3, 5).'];
+    samples = cat(3, deval(segment_1, sample_time(:, 1)), ...
+                  deval(segment_2, sample_time(:, 2)));
+    halo = struct('length_scale_km', 1, 'time_scale_s', 1, ...
+                  'segment_sample_et_tdb_s', sample_time, ...
+                  'segment_sample_pulsating', samples);
+    config = coa.sim.ScenarioConfig('ephemeris_start_et', 0, 'length_scale', 1, ...
+                                    'time_scale', 1, 'duration_s', 0.3);
+end
