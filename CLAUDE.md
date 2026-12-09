@@ -33,11 +33,14 @@ Requires MATLAB R2024a+. From the repo root:
 ```matlab
 buildtool                 % setup -> check (Code Analyzer on toolbox/) -> test
 buildtool clean test      % force a fresh run (plain `buildtool test` may be skipped as up to date)
-runtests('tests/unit', 'IncludeSubfolders', true)   % unit tests directly
+runtests('tests/unit/sim/QuasiHaloReferenceTest.m')  % one test class directly
 ```
 
 - `setupTask` adds `toolbox/`, `experiments/tether_filter/` and `external/ephem_integrator/toolbox/`
-  to the path; tests add any other folder they need.
+  to the path; tests add any other folder they need. Many tests rely on that
+  setup, so run the full suite through `buildtool`: a bare
+  `runtests('tests/unit', 'IncludeSubfolders', true)` errors in about 150 tests
+  on missing paths. A single class that adds its own paths can run directly.
 - Results go to `test_results/test-results.xml` and `coverage.xml` (coverage
   measured on `toolbox/` only). HTML report: `python scripts/test_report.py --open`
   (`--watch` for live updates, `--run` to run MATLAB first).
