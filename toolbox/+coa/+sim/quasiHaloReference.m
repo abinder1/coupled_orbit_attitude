@@ -80,8 +80,8 @@ function states = quasiHaloReference(halo, times, config, parameters)
 end
 
 function mustHaveHaloFields(halo)
-    % Error listing the saved quasi-halo fields this function reads that halo
-    % lacks.
+    % Error naming each saved quasi-halo field that quasiHaloReference reads
+    % but halo lacks, rather than failing later on a field access.
     required = ["length_scale_km", "time_scale_s", "segment_sample_et_tdb_s", ...
                 "segment_sample_pulsating"];
     missing = required(~isfield(halo, required));
