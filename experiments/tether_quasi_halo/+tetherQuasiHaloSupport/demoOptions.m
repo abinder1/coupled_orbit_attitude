@@ -11,8 +11,9 @@ function options = demoOptions()
     %                     measured about +z from the rotating +x axis [deg]
     %     duration_days   propagation length [days]
     %     samples_per_spin  plot samples per inertial spin period
-    %     plot_modes      'off', 'save' or 'show' for quasi_halo, tether and
-    %                     deviation
+    %     plot_modes      per figure (quasi_halo, tether, deviation): 'off',
+    %                     'save' (files only), 'show' (window only) or
+    %                     'both' (files and window)
     %     output_folder   run folder under runs/tether_quasi_halo/
     %   The spin axis (+z) and spin rate are the coa.sim.ScenarioConfig values.
     experiment_folder = fileparts(fileparts(mfilename('fullpath')));
@@ -25,8 +26,8 @@ function options = demoOptions()
     options.spin_phase_deg = 0;
     options.duration_days = 7;
     options.samples_per_spin = 48;
-    options.plot_modes = struct('quasi_halo', 'save', 'tether', 'save', ...
-                                'deviation', 'save');
+    options.plot_modes = struct('quasi_halo', 'both', 'tether', 'both', ...
+                                'deviation', 'both');
     timestamp = char(datetime('now', 'Format', 'yyyyMMdd_HHmmss'));
     options.output_folder = fullfile(root, 'runs', 'tether_quasi_halo', timestamp);
 end

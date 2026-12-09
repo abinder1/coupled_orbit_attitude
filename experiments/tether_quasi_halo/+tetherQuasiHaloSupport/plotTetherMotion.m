@@ -53,7 +53,7 @@ function plotTetherMotion(halo, result, options)
     minutes = result.days(shown) * 1440;
     tether = result.tether(1:3, shown);
     patch(ax, [tether(1, :), NaN], [tether(2, :), NaN], [minutes, NaN], ...
-          'EdgeColor', 'interp', 'FaceColor', 'none', 'LineWidth', 1.1);
+          'EdgeColor', 'flat', 'FaceColor', 'none', 'LineWidth', 1.1);
     plot(ax, tether(1, 1), tether(2, 1), 'd', 'MarkerSize', 7, ...
          'MarkerFaceColor', colors.series(2, :), 'MarkerEdgeColor', 'w');
     plot(ax, 0, 0, '+', 'Color', colors.secondary, 'MarkerSize', 6);
