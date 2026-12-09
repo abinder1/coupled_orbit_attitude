@@ -6,7 +6,8 @@ function options = demoOptions()
     %     config_path     DE440 settings (the tether filter's JSON file)
     %     halo_path       the saved quasi-halo in data/ephemeris_halo/
     %     start_et        tether start epoch, ET/TDB seconds past J2000 on the
-    %                     quasi-halo; [] starts at the retained perigee
+    %                     quasi-halo; [] starts at the retained perigee.
+    %                     start_et + duration_days must also lie on it.
     %     spin_phase_deg  tether direction (body 2 toward body 1) at start,
     %                     measured about +z from the rotating +x axis [deg]
     %     duration_days   propagation length [days]

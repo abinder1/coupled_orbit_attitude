@@ -7,7 +7,9 @@ function result = runDemo(options)
     %   the tether at options.spin_phase_deg from the rotating +x axis,
     %   propagates the coa.sim truth dynamics, and compares the center of mass
     %   with the quasi-halo. It saves result.mat and the figures selected by
-    %   options.plot_modes in options.output_folder.
+    %   options.plot_modes in options.output_folder. The whole run must lie
+    %   within the saved quasi-halo; otherwise it stops before loading DE440
+    %   and names the allowed start_et range.
     %
     %   result holds the scenario config, the sample times (solver time and
     %   days), pulsating tether-body, center-of-mass and quasi-halo states,
