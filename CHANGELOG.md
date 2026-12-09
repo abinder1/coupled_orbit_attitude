@@ -4,7 +4,7 @@
 - Added `experiments/tether_quasi_halo/`: the tether's center of mass starts on
   the saved DE440 quasi-halo at a chosen ET (default the retained perigee),
   with a chosen spin phase about +z (default along rotating +x). The demo
-  propagates the truth dynamics and saves vector PDF and 600-dpi PNG figures
+  propagates the truth dynamics and saves `.fig` and 600-dpi PNG figures
   of the quasi-halo, the tether's orbit and spin, and the center-of-mass
   deviation from the quasi-halo; by default (`plot_modes` "both") figures
   are saved and also shown. `quasiHaloReference` evaluates the

@@ -4,7 +4,7 @@ function finishFigure(fig, options, key)
     % FINISHFIGURE Apply the publication style, then save and close if requested.
     %   tetherQuasiHaloSupport.finishFigure(fig, options, key) sets 9-point
     %   Arial text, thin recessive axes and light grids. In "save" and
-    %   "both" modes it writes key.pdf (vector) and key.png (600 dpi) to
+    %   "both" modes it writes key.fig (editable) and key.png (600 dpi) to
     %   options.output_folder; "save" then closes the hidden figure, while
     %   "show" and "both" leave it on screen.
     colors = tetherQuasiHaloSupport.palette();
@@ -24,15 +24,7 @@ function finishFigure(fig, options, key)
         return
     end
 
-    % MATLAB warns on vector export of any 3-D view because it cannot
-    % promise correct depth order. These 3-D panels hold only lines and
-    % markers, with no surfaces or transparency, so the painters order is
-    % correct; silence that one warning for this export only.
-    state = warning('off', 'MATLAB:print:ContentTypeImageSuggested');
-    restore = onCleanup(@() warning(state));
-    exportgraphics(fig, fullfile(options.output_folder, [key, '.pdf']), ...
-                   'ContentType', 'vector');
-    delete(restore);
+    savefig(fig, fullfile(options.output_folder, [key, '.fig']));
     exportgraphics(fig, fullfile(options.output_folder, [key, '.png']), ...
                    'Resolution', 600);
     if mode == "save"
