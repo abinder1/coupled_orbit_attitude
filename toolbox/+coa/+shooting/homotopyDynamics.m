@@ -10,7 +10,7 @@ function [derivative, jacobian, d_depsilon] = ...
     %   epsilon partial f_ephemeris - f_CR3BP. Time and state use the units of
     %   parameters (prepared emframe dynamics); epsilon may extend beyond
     %   [0, 1], which the continuation corrector uses near the target.
-    %   Implements eq:hh-dynamics, eq:hh-jacobian
+    %   Implements eq:hh-dynamics, eq:hh-jacobian, eq:hh-ephemeris-jacobian
     %   (docs/derivations/ephemeris_halo_homotopy.tex).
     arguments
         time (1, 1) double {mustBeReal, mustBeFinite}
