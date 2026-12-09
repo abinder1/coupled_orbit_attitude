@@ -17,6 +17,17 @@ function result = runDemo(options)
     if isempty(start_et)
         start_et = halo.perigee_et_tdb_s;
     end
+    % Check the whole run lies on the saved quasi-halo before the slow DE440
+    % load and propagation; the reference is only evaluated afterwards.
+    first_et = halo.segment_sample_et_tdb_s(1, 1);
+    last_et = halo.segment_sample_et_tdb_s(end, end);
+    if start_et < first_et || start_et + options.duration_days * 86400 > last_et
+        error('tetherQuasiHaloSupport:runDemo:OutsideQuasiHalo', ...
+              ['The run must lie within the saved quasi-halo: start_et in ' ...
+               '[%.3f, %.3f] for a %.2f-day run.'], first_et, ...
+              last_et - options.duration_days * 86400, options.duration_days);
+    end
+
     phase = deg2rad(options.spin_phase_deg);
     config = coa.sim.ScenarioConfig('ephemeris_start_et', start_et, ...
                                     'duration_s', options.duration_days * 86400, ...
