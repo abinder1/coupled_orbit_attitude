@@ -1,0 +1,87 @@
+% Copyright (c) 2026 Andrew Binder
+
+function plotTetherMotion(halo, result, options)
+    % PLOTTETHERMOTION Plot the tether's orbit and spin on the quasi-halo.
+    %   tetherQuasiHaloSupport.plotTetherMotion(halo, result, options) draws
+    %   (a) the center-of-mass path and the quasi-halo over the run in
+    %   pulsating coordinates, (b) body 1 relative to body 2 in rotating x-y
+    %   over the first three spin periods, colored by time, and (c) tether
+    %   length and (d) out-of-plane tilt over the run.
+    if string(options.plot_modes.tether) == "off"
+        return
+    end
+    colors = tetherQuasiHaloSupport.palette();
+    config = result.config;
+    moon = [1 - halo.mu; 0; 0];
+
+    fig = tetherQuasiHaloSupport.newFigure(options, 'tether', [7.0, 5.6]);
+    layout = tiledlayout(fig, 2, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
+
+    ax = nexttile(layout);
+    hold(ax, 'on');
+    % The whole saved quasi-halo gives context; a short run is a small arc.
+    for k = 1:size(halo.segment_sample_pulsating, 3)
+        p = halo.segment_sample_pulsating(1:3, :, k);
+        reference = plot3(ax, p(1, :), p(2, :), p(3, :), '-', ...
+                          'Color', colors.context, 'LineWidth', 0.6);
+    end
+    center = plot3(ax, result.center(1, :), result.center(2, :), ...
+                   result.center(3, :), '-', 'Color', colors.series(1, :), ...
+                   'LineWidth', 1.8);
+    start = plot3(ax, result.center(1, 1), result.center(2, 1), result.center(3, 1), ...
+                  'd', 'MarkerSize', 7, 'MarkerFaceColor', colors.series(2, :), ...
+                  'MarkerEdgeColor', 'w');
+    moon_marker = plot3(ax, moon(1), moon(2), moon(3), 'o', 'MarkerSize', 7, ...
+                        'MarkerFaceColor', colors.secondary, 'MarkerEdgeColor', 'w');
+    axis(ax, 'equal');
+    view(ax, -37.5, 24);
+    xlabel(ax, 'x [d_{EM}]');
+    ylabel(ax, 'y [d_{EM}]');
+    zlabel(ax, 'z [d_{EM}]');
+    title(ax, sprintf('(a) Center-of-mass path, %.3g-day run', result.days(end)), ...
+          'FontWeight', 'normal');
+    key = legend(ax, [reference, center, start, moon_marker], ...
+                 {'Quasi-halo', 'Tether center of mass', 'Tether start', 'Moon'}, ...
+                 'Orientation', 'horizontal');
+    key.Layout.Tile = 'south';
+
+    % One spin period, in minutes: the color gradient shows the spin sense.
+    ax = nexttile(layout);
+    hold(ax, 'on');
+    spin_period_days = 2 * pi / config.spin_rate / 86400;
+    shown = result.days <= spin_period_days;
+    minutes = result.days(shown) * 1440;
+    tether = result.tether(1:3, shown);
+    patch(ax, [tether(1, :), NaN], [tether(2, :), NaN], [minutes, NaN], ...
+          'EdgeColor', 'interp', 'FaceColor', 'none', 'LineWidth', 1.1);
+    plot(ax, tether(1, 1), tether(2, 1), 'd', 'MarkerSize', 7, ...
+         'MarkerFaceColor', colors.series(2, :), 'MarkerEdgeColor', 'w');
+    plot(ax, 0, 0, '+', 'Color', colors.secondary, 'MarkerSize', 6);
+    colormap(ax, colors.sequential);
+    bar = colorbar(ax);
+    bar.Label.String = 'Time [min]';
+    axis(ax, 'equal');
+    xlabel(ax, 'x_1 - x_2 [km]');
+    ylabel(ax, 'y_1 - y_2 [km]');
+    title(ax, sprintf('(b) One spin from phase %g%s', ...
+                      options.spin_phase_deg, char(176)), 'FontWeight', 'normal');
+
+    length_km = vecnorm(result.tether(1:3, :));
+    ax = nexttile(layout);
+    plot(ax, result.days, (length_km - length_km(1)) * 1e6, '-', ...
+         'Color', colors.series(1, :), 'LineWidth', 1.1);
+    xlabel(ax, 'Time [days]');
+    ylabel(ax, 'Length change [mm]');
+    title(ax, sprintf('(c) Tether stretch from %.0f km', length_km(1)), ...
+          'FontWeight', 'normal');
+
+    ax = nexttile(layout);
+    plot(ax, result.days, asind(result.tether(3, :) ./ length_km), '-', ...
+         'Color', colors.series(1, :), 'LineWidth', 1.1);
+    xlabel(ax, 'Time [days]');
+    ylabel(ax, ['Out-of-plane tilt [', char(176), ']']);
+    title(ax, '(d) Tether tilt from the x-y plane', 'FontWeight', 'normal');
+
+    set(findall(fig, 'Type', 'axes'), 'TitleHorizontalAlignment', 'left');
+    tetherQuasiHaloSupport.finishFigure(fig, options, 'tether');
+end
