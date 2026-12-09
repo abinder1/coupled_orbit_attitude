@@ -1,6 +1,10 @@
 # Changelog
 
 ## [Unreleased]
+- Added `docs/guides/ephemeris_halo_homotopy.md`, mapping every `eq:hh-*`
+  label to its code and tests. `homotopyDynamics` and `kktResidual` help now
+  cite `eq:hh-ephemeris-jacobian` and `eq:hh-cost`. The eight-revolution
+  baseline replaces the planned eight-epoch sweep.
 - Polish of the perigee experiment: one `ephemerisHaloSupport.retainedArc`
   helper for the retained patch range, one support test per helper, comments
   on the new helpers and tests, and the experiment details moved from the
