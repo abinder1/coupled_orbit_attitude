@@ -14,7 +14,7 @@ function plotDeviation(halo, result, options)
     patch_days = (halo.patch_et_tdb_s - result.start_et) / 86400;
     patch_days = patch_days(patch_days > 0 & patch_days < result.days(end));
     scale = [1, 1000];
-    quantity = ["position", "velocity"];
+    quantity = ["Position", "Velocity"];
     units = ["km", "m/s"];
     symbols = ["r", "v"];
 
@@ -35,8 +35,7 @@ function plotDeviation(halo, result, options)
         markPatches(ax, patch_days, colors);
         ylabel(ax, sprintf('\\Delta%s [%s]', symbols(row), units(row)));
         title(ax, sprintf('(%s) %s components', char('a' + 2 * (row - 1)), ...
-                          upper(extractBefore(quantity(row), 2)) + ...
-                          extractAfter(quantity(row), 1)), 'FontWeight', 'normal');
+                          quantity(row)), 'FontWeight', 'normal');
 
         ax = nexttile(layout);
         % The deviation is exactly zero at the start, which a log axis
@@ -46,8 +45,7 @@ function plotDeviation(halo, result, options)
         markPatches(ax, patch_days, colors);
         ylabel(ax, sprintf('|\\Delta%s| [%s]', symbols(row), units(row)));
         title(ax, sprintf('(%s) %s magnitude', char('b' + 2 * (row - 1)), ...
-                          upper(extractBefore(quantity(row), 2)) + ...
-                          extractAfter(quantity(row), 1)), 'FontWeight', 'normal');
+                          quantity(row)), 'FontWeight', 'normal');
     end
     xlabel(layout, 'Time from tether start [days]', 'FontName', 'Arial', 'FontSize', 9);
     key = legend(components, {'x (toward Moon)', 'y', 'z'}, ...
