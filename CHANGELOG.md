@@ -1,6 +1,14 @@
 # Changelog
 
 ## [Unreleased]
+- Added `experiments/tether_quasi_halo/`: the tether's center of mass starts on
+  the saved DE440 quasi-halo at a chosen ET (default the retained perigee),
+  with a chosen spin phase about +z (default along rotating +x). The demo
+  propagates the truth dynamics and saves vector PDF and 600-dpi PNG figures
+  of the quasi-halo, the tether's orbit and spin, and the center-of-mass
+  deviation from the quasi-halo. `quasiHaloReference` evaluates the
+  quasi-halo at any time inside it and is covered by
+  `TetherQuasiHaloSupportTest`.
 - Added `docs/guides/ephemeris_halo_homotopy.md`, mapping every `eq:hh-*`
   label to its code and tests. `homotopyDynamics` and `kktResidual` help now
   cite `eq:hh-ephemeris-jacobian` and `eq:hh-cost`. The eight-revolution
