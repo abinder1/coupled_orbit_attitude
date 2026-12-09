@@ -76,12 +76,15 @@ function plotTetherMotion(halo, result, options)
           'FontWeight', 'normal');
 
     ax = nexttile(layout);
-    plot(ax, result.days, asind(result.tether(3, :) ./ length_km), '-', ...
+    % The tilt oscillates once per spin; plot its per-spin envelope.
+    tilt = abs(asind(result.tether(3, :) ./ length_km));
+    plot(ax, result.days, movmax(tilt, [options.samples_per_spin, 0]), '-', ...
          'Color', colors.series(1, :), 'LineWidth', 1.1);
     xlabel(ax, 'Time [days]');
-    ylabel(ax, ['Out-of-plane tilt [', char(176), ']']);
+    ylabel(ax, ['Tilt amplitude [', char(176), ']']);
     title(ax, '(d) Tether tilt from the x-y plane', 'FontWeight', 'normal');
 
     set(findall(fig, 'Type', 'axes'), 'TitleHorizontalAlignment', 'left');
+    set(layout.Children(1:2), 'XLim', [0, result.days(end)]);
     tetherQuasiHaloSupport.finishFigure(fig, options, 'tether');
 end

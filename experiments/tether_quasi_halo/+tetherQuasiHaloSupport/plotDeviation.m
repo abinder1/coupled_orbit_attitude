@@ -51,7 +51,8 @@ function plotDeviation(halo, result, options)
     key = legend(components, {'x (toward Moon)', 'y', 'z'}, ...
                  'Orientation', 'horizontal');
     key.Layout.Tile = 'north';
-    set(findall(fig, 'Type', 'axes'), 'TitleHorizontalAlignment', 'left');
+    set(findall(fig, 'Type', 'axes'), 'TitleHorizontalAlignment', 'left', ...
+        'XLim', [0, result.days(end)]);
     tetherQuasiHaloSupport.finishFigure(fig, options, 'deviation');
 end
 
