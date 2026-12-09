@@ -134,12 +134,12 @@ configuration: pass `loadEphemeris` output as the `ephemeris` argument.
 `coa.sim.makeInitialEstimate` also returns a pulsating covariance and
 sampling factor; `coa.sim.runFilter` and `coa.sim.runMonteCarlo` run the EKF
 against the scenario, and `coa.sim.reportingStates` maps pulsating states to
-fixed-scale rotating coordinates for plots. The public API is these functions
-plus `ScenarioConfig`, `loadEphemeris`, `prepareEphemeris`,
-`propagateScenario`, `perturbInitialState` and `quasiHaloReference`, which
+fixed-scale rotating coordinates for plots. `coa.sim.quasiHaloReference`
 evaluates the saved DE440 quasi-halo (`data/ephemeris_halo/`) at scenario
-times; the helpers they use live in
-`coa.sim.internal` and may change without notice.
+times. The public API is these functions plus `ScenarioConfig`,
+`loadEphemeris`, `prepareEphemeris`, `propagateScenario` and
+`perturbInitialState`; the helpers they use live in `coa.sim.internal` and
+may change without notice.
 The default process noise (`ScenarioConfig.process_noise`) uses effective
 white-noise PSDs calibrated against the default four-hour DE440 mismatch with
 a 55-minute averaging interval, including common-mode tether acceleration.
