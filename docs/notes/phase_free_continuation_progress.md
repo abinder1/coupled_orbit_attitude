@@ -39,6 +39,16 @@ The phase-free continuation solver itself has not been implemented.
 
 ## Current design and remaining work
 
+**Superseded in part (2026-12-09).** The design now follows
+[`phase_free_homotopy.tex`](../derivations/phase_free_homotopy.tex): a
+continuous error $E=[\sigma;S]$ with a penalty on the phase *rate*, a reference
+phase optimized jointly with the trajectory (discretized directly, not
+projected per point), a Fourier reference, and a Floquet-mode variant with
+per-mode weights. It is checked by finite differences in
+`docs/derivations/validation/checkPhaseFreeHomotopy.m`. The fixed mesh, fixed
+duration and start-phase pin below carry over; the "no phase-rate penalty" and
+"nested local projections" decisions below do not. Nothing is implemented.
+
 The planned cost is the time-averaged integral of the weighted distance to
 the halo, using local projected phases. The caller specifies a fixed duration
 in days; the entire phase-free arc is retained on a uniform fixed-time mesh.
