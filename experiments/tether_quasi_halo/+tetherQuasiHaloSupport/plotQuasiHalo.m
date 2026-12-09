@@ -11,6 +11,9 @@ function plotQuasiHalo(halo, result, options)
     if string(options.plot_modes.quasi_halo) == "off"
         return
     end
+
+    % Sample positions, and each sample's days from the retained perigee for
+    % the color scale.
     colors = tetherQuasiHaloSupport.palette();
     position = halo.segment_sample_pulsating(1:3, :, :);
     days = (halo.segment_sample_et_tdb_s - halo.perigee_et_tdb_s) / 86400;
@@ -18,9 +21,13 @@ function plotQuasiHalo(halo, result, options)
     % one before the last retained patch.
     retained = halo.retained_first_patch:halo.retained_last_patch - 1;
     day_limits = [min(days(:, retained), [], 'all'), max(days(:, retained), [], 'all')];
+
+    % Markers: the Moon at (1 - mu, 0, 0) in pulsating coordinates, and the
+    % tether's start on the quasi-halo.
     moon = [1 - halo.mu; 0; 0];
     start = result.reference(1:3, 1);
 
+    % One tile per view: 3-D, then the x-y, x-z and y-z projections.
     fig = tetherQuasiHaloSupport.newFigure(options, 'quasi_halo', [7.0, 6.0]);
     layout = tiledlayout(fig, 2, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
     views = {[-37.5, 24], [0, 90], [0, 0], [90, 0]};
@@ -29,6 +36,8 @@ function plotQuasiHalo(halo, result, options)
     for tile = 1:4
         ax = nexttile(layout);
         hold(ax, 'on');
+
+        % Retained revolutions colored by time; padding revolutions dashed gray.
         for k = 1:size(position, 3)
             p = position(:, :, k);
             if ismember(k, retained)
@@ -41,6 +50,8 @@ function plotQuasiHalo(halo, result, options)
                       'Color', colors.context, 'LineWidth', 0.7);
             end
         end
+
+        % Patch points are each segment's first sample.
         patches = squeeze(position(:, 1, :));
         plot3(ax, patches(1, :), patches(2, :), patches(3, :), 'o', ...
               'MarkerSize', 3, 'MarkerFaceColor', colors.ink, ...
@@ -49,6 +60,8 @@ function plotQuasiHalo(halo, result, options)
               'MarkerFaceColor', colors.secondary, 'MarkerEdgeColor', 'w');
         plot3(ax, start(1), start(2), start(3), 'd', 'MarkerSize', 7, ...
               'MarkerFaceColor', colors.series(2, :), 'MarkerEdgeColor', 'w');
+
+        % Shared color scale and equal axes, then this tile's view.
         colormap(ax, colors.sequential);
         clim(ax, day_limits);
         axis(ax, 'equal');
@@ -60,9 +73,12 @@ function plotQuasiHalo(halo, result, options)
         ax.TitleHorizontalAlignment = 'left';
     end
 
+    % One colorbar and one legend serve all four tiles.
     bar = colorbar(ax);
     bar.Layout.Tile = 'east';
     bar.Label.String = 'Days from retained perigee';
+
+    % Invisible NaN lines stand in for each element in the legend.
     blue = colors.series(1, :);
     proxies = [plot(ax, NaN, NaN, '-', 'Color', blue, 'LineWidth', 1.1), ...
                plot(ax, NaN, NaN, '--', 'Color', colors.context, 'LineWidth', 0.7), ...
@@ -72,9 +88,11 @@ function plotQuasiHalo(halo, result, options)
                     'MarkerFaceColor', colors.secondary, 'MarkerEdgeColor', 'w'), ...
                plot(ax, NaN, NaN, 'd', 'MarkerSize', 7, ...
                     'MarkerFaceColor', colors.series(2, :), 'MarkerEdgeColor', 'w')];
+
     key = legend(ax, proxies, {'Retained revolutions', 'Padding revolutions', ...
                                'Patch points', 'Moon', 'Tether start'}, ...
                  'Orientation', 'horizontal', 'NumColumns', 5);
     key.Layout.Tile = 'south';
+
     tetherQuasiHaloSupport.finishFigure(fig, options, 'quasi_halo');
 end

@@ -7,6 +7,8 @@ function finishFigure(fig, options, key)
     %   "both" modes it writes key.fig (editable) and key.png (600 dpi) to
     %   options.output_folder; "save" then closes the hidden figure, while
     %   "show" and "both" leave it on screen.
+
+    % Publication style: 9-point Arial, thin gray axes, a faint major grid.
     colors = tetherQuasiHaloSupport.palette();
     set(findall(fig, 'Type', 'axes'), 'FontName', 'Arial', 'FontSize', 9, ...
         'LineWidth', 0.6, 'TickDir', 'out', 'Box', 'off', ...
@@ -19,6 +21,8 @@ function finishFigure(fig, options, key)
     set(findall(fig, 'Type', 'colorbar'), 'FontName', 'Arial', 'FontSize', 8, ...
         'Color', colors.secondary, 'TickDirection', 'out');
     set(findall(fig, 'Type', 'text'), 'FontName', 'Arial');
+
+    % Only "save" and "both" write files.
     mode = string(options.plot_modes.(key));
     if ~ismember(mode, ["save", "both"])
         return
@@ -30,6 +34,8 @@ function finishFigure(fig, options, key)
     savefig(fig, fullfile(options.output_folder, [key, '.fig']));
     exportgraphics(fig, fullfile(options.output_folder, [key, '.png']), ...
                    'Resolution', 600);
+
+    % A "save" figure is hidden; close it once written.
     if mode == "save"
         close(fig);
     end

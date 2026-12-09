@@ -17,18 +17,25 @@ function options = demoOptions()
     %                     'both' (files and window)
     %     output_folder   run folder under runs/tether_quasi_halo/
     %   The spin axis (+z) and spin rate are the coa.sim.ScenarioConfig values.
+
+    % Inputs, located from this file's place in the repository.
     experiment_folder = fileparts(fileparts(mfilename('fullpath')));
     root = fileparts(fileparts(experiment_folder));
     options.config_path = fullfile(root, 'experiments', 'tether_filter', ...
                                    'ephemeris-truth-config.json');
     options.halo_path = fullfile(root, 'data', 'ephemeris_halo', ...
                                  'de440_perigee_20261224_8rev_2pad.mat');
+
+    % Run settings.
     options.start_et = [];
     options.spin_phase_deg = 0;
     options.duration_days = 7;
     options.samples_per_spin = 48;
+
     options.plot_modes = struct('quasi_halo', 'both', 'tether', 'both', ...
                                 'deviation', 'both');
+
+    % Each run writes to its own time-stamped folder.
     timestamp = char(datetime('now', 'Format', 'yyyyMMdd_HHmmss'));
     options.output_folder = fullfile(root, 'runs', 'tether_quasi_halo', timestamp);
 end

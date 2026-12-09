@@ -5,6 +5,8 @@ function fig = newFigure(options, key, size_in)
     %   fig = tetherQuasiHaloSupport.newFigure(options, key, size_in) sizes
     %   the figure to size_in = [width, height] inches, so fonts print at
     %   their nominal size. key is the options.plot_modes field.
+
+    % Hide figures that are only saved, so batch runs draw offscreen.
     visible = 'on';
     if string(options.plot_modes.(key)) == "save"
         visible = 'off';
