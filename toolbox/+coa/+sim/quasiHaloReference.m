@@ -26,6 +26,8 @@ function states = quasiHaloReference(halo, times, config, parameters)
         parameters (1, 1) struct
     end
 
+    % The saved states are nondimensional in the quasi-halo's scales, which
+    % must be the scenario's.
     if halo.length_scale_km ~= config.length_scale || ...
             halo.time_scale_s ~= config.time_scale
         error('coa:sim:quasiHaloReference:ScaleMismatch', ...
@@ -42,6 +44,8 @@ function states = quasiHaloReference(halo, times, config, parameters)
               'Requested times must lie within the saved quasi-halo segments.');
     end
 
+    % The scenario's own DE440 dynamics, at tighter tolerances than the
+    % tether truth so the reference adds negligible error.
     rhs = @(time, state) emframe.dynamics.pulsatingRotating(time, state, parameters);
     ode_options = odeset('RelTol', 1e-12, 'AbsTol', 1e-12);
     states = zeros(6, numel(times));
@@ -60,8 +64,12 @@ function states = quasiHaloReference(halo, times, config, parameters)
         anchor_time = sample_time(inside(nearest), k);
         anchor = halo.segment_sample_pulsating(:, inside(nearest), k);
 
+        % Queries at the anchor take the saved state. The rest are reached
+        % with one solve backward (-1) and one forward (+1), each to the
+        % farthest query on its side, then read off the dense output.
         states(:, query(times(query) == anchor_time)) = ...
             repmat(anchor, 1, nnz(times(query) == anchor_time));
+
         for direction = [-1, 1]
             side = query(direction * (times(query) - anchor_time) > 0);
             if isempty(side)
