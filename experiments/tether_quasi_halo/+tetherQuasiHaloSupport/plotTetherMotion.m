@@ -3,10 +3,12 @@
 function plotTetherMotion(halo, result, options)
     % PLOTTETHERMOTION Plot the tether's orbit and spin on the quasi-halo.
     %   tetherQuasiHaloSupport.plotTetherMotion(halo, result, options) draws
-    %   (a) the center-of-mass path and the quasi-halo over the run in
+    %   (a) the center-of-mass path over the whole saved quasi-halo in
     %   pulsating coordinates, (b) body 1 relative to body 2 in rotating x-y
-    %   over the first three spin periods, colored by time, and (c) tether
-    %   length and (d) out-of-plane tilt over the run.
+    %   [km] over the first spin period, colored by time [min], (c) the
+    %   tether length change from its start [mm], and (d) the tilt
+    %   amplitude out of the x-y plane [deg], the largest tilt within each
+    %   spin. (c) and (d) span the run in days.
     if string(options.plot_modes.tether) == "off"
         return
     end
