@@ -1,8 +1,8 @@
 % Copyright (c) 2026 Andrew Binder
 
-classdef TetherQuasiHaloSupportTest < matlab.unittest.TestCase
-    % Tests the experiments/tether_quasi_halo support package on a two-segment
-    % quasi-halo built from the circular fixture.
+classdef QuasiHaloReferenceTest < matlab.unittest.TestCase
+    % Tests for coa.sim.quasiHaloReference on a two-segment quasi-halo built
+    % from the circular fixture (numerical; no derivation equation).
     methods (TestMethodSetup)
 
         function addDependencyPaths(tc)
@@ -10,7 +10,6 @@ classdef TetherQuasiHaloSupportTest < matlab.unittest.TestCase
             root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
             original_path = path;
             addpath(fullfile(root, 'toolbox'), fullfile(root, 'tests', 'support'), ...
-                    fullfile(root, 'experiments', 'tether_quasi_halo'), ...
                     fullfile(root, 'external', 'ephem_integrator', 'toolbox'));
             tc.addTeardown(@path, original_path);
         end
@@ -24,19 +23,21 @@ classdef TetherQuasiHaloSupportTest < matlab.unittest.TestCase
             % later segment, so the patch defect shows as a jump.
             [halo, config, parameters, segment_1, segment_2] = twoSegmentHalo();
             times = [0.05, 0.12, 0.2, 0.27, 0.3];
-            actual = tetherQuasiHaloSupport.quasiHaloReference(halo, times, ...
-                                                               config, parameters);
+            actual = coa.sim.quasiHaloReference(halo, times, config, parameters);
             expected = [deval(segment_1, times(1:2)), deval(segment_2, times(3:5))];
             tc.verifyEqual(actual, expected, 'AbsTol', 1e-10);
             tc.verifyGreaterThan(norm(actual(:, 3) - segment_1.y(:, end)), 1e-7);
         end
 
         function rejectsTimesOffTheQuasiHalo(tc)
-            % Times before the first or after the last segment raise an error.
+            % Times before the first or after the last segment raise an error,
+            % as does a halo saved with other length and time scales.
             [halo, config, parameters] = twoSegmentHalo();
-            reference = @tetherQuasiHaloSupport.quasiHaloReference;
-            prefix = 'tetherQuasiHaloSupport:quasiHaloReference:';
+            reference = @coa.sim.quasiHaloReference;
+            prefix = 'coa:sim:quasiHaloReference:';
             tc.verifyError(@() reference(halo, -0.01, config, parameters), ...
+                           [prefix, 'OutsideQuasiHalo']);
+            tc.verifyError(@() reference(halo, 0.31, config, parameters), ...
                            [prefix, 'OutsideQuasiHalo']);
             config.length_scale = 1000;
             tc.verifyError(@() reference(halo, 0.1, config, parameters), ...

@@ -2,7 +2,7 @@
 
 function states = quasiHaloReference(halo, times, config, parameters)
     % QUASIHALOREFERENCE Evaluate the saved DE440 quasi-halo at scenario times.
-    %   states = tetherQuasiHaloSupport.quasiHaloReference(halo, times, config,
+    %   states = coa.sim.quasiHaloReference(halo, times, config,
     %   parameters) returns the 6-by-N pulsating states [rho; d(rho)/d(tau)]
     %   of the quasi-halo at the 1-by-N scenario solver times (0 at
     %   config.ephemeris_start_et). halo is the struct saved in
@@ -15,6 +15,10 @@ function states = quasiHaloReference(halo, times, config, parameters)
     %   segment's saved samples inside the scenario window. A time exactly at
     %   a patch belongs to the later segment, so the small patch defects
     %   appear as jumps. Times outside the saved segments raise an error.
+    %   This is a numerical evaluation of saved data; it implements no
+    %   derivation equation. The tether quasi-halo experiment
+    %   (experiments/tether_quasi_halo/) uses it for the initial center of
+    %   mass and the deviation reference.
     arguments
         halo (1, 1) struct
         times (1, :) double {mustBeReal, mustBeFinite}
@@ -24,7 +28,7 @@ function states = quasiHaloReference(halo, times, config, parameters)
 
     if halo.length_scale_km ~= config.length_scale || ...
             halo.time_scale_s ~= config.time_scale
-        error('tetherQuasiHaloSupport:quasiHaloReference:ScaleMismatch', ...
+        error('coa:sim:quasiHaloReference:ScaleMismatch', ...
               'The quasi-halo and scenario must use the same length and time scales.');
     end
 
@@ -34,7 +38,7 @@ function states = quasiHaloReference(halo, times, config, parameters)
     edges = [sample_time(1, :), sample_time(end, end)];
     segment = discretize(times, edges);
     if any(isnan(segment))
-        error('tetherQuasiHaloSupport:quasiHaloReference:OutsideQuasiHalo', ...
+        error('coa:sim:quasiHaloReference:OutsideQuasiHalo', ...
               'Requested times must lie within the saved quasi-halo segments.');
     end
 
@@ -48,7 +52,7 @@ function states = quasiHaloReference(halo, times, config, parameters)
         % from a sample inside it: the one nearest the earliest query.
         inside = find(sample_time(:, k) >= 0 & sample_time(:, k) <= config.duration);
         if isempty(inside)
-            error('tetherQuasiHaloSupport:quasiHaloReference:NoSampleInWindow', ...
+            error('coa:sim:quasiHaloReference:NoSampleInWindow', ...
                   ['Segment %d has no saved sample inside the scenario window; ' ...
                    'lengthen the scenario.'], k);
         end
@@ -67,8 +71,7 @@ function states = quasiHaloReference(halo, times, config, parameters)
             target = times(side(farthest));
             solution = ode113(rhs, [anchor_time, target], anchor, ode_options);
             if solution.x(end) ~= target
-                error(['tetherQuasiHaloSupport:quasiHaloReference:', ...
-                       'IncompletePropagation'], ...
+                error('coa:sim:quasiHaloReference:IncompletePropagation', ...
                       'Quasi-halo propagation stopped before the requested time.');
             end
             states(:, side) = deval(solution, times(side));

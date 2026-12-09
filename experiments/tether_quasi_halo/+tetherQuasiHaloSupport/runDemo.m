@@ -26,7 +26,7 @@ function result = runDemo(options)
     parameters = coa.sim.loadEphemeris(config, options.config_path);
 
     % halo_state is the rotating center-of-mass state at scenario time 0.
-    start = tetherQuasiHaloSupport.quasiHaloReference(halo, 0, config, parameters);
+    start = coa.sim.quasiHaloReference(halo, 0, config, parameters);
     frame = coa.frame.scales(0, parameters);
     config.halo_state = emframe.orbit.pulsatingToRotating(start, frame.separation, ...
                                                           frame.separation_rate);
@@ -50,8 +50,7 @@ function result = runDemo(options)
     eta = config.mass_2_fraction;
     center = (1 - eta) * body_1 + eta * body_2;
     fprintf('Evaluating the quasi-halo reference...\n');
-    reference = tetherQuasiHaloSupport.quasiHaloReference(halo, times, config, ...
-                                                          parameters);
+    reference = coa.sim.quasiHaloReference(halo, times, config, parameters);
 
     % The pulsating map is linear at each epoch, so differences convert
     % directly: r = s rho and dr/dt = s_dot rho + s v (emframe.orbit).
