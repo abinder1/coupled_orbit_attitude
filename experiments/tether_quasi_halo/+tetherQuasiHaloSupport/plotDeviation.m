@@ -39,6 +39,8 @@ function plotDeviation(halo, result, options)
                           extractAfter(quantity(row), 1)), 'FontWeight', 'normal');
 
         ax = nexttile(layout);
+        % The deviation is exactly zero at the start, which a log axis
+        % cannot show, so the magnitude starts at the second sample.
         semilogy(ax, result.days(2:end), vecnorm(delta(:, 2:end)), '-', ...
                  'Color', colors.ink, 'LineWidth', 1.1);
         markPatches(ax, patch_days, colors);

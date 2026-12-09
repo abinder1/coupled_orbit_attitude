@@ -68,6 +68,7 @@ function plotTetherMotion(halo, result, options)
 
     length_km = vecnorm(result.tether(1:3, :));
     ax = nexttile(layout);
+    % 1 km = 1e6 mm; the spring-damper holds the length to millimeters.
     plot(ax, result.days, (length_km - length_km(1)) * 1e6, '-', ...
          'Color', colors.series(1, :), 'LineWidth', 1.1);
     xlabel(ax, 'Time [days]');

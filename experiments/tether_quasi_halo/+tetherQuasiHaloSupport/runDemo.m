@@ -41,14 +41,19 @@ function result = runDemo(options)
     fprintf('Propagating the tether truth...\n');
     scenario = coa.sim.propagateScenario(initial, config, parameters);
 
+    % Sample samples_per_spin points per inertial spin, so plots resolve the
+    % spin; spin_rate is in rad/s and the period in solver time.
     spin_period = 2 * pi / (config.spin_rate * config.time_scale);
     count = ceil(config.duration / spin_period * options.samples_per_spin) + 1;
     times = linspace(0, config.duration, count);
     truth = deval(scenario.truth_solution, times);
+
+    % Body 1 has mass fraction 1 - eta and body 2 has eta.
     body_1 = truth(coa.util.bodyRows(1), :);
     body_2 = truth(coa.util.bodyRows(2), :);
     eta = config.mass_2_fraction;
     center = (1 - eta) * body_1 + eta * body_2;
+
     fprintf('Evaluating the quasi-halo reference...\n');
     reference = coa.sim.quasiHaloReference(halo, times, config, parameters);
 

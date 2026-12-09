@@ -8,6 +8,7 @@ function colors = palette()
     %   256-by-3 one-hue blue sequential colormap (light to dark) for time.
     %   These are the colorblind-validated default palette's first three
     %   slots and blue ramp, steps 250-700.
+    % Each 6-digit hex code becomes one RGB row in [0, 1].
     hex = @(codes) reshape(sscanf(strjoin(codes, ''), '%2x'), 3, []).' / 255;
     colors.series = hex(["257de0", "f47230", "00b894"]);
     colors.ink = hex("191919");
