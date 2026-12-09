@@ -11,6 +11,17 @@ clean at 88 columns. Also: `eq:` labels in LaTeX with `% IMPL:` lines, tests
 citing labels, and atomic commits after the user approves. **The LaTeX is the
 math authority.** Step 1 writes the derivation, and the code follows it.
 
+## Status (2026-12-09)
+
+- Steps 1–9 and 13 are done; Step 10 ran at the perigee epoch.
+- The user closed Steps 10 and 12 with the eight-revolution baseline in
+  `data/ephemeris_halo/` (two padding revolutions on each side). Start epochs
+  are subsampled from it instead of being continued one by one. Its long-arc
+  frame check failed, so it is a quasi-halo, not a fully validated trajectory.
+- Step 14 is done (`docs/guides/ephemeris_halo_homotopy.md`).
+- Step 11 (granule-edge measurement) and Step 13b remain open.
+- D7, feeding the result into the tether filter, is the next change.
+
 ---
 
 ## 0. Decisions (approved 2026-12-07)
@@ -373,9 +384,9 @@ result = coa.shooting.continueHomotopy(patches, parameters, Name=Value)
 | 9 | `lunarApsides` | 5.3 test passes |
 | 10 | Experiment support + script; first real run at the perigee epoch only | ε = 1 reached; §5.14 validation passes; user reviews the plots |
 | 11 | Granule-jump measurement (decides D6): along the converged arc, compare the segment end states from (a) plain `ode113` and (b) `ode113` restarted at each granule edge, where the edges are computed locally in the experiment from `data.record_start_jd` and the pointer granule counts | If the difference is < 1e-11, D6 stays "no". Otherwise go to Step 13b. |
-| 12 | Eight-epoch sweep | Summary table; MAT outputs with metadata |
+| 12 | **Superseded:** start epochs are subsampled from the eight-revolution baseline in `data/ephemeris_halo/` | — |
 | 13 | **Done:** emframe v0.4.0 analytic state Jacobian and the epoch flow identity. Step 13b (`prepared.breakpoints`) remains deferred. | The analytic Jacobian and epoch identity pass independent checks |
-| 14 | Docs: `docs/guides/ephemeris_halo_homotopy.md` (usage + label → code map), `toolbox.md` section for `coa.shooting`, README feature list, the CLAUDE.md layout table (`coa.shooting`, `experiments/ephemeris_halo/`), CHANGELOG `[Unreleased]` | `grep -r "eq:hh-"` finds the equation, the implementation and the tests for every label |
+| 14 | **Done.** Docs: `docs/guides/ephemeris_halo_homotopy.md` (usage + label → code map), `toolbox.md` section for `coa.shooting`, README feature list, the CLAUDE.md layout table (`coa.shooting`, `experiments/ephemeris_halo/`), CHANGELOG `[Unreleased]` | `grep -r "eq:hh-"` finds the equation, the implementation and the tests for every label |
 
 Runs are slow (see memory: demos are slow). Unit tests use the circular and
 synthetic fixtures only, and real DE440 runs happen only at Steps 4, 10, 11 and 12.

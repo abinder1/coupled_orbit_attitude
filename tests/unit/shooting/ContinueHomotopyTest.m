@@ -19,7 +19,7 @@ classdef ContinueHomotopyTest < matlab.unittest.TestCase
     methods (Test)
 
         function fixedEpochRemainsAnchoredThroughContinuation(tc)
-            % fixed_epoch_index holds the epoch on the whole path with one multiplier.
+            % eq:hh-epoch-anchor holds the epoch on the whole path with one multiplier.
             [parameters, ~, ~] = syntheticEphemerisInputs();
             state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
             patches = coa.shooting.discretizeReference(state, 0.04, 1, 2, ...

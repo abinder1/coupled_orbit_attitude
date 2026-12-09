@@ -90,7 +90,9 @@ and independently propagates the endpoint arcs with `1e-12` tolerances.
 The separate scalar fold demo compares fixed and adaptive steps, retries,
 and measured residual evaluations; it does not propagate an ephemeris.
 The equations are in
-[`ephemeris_halo_homotopy.tex`](../derivations/ephemeris_halo_homotopy.tex).
+[`ephemeris_halo_homotopy.tex`](../derivations/ephemeris_halo_homotopy.tex),
+and [`ephemeris_halo_homotopy.md`](ephemeris_halo_homotopy.md) maps each label
+to its code and tests.
 
 ## Tether and simulation
 

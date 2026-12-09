@@ -15,7 +15,7 @@ them before changing public behavior.
 | `tests/support/` | Shared test fixtures (e.g. `syntheticScenarioInputs`); tests add it to the path. |
 | `tests/reference/` | Independent reference implementations that tests compare against (e.g. the fixed-scale `tetheredThreeBodyEkfPropagation`); not used by production code. |
 | `docs/derivations/` | LaTeX derivations (`main.tex` + topic files, `.bib`s). `nomenclature.tex` is the symbol ↔ code-name ↔ units source of truth. |
-| `docs/guides/` | Markdown guides: `toolbox.md`, `ephemeris_setup.md`, `pulsating_filter_math.md` (equation-to-code map for `pulsating_filter.tex`), `test_report.md`, `developer_setup.md`, `HOOKS.md`, `COMMIT_CHECKLIST.md`. |
+| `docs/guides/` | Markdown guides: `toolbox.md`, `ephemeris_setup.md`, `pulsating_filter_math.md` and `ephemeris_halo_homotopy.md` (equation-to-code maps for `pulsating_filter.tex` and `ephemeris_halo_homotopy.tex`), `test_report.md`, `developer_setup.md`, `HOOKS.md`, `COMMIT_CHECKLIST.md`. |
 | `docs/notes/` | Research notes and correspondence. |
 | `experiments/tether_dynamics/` | `tetherHaloDemo.m` and `tetherSpringDamperAccelDemo.m`, standalone tether dynamics demos. |
 | `experiments/ephemeris_halo/` | Halo correction, lunar apsides, homotopy segment and continuation demos, with shared helpers in `+ephemerisHaloSupport/`. |
