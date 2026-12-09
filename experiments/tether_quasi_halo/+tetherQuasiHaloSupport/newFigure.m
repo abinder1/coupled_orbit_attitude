@@ -10,5 +10,5 @@ function fig = newFigure(options, key, size_in)
         visible = 'off';
     end
     fig = figure('Units', 'inches', 'Position', [1, 1, size_in], 'Color', 'w', ...
-                 'Visible', visible, 'Renderer', 'painters');
+                 'Visible', visible);
 end
