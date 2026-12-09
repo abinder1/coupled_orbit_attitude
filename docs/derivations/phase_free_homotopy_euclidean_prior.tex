@@ -1,0 +1,42 @@
+% Prior work and novelty for phase_free_homotopy_euclidean.tex, from the
+% literature reviews in reports/ (Phase free orbit distance continuation;
+% Floquet mode phase cost novelty). Input by phase_free_homotopy_euclidean.tex.
+
+The verdict is \emph{unreported in everything we could reach}, not
+\emph{provably new}: every ingredient has close precedent, but no source
+combines them, and none uses them as the objective of a CR3BP-to-ephemeris
+transition.
+
+\paragraph{Transition objectives.}
+Olikara's synchronous tracking integral is the only explicit
+distance-to-reference transition cost found; it compares states at the same
+physical time~\cite{Olikara2016}. Dei Tos and Topputo minimize a quadratic
+form of the shooting defects on a fixed time grid~\cite{DeiTos2017}, and the
+Barcelona parallel shooting minimizes the correction norm at each Newton
+step~\cite{Lian2013}; neither measures distance to the source orbit. Park and
+Howell describe the isochronous correspondence between models as
+``potentially a limiting assumption''~\cite{ParkHowell2022}, which is the
+assumption this formulation replaces.
+
+\paragraph{Free phase and rate penalty.}
+Gao et al.\ use a closest-point nominal point on the halo, with phase
+independent of time, but for feedback station-keeping in the
+CR3BP~\cite{Gao2025}; Farr\'es et al.\ list the same choice and adopt the
+isochronous point instead~\cite{Farres2022}. Lifting the path parameter with a
+lag or rate penalty is the device of contouring control~\cite{Liniger2015}.
+Doedel's integral phase condition is the single-shift special
+case~\cite{Doedel1991,BeynThummler2007}, and the reconstruction equation of
+the method of slices is the pointwise projection's
+analogue~\cite{FroehlichCvitanovic2011}.
+
+\paragraph{What appears new.}
+A continuous, phase-free fidelity cost anchored to the source CR3BP orbit
+throughout the homotopy, with the phase jointly optimized under a rate
+penalty. The weight $m_\sigma$ interpolates from synchronous tracking to pure
+projection, which makes it a natural ablation axis.
+
+\paragraph{Unread sources that could change the verdict.}
+The Barcelona primary texts on refinement to the real solar system: Volume III
+of \emph{Dynamics and Mission Design Near Libration Points}, the 1998
+quasi-halo paper, Lian et al.~\cite{Lian2013} in full, and the Mondelo et al.\
+ISSFD 2009 paper.

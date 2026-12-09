@@ -1,9 +1,10 @@
 # Changelog
 
 ## [Unreleased]
-- Add `docs/derivations/phase_free_homotopy.tex`, a design derivation of a
-  continuous phase-free homotopy cost (Euclidean and Floquet-mode forms), with
-  its prior-work section and the finite-difference check
+- Add design derivations of a continuous phase-free homotopy cost, one per
+  metric: `docs/derivations/phase_free_homotopy_euclidean.tex` (constant
+  metric) and `phase_free_homotopy_floquet.tex` (Floquet-mode metric, with its
+  own gradient and Hessian), each with a prior-work section, checked by
   `docs/derivations/validation/checkPhaseFreeHomotopy.m`. Not implemented.
 - Allow `coa.shooting.kktResidual` to use a custom cost callback while retaining
   the existing diagonal least-change cost by default.

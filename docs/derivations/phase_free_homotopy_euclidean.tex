@@ -1,0 +1,379 @@
+% !TEX program = pdflatex
+% Phase-free homotopy cost, Euclidean form: a continuous, asynchronous
+% fidelity cost for continuing a CR3BP halo into the ephemeris model, with a
+% constant metric. The Floquet-mode form is phase_free_homotopy_floquet.tex.
+% Design derivation; nothing here is implemented yet, so equations carry
+% \label{eq:pfe-...} but no % IMPL: lines.
+\documentclass[11pt]{article}
+
+%%%%%%%%%%%%% Package imports %%%%%%%%%%%%%
+\IfFileExists{lmodern.sty}%
+  {\usepackage[T1]{fontenc}\usepackage{lmodern}\usepackage{microtype}}%
+  {\usepackage[T1]{fontenc}\usepackage[expansion=false]{microtype}}
+\usepackage[backend=biber, style=numeric, sorting=none]{biblatex}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{url}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=green!35!black,urlcolor=blue!60!black]{hyperref}
+
+\addbibresource{phase_free_homotopy.bib}
+
+%%%%%%%%%%%%% Macro definitions %%%%%%%%%%%%%
+\newcommand{\T}{\mathsf T}
+\newcommand{\nb}{\bar n}
+\newcommand{\xh}{\widehat x}
+\newtheorem*{remark}{Remark}
+
+%%%%%%%%%%%%% Title card content %%%%%%%%%%%%%
+\title{A Phase-Free Fidelity Cost for the CR3BP-to-Ephemeris Halo Homotopy:\\
+Euclidean Formulation}
+\author{Andrew Binder}
+\date{December 9, 2026}
+
+%%%%%%%%%%%%% Begin document %%%%%%%%%%%%%
+\begin{document}
+\maketitle
+
+\begin{abstract}
+The current homotopy keeps the ephemeris solution close to its source CR3BP
+halo by penalizing patch states against the halo at fixed phase. This note
+derives a continuous replacement. The propagated trajectory is compared with
+the halo at a \emph{reference phase} $\theta(\tau)$ that may run fast or slow
+relative to physical time. The error is the seven-vector $E=[\sigma;S]$,
+with $\sigma$ the rate error between reference and physical time and $S$ the
+asynchronous state error, and the cost is $\int E^\T M E\,d\tau$ over a fixed
+interval with a constant metric $M$. The reference phase is found jointly with
+the trajectory, so it is a minimizer rather than a fixed rule. A companion
+note, \emph{Floquet-Mode Formulation}, replaces the constant state metric by
+one built from the halo's Floquet modes and reuses everything derived here.
+This is a design derivation: nothing is implemented.
+\end{abstract}
+
+\tableofcontents
+
+%=====================================================================
+\section{Setting and decisions}\label{sec:setting}
+
+The homotopy, its dynamics $f(\tau,x;\epsilon)$, the segment state transition
+matrix $\Phi$ and the $\epsilon$ sensitivity $w_\epsilon$ are those of the
+\emph{Ephemeris halo homotopy} section of the main derivations
+(\texttt{main.tex}). Solver time is $\tau$, the state is $x=[\rho;v]$ with
+$v=d\rho/d\tau$, and the Kepler time $\lambda$ advances at the Kepler rate,
+\begin{equation}\label{eq:pfe-kepler-time}
+\frac{d\lambda}{d\tau}=\nb(\tau).
+\end{equation}
+The CR3BP halo is the periodic curve $h(\theta)$ in Kepler time with period
+$P_K$ and rotating CR3BP velocity, so that $h'(\theta)=f_{\mathrm{CR3BP}}(h)$.
+Propagated states are compared with it in Kepler-time units,
+\begin{equation}\label{eq:pfe-scaled-state}
+\xh(\tau)=L(\tau)x(\tau),\qquad
+L(\tau)=\operatorname{diag}\!\left(I_3,\;\nb(\tau)^{-1}I_3\right).
+\end{equation}
+At $\epsilon=0$ the dynamics are the Kepler-rate pulsating CR3BP, so
+$\xh(\tau)=h(\theta_0+\lambda(\tau)-\lambda(\tau_1))$ is an exact solution for
+every starting phase $\theta_0$.
+
+The following choices are fixed by decision; the sections below derive their
+consequences.
+\begin{enumerate}[label=D\arabic*.]
+\item The start epoch $\tau_1$ and the total duration $T$ are fixed. The
+  initial state is free.
+\item Patches only split one continuous trajectory for numerical reasons.
+  Their interior epochs are therefore fixed on a mesh (uniform by default):
+  a free interior duration moves no point of the trajectory, so it would be
+  an exact null direction of the KKT system.
+\item The reference phase is chosen by minimizing the whole cost jointly with
+  the trajectory, not by a separate nearest-point rule.
+\item The \emph{rate} of the time error is penalized, not the accumulated lag.
+\item The reference phase is pinned at the start, $\theta(\tau_1)=\theta_0$.
+\item The phase is stored unwrapped. The reference is a Fourier series, so
+  periodicity needs no wrapping.
+\item The metric may mix position and velocity; a metric with zero velocity
+  weights must also work.
+\item The homotopy is continued by pseudo-arclength in $(Z,\epsilon)$, as in
+  the existing continuation.
+\end{enumerate}
+
+%=====================================================================
+\section{Fourier reference}\label{sec:fourier}
+
+Let $\varphi=2\pi\theta/P_K$. Fit the corrected halo by a truncated Fourier
+series,
+\begin{equation}\label{eq:pfe-fourier}
+h(\theta)\approx a_0+\sum_{k=1}^{K}\left(a_k\cos k\varphi+b_k\sin k\varphi\right),
+\qquad a_k,b_k\in\mathbb R^6,
+\end{equation}
+by least squares (equivalently an FFT) on $N\ge 2K+1$ samples equally spaced
+in $\theta$ over one period of the corrected orbit. The derivatives follow
+term by term,
+\begin{equation}\label{eq:pfe-fourier-derivatives}
+h'(\theta)=\frac{2\pi}{P_K}\sum_{k=1}^{K}k\left(b_k\cos k\varphi-a_k\sin k\varphi\right),
+\qquad
+h''(\theta)=-\left(\frac{2\pi}{P_K}\right)^{2}\sum_{k=1}^{K}k^2\left(a_k\cos k\varphi+b_k\sin k\varphi\right).
+\end{equation}
+Because $\cos$ and $\sin$ are periodic, \eqref{eq:pfe-fourier} is evaluated at
+the unwrapped phase directly; wrapping is needed only for plotting.
+
+The position and velocity rows are fitted independently, so the kinematic
+identity holds only to the fit error. Two checks bound that error on a grid
+denser than the fit samples: the state error
+$\max_\theta\lVert h_{\mathrm{fit}}-h\rVert$ against the propagated orbit, and the
+vector-field residual $\max_\theta\lVert h'_{\mathrm{fit}}-f_{\mathrm{CR3BP}}(h_{\mathrm{fit}})\rVert$.
+Both must sit well below the continuity tolerance, because the cost at
+$\epsilon=0$ equals the fit error rather than zero, and $h''$ enters the
+Hessian. If a sharp perilune needs too many harmonics, fit in a monotone
+angle that slows there (for example normalized arclength) and compose with
+its map from $\theta$; the derivatives then gain chain-rule factors.
+
+%=====================================================================
+\section{Cost and reference phase}\label{sec:cost}
+
+\subsection{Error and cost}
+
+Write the reference phase as the synchronous phase plus a correction,
+\begin{equation}\label{eq:pfe-phase}
+\theta(\tau)=\theta_0+\lambda(\tau)-\lambda(\tau_1)+\delta(\tau),\qquad
+\delta(\tau_1)=0.
+\end{equation}
+The rate error compares the reference's progress with physical progress, both
+in Kepler time, and the state error compares states asynchronously:
+\begin{equation}\label{eq:pfe-error}
+\sigma=\frac{1}{\nb}\frac{d\theta}{d\tau}-1=\frac{\dot\delta}{\nb}=\frac{d\delta}{d\lambda},
+\qquad
+S=\xh(\tau)-h(\theta(\tau)),\qquad
+E=\begin{bmatrix}\sigma\\ S\end{bmatrix}\in\mathbb R^7 .
+\end{equation}
+With $M=\operatorname{diag}(m_\sigma,W)$, $m_\sigma>0$ and $W\succeq 0$
+diagonal, the cost is the time-averaged quadratic
+\begin{equation}\label{eq:pfe-cost}
+J=\frac{1}{2T}\int_{\tau_1}^{\tau_1+T}E^\T M E\,d\tau
+ =\frac{1}{2T}\int_{\tau_1}^{\tau_1+T}\left(m_\sigma\sigma^2+S^\T W S\right)d\tau .
+\end{equation}
+It is zero at the start of the homotopy, on the exact CR3BP solution with
+$\delta\equiv 0$. The phase stays monotone while $\sigma>-1$; this is checked
+at every quadrature node.
+
+\subsection{The reference phase is a path, not a projection}
+
+Because $\sigma$ involves $\dot\delta$, minimizing \eqref{eq:pfe-cost} over
+$\delta$ couples neighbouring times. For a fixed trajectory, its
+Euler--Lagrange equation and natural end condition are
+\begin{equation}\label{eq:pfe-euler-lagrange}
+\frac{d}{d\tau}\!\left(\frac{m_\sigma\sigma}{\nb}\right)=-h'(\theta)^\T W S,
+\qquad \sigma(\tau_1+T)=0,
+\end{equation}
+with $\delta(\tau_1)=0$ at the start. The reference phase behaves like a
+particle pulled along the halo by the trajectory, with inertia $m_\sigma$.
+
+\begin{remark}[Why $\theta$ is not an augmented ODE state]
+Linearize about the phase $\theta_\ast$ that matches the trajectory, so that
+$S\approx -h'(\theta-\theta_\ast)$ along the flow. With $\nb$ roughly constant,
+\eqref{eq:pfe-euler-lagrange} becomes
+$\ddot\theta\approx(\nb^2k/m_\sigma)(\theta-\theta_\ast)$ with
+$k=h'^\T W h'>0$: a saddle, as for every Euler--Lagrange equation of a
+minimization. Integrating it forward diverges on the time scale
+$\sqrt{m_\sigma/k}/\nb$, which is shortest at perilune when $W$ weights
+velocity. The phase is therefore discretized directly
+(Section~\ref{sec:discretization}); it has no dynamics of its own, being only
+a reparametrization.
+\end{remark}
+
+Two limits locate the formulation. As $m_\sigma\to\infty$, $\delta\equiv0$ and
+\eqref{eq:pfe-cost} is synchronous tracking in Kepler time, the continuous
+analogue of Olikara's tracking integral~\cite{Olikara2016}. As
+$m_\sigma\to0$, \eqref{eq:pfe-euler-lagrange} reduces to the pointwise
+stationarity $h'^\T W S=0$, the local weighted projection of the earlier
+nested-projection plan, with the singularity at the focal distance where
+$h'^\T W h'-h''^\T W S$ vanishes. The weight $m_\sigma$ is therefore the
+scientific variable that interpolates between them. The rate penalty plays
+the role of the velocity assignment in path-following control and the lag
+term of contouring control~\cite{Liniger2015}.
+
+\subsection{Discretization}\label{sec:discretization}
+
+Split $[\tau_1,\tau_1+T]$ into $n$ segments at fixed epochs $\tau_i$ (D2). On
+each segment, represent $\delta$ by a degree-$q$ Lagrange polynomial on
+Legendre--Gauss--Lobatto nodes, with basis functions $\psi_j$. Segments share
+their end nodes, so $\delta$ is continuous by construction, and the first node
+is the anchor $\delta(\tau_1)=0$, so it is eliminated. A continuous,
+piecewise-polynomial $\delta$ has a square-integrable derivative, which is all
+the rate term needs. The decision variables are
+\begin{equation}\label{eq:pfe-variables}
+Z=\begin{bmatrix}x_1\\ \vdots\\ x_n\\ d\end{bmatrix}\in\mathbb R^{6n+nq},
+\qquad \delta(\tau)=\sum_j d_j\psi_j(\tau),
+\end{equation}
+with no epoch or duration variables. The constraints are state continuity,
+\begin{equation}\label{eq:pfe-constraints}
+c_i=x_{f,i}-x_{i+1}=0,\qquad i=1,\dots,n-1 .
+\end{equation}
+The integral \eqref{eq:pfe-cost} is evaluated by Gauss--Legendre quadrature on
+each segment. The state and its transition matrix at the quadrature nodes come
+from the dense output of the segment propagation. Because $\theta$ varies
+smoothly at about the Kepler rate, $\delta$ is smooth and small, so a low
+degree $q$ suffices.
+
+\subsection{Gradient and Hessian}
+
+For $\tau$ in segment $i$ define
+\begin{equation}\label{eq:pfe-sensitivities}
+B_i(\tau)=L(\tau)\,\Phi_i(\tau,\tau_i),\qquad
+b_i(\tau)=L(\tau)\,w_{\epsilon,i}(\tau),
+\end{equation}
+so that $\partial S/\partial x_i=B_i$, $\partial S/\partial\epsilon=b_i$,
+$\partial S/\partial d_j=-h'(\theta)\psi_j$ and
+$\partial\sigma/\partial d_j=\dot\psi_j/\nb$. The gradient is
+\begin{equation}\label{eq:pfe-gradient}
+\nabla_{x_i}J=\frac1T\int_{\tau_i}^{\tau_{i+1}}B_i^\T W S\,d\tau,
+\qquad
+\frac{\partial J}{\partial d_j}=\frac1T\int\left(
+\frac{m_\sigma\sigma\dot\psi_j}{\nb}-\psi_j\,h'^\T W S\right)d\tau .
+\end{equation}
+The Hessian blocks are
+\begin{equation}\label{eq:pfe-hessian}
+\begin{aligned}
+H_{x_ix_i}&\approx\frac1T\int B_i^\T W B_i\,d\tau,\qquad
+H_{x_id_j}=-\frac1T\int\psi_j\,B_i^\T W h'\,d\tau,\\
+H_{d_jd_k}&=\frac1T\int\left[\frac{m_\sigma\dot\psi_j\dot\psi_k}{\nb^2}
++\psi_j\psi_k\left(h'^\T W h'-h''^\T W S\right)\right]d\tau .
+\end{aligned}
+\end{equation}
+The mixed block is exact. The Gauss--Newton approximation drops two terms
+weighted by $S$: the second-order state transition tensor in $H_{x_ix_i}$ and
+$-h''^\T W S$ in $H_{d_jd_k}$. Both vanish where $J=0$, so Gauss--Newton is
+exact at the start of the homotopy. The term $-h''^\T W S$ is what loses
+positivity at the focal distance; with the rate term present, the
+$d$--block stays positive definite as long as the error is small, which is
+the expected regime. The mixed $\epsilon$ derivatives are
+\begin{equation}\label{eq:pfe-epsilon}
+\partial_\epsilon\nabla_{x_i}J\approx\frac1T\int B_i^\T W b_i\,d\tau,\qquad
+\partial_\epsilon\frac{\partial J}{\partial d_j}=
+-\frac1T\int\psi_j\,h'^\T W b_i\,d\tau .
+\end{equation}
+The first drops the $S$-weighted term containing $\partial B_i/\partial\epsilon$
+and is exact only where $S=0$. The second is exact, because the reference and
+the rate term do not depend on $\epsilon$.
+
+\subsection{KKT system, start and continuation}
+
+With multipliers $\gamma$, the KKT residual is
+\begin{equation}\label{eq:pfe-kkt}
+\mathcal G(Z,\gamma;\epsilon)=
+\begin{bmatrix}\nabla_Z J+Dc^\T\gamma\\ c\end{bmatrix}=0,
+\end{equation}
+continued by pseudo-arclength in $(Z,\gamma,\epsilon)$ exactly as in the
+existing continuation, with the cost-hook rows of \texttt{kktResidual}. The
+start is known in closed form:
+\begin{equation}\label{eq:pfe-start}
+x_i=L(\tau_i)^{-1}h\!\left(\theta_0+\lambda(\tau_i)-\lambda(\tau_1)\right),\qquad
+d=0,\qquad \gamma=0,\qquad \epsilon=0,
+\end{equation}
+so the continuation starts from this point and its tangent rather than
+Newton-solving the $\epsilon=0$ problem.
+
+\subsection{Conditioning}\label{sec:conditioning}
+
+The anchor (D5) and the fixed mesh (D2) remove the exact null directions. The
+remaining directions differ widely in how strongly the cost sees them; the
+following estimates hold at $\epsilon=0$, for a small displacement of the
+initial state, with $\nb$ and the local weights treated as constant.
+\begin{itemize}
+\item \textbf{Phase slip.} Moving the initial state along the orbit by
+  $\Delta\theta$ leaves a lag that $\delta$ must close from $\delta(\tau_1)=0$.
+  Minimizing $\int(\tfrac12 m_\sigma\sigma^2+\tfrac12k(\delta-\Delta\theta)^2)\,d\tau$
+  gives an exponential closure at rate $\nb\sqrt{k/m_\sigma}$ and
+  \begin{equation}\label{eq:pfe-slip}
+  J\approx\frac{\sqrt{m_\sigma k}}{2\nb T}\,\Delta\theta^2 .
+  \end{equation}
+  The stiffness scales as $\sqrt{m_\sigma}$; a small $m_\sigma$ is poorly
+  conditioned, as expected from the $m_\sigma\to0$ limit.
+\item \textbf{Stable mode.} A displacement $a$ along the stable Floquet
+  direction $e_s$ decays at rate $\mu$ (in Kepler time), so
+  $J\sim a^2\,e_s^\T W e_s\,(1-e^{-2\mu\Delta\lambda})/(4\mu\nb T)$, with
+  $\Delta\lambda$ the Kepler-time span of the run. This is an
+  order-of-magnitude estimate, since the $W$-norm of $e_s(\theta)$ varies
+  around the orbit. It is the weakest direction and shrinks as $T$ grows.
+\item \textbf{Center and family modes.} A center displacement oscillates
+  without decay, so it is penalized in proportion to its amplitude squared.
+  A family displacement changes the period; $\delta$ absorbs the resulting
+  phase drift at the cost of a constant rate error.
+\item \textbf{Unstable mode.} Its growth makes it the stiffest direction by
+  far.
+\end{itemize}
+The smallest eigenvalue of the reduced Hessian should be monitored along the
+continuation; the stable mode is expected to set it.
+
+%=====================================================================
+\section{Numerical verification}\label{sec:verification}
+
+The script \texttt{docs/derivations/validation/checkPhaseFreeHomotopy.m}
+checks this note and its Floquet companion by finite differences. It uses the
+Earth--Moon CR3BP halo of the existing fixtures ($P_K=2.7826$), a synthetic
+Kepler rate $\nb=1+0.05\sin1.3\tau$, and a synthetic $\epsilon$ perturbation,
+so it needs no ephemeris data. Central differences are taken of the
+discretized cost itself, so they test the stated formulas and their
+discretization together. Table~\ref{tab:verification} lists the results. The
+Gauss--Newton blocks are checked at the $\epsilon=0$ start, where they should
+be exact, and at a perturbed point ($\epsilon=0.3$, $J\approx10^{-3}$), where
+they should not.
+
+\begin{table}[ht]
+\centering\small
+\caption{Finite-difference checks (maximum relative error unless stated).}
+\label{tab:verification}
+\begin{tabular}{@{}>{\raggedright}p{0.56\linewidth}>{\raggedleft\arraybackslash}p{0.40\linewidth}@{}}
+\toprule
+Check & Result\\
+\midrule
+Fourier $h'$, $h''$ of \eqref{eq:pfe-fourier-derivatives} vs differences of the series & $4\times10^{-10}$, $7\times10^{-10}$\\
+Fourier fit vs propagated halo, off the fit samples ($N=512$) & $2\times10^{-14}$\\
+Fourier $h'$ vs $f_{\mathrm{CR3BP}}(h)$ & $1\times10^{-11}$\\
+$L x(\tau)$ vs $h(\theta_0+\lambda-\lambda_1)$ at $\epsilon=0$ (Section~\ref{sec:setting}) & $6\times10^{-12}$\\
+$J$ at the start \eqref{eq:pfe-start} & $6\times10^{-25}$\\
+$\nabla_x J$, $\partial J/\partial d$, $\partial J/\partial\epsilon$ \eqref{eq:pfe-gradient} & $2\times10^{-8}$, $2\times10^{-12}$, $1\times10^{-7}$\\
+$H_{dd}$ (exact) and $H_{xd}$ \eqref{eq:pfe-hessian} & $1\times10^{-11}$, $2\times10^{-10}$\\
+$H_{dd}$ without $-h''^\T W S$, perturbed point & $1\times10^{-4}$ (dropped term)\\
+$H_{xx}$ Gauss--Newton: start / perturbed & $7\times10^{-8}$ / $3\times10^{-2}$\\
+$\partial_\epsilon\nabla_x J$ \eqref{eq:pfe-epsilon}: start / perturbed & $5\times10^{-9}$ / $2\times10^{-2}$\\
+$\partial_\epsilon\,\partial J/\partial d$ \eqref{eq:pfe-epsilon}: start / perturbed & $3\times10^{-8}$ / $4\times10^{-8}$\\
+Phase-slip estimate \eqref{eq:pfe-slip}, $m_\sigma=10^{-3}$, $4\times10^{-3}$ (ratio) & $1.016$, $1.032$\\
+Natural end condition $\sigma(\tau_1+T)$ at the optimum, vs $\max|\sigma|$ & $8\times10^{-14}$ vs $2\times10^{-3}$\\
+Stable-mode estimate (ratio) & $1.56$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The Euler--Lagrange equation \eqref{eq:pfe-euler-lagrange} is checked through
+its weak form, which is the verified $\partial J/\partial d$, and through its
+natural end condition. The saddle growth rate in the Remark is an analytic
+argument and was not checked numerically.
+
+%=====================================================================
+\section{Relation to prior work}\label{sec:prior}
+
+% NOVELTY: from the literature reviews in reports/.
+\input{phase_free_homotopy_euclidean_prior}
+
+%=====================================================================
+\section{Open choices}\label{sec:open}
+
+\begin{itemize}
+\item Values of $m_\sigma$ and $W$, and whether to sweep $m_\sigma$ as an
+  ablation between synchronous tracking and pure projection.
+\item The mesh: uniform in $\tau$, or denser near perilune (fixed either way).
+\item The polynomial degree $q$ of $\delta$ and the quadrature order.
+\end{itemize}
+Compared with the earlier implementation plan on this branch, this
+formulation adds the rate penalty, replaces the nested local projection by a
+jointly optimized phase path, and replaces the sampled reference evaluator by
+a Fourier series. The fixed mesh, fixed duration and start-phase pin carry
+over.
+
+\printbibliography
+
+\end{document}

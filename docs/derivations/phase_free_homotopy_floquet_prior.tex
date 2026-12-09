@@ -1,0 +1,47 @@
+% Prior work and novelty for phase_free_homotopy_floquet.tex, from the
+% literature review in reports/Floquet mode phase cost novelty.md. Input by
+% phase_free_homotopy_floquet.tex.
+
+The verdict is \emph{unreported in everything we could reach}, not
+\emph{provably new}. Every ingredient has close precedent; the combination,
+and its use as a transition objective, was found nowhere. The prior work for
+the shared, Euclidean part of the cost is in the companion note.
+
+\paragraph{Floquet coordinates in astrodynamics.}
+Expressing a deviation in the periodic Floquet basis through the dual basis,
+and leaving the center pair alone while removing the unstable component, is
+the Floquet-mode station-keeping lineage~\cite{Simo1987,WieselShelton1983},
+verified in Farr\'es et al.\ and Gao et al.~\cite{Farres2022,Gao2025}. There the
+flow-direction coefficient is a diagnostic: the nominal point is
+isochronous or closest-point, never fixed by $c_1=0$, and mode selection is a
+feedback rule rather than weights in a cost. Gao et al.'s closest-point
+nominal makes the error orthogonal to the orbit tangent, which differs from
+$c_1=0$ because the Floquet basis is not orthogonal. All of this work is in the
+CR3BP.
+
+\paragraph{Phase from the dual basis outside astrodynamics.}
+The dual-basis phase is the linear asymptotic phase of phase--amplitude
+reduction~\cite{Guckenheimer1975,WilsonMoehlis2016}, developed for attracting
+or hyperbolic cycles and used for input design, not as a fidelity cost; no
+Hamiltonian version was found. Transverse coordinates with oblique moving
+sections~\cite{Manchester2011} are the closest control analogue; their phase
+is a fixed function of the state, with no rate penalty or per-mode weights.
+
+\paragraph{What appears new.}
+\begin{itemize}
+\item Fixing the reference phase by the flow-direction Floquet coefficient,
+  which we found nowhere in astrodynamics.
+\item Per-mode weights in a transition cost, in particular a zero center
+  weight. Park and Howell~\cite{ParkHowell2022}, and Boudad, Howell and Davis,
+  handle ephemeris drift away from the CR3BP orbit by adding intermediate
+  models; leaving the quasi-halo directions unpenalized is a different,
+  apparently unpublished answer to that difficulty.
+\end{itemize}
+
+\paragraph{Unread sources that could change the verdict.}
+In priority order: Williams, Howell and Davis's Floquet Mode Control for NRHO
+phase maintenance~\cite{Williams2023} and its 2024 follow-up, which may define
+phase from the flow coefficient (this would narrow the claim, not void it);
+Pant et al., arXiv:2611.11050, Floquet-parameterized Koopman MPC for tracking
+periodic orbits, whose cost structure is not stated in its abstract; and the
+Barcelona Floquet-mode station-keeping originals~\cite{Simo1987}.

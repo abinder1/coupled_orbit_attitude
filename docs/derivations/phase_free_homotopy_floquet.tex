@@ -1,0 +1,319 @@
+% !TEX program = pdflatex
+% Phase-free homotopy cost, Floquet-mode form: the state error of the
+% Euclidean form (phase_free_homotopy_euclidean.tex) measured in the halo's
+% Floquet coordinates, with one weight per mode. Build the Euclidean note
+% first: xr reads its labels from phase_free_homotopy_euclidean.aux.
+% Design derivation; nothing here is implemented yet, so equations carry
+% \label{eq:pff-...} but no % IMPL: lines.
+\documentclass[11pt]{article}
+
+%%%%%%%%%%%%% Package imports %%%%%%%%%%%%%
+\IfFileExists{lmodern.sty}%
+  {\usepackage[T1]{fontenc}\usepackage{lmodern}\usepackage{microtype}}%
+  {\usepackage[T1]{fontenc}\usepackage[expansion=false]{microtype}}
+\usepackage[backend=biber, style=numeric, sorting=none]{biblatex}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{url}
+\usepackage{xcolor}
+\usepackage{xr-hyper}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=green!35!black,urlcolor=blue!60!black]{hyperref}
+
+\addbibresource{phase_free_homotopy.bib}
+
+% Labels of the Euclidean note, prefixed euc-; its equations are cited with \eeq.
+\externaldocument[euc-]{phase_free_homotopy_euclidean}
+
+%%%%%%%%%%%%% Macro definitions %%%%%%%%%%%%%
+\newcommand{\T}{\mathsf T}
+\newcommand{\nb}{\bar n}
+\newcommand{\xh}{\widehat x}
+% An equation of the Euclidean note, printed as (E7).
+\newcommand{\eeq}[1]{\textup{(E\ref{euc-#1})}}
+
+%%%%%%%%%%%%% Title card content %%%%%%%%%%%%%
+\title{A Phase-Free Fidelity Cost for the CR3BP-to-Ephemeris Halo Homotopy:\\
+Floquet-Mode Formulation}
+\author{Andrew Binder}
+\date{December 9, 2026}
+
+%%%%%%%%%%%%% Begin document %%%%%%%%%%%%%
+\begin{document}
+\maketitle
+
+\begin{abstract}
+The companion note, \emph{Euclidean Formulation}, derives a continuous,
+phase-free fidelity cost for the CR3BP-to-ephemeris halo homotopy. It weights
+the asynchronous state error $S$ with a constant metric. This note measures
+$S$ instead in the halo's own Floquet coordinates, so each mode (phase,
+family, center, unstable, stable) has its own weight. The reference phase then
+tracks a linear Floquet phase rather than the Euclidean nearest point, its
+stiffness is uniform around the orbit, and drift onto a nearby quasi-halo can
+be left unpenalized. Everything else, from the decisions and the Fourier
+reference to the phase discretization and the KKT system, is taken from the
+Euclidean note. This is a design derivation: nothing is implemented.
+\end{abstract}
+
+\tableofcontents
+
+%=====================================================================
+\section{What carries over}\label{sec:carry}
+
+The decisions D1--D8, the Fourier reference, the scaled state $\xh=Lx$, the
+reference phase $\theta=\theta_0+\lambda-\lambda_1+\delta$ with its anchor,
+the errors $\sigma$ and $S$, the discretization of $\delta$, the variables
+$Z$, the continuity constraints, the KKT system and the closed-form start are
+those of the Euclidean note, Sections~\ref{euc-sec:setting}--\ref{euc-sec:cost}.
+The only change is the state metric: the constant $W$ of
+\eeq{eq:pfe-cost} becomes a phase-dependent $W_F(\theta)$, so the cost is
+\begin{equation}\label{eq:pff-cost}
+J=\frac{1}{2T}\int_{\tau_1}^{\tau_1+T}
+\left(m_\sigma\sigma^2+S^\T W_F(\theta)\,S\right)d\tau .
+\end{equation}
+Because $W_F$ depends on $\theta$, every derivative with respect to the phase
+gains terms in $W_F'$ and $W_F''$; Section~\ref{sec:derivatives} gives them.
+
+%=====================================================================
+\section{Floquet--Lyapunov basis}\label{sec:basis}
+
+Linearize the Kepler-time CR3BP about the halo,
+$dy/d\theta=A(\theta)y$ with $A=Df_{\mathrm{CR3BP}}(h(\theta))$, and let
+$\Phi(\theta,0)$ be its transition matrix and $\Phi(P_K,0)$ the monodromy. For
+a halo away from bifurcations the multipliers are $\{1,1,e^{\pm i\nu P_K},
+e^{\pm\mu P_K}\}$, with $1$ carrying a Jordan block (flow and family). Take a
+real basis $V$ in which the monodromy has real Jordan form, and let $\Lambda$
+be its real logarithm divided by $P_K$. The generalized eigenvector $v_2$
+satisfies $\Phi(P_K,0)v_2=v_2+\beta P_K h'(0)$, which defines $\beta$:
+\begin{equation}\label{eq:pff-lambda}
+\Lambda=\operatorname{blkdiag}\!\left(
+\begin{bmatrix}0&\beta\\0&0\end{bmatrix},\;
+\begin{bmatrix}0&\nu\\-\nu&0\end{bmatrix},\;
+\begin{bmatrix}\mu&0\\0&-\mu\end{bmatrix}\right).
+\end{equation}
+The periodic Floquet basis and its dual are
+\begin{equation}\label{eq:pff-basis}
+E(\theta)=\Phi(\theta,0)\,V e^{-\Lambda\theta},\qquad
+E(\theta+P_K)=E(\theta),\qquad
+Z(\theta)=E(\theta)^{-1}.
+\end{equation}
+Writing a linear deviation as $y=E(\theta)c$ decouples it,
+$dc/d\theta=\Lambda c$. Choosing the first column of $V$ as $h'(0)$ makes
+$e_1(\theta)=h'(\theta)$, the flow direction, so
+\begin{equation}\label{eq:pff-dual-flow}
+Z(\theta)\,h'(\theta)=\mathbf e_1 .
+\end{equation}
+The coordinates are: $c_1$, phase; $c_2$, family (period and amplitude),
+which drives $c_1$ linearly through $\beta$; $(c_3,c_4)$, the center pair, the
+linearized quasi-halo amplitude and angle; $c_5$ and $c_6$, unstable and
+stable. If a multiplier is negative, no real logarithm exists; use the double
+period or a complex basis.
+
+%=====================================================================
+\section{Mode-weighted metric}\label{sec:metric}
+
+The state metric is
+\begin{equation}\label{eq:pff-metric}
+W_F(\theta)=Z(\theta)^\T D\,Z(\theta),\qquad
+D=\operatorname{diag}(d_1,d_2,d_c,d_c,d_u,d_s)\succeq0,
+\end{equation}
+so that $S^\T W_F S=\sum_i d_i c_i^2$ with $c=Z(\theta)S$. Equal center
+weights make the cost independent of the torus angle, since the center block
+of \eqref{eq:pff-lambda} is a rotation. With $Z$ a Fourier series like
+\eeq{eq:pfe-fourier}, its derivatives are analytic and
+\begin{equation}\label{eq:pff-metric-derivatives}
+W_F'=Z'^\T DZ+Z^\T DZ',\qquad
+W_F''=Z''^\T DZ+2Z'^\T DZ'+Z^\T DZ'' .
+\end{equation}
+
+At a fixed state, the phase derivative of the state term is
+\begin{equation}\label{eq:pff-theta}
+\frac{\partial}{\partial\theta}\left(\tfrac12 S^\T W_F S\right)
+=-h'^\T W_F S+\tfrac12 S^\T W_F' S
+=-d_1c_1+\tfrac12 S^\T W_F' S ,
+\end{equation}
+where the second form uses \eqref{eq:pff-dual-flow}. Two consequences follow.
+
+First, in the pointwise limit $m_\sigma\to0$, the phase condition becomes
+$d_1c_1=O(\lVert S\rVert^2)$: to first order, the reference phase is the one
+with no flow-direction component in the dual basis, not the Euclidean nearest
+point. For an attracting cycle this would be the linearized asymptotic phase
+(isochron) of oscillator theory~\cite{Guckenheimer1975,WilsonMoehlis2016}. A
+Hamiltonian halo has no true asymptotic phase along the family direction,
+since neighbouring members have different periods, and $c_1$ depends on the
+choice of $v_2$. The condition is therefore better called a \emph{linear
+Floquet phase gauge}.
+
+Second, the phase stiffness is $h'^\T W_F h'=d_1$, constant along the orbit,
+where the Euclidean $k=h'^\T W h'$ varies by orders of magnitude between
+perilune and apolune. The saddle rate of the phase's Euler--Lagrange equation
+\eeq{eq:pfe-euler-lagrange} becomes the uniform $\nb\sqrt{d_1/m_\sigma}$,
+the phase-slip stiffness \eeq{eq:pfe-slip} becomes
+$\sqrt{m_\sigma d_1}$, and the focal-distance denominator becomes
+$d_1-O(\lVert S\rVert)$ instead of depending on the curvature $h''$.
+
+%=====================================================================
+\section{Gradient and Hessian}\label{sec:derivatives}
+
+Write $q(\theta)=\tfrac12 S^\T W_F(\theta)S$ at a fixed state. Its first
+derivative is \eqref{eq:pff-theta}; its second is
+\begin{equation}\label{eq:pff-q-second}
+q_{\theta\theta}=h'^\T W_F h'-h''^\T W_F S-2h'^\T W_F' S+\tfrac12 S^\T W_F'' S ,
+\qquad h'^\T W_F h'=d_1 .
+\end{equation}
+With $B_i$, $b_i$ and $\psi_j$ as in \eeq{eq:pfe-sensitivities}, the
+gradient is
+\begin{equation}\label{eq:pff-gradient}
+\nabla_{x_i}J=\frac1T\int_{\tau_i}^{\tau_{i+1}}B_i^\T W_F S\,d\tau,
+\qquad
+\frac{\partial J}{\partial d_j}=\frac1T\int\left(
+\frac{m_\sigma\sigma\dot\psi_j}{\nb}+\psi_j\,q_\theta\right)d\tau ,
+\end{equation}
+and the Hessian blocks are
+\begin{equation}\label{eq:pff-hessian}
+\begin{aligned}
+H_{x_ix_i}&\approx\frac1T\int B_i^\T W_F B_i\,d\tau,\qquad
+H_{x_id_j}=\frac1T\int\psi_j\,B_i^\T\left(W_F' S-W_F h'\right)d\tau,\\
+H_{d_jd_k}&=\frac1T\int\left[\frac{m_\sigma\dot\psi_j\dot\psi_k}{\nb^2}
++\psi_j\psi_k\,q_{\theta\theta}\right]d\tau .
+\end{aligned}
+\end{equation}
+The mixed block and $H_{dd}$ are exact. Gauss--Newton keeps only
+$q_{\theta\theta}\approx d_1$, a constant, and the $S$-free part of
+$H_{x_ix_i}$; both are exact where $S=0$. The mixed $\epsilon$ derivatives are
+\begin{equation}\label{eq:pff-epsilon}
+\partial_\epsilon\nabla_{x_i}J\approx\frac1T\int B_i^\T W_F b_i\,d\tau,\qquad
+\partial_\epsilon\frac{\partial J}{\partial d_j}=
+\frac1T\int\psi_j\left(S^\T W_F' b_i-h'^\T W_F b_i\right)d\tau ,
+\end{equation}
+the first exact only where $S=0$, the second exact. With $W_F$ constant all of
+these reduce to \eeq{eq:pfe-gradient}--\eeq{eq:pfe-epsilon}.
+
+%=====================================================================
+\section{Choosing the weights}\label{sec:weights}
+
+\begin{itemize}
+\item $d_1$, the lag weight, sets how closely the phase tracks the linear
+  Floquet phase; $m_\sigma$ sets how much the rate may vary.
+\item $d_2$ sets how much the solution may change period and amplitude
+  within the halo family.
+\item $d_c$ is the key new freedom. With $d_c=0$, drift onto a quasi-halo
+  around the source halo costs nothing to first order, which is what
+  ephemeris solutions tend to do. The center coefficients are linearized
+  torus coordinates, so this makes the trajectory-level cost a lightweight
+  stand-in for a torus parametrization.
+\item $d_u$ large keeps the unstable component, the one that grows, small.
+\item $d_s$ may be small, since the stable component decays on its own.
+\end{itemize}
+
+\subsection{Zero weights need pins}
+
+A mode with zero weight that does not grow makes a null direction at
+$\epsilon=0$: displacing the initial state along it gives another exact CR3BP
+solution with unchanged cost. With $d_c=0$ these are the nearby quasi-halos
+(two directions); with $d_s=0$, the stable direction. Pin each such mode at
+the start,
+\begin{equation}\label{eq:pff-mode-pins}
+z_i(\theta_0)^\T S(\tau_1)=0,\qquad i\in\{\,i: d_i=0\,\},
+\end{equation}
+which is linear in $x_1$ because $\theta(\tau_1)=\theta_0$ is fixed. The pin
+only fixes the starting amplitude of those modes; the dynamics then decide
+how they evolve, and the cost does not resist the drift. The alternative, a
+small positive $d_i$, keeps the problem unconstrained but penalizes the drift
+everywhere.
+
+\subsection{Ambiguities and numerics}
+
+\begin{itemize}
+\item \textbf{Generalized eigenvector.} $V$'s second column is defined only up
+  to adding multiples of $h'(0)$, and that choice shifts $c_1$ by a multiple
+  of $c_2$. Proposed convention: make it $W$-orthogonal to $h'(0)$, with the
+  other columns normalized to unit $W$-norm at $\theta=0$. The phase
+  definition then depends on this convention only when the family coefficient
+  is nonzero.
+\item \textbf{Linearity.} $c=Z(\theta)S$ is a linear coordinate. For a
+  Hamiltonian system the orbit is not attracting, so isochrons exist only in
+  this linear sense. This is adequate because the error is expected to stay
+  small.
+\item \textbf{Conditioning of $E$.} For strongly unstable halos the stable
+  and unstable columns nearly align at some phases, so $Z$ has large entries.
+  Check $\kappa(E(\theta))$ along the orbit.
+\item \textbf{Representation.} Fit $Z$ (and $E$, if needed) as Fourier series
+  from samples of \eqref{eq:pff-basis}, and check $ZE\approx I$ on a dense
+  grid. $W_F'$ and $W_F''$ then follow from \eqref{eq:pff-metric-derivatives}.
+\end{itemize}
+
+%=====================================================================
+\section{Numerical verification}\label{sec:verification}
+
+The script \texttt{docs/derivations/validation/checkPhaseFreeHomotopy.m}
+checks this note by finite differences on the same halo, synthetic Kepler
+rate and synthetic $\epsilon$ perturbation as the Euclidean note. The
+Floquet basis comes from the monodromy of that halo, and $Z$ is a 512-sample
+Fourier fit. The derivative checks use
+$D=\operatorname{diag}(3,2,0.5,0.5,10,0.2)$ and the same perturbed point
+($\epsilon=0.3$, $J\approx10^{-3}$). Table~\ref{tab:verification} lists the
+results.
+
+\begin{table}[ht]
+\centering\small
+\caption{Finite-difference checks (maximum relative error unless stated).}
+\label{tab:verification}
+\begin{tabular}{@{}>{\raggedright}p{0.56\linewidth}>{\raggedleft\arraybackslash}p{0.40\linewidth}@{}}
+\toprule
+Check & Result\\
+\midrule
+Monodromy multipliers & $1\pm4\times10^{-7}i$, $e^{\pm1.83i}$, $267.4$, $0.00374$\\
+$v_2$ and $\beta$; $V^{-1}\Phi(P_K,0)V$ vs $e^{\Lambda P_K}$ & $7\times10^{-12}$; $8\times10^{-15}$\\
+Periodicity $E(P_K)=E(0)$; $e_1=h'$; $Zh'=\mathbf e_1$ \eqref{eq:pff-dual-flow} & $2\times10^{-11}$; $2\times10^{-12}$; $1\times10^{-12}$\\
+Modal decoupling $Z\Phi y_0=e^{\Lambda\theta}Z(0)y_0$ & $3\times10^{-16}$\\
+$\kappa(E(\theta))$ over one period & 3.4 to 14.9\\
+Fourier fit of $Z$: $ZE$ vs $I$ off the samples; $Z'$ vs differences of $E^{-1}$ & $2\times10^{-12}$; $5\times10^{-10}$\\
+Identity \eqref{eq:pff-theta}; $h'^\T W_F S=d_1c_1$; $h'^\T W_F h'=d_1$ & $2\times10^{-8}$; $9\times10^{-13}$; $2\times10^{-12}$\\
+Pointwise minimizer offset from a $c_1=0$ phase, $\lVert S\rVert\propto s=10^{-3},10^{-4}$: Floquet / Euclidean & $4.2\times10^{-6}$, $4.4\times10^{-8}$ / $1.0\times10^{-3}$, $1.0\times10^{-4}$\\
+\midrule
+$J$ at the start & $1\times10^{-23}$\\
+$\nabla_x J$, $\partial J/\partial d$, $\partial J/\partial\epsilon$ \eqref{eq:pff-gradient} & $2\times10^{-8}$, $9\times10^{-12}$, $1\times10^{-7}$\\
+$H_{dd}$ and $H_{xd}$ (exact) \eqref{eq:pff-hessian} & $4\times10^{-11}$, $3\times10^{-9}$\\
+$H_{dd}$ Gauss--Newton ($q_{\theta\theta}\approx d_1$), perturbed point & $7\times10^{-3}$ (dropped terms)\\
+$H_{xx}$ Gauss--Newton: start / perturbed & $1\times10^{-7}$ / $7\times10^{-3}$\\
+$\partial_\epsilon\nabla_x J$ \eqref{eq:pff-epsilon}: start / perturbed & $6\times10^{-9}$ / $4\times10^{-3}$\\
+$\partial_\epsilon\,\partial J/\partial d$ \eqref{eq:pff-epsilon}: start / perturbed & $3\times10^{-8}$ / $6\times10^{-9}$\\
+\midrule
+Smallest Hessian eigenvalues at the start, relative to the largest; all $d_i>0$ & $9\times10^{-6}$, $6\times10^{-5}$, \dots\\
+Same with $d_c=d_s=0$: unpinned / pinned \eqref{eq:pff-mode-pins} & three of order $10^{-17}$ / $6\times10^{-5}$, \dots\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The pointwise-limit row confirms the first consequence of
+Section~\ref{sec:metric}: the Floquet-metric minimizer moves quadratically in
+the error from the $c_1=0$ phase, while the Euclidean nearest point moves
+linearly. The last two rows confirm that zero center and stable weights leave
+exactly three null directions (one segment, $T=P_K/2$), and that the pins
+remove them.
+
+%=====================================================================
+\section{Relation to prior work}\label{sec:prior}
+
+% NOVELTY: from the literature reviews in reports/.
+\input{phase_free_homotopy_floquet_prior}
+
+%=====================================================================
+\section{Open choices}\label{sec:open}
+
+\begin{itemize}
+\item The weights $D$, in particular $d_1$ against $m_\sigma$, and whether to
+  sweep $d_c$ from zero upward.
+\item Pins or small weights for zero-weight modes.
+\item The generalized-eigenvector convention.
+\item Halos near bifurcations, where multipliers collide and the real Jordan
+  form changes.
+\end{itemize}
+
+\printbibliography
+
+\end{document}
