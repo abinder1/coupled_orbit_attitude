@@ -24,6 +24,9 @@ function finishFigure(fig, options, key)
         return
     end
 
+    % A figure drawn hidden ("save") would also reopen hidden from its .fig;
+    % this callback shows it whenever the file is opened.
+    fig.CreateFcn = 'set(gcbo, ''Visible'', ''on'')';
     savefig(fig, fullfile(options.output_folder, [key, '.fig']));
     exportgraphics(fig, fullfile(options.output_folder, [key, '.png']), ...
                    'Resolution', 600);
