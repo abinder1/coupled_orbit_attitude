@@ -20,6 +20,7 @@ them before changing public behavior.
 | `experiments/tether_dynamics/` | `tetherHaloDemo.m` and `tetherSpringDamperAccelDemo.m`, standalone tether dynamics demos. |
 | `experiments/ephemeris_halo/` | Halo correction, lunar apsides, homotopy segment and continuation demos, with shared helpers in `+ephemerisHaloSupport/`. |
 | `experiments/tether_filter/` | `tetherFilterDemo.m`, `tetherAccelerationComparison.m`, and their configuration and plotting helpers in `+tetherFilterDemoSupport/`. |
+| `experiments/tether_quasi_halo/` | `tetherQuasiHaloDemo.m`: the tether started on the saved quasi-halo at a chosen epoch and spin phase, with publication figures; helpers in `+tetherQuasiHaloSupport/`. |
 | `data/ephemeris_halo/` | Saved DE440 halo baseline (`.mat`) and its field and unit notes. |
 | `scripts/` | Git-hook installers and `test_report.py` (HTML test report). `test_report.py` and `miss_hit.cfg` are shared with emframe; `SharedToolingTest` keeps them identical. |
 | `test_results/` | Generated XML/HTML test outputs (git-ignored). |
@@ -32,11 +33,14 @@ Requires MATLAB R2024a+. From the repo root:
 ```matlab
 buildtool                 % setup -> check (Code Analyzer on toolbox/) -> test
 buildtool clean test      % force a fresh run (plain `buildtool test` may be skipped as up to date)
-runtests('tests/unit', 'IncludeSubfolders', true)   % unit tests directly
+runtests('tests/unit/sim/QuasiHaloReferenceTest.m')  % one test class directly
 ```
 
 - `setupTask` adds `toolbox/`, `experiments/tether_filter/` and `external/ephem_integrator/toolbox/`
-  to the path; tests add any other folder they need.
+  to the path; tests add any other folder they need. Many tests rely on that
+  setup, so run the full suite through `buildtool`: a bare
+  `runtests('tests/unit', 'IncludeSubfolders', true)` errors in about 150 tests
+  on missing paths. A single class that adds its own paths can run directly.
 - Results go to `test_results/test-results.xml` and `coverage.xml` (coverage
   measured on `toolbox/` only). HTML report: `python scripts/test_report.py --open`
   (`--watch` for live updates, `--run` to run MATLAB first).

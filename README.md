@@ -16,6 +16,7 @@ and an iterated EKF checked against DE440 ephemeris truth.
 | `experiments/tether_dynamics/` | Tether dynamics demos: the halo-orbit tether (`tetherHaloDemo`) and the spring-damper acceleration study (`tetherSpringDamperAccelDemo`) |
 | `experiments/tether_filter/` | The tether filter demo, its acceleration comparison, and their configuration and plotting helpers (`+tetherFilterDemoSupport`) |
 | `experiments/ephemeris_halo/` | Single-epoch halo homotopy experiments and their validation helpers |
+| `experiments/tether_quasi_halo/` | The spinning tether started on the DE440 quasi-halo, with figures of the quasi-halo, the tether motion and the center-of-mass deviation |
 | `data/ephemeris_halo/` | Reusable halo baseline data and coordinate/accuracy notes |
 | `.archive/` | Local legacy scripts kept for reference (git-ignored, not tracked) |
 
@@ -47,6 +48,13 @@ and the longer eight-revolution baseline:
 
 ```powershell
 matlab -batch "run(fullfile('experiments', 'ephemeris_halo', 'ephemerisHaloHomotopy.m'))"
+```
+
+To start the tether on that baseline at a chosen epoch and spin phase (set
+`start_et` and `spin_phase_deg` in `+tetherQuasiHaloSupport/demoOptions.m`):
+
+```powershell
+matlab -batch "run(fullfile('experiments', 'tether_quasi_halo', 'tetherQuasiHaloDemo.m'))"
 ```
 
 ## Documentation

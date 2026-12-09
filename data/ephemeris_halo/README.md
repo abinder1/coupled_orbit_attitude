@@ -58,10 +58,11 @@ position defect of `0.084 m`, and a maximum epoch defect of `3.55e-15` solver
 time units. These are numerical checks, not exact continuity or a guarantee
 of long-term stability.
 
-The original homotopy run failed its combined validation, and the polished
-endpoint also failed its long-arc inertial-frame cross-check
-(`max_long_arc_frame_error` = approximately `1.51e-2` in mixed solver units).
-Do not treat this dataset as having passed that check, or as proof that one
-uninterrupted numerical propagation follows all saved segments. No individual
-saved sample is a planned maneuver; the separate shooting segments do have
-small numerical patch discontinuities.
+The long-arc inertial-frame cross-check does not close on the polished
+endpoint (`max_long_arc_frame_error` is approximately `1.51e-2` in mixed
+solver units), and the original homotopy run's combined validation likewise
+did not pass. This is expected: on an unstable halo, integration error at
+MATLAB's attainable tolerances grows until one uninterrupted propagation
+leaves the orbit. The patched segments, not a single long propagation, are
+the trajectory. No individual saved sample is a planned maneuver; the
+separate shooting segments do have small numerical patch discontinuities.

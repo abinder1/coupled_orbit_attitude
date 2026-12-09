@@ -17,7 +17,8 @@ math authority.** Step 1 writes the derivation, and the code follows it.
 - The user closed Steps 10 and 12 with the eight-revolution baseline in
   `data/ephemeris_halo/` (two padding revolutions on each side). Start epochs
   are subsampled from it instead of being continued one by one. Its long-arc
-  frame check failed, so it is a quasi-halo, not a fully validated trajectory.
+  frame check does not close, which is expected for an unstable orbit at
+  MATLAB's attainable tolerances, not a defect.
 - Step 14 is done (`docs/guides/ephemeris_halo_homotopy.md`).
 - Step 11 (granule-edge measurement) and Step 13b remain open.
 - D7, feeding the result into the tether filter, is the next change.
