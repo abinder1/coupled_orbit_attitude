@@ -31,7 +31,8 @@ classdef QuasiHaloReferenceTest < matlab.unittest.TestCase
 
         function rejectsTimesOffTheQuasiHalo(tc)
             % Times before the first or after the last segment raise an error,
-            % as does a halo saved with other length and time scales.
+            % as do a halo saved with other length and time scales and a halo
+            % missing a field.
             [halo, config, parameters] = twoSegmentHalo();
             reference = @coa.sim.quasiHaloReference;
             prefix = 'coa:sim:quasiHaloReference:';
@@ -42,6 +43,9 @@ classdef QuasiHaloReferenceTest < matlab.unittest.TestCase
             config.length_scale = 1000;
             tc.verifyError(@() reference(halo, 0.1, config, parameters), ...
                            [prefix, 'ScaleMismatch']);
+            halo = rmfield(halo, 'segment_sample_pulsating');
+            tc.verifyError(@() reference(halo, 0.1, config, parameters), ...
+                           [prefix, 'MissingField']);
         end
 
     end

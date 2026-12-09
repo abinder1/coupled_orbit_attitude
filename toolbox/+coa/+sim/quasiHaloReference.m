@@ -20,7 +20,7 @@ function states = quasiHaloReference(halo, times, config, parameters)
     %   (experiments/tether_quasi_halo/) uses it for the initial center of
     %   mass and the deviation reference.
     arguments
-        halo (1, 1) struct
+        halo (1, 1) struct {mustHaveHaloFields}
         times (1, :) double {mustBeReal, mustBeFinite}
         config (1, 1) coa.sim.ScenarioConfig
         parameters (1, 1) struct
@@ -76,5 +76,17 @@ function states = quasiHaloReference(halo, times, config, parameters)
             end
             states(:, side) = deval(solution, times(side));
         end
+    end
+end
+
+function mustHaveHaloFields(halo)
+    % Error listing the saved quasi-halo fields this function reads that halo
+    % lacks.
+    required = ["length_scale_km", "time_scale_s", "segment_sample_et_tdb_s", ...
+                "segment_sample_pulsating"];
+    missing = required(~isfield(halo, required));
+    if ~isempty(missing)
+        error('coa:sim:quasiHaloReference:MissingField', ...
+              'halo requires the field(s) %s.', strjoin(missing, ', '));
     end
 end
