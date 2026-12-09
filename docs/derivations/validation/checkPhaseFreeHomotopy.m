@@ -1,18 +1,21 @@
 % Copyright (c) 2026 Andrew Binder
 function checkPhaseFreeHomotopy()
-    % CHECKPHASEFREEHOMOTOPY Finite-difference check of phase_free_homotopy.tex.
-    %   checkPhaseFreeHomotopy() prints one line per check (maximum relative
-    %   error, or a ratio for the conditioning estimates). It uses the
-    %   Earth-Moon CR3BP halo of the test fixtures, a synthetic Kepler rate
-    %   and a synthetic epsilon perturbation, so it needs no DE440 data. The
-    %   results are tabulated in Section "Numerical verification" of the
-    %   derivation. Runs in about two minutes from any folder.
+    % CHECKPHASEFREEHOMOTOPY Finite-difference check of the phase-free costs.
+    %   checkPhaseFreeHomotopy() checks phase_free_homotopy_euclidean.tex and
+    %   phase_free_homotopy_floquet.tex and prints one line per check
+    %   (maximum relative error, or a ratio for the conditioning estimates).
+    %   It uses the Earth-Moon CR3BP halo of the test fixtures, a synthetic
+    %   Kepler rate and a synthetic epsilon perturbation, so it needs no DE440
+    %   data. Each document tabulates its results in its "Numerical
+    %   verification" section. Runs in a few minutes from any folder.
 
     % Locate the repository from this file: docs/derivations/validation/.
     repo = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
     addpath(fullfile(repo, 'toolbox'), ...
             fullfile(repo, 'external', 'ephem_integrator', 'toolbox'));
     rng(7);
+
+    % The corrected Earth-Moon halo, propagated over one period.
     mu = 0.01215058560962404;
     config = coa.sim.ScenarioConfig();
     [h0, period] = coa.orbit.correctHalo(config.halo_state, 2.78261469, mu);
@@ -21,15 +24,10 @@ function checkPhaseFreeHomotopy()
     halo = ode113(@(t, x) f_c(x), [0, period], h0, ode);
     fprintf('Halo period P_K = %.6f\n', period);
 
-    %% Fourier reference (eq:pfh-fourier, eq:pfh-fourier-derivatives)
-    N = 512;
-    samples = deval(halo, (0:N - 1) * period / N);
-    C = fft(samples, [], 2) / N;
-    K = N / 2 - 1;
-    fit.a0 = real(C(:, 1));
-    fit.A = 2 * real(C(:, 2:K + 1));
-    fit.B = -2 * imag(C(:, 2:K + 1));
-    fit.period = period;
+    fprintf('\n--- Euclidean form (phase_free_homotopy_euclidean.tex) ---\n');
+
+    %% Fourier reference (eq:pfe-fourier, eq:pfe-fourier-derivatives)
+    fit = fourierFit(deval(halo, (0:511) * period / 512), period);
     th = period * rand(1, 40);
     [hh, hp, hpp] = fourier(fit, th);
     e = 1e-5;
@@ -73,82 +71,11 @@ function checkPhaseFreeHomotopy()
     report('L x(tau) vs h(theta0 + lambda - lambda1) at eps = 0', xh, ...
            fourier(fit, prob.theta0 + prob.lam(ts) - prob.lam(prob.tau1)));
 
-    %% Gradient and Hessian checks (eq:pfh-gradient, eq:pfh-hessian, eq:pfh-epsilon)
-    X0 = startState(prob);
-    d0 = zeros(prob.nd, 1);
-    R0 = evaluate(prob, X0, d0, 0);
-    fprintf('J at the eps = 0 start (fit error only): %.3e\n', R0.J);
+    %% Gradient and Hessian (eq:pfe-gradient, eq:pfe-hessian, eq:pfe-epsilon)
+    checkDerivatives(prob);
 
-    states = X0 + 1e-3 * randn(size(X0));
-    d = 1e-2 * randn(prob.nd, 1);
-    epsilon = 0.3;
-    R = evaluate(prob, states, d, epsilon);
-    fprintf('J at the perturbed point: %.3e\n', R.J);
-    h = 1e-6;
-    gxfd = zeros(size(states));
-    for k = 1:numel(states)
-        dx = zeros(size(states));
-        dx(k) = h;
-        gxfd(k) = (evaluate(prob, states + dx, d, epsilon).J - ...
-                   evaluate(prob, states - dx, d, epsilon).J) / (2 * h);
-    end
-    report('grad_x J vs FD of J', R.gx, gxfd);
-    gdfd = zeros(size(d));
-    for k = 1:numel(d)
-        dd = zeros(size(d));
-        dd(k) = h;
-        gdfd(k) = (evaluate(prob, states, d + dd, epsilon).J - ...
-                   evaluate(prob, states, d - dd, epsilon).J) / (2 * h);
-    end
-    report('dJ/dd vs FD of J', R.gd, gdfd);
-    report('dJ/deps vs FD of J', R.ge, ...
-           (evaluate(prob, states, d, epsilon + h).J - ...
-            evaluate(prob, states, d, epsilon - h).J) / (2 * h));
-
-    h = 1e-5;
-    Hdd = zeros(prob.nd);
-    Hxd = zeros(numel(states), prob.nd);
-    for k = 1:prob.nd
-        dd = zeros(size(d));
-        dd(k) = h;
-        Rp = evaluate(prob, states, d + dd, epsilon);
-        Rm = evaluate(prob, states, d - dd, epsilon);
-        Hdd(:, k) = (Rp.gd - Rm.gd) / (2 * h);
-        Hxd(:, k) = (Rp.gx - Rm.gx) / (2 * h);
-    end
-    report('H_dd (exact, with h'''' term) vs FD of dJ/dd', R.Hdd, Hdd);
-    report('H_xd (exact) vs FD of grad_x J', R.Hxd, Hxd);
-    report('H_dd without the h'''' term (Gauss-Newton) vs FD', R.Hdd_gn, Hdd);
-
-    for pt = ["start", "perturbed"]
-        if pt == "start"
-            Xc = X0;
-            dc = d0;
-            ec = 0;
-        else
-            Xc = states;
-            dc = d;
-            ec = epsilon;
-        end
-        Rc = evaluate(prob, Xc, dc, ec);
-        Hxx = zeros(numel(Xc));
-        for k = 1:numel(Xc)
-            dx = zeros(size(Xc));
-            dx(k) = h;
-            Hxx(:, k) = (evaluate(prob, Xc + dx, dc, ec).gx - ...
-                         evaluate(prob, Xc - dx, dc, ec).gx) / (2 * h);
-        end
-        report(sprintf('H_xx Gauss-Newton vs FD at the %s point', pt), Rc.Hxx, Hxx);
-        Rp = evaluate(prob, Xc, dc, ec + h);
-        Rm = evaluate(prob, Xc, dc, ec - h);
-        report(sprintf('d_eps grad_x J (GN) vs FD at the %s point', pt), Rc.gex, ...
-               (Rp.gx - Rm.gx) / (2 * h));
-        report(sprintf('d_eps dJ/dd (GN) vs FD at the %s point', pt), Rc.ged, ...
-               (Rp.gd - Rm.gd) / (2 * h));
-    end
-
-    %% Phase-slip estimate (eq:pfh-slip)
-    slip = mesh(prob, 16, 4, 16);
+    %% Phase-slip estimate (eq:pfe-slip) and the natural end condition
+    slip = prob;
     slip.W = eye(6);
     slip.T = 0.25 * period;
     slip = mesh(slip, 16, 4, 16);
@@ -173,10 +100,8 @@ function checkPhaseFreeHomotopy()
                 Rs.sigma_end, Rs.sigma_max);
     end
 
-    %% Floquet basis (eq:pfh-lambda to eq:pfh-floquet-theta)
-    fl = floquetChecks(halo, period, f_c, mu, ode);
-
     %% Stable-mode estimate (Section conditioning)
+    fl = floquetBasis(halo, period, f_c, mu, ode);
     stab = prob;
     stab.W = eye(6);
     stab.T = period;
@@ -202,17 +127,131 @@ function checkPhaseFreeHomotopy()
                (4 * mus * stab.nb(stab.tau1) * stab.T);
     fprintf('Stable mode: J = %.4e, estimate %.4e, ratio %.3f\n', Rf.J, estimate, ...
             Rf.J / estimate);
+
+    fprintf('\n--- Floquet form (phase_free_homotopy_floquet.tex) ---\n');
+
+    %% Floquet basis and metric identities (eq:pff-lambda to eq:pff-theta)
+    floquetChecks(fl, halo, period, f_c);
+
+    %% Gradient and Hessian with the phase-dependent metric (eq:pff-gradient)
+    probf = prob;
+    probf.zfit = fl.zfit;
+    probf.D = diag([3, 2, 0.5, 0.5, 10, 0.2]);
+    checkDerivatives(probf);
+
+    %% Zero weights need pins (eq:pff-mode-pins)
+    % One segment, so the Hessian of J in (x_1, d) is the reduced Hessian.
+    one = probf;
+    one.T = 0.5 * period;
+    one = mesh(one, 1, 6, 48);
+    z0 = reshape(fourier(fl.zfit, one.theta0), 6, 6);
+    pins = [z0([3, 4, 6], :) * scale(one, one.tau1), zeros(3, one.nd)];
+    weights = {[3, 2, 0.5, 0.5, 10, 0.2], [3, 2, 0, 0, 10, 0]};
+    names = ["all weights positive", "d_c = d_s = 0"];
+    for w = 1:2
+        one.D = diag(weights{w});
+        r = evaluate(one, startState(one), zeros(one.nd, 1), 0);
+        H = [r.Hxx, r.Hxd; r.Hxd', r.Hdd];
+        H = (H + H') / 2;
+        top = max(abs(eig(H)));
+        free = sort(eig(H)) / top;
+        N = null(pins);
+        pinned = sort(eig(N' * H * N)) / top;
+        fprintf('%s: smallest Hessian eigenvalues %s; with pins %s\n', names(w), ...
+                mat2str(free(1:4).', 3), mat2str(pinned(1:2).', 3));
+    end
 end
 
-function fl = floquetChecks(halo, period, f_c, mu, ode)
+function checkDerivatives(prob)
+    % Central differences of the discretized cost and gradient, at the
+    % epsilon = 0 start and at a perturbed point.
+    X0 = startState(prob);
+    d0 = zeros(prob.nd, 1);
+    R0 = evaluate(prob, X0, d0, 0);
+    fprintf('J at the eps = 0 start (fit error only): %.3e\n', R0.J);
+
+    states = X0 + 1e-3 * randn(size(X0));
+    d = 1e-2 * randn(prob.nd, 1);
+    epsilon = 0.3;
+    R = evaluate(prob, states, d, epsilon);
+    fprintf('J at the perturbed point: %.3e\n', R.J);
+
+    % Gradient against differences of J.
+    h = 1e-6;
+    gxfd = zeros(size(states));
+    for k = 1:numel(states)
+        dx = zeros(size(states));
+        dx(k) = h;
+        gxfd(k) = (evaluate(prob, states + dx, d, epsilon).J - ...
+                   evaluate(prob, states - dx, d, epsilon).J) / (2 * h);
+    end
+    report('grad_x J vs FD of J', R.gx, gxfd);
+    gdfd = zeros(size(d));
+    for k = 1:numel(d)
+        dd = zeros(size(d));
+        dd(k) = h;
+        gdfd(k) = (evaluate(prob, states, d + dd, epsilon).J - ...
+                   evaluate(prob, states, d - dd, epsilon).J) / (2 * h);
+    end
+    report('dJ/dd vs FD of J', R.gd, gdfd);
+    report('dJ/deps vs FD of J', R.ge, ...
+           (evaluate(prob, states, d, epsilon + h).J - ...
+            evaluate(prob, states, d, epsilon - h).J) / (2 * h));
+
+    % Phase blocks of the Hessian against differences of the gradient.
+    h = 1e-5;
+    Hdd = zeros(prob.nd);
+    Hxd = zeros(numel(states), prob.nd);
+    for k = 1:prob.nd
+        dd = zeros(size(d));
+        dd(k) = h;
+        Rp = evaluate(prob, states, d + dd, epsilon);
+        Rm = evaluate(prob, states, d - dd, epsilon);
+        Hdd(:, k) = (Rp.gd - Rm.gd) / (2 * h);
+        Hxd(:, k) = (Rp.gx - Rm.gx) / (2 * h);
+    end
+    report('H_dd (exact) vs FD of dJ/dd', R.Hdd, Hdd);
+    report('H_xd (exact) vs FD of grad_x J', R.Hxd, Hxd);
+    report('H_dd Gauss-Newton vs FD', R.Hdd_gn, Hdd);
+
+    % State block and epsilon derivatives, exact only where S = 0.
+    for pt = ["start", "perturbed"]
+        if pt == "start"
+            Xc = X0;
+            dc = d0;
+            ec = 0;
+        else
+            Xc = states;
+            dc = d;
+            ec = epsilon;
+        end
+        Rc = evaluate(prob, Xc, dc, ec);
+        Hxx = zeros(numel(Xc));
+        for k = 1:numel(Xc)
+            dx = zeros(size(Xc));
+            dx(k) = h;
+            Hxx(:, k) = (evaluate(prob, Xc + dx, dc, ec).gx - ...
+                         evaluate(prob, Xc - dx, dc, ec).gx) / (2 * h);
+        end
+        report(sprintf('H_xx Gauss-Newton vs FD at the %s point', pt), Rc.Hxx, Hxx);
+        Rp = evaluate(prob, Xc, dc, ec + h);
+        Rm = evaluate(prob, Xc, dc, ec - h);
+        report(sprintf('d_eps grad_x J (GN) vs FD at the %s point', pt), Rc.gex, ...
+               (Rp.gx - Rm.gx) / (2 * h));
+        report(sprintf('d_eps dJ/dd vs FD at the %s point', pt), Rc.ged, ...
+               (Rp.gd - Rm.gd) / (2 * h));
+    end
+end
+
+function fl = floquetBasis(halo, period, f_c, mu, ode)
+    % Periodic Floquet basis E(theta) and a Fourier fit of its inverse Z.
     stm = @(t, y) [f_c(y(1:6))
                    reshape(jac(y(1:6), mu) * reshape(y(7:42), 6, 6), [], 1)];
     flow = ode113(stm, [0, period], [halo.y(:, 1); reshape(eye(6), [], 1)], ode);
     Phi = @(t) reshape(deval(flow, t, 7:42), 6, 6);
     M = Phi(period);
-    lam = eig(M);
-    fprintf('Monodromy multipliers: %s\n', mat2str(lam.', 6));
 
+    % Flow and generalized (family) vectors, the latter orthogonal to the flow.
     v1 = f_c(halo.y(:, 1));
     [~, ~, Vs] = svd((M - eye(6))^2);
     kernel = Vs(:, 5:6);
@@ -220,9 +259,8 @@ function fl = floquetChecks(halo, period, f_c, mu, ode)
     v2 = v2 - v1 * (v1' * v2) / (v1' * v1);
     v2 = v2 / norm(v2);
     betaP = v1 \ ((M - eye(6)) * v2);
-    report('(M - I) v2 = beta P_K v1 (generalized eigenvector)', ...
-           (M - eye(6)) * v2, betaP * v1);
 
+    % Center pair as a real rotation block; hyperbolic pair.
     [Vec, Dg] = eig(M);
     dg = diag(Dg);
     ic = find(abs(abs(dg) - 1) < 1e-6 & imag(dg) > 1e-6, 1);
@@ -232,19 +270,42 @@ function fl = floquetChecks(halo, period, f_c, mu, ode)
     a = real(Vec(:, ic));
     b = imag(Vec(:, ic));
     s = norm([a, b], 'fro');
-    eu = Vec(:, iu) / norm(Vec(:, iu));
-    es = Vec(:, is) / norm(Vec(:, is));
     lu = real(dg(iu));
     ls = real(dg(is));
-    fprintf('Hyperbolic multipliers %.6g, %.6g; product %.12f\n', lu, ls, lu * ls);
-    V = [v1, v2, a / s, b / s, eu, es];
+    V = [v1, v2, a / s, b / s, Vec(:, iu) / norm(Vec(:, iu)), ...
+         Vec(:, is) / norm(Vec(:, is))];
     Lam = blkdiag([0, betaP / period; 0, 0], [0, phi / period; -phi / period, 0], ...
                   diag([log(lu), log(ls)]) / period);
-    report('V\\M V vs expm(Lambda P_K)', V \ M * V, expm(Lam * period));
-    E = @(t) Phi(t) * V * expm(-Lam * t);
-    fl.E = E;
+
+    fl.M = M;
+    fl.V = V;
+    fl.Lam = Lam;
+    fl.Phi = Phi;
+    fl.v2 = v2;
+    fl.betaP = betaP;
+    fl.lu = lu;
     fl.ls = ls;
-    report('E(P_K) vs E(0) (periodicity)', E(period), E(0));
+    fl.E = @(t) Phi(mod(t, period)) * V * expm(-Lam * mod(t, period));
+
+    % Samples of Z = inv(E) over one period, fitted like the halo.
+    samples = zeros(36, 512);
+    for k = 1:512
+        samples(:, k) = reshape(inv(fl.E((k - 1) * period / 512)), [], 1);
+    end
+    fl.zfit = fourierFit(samples, period);
+end
+
+function floquetChecks(fl, halo, period, f_c)
+    M = fl.M;
+    E = fl.E;
+    fprintf('Monodromy multipliers: %s\n', mat2str(eig(M).', 6));
+    report('(M - I) v2 = beta P_K v1 (generalized eigenvector)', ...
+           (M - eye(6)) * fl.v2, fl.betaP * f_c(halo.y(:, 1)));
+    fprintf('Hyperbolic multipliers %.6g, %.6g; product %.12f\n', fl.lu, fl.ls, ...
+            fl.lu * fl.ls);
+    report('V\\M V vs expm(Lambda P_K)', fl.V \ M * fl.V, expm(fl.Lam * period));
+    report('E(P_K) vs E(0) (periodicity)', ...
+           fl.Phi(period) * fl.V * expm(-fl.Lam * period), E(0));
     t = 0.37 * period;
     report('e_1(theta) vs h''(theta)', E(t) * [1; 0; 0; 0; 0; 0], f_c(deval(halo, t)));
     report('Z(theta) h''(theta) vs unit e_1', E(t) \ f_c(deval(halo, t)), ...
@@ -253,14 +314,28 @@ function fl = floquetChecks(halo, period, f_c, mu, ode)
     fprintf('cond(E(theta)) over one period: %.3g to %.3g\n', min(kappa), max(kappa));
     y0 = randn(6, 1);
     report('Z(theta) Phi(theta) y0 vs expm(Lambda theta) Z(0) y0', ...
-           E(t) \ (Phi(t) * y0), expm(Lam * t) * (V \ y0));
+           E(t) \ (fl.Phi(t) * y0), expm(fl.Lam * t) * (fl.V \ y0));
 
+    % Fourier fit of Z: inverse of E off the fit samples, and its derivative.
+    th = period * rand(1, 10);
+    worst = 0;
+    for k = 1:numel(th)
+        product = reshape(fourier(fl.zfit, th(k)), 6, 6) * E(th(k));
+        worst = max(worst, norm(product - eye(6), 'inf'));
+    end
+    fprintf('%-58s max err %.2e\n', ...
+            'Fourier Z(theta) E(theta) vs I (off-sample)', worst);
+    e = 1e-5;
+    [~, zp] = fourier(fl.zfit, t);
+    report('Fourier Z'' vs FD of inv(E)', zp, ...
+           (reshape(inv(E(t + e)), [], 1) - reshape(inv(E(t - e)), [], 1)) / (2 * e));
+
+    % Metric identities at a point off the orbit.
     D = diag([3, 2, 0.5, 0.5, 10, 0.2]);
     WF = @(u) (inv(E(u)))' * D * inv(E(u));
     hcurve = @(u) deval(halo, u);
     xh = hcurve(t) + 1e-3 * randn(6, 1);
     Fn = @(u) 0.5 * (xh - hcurve(u))' * WF(u) * (xh - hcurve(u));
-    e = 1e-5;
     S = xh - hcurve(t);
     WFp = (WF(t + e) - WF(t - e)) / (2 * e);
     c = E(t) \ S;
@@ -272,8 +347,7 @@ function fl = floquetChecks(halo, period, f_c, mu, ode)
 
     % Pointwise limit: with c_1 = 0 at theta*, the Floquet-metric minimizer
     % moves O(s^2) from theta*; the Euclidean nearest point moves O(s).
-    r = randn(5, 1);
-    y = E(t) * [0; r];
+    y = E(t) * [0; randn(5, 1)];
     options = optimset('TolX', 1e-15);
     for s = [1e-3, 1e-4]
         xs = hcurve(t) + s * y;
@@ -282,8 +356,7 @@ function fl = floquetChecks(halo, period, f_c, mu, ode)
         te = fminbnd(@(u) 0.5 * norm(xs - hcurve(u))^2, t - 0.01 * period, ...
                      t + 0.01 * period, options);
         fprintf(['s = %.0e: Floquet minimizer offset %.3e, ', ...
-                 'Euclidean nearest-point ', ...
-                 'offset %.3e\n'], s, abs(tf - t), abs(te - t));
+                 'Euclidean nearest-point offset %.3e\n'], s, abs(tf - t), abs(te - t));
     end
 end
 
@@ -314,6 +387,9 @@ function states = startState(prob, shift)
 end
 
 function result = evaluate(prob, states, d, epsilon)
+    % Discretized cost, gradient and Hessian blocks. The metric is constant
+    % (Euclidean) or Z(theta)' D Z(theta) (Floquet); the formulas are the
+    % general ones of the Floquet document and reduce to the Euclidean ones.
     n = prob.n;
     nodes = [0; d];
     nx = 6 * n;
@@ -329,12 +405,13 @@ function result = evaluate(prob, states, d, epsilon)
     Hdd_gn = zeros(ng);
     result.gex = zeros(nx, 1);
     ged = zeros(ng, 1);
-    W = prob.W;
     for i = 1:n
         rows = 6 * i - 5:6 * i;
         local = (i - 1) * prob.q + (1:prob.q + 1);
         a = prob.tau(i);
         len = prob.tau(i + 1) - a;
+
+        % State, transition matrix and epsilon sensitivity at the nodes.
         y0 = [states(rows); reshape(eye(6), [], 1); zeros(6, 1)];
         sol = ode113(@(t, y) augmented(prob, t, y, epsilon), [a, a + len], y0, ...
                      prob.ode);
@@ -343,6 +420,8 @@ function result = evaluate(prob, states, d, epsilon)
         for k = 1:numel(tq)
             t = tq(k);
             wq = prob.gw(k) * len / 2 / prob.T;
+
+            % Phase correction and its rate from the LGL basis.
             xi = 2 * (t - a) / len - 1;
             [psi, dpsi] = lagrange(prob.lgl, xi);
             dpsi = dpsi * 2 / len;
@@ -350,37 +429,73 @@ function result = evaluate(prob, states, d, epsilon)
             ddelta = dpsi' * nodes(local);
             nb = prob.nb(t);
             Lt = scale(prob, t);
-            x = Y(1:6, k);
             B = Lt * reshape(Y(7:42, k), 6, 6);
             bb = Lt * Y(43:48, k);
             theta = prob.theta0 + prob.lam(t) - prob.lam(prob.tau1) + delta;
             [hh, hp, hpp] = fourier(prob.fit, theta);
-            S = Lt * x - hh;
+            [W, Wp, Wpp] = metric(prob, theta);
+            S = Lt * Y(1:6, k) - hh;
             sigma = ddelta / nb;
             result.sigma_max = max([abs(sigma), result.sigma_max]);
+
+            % First and second theta-derivatives of S'WS/2 at fixed state.
+            q1 = -hp' * W * S + 0.5 * S' * Wp * S;
+            q2 = hp' * W * hp - hpp' * W * S - 2 * hp' * Wp * S + 0.5 * S' * Wpp * S;
+
+            % Accumulate the cost, gradient and Hessian blocks.
             result.J = result.J + wq * (prob.m * sigma^2 + S' * W * S) / 2;
             result.gx(rows) = result.gx(rows) + wq * B' * W * S;
-            gd(local) = gd(local) + ...
-                wq * (prob.m * sigma * dpsi / nb - psi * (hp' * W * S));
+            gd(local) = gd(local) + wq * (prob.m * sigma * dpsi / nb + psi * q1);
             result.ge = result.ge + wq * S' * W * bb;
             result.Hxx(rows, rows) = result.Hxx(rows, rows) + wq * (B' * W * B);
-            Hxd(rows, local) = Hxd(rows, local) - wq * (B' * W * hp) * psi';
+            Hxd(rows, local) = Hxd(rows, local) + ...
+                wq * (B' * (Wp * S - W * hp)) * psi';
             base = wq * prob.m * (dpsi * dpsi') / nb^2;
-            Hdd(local, local) = Hdd(local, local) + base + ...
-                wq * (psi * psi') * (hp' * W * hp - hpp' * W * S);
+            Hdd(local, local) = Hdd(local, local) + base + wq * (psi * psi') * q2;
             Hdd_gn(local, local) = Hdd_gn(local, local) + base + ...
                 wq * (psi * psi') * (hp' * W * hp);
             result.gex(rows) = result.gex(rows) + wq * B' * W * bb;
-            ged(local) = ged(local) - wq * psi * (hp' * W * bb);
+            ged(local) = ged(local) + wq * psi * (S' * Wp * bb - hp' * W * bb);
         end
     end
     result.sigma_end = sigma;
+
+    % The first phase node is the anchor delta(tau_1) = 0.
     keep = 2:ng;
     result.gd = gd(keep);
     result.Hxd = Hxd(:, keep);
     result.Hdd = Hdd(keep, keep);
     result.Hdd_gn = Hdd_gn(keep, keep);
     result.ged = ged(keep);
+end
+
+function [weight, weight_p, weight_pp] = metric(prob, theta)
+    % Constant metric, or the Floquet metric Z' D Z and its theta-derivatives.
+    if ~isfield(prob, 'zfit')
+        weight = prob.W;
+        weight_p = zeros(6);
+        weight_pp = zeros(6);
+        return
+    end
+    [z, zp, zpp] = fourier(prob.zfit, theta);
+    Z = reshape(z, 6, 6);
+    Zp = reshape(zp, 6, 6);
+    Zpp = reshape(zpp, 6, 6);
+    D = prob.D;
+    weight = Z' * D * Z;
+    weight_p = Zp' * D * Z + Z' * D * Zp;
+    weight_pp = Zpp' * D * Z + 2 * Zp' * D * Zp + Z' * D * Zpp;
+end
+
+function fit = fourierFit(samples, period)
+    % Trigonometric interpolant of equally spaced samples over one period.
+    N = size(samples, 2);
+    C = fft(samples, [], 2) / N;
+    K = N / 2 - 1;
+    fit.a0 = real(C(:, 1));
+    fit.A = 2 * real(C(:, 2:K + 1));
+    fit.B = -2 * imag(C(:, 2:K + 1));
+    fit.period = period;
 end
 
 function dy = augmented(prob, t, y, epsilon)
