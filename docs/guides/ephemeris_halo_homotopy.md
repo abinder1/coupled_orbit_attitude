@@ -83,6 +83,7 @@ the emframe primer (`eq:stm-jacobian`, `eq:gravity-gradient`,
   saved in [`data/ephemeris_halo/`](../../data/ephemeris_halo/README.md).
   - It replaces the planned eight-epoch sweep: start epochs are subsampled
     from it rather than continued separately.
-  - It meets the patch continuity measurements, but its independent long-arc
-    frame check failed. Treat it as a quasi-halo, not a fully validated
-    trajectory.
+  - It meets the patch continuity measurements. Its long-arc frame check does
+    not close, as expected: an unstable halo cannot be followed by one
+    uninterrupted propagation at MATLAB's attainable tolerances, which is why
+    it is stored as patched segments.

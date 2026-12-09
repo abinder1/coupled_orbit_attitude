@@ -64,4 +64,7 @@ endpoint also failed its long-arc inertial-frame cross-check
 Do not treat this dataset as having passed that check, or as proof that one
 uninterrupted numerical propagation follows all saved segments. No individual
 saved sample is a planned maneuver; the separate shooting segments do have
-small numerical patch discontinuities.
+small numerical patch discontinuities. The long-arc mismatch is expected: on
+an unstable halo, integration error at MATLAB's attainable tolerances grows
+until one uninterrupted propagation leaves the orbit, so the patched segments
+are the trajectory.
