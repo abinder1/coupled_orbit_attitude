@@ -95,7 +95,7 @@ Euclidean one. Reports: `runs/phase_free_homotopy/*_floquet_{a,b,c,d,stress}/`
 
 `experiments/phase_free_homotopy/phaseFreeFloquetSweep.m` runs each setting
 with three metrics: Euclidean W = I, Floquet c D = (d1, 1, 0.1, 0.1, 10, 0.1)
-and Floquet d (as c with dc = ds = 0 and start pins). 112 runs; outputs in
+and Floquet d (as c with dc = ds = 0 and start pins). 90 runs; outputs in
 `runs/phase_free_homotopy/*_floquet_sweep_*/summary.md` (git-ignored).
 
 | sweep | range | outcome |
