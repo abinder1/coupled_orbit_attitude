@@ -27,7 +27,10 @@ function result = phaseFreeEuclidean(options)
     defaults.output_folder = fullfile(root, 'runs', 'phase_free_homotopy', ...
                                       [timestamp, '_euclidean']);
     defaults.polish_tolerance = 1e-9;
-    defaults.fixed_phase_file = fixedPhaseFile(root);
+    % Committed fixed-phase DE440 baseline at the same perigee, eight retained
+    % revolutions (data/ephemeris_halo/README.md).
+    defaults.fixed_phase_file = fullfile(root, 'data', 'ephemeris_halo', ...
+                                         'de440_perigee_20261224_8rev_2pad.mat');
     names = fieldnames(defaults);
     for k = 1:numel(names)
         if ~isfield(options, names{k})
@@ -146,34 +149,23 @@ function analysis = analyze(setup, result, options)
     analysis.constraint_norm = norm(evaluation.c, Inf);
 end
 
-function file = fixedPhaseFile(root)
-    % The saved fixed-phase perigee run at the same epoch, if available
-    % (runs/ is git-ignored; a worktree falls back to the main checkout).
-    run = fullfile('runs', 'ephemeris_halo', '20261208_043927_763', 'perigee.mat');
-    candidates = {fullfile(root, run), ...
-                  fullfile(fileparts(fileparts(fileparts(root))), run)};
-    file = '';
-    for k = 1:numel(candidates)
-        if isfile(candidates{k})
-            file = candidates{k};
-            return
-        end
-    end
-end
-
 function comparison = compareFixedPhase(setup, result, options)
     % Evaluate the saved fixed-phase epsilon = 1 trajectory with this cost:
     % propagate it from its patches to this mesh, then minimize J over the
     % phase nodes only (Newton on dJ/dd with the exact H_dd).
     comparison = struct('available', false);
-    if isempty(options.fixed_phase_file) || result.final.epsilon ~= 1
+    if ~isfile(options.fixed_phase_file) || result.final.epsilon ~= 1
         return
     end
-    saved = load(options.fixed_phase_file, 'data_product');
-    product = saved.data_product;
+    saved = load(options.fixed_phase_file, 'halo');
+    halo = saved.halo;
     scales = setup.parameters.ephemeris.scales;
-    patch_tau = (product.patch_et - scales.origin_et) / scales.time;
-    states = product.patch_pulsating;
+    % Pulsating velocities are per solver time, so the time scales must agree.
+    if abs(halo.time_scale_s - scales.time) > 1e-9 * scales.time
+        return
+    end
+    patch_tau = (halo.patch_et_tdb_s - scales.origin_et) / scales.time;
+    states = halo.patch_pulsating;
     mesh = setup.mesh(1:setup.n);
     keep = patch_tau >= mesh(1) - 1e-9;
     patch_tau = patch_tau(keep);
