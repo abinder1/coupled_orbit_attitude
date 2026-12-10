@@ -154,8 +154,10 @@ function setup = buildSetup(options)
 end
 
 function [value, terminal, direction] = keplerEvent(lambda, target)
+    % Not terminal: the solution must cover tau_1 + T, which rounding can put
+    % just past a terminal event (deval then fails, seen at 12 revolutions).
     value = lambda - target;
-    terminal = 1;
+    terminal = 0;
     direction = 1;
 end
 
