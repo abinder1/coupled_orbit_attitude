@@ -104,6 +104,33 @@ classdef PhaseFreeFloquetTest < matlab.unittest.TestCase
             tc.verifyEqual(S' * W * S, sum(tc.weights' .* c.^2), 'RelTol', 1e-10);
         end
 
+        function pointwiseMinimizerIsLinearFloquetPhase(tc)
+            % With c1 = 0 at theta*, the W_F minimizer moves O(s^2) from it
+            % (eq:pff-theta, pointwise limit); the Euclidean one moves O(s).
+            weights = [1, 1, 0.1, 0.1, 10, 0.1];
+            metric_fn = phaseFreeSupport.floquetMetric(tc.basis, weights);
+            period = tc.basis.period;
+            halo = @(u) deval(tc.basis.stm, mod(u, period), 1:6);
+            theta = 0.37 * period;
+            e = phaseFreeSupport.floquetFourierEval(tc.basis.efit, theta);
+            y = reshape(e, 6, 6) * [0; 0.8; -0.5; 0.3; 0.6; -0.4];
+            settings = optimset('TolX', 1e-15);
+            window = theta + 0.01 * period * [-1, 1];
+            offsets = zeros(2, 2);
+            for k = 1:2
+                state = halo(theta) + 10^(-2 - k) * y;
+                floquet = fminbnd(@(u) cost(state - halo(u), metric_fn(u)), ...
+                                  window(1), window(2), settings);
+                euclidean = fminbnd(@(u) cost(state - halo(u), eye(6)), ...
+                                    window(1), window(2), settings);
+                offsets(k, :) = abs([floquet, euclidean] - theta);
+            end
+            ratio = offsets(1, :) ./ offsets(2, :);
+            tc.verifyGreaterThan(ratio(1), 50);
+            tc.verifyLessThan(ratio(2), 20);
+            tc.verifyLessThan(offsets(1, 1), 0.05 * offsets(1, 2));
+        end
+
         function pinsAreDualRowsOfZeroWeightModes(tc)
             % Pins annihilate every mode but the zero-weight ones (eq:pff-mode-pins).
             weights = [3, 2, 0, 0, 10, 0];
@@ -121,4 +148,8 @@ classdef PhaseFreeFloquetTest < matlab.unittest.TestCase
         end
 
     end
+end
+
+function value = cost(error, weight)
+    value = 0.5 * (error' * weight * error);
 end
