@@ -23,12 +23,20 @@ function result = continuePhaseFree(setup, options)
     %     target             final epsilon (1)
     %     initial_unknowns, initial_epsilon    restart point ([] and 0)
     %     diagnostics        re-evaluate accepted points for the history (true)
+    %     polish_tolerance   Newton-polish the last point at fixed epsilon to
+    %                        this residual and step (1e-9; [] skips)
+    %     polish_ode         segment integration tolerances for the polish,
+    %                        tighter than the continuation's so the polished
+    %                        point is a KKT point of the true dynamics
+    %                        (RelTol = AbsTol = 1e-12)
     %     progress_fn        callback per attempt (default prints one line)
     %   result has path (accepted points: epsilon, states 6-by-n, phase,
-    %   multipliers), log, converged, reason, final (last accepted point with
-    %   its evaluateCost evaluation), history (table per accepted point:
+    %   multipliers), log, converged, reason, polish, final (last point,
+    %   polished if that converged, with its evaluateCost evaluation),
+    %   history (table per accepted point:
     %   epsilon, cost, constraint_norm, stationarity_norm, sigma_min,
-    %   sigma_max, sigma_end, max_error, min_reduced_eig, max_reduced_eig),
+    %   sigma_max (signed range), sigma_abs_max, sigma_end, max_error,
+    %   min_reduced_eig, max_reduced_eig),
     %   start, settings and elapsed_seconds.
     %   (docs/derivations/phase_free_homotopy_euclidean.tex)
     arguments
@@ -52,6 +60,8 @@ function result = continuePhaseFree(setup, options)
         options.initial_unknowns (:, 1) double = []
         options.initial_epsilon (1, 1) double = 0
         options.diagnostics (1, 1) logical = true
+        options.polish_tolerance double = 1e-9
+        options.polish_ode (1, 1) struct = odeset('RelTol', 1e-12, 'AbsTol', 1e-12)
         options.progress_fn = []
     end
 
@@ -59,8 +69,11 @@ function result = continuePhaseFree(setup, options)
     problem = struct('setup', setup, 'metric_fn', options.metric_fn, ...
                      'm_sigma', options.m_sigma, 'start_pins', options.start_pins, ...
                      'hdd_mode', options.hdd_mode, 'hxx_mode', options.hxx_mode, ...
-                     'hxx_step', options.hxx_step);
+                     'hxx_step', options.hxx_step, 'ode', setup.options.ode);
     residual_fn = @(z, epsilon) phaseFreeSupport.kktSystem(z, epsilon, problem);
+    polish_problem = problem;
+    polish_problem.ode = options.polish_ode;
+    polish_fn = @(z, epsilon) phaseFreeSupport.kktSystem(z, epsilon, polish_problem);
     nx = 6 * setup.n;
     nd = setup.n * setup.q;
     nm = 6 * (setup.n - 1) + size(options.start_pins, 1);
@@ -137,15 +150,52 @@ function result = continuePhaseFree(setup, options)
     result.reason = info.reason;
     result.start = start;
     result.settings = rmfield(options, 'progress_fn');
-    result.settings.m_sigma = options.m_sigma;
     result.history = table();
     if options.diagnostics
         result.history = pathHistory(setup, problem, path);
     end
+    % Optional fixed-epsilon polish of the last point to a tight residual with
+    % tight segment integration: the continuation's ODE tolerance leaves
+    % metre-level patch defects that a residual tolerance alone cannot remove.
+    % A failed polish keeps the unpolished point.
     last = path(end);
-    [~, ~, ~, ~, evaluation] = residual_fn(last.unknowns, last.epsilon);
-    result.final = struct('epsilon', last.epsilon, 'unknowns', last.unknowns, ...
-                          'states', points(end).states, 'phase', points(end).phase, ...
+    final_unknowns = last.unknowns;
+    final_fn = residual_fn;
+    result.polish = struct('requested', ~isempty(options.polish_tolerance));
+    if result.polish.requested
+        [~, ~, ~, before] = polish_fn(last.unknowns, last.epsilon);
+        tolerance = options.polish_tolerance;
+        [polished, newton] = ...
+            coa.shooting.newtonCorrect(polish_fn, last.unknowns, last.epsilon, ...
+                                       'residual_tolerance', tolerance, ...
+                                       'step_tolerance', tolerance, ...
+                                       'max_iterations', 20);
+        [~, ~, ~, after] = polish_fn(polished, last.epsilon);
+        result.polish = struct('requested', true, 'converged', newton.converged, ...
+                               'reason', newton.reason, ...
+                               'iterations', newton.iterations, ...
+                               'residual_history', newton.residual_history, ...
+                               'cost_before', before.cost, 'cost_after', after.cost, ...
+                               'state_change', ...
+                               norm(polished(1:nx) - last.unknowns(1:nx), Inf), ...
+                               'phase_change', ...
+                               norm(polished(nx + 1:nx + nd) - ...
+                                    last.unknowns(nx + 1:nx + nd), Inf));
+        fprintf(['Polish at epsilon %.6g: converged %d in %d iterations (%s), ', ...
+                 'J %.6e -> %.6e, state change %.3e, phase change %.3e.\n'], ...
+                last.epsilon, newton.converged, newton.iterations, newton.reason, ...
+                before.cost, after.cost, result.polish.state_change, ...
+                result.polish.phase_change);
+        if newton.converged
+            final_unknowns = polished;
+            final_fn = polish_fn;
+        end
+    end
+    [~, ~, ~, ~, evaluation] = final_fn(final_unknowns, last.epsilon);
+    [states, phase] = phaseFreeSupport.splitUnknowns(setup, final_unknowns, ...
+                                                     options.start_pins);
+    result.final = struct('epsilon', last.epsilon, 'unknowns', final_unknowns, ...
+                          'states', reshape(states, 6, []), 'phase', phase, ...
                           'evaluation', evaluation);
     result.elapsed_seconds = toc(started);
 end
@@ -154,7 +204,7 @@ function history = pathHistory(setup, problem, path)
     % Re-evaluate every accepted point for the cost and conditioning history.
     count = numel(path);
     columns = {'epsilon', 'cost', 'constraint_norm', 'stationarity_norm', ...
-               'sigma_min', 'sigma_max', 'sigma_end', 'max_error', ...
+               'sigma_min', 'sigma_max', 'sigma_abs_max', 'sigma_end', 'max_error', ...
                'min_reduced_eig', 'max_reduced_eig'};
     values = nan(count, numel(columns));
     nv = 6 * setup.n + setup.n * setup.q;
@@ -164,7 +214,8 @@ function history = pathHistory(setup, problem, path)
         [low, high] = reducedHessianRange(jacobian, nv);
         values(k, :) = [path(k).epsilon, info.cost, info.constraint_norm, ...
                         info.stationarity_norm, evaluation.sigma_min, ...
-                        evaluation.sigma_max, evaluation.sigma_end, ...
+                        evaluation.sigma_max, evaluation.sigma_abs_max, ...
+                        evaluation.sigma_end, ...
                         max(evaluation.nodes.error_norm), low, high];
     end
     history = array2table(values, 'VariableNames', columns);

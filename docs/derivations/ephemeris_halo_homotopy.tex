@@ -128,8 +128,6 @@ J(X)=\frac12(X-X_{\mathrm{ref}})^{\mathsf T}\mathcal W
 % IMPL: toolbox/+coa/+shooting/kktResidual.m
 where $\mathcal W$ is diagonal, with $I_6$ for each patch state, zero weights
 for segment durations, and $w_\tau$ for each free patch epoch.
-For another differentiable cost, the KKT stationarity row below is
-$\nabla J(X)+Dc^{\mathsf T}\gamma$; its cost Hessian may be approximated.
 
 Let $x_{f,i}$ be the result of propagating segment $i$. The state and epoch
 continuity constraints are
@@ -188,9 +186,6 @@ The exact parameter derivative has upper block
 $\left(\partial Dc/\partial\epsilon\right)^{\mathsf T}\gamma$; the
 Gauss--Newton approximation deliberately drops it, as well as the
 constraint-Hessian contribution to the upper-left block of $\mathcal G_Z$.
-For a cost with explicit $\epsilon$ dependence, the exact upper block also
-contains $\partial_\epsilon\nabla_X J$; the current cost hook assumes this
-term is zero.
 Thus the continuation tangent formed from these matrices is approximate;
 the corrector still solves the KKT residual $\mathcal G=0$.
 % IMPL: toolbox/+coa/+shooting/kktResidual.m
@@ -336,15 +331,3 @@ r=
 \end{equation}
 The corrected full period is $P_K=2T_h$.
 % IMPL: toolbox/+coa/+orbit/correctHalo.m
-
-The corrected halo defines a periodic reference curve $h(\theta)$ in Kepler
-time, with rotating CR3BP velocity. Its local derivatives are
-\begin{equation}\label{eq:hh-halo-curve}
-h'(\theta)=f_{\mathrm{CR3BP}}(h(\theta)),\qquad
-h''(\theta)=Df_{\mathrm{CR3BP}}(h(\theta))h'(\theta),\qquad
-h(\theta+P_K)=h(\theta).
-\end{equation}
-The numerical evaluator wraps phase and propagates from the nearest
-one-period grid sample. Finite integration and closure errors can introduce
-small jumps at sample-selection seams and at the period boundary.
-% IMPL: toolbox/+coa/+orbit/haloCurve.m

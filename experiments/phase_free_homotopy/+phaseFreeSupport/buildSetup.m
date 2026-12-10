@@ -75,10 +75,10 @@ function setup = buildSetup(options)
             error('phaseFreeSupport:buildSetup:ShortWindow', ...
                   'The Kepler time did not reach the requested revolutions.');
         end
-        duration = kepler.xe(end) - tau1;
+        duration = kepler.xe(1) - tau1;
     else
         duration = options.duration;
-        kepler = ode113(@(t, lam) rate_fn(t), [tau1, tau1 + duration], 0, ode);
+        kepler = ode113(@(t, lam) rate_fn(t), [tau1, tau1 + 1.01 * duration], 0, ode);
     end
 
     % Fixed uniform mesh, LGL phase basis and Gauss-Legendre quadrature.

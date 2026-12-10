@@ -9,8 +9,9 @@ function [residual, jacobian, d_epsilon, info, evaluation] = ...
     %   [x_1..x_n (6n); d (nq); gamma (6(n-1)); beta (k)], where p are the
     %   optional start pins P (L(tau_1) x_1 - h(theta_0)) = 0 of
     %   eq:pff-mode-pins (k-by-6 problem.start_pins, possibly empty).
-    %   problem has setup, metric_fn, m_sigma, start_pins and hdd_mode
-    %   ('exact' or 'gauss_newton'). The Jacobian is the sparse KKT matrix
+    %   problem has setup, metric_fn, m_sigma, start_pins, hdd_mode
+    %   ('exact' or 'gauss_newton') and optionally ode, the segment integration
+    %   tolerances (default setup.options.ode). The Jacobian is the sparse KKT matrix
     %   [H, A'; A, 0] with A = [Dc; Dp] and H = [Hxx, Hxd; Hxd', Hdd]
     %   (Gauss-Newton Hxx, exact Hxd; Hdd per hdd_mode); it omits the
     %   constraint Hessian gamma' d2c, as coa.shooting.kktResidual does.
@@ -19,7 +20,8 @@ function [residual, jacobian, d_epsilon, info, evaluation] = ...
     %   central differences, which includes both dropped terms.
     %   d_epsilon is [gex; ged; dc/deps; 0] (eq:pff-epsilon), dropping the
     %   epsilon derivative of Dc' gamma. info has cost, constraint_norm,
-    %   stationarity_norm, sigma_min and sigma_max; evaluation is the
+    %   stationarity_norm, sigma_min, sigma_max (signed range) and
+    %   sigma_abs_max; evaluation is the
     %   phaseFreeSupport.evaluateCost result.
     %   (docs/derivations/phase_free_homotopy_euclidean.tex)
     arguments
@@ -31,9 +33,13 @@ function [residual, jacobian, d_epsilon, info, evaluation] = ...
     setup = problem.setup;
     [states, phase, gamma, beta] = phaseFreeSupport.splitUnknowns(setup, unknowns, ...
                                                                   problem.start_pins);
+    ode = setup.options.ode;
+    if isfield(problem, 'ode')
+        ode = problem.ode;
+    end
     evaluation = phaseFreeSupport.evaluateCost(setup, states, phase, epsilon, ...
                                                'metric_fn', problem.metric_fn, ...
-                                               'm_sigma', problem.m_sigma);
+                                               'm_sigma', problem.m_sigma, 'ode', ode);
     nx = 6 * setup.n;
     nd = numel(phase);
     [pin_value, pin_jacobian] = startPins(setup, states, problem.start_pins);
@@ -62,7 +68,8 @@ function [residual, jacobian, d_epsilon, info, evaluation] = ...
     info = struct('cost', evaluation.J, 'constraint_norm', norm(constraints, Inf), ...
                   'stationarity_norm', norm(stationarity, Inf), ...
                   'sigma_min', evaluation.sigma_min, ...
-                  'sigma_max', evaluation.sigma_max, 'variable_count', nx + nd);
+                  'sigma_max', evaluation.sigma_max, ...
+                  'sigma_abs_max', evaluation.sigma_abs_max, 'variable_count', nx + nd);
 end
 
 function hxx = lagrangianHxx(setup, states, phase, epsilon, gamma, problem)

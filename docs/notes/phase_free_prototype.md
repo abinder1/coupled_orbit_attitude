@@ -27,9 +27,10 @@ worktrees. Nothing is pushed.
 | `phaseFreeEuclidean.m` (driver script) | euclidean |
 | `+phaseFreeSupport/floquet*.m` | floquet |
 | `phaseFreeFloquet.m` (driver script) | floquet |
-| `tests/*Euclidean*`, `tests/*Floquet*` | matching branch |
 
-Disjoint files keep the later merges conflict-free. Run outputs go to
+Tests live under the repository's `tests/unit/experiments/`
+(`PhaseFreeEuclideanTest.m`, and a Floquet test next to it), so `buildtool`
+runs them. Disjoint files keep the later merges conflict-free. Run outputs go to
 `runs/phase_free_homotopy/<timestamp>_<metric>/` (git-ignored).
 
 ## Interface contract
@@ -61,11 +62,31 @@ final variables, cost history, the phase correction delta and diagnostics.
 The euclidean branch marks the commit that makes this usable with a message
 starting `Core ready:`.
 
+## Euclidean status (2026-12-09)
+
+The core (`Core ready:` commit `44b9694`) passes `tests/unit/experiments/PhaseFreeEuclideanTest.m`
+(central differences on the DE440 setup for both a constant and a synthetic
+phase-dependent metric). The driver `phaseFreeEuclidean.m` and
+`phaseFreeEuclideanSweep.m` start at the first lunar perigee with W = I and
+m_sigma set from a slip fraction (eq:pfe-slip, default 0.1 of T). All 11 cases
+tried reached epsilon = 1 in three accepted steps with no rejection: 2, 4, 8
+and 16 revolutions (up to 193 days), slip fractions 0.01 to 1.0, 4 or 8
+segments per revolution, and exact or Gauss-Newton H_dd. The closed-form
+start is a root to 7e-9, so it needs no correction. At 2 revolutions the
+phase-free optimum has J = 1.41e-5 against 2.08e-5 synchronous, and the saved
+fixed-phase solution scores 1.72e-5 on this cost. |sigma| stays at or below
+2e-2, and the smallest reduced-Hessian eigenvalue stays positive along every
+path. Independent re-propagation gives continuity of 0.07 km or better. Open
+item: small m_sigma needs a mesh fine enough for its closure time. The final
+1e-9 polish integrates the segments at 1e-12 (`polish_ode`); at the
+continuation's 3e-7 it stalled at the ODE noise floor on long runs. Run summary:
+`runs/phase_free_homotopy/SUMMARY_euclidean.md` (git-ignored).
+
 ## Floquet status (2026-12-09)
 
 Branch `phase-free-floquet` (worktree `phase-free-floquet-4872f6`), core merged
 from 44b9694. Code: `+phaseFreeSupport/floquet*.m`, driver `phaseFreeFloquet.m`,
-tests `tests/PhaseFreeFloquetTest.m` (9 pass). Basis on the DE440 halo
+tests `tests/unit/experiments/PhaseFreeFloquetTest.m` (9 pass). Basis on the DE440 halo
 (mu 0.0121505844, P_K 2.7826147): multipliers 1, 1, e^{±1.83i}, 267.4, 0.00374;
 kappa(E) 3.4 to 13.9; the 512-sample fit of Z inverts E to 2e-13 off-sample.
 Same setup as the Euclidean run (first perigee, 2 revolutions, 8 segments,

@@ -22,9 +22,9 @@ function result = evaluateCost(setup, states, phase, epsilon, options)
     %     gex, ged               eq:pff-epsilon (gex Gauss-Newton, ged exact)
     %   and the continuity constraints of eq:pfe-constraints: c (6(n-1)-by-1),
     %   sparse Dc (6(n-1)-by-6n, zero in d) and dc_deps. Diagnostics: per-node
-    %   time, theta, delta, sigma, |S|, S'WS and position in result.nodes; sigma_min,
-    %   sigma_max (of |sigma|), sigma_end (at tau_1 + T), final_states (6-by-n
-    %   segment end states).
+    %   time, theta, delta, sigma, |S|, S'WS and position in result.nodes;
+    %   sigma_min and sigma_max (signed range), sigma_abs_max (of |sigma|),
+    %   sigma_end (at tau_1 + T), final_states (6-by-n segment end states).
     %   (docs/derivations/phase_free_homotopy_euclidean.tex,
     %   docs/derivations/phase_free_homotopy_floquet.tex)
     arguments
@@ -180,9 +180,10 @@ function result = evaluateCost(setup, states, phase, epsilon, options)
     result.dc_deps = dc_deps;
     result.final_states = final_states;
     result.sigma_min = min(node_sigma);
-    result.sigma_max = max(abs(node_sigma));
+    result.sigma_max = max(node_sigma);
+    result.sigma_abs_max = max(abs(node_sigma));
     result.sigma_end = (nodes_all(segments(end).local)' * setup.end_dpsi) / ...
-                       rateAt(setup.mesh(end), setup.parameters);
+                       setup.mesh_rate(end);
     result.nodes = struct('t', node_t, 'theta', node_theta, 'delta', node_delta, ...
                           'sigma', node_sigma, 'error_norm', node_error, ...
                           'weighted_error', node_weighted, ...
@@ -208,9 +209,4 @@ function derivative = augmentedDerivative(time, augmented, epsilon, parameters)
         coa.shooting.homotopyDynamics(time, augmented(1:6), epsilon, parameters);
     derivative = [flow; reshape(jacobian * reshape(augmented(7:42), 6, 6), [], 1); ...
                   jacobian * augmented(43:48) + d_depsilon];
-end
-
-function rate = rateAt(time, parameters)
-    frame = coa.frame.scales(time, parameters);
-    rate = frame.rate;
 end

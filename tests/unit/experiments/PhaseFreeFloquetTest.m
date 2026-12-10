@@ -20,11 +20,11 @@ classdef PhaseFreeFloquetTest < matlab.unittest.TestCase
 
         function buildBasis(tc)
             % Put the code on the path and build the basis once (256 samples).
-            here = fileparts(mfilename('fullpath'));
-            root = fileparts(fileparts(fileparts(here)));
+            root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
             tc.original_path = path;
-            addpath(fullfile(root, 'toolbox'), fileparts(here), ...
-                    fullfile(root, 'external', 'ephem_integrator', 'toolbox'));
+            addpath(fullfile(root, 'toolbox'), ...
+                    fullfile(root, 'external', 'ephem_integrator', 'toolbox'), ...
+                    fullfile(root, 'experiments', 'phase_free_homotopy'));
             tc.addTeardown(@path, tc.original_path);
             tc.mu = 0.01215058560962404;
             config = coa.sim.ScenarioConfig();
