@@ -60,3 +60,33 @@ including `metric_fn`, `start_pins` and `m_sigma` returns the accepted path,
 final variables, cost history, the phase correction delta and diagnostics.
 The euclidean branch marks the commit that makes this usable with a message
 starting `Core ready:`.
+
+## Floquet status (2026-12-09)
+
+Branch `phase-free-floquet` (worktree `phase-free-floquet-4872f6`), core merged
+from 44b9694. Code: `+phaseFreeSupport/floquet*.m`, driver `phaseFreeFloquet.m`,
+tests `tests/PhaseFreeFloquetTest.m` (9 pass). Basis on the DE440 halo
+(mu 0.0121505844, P_K 2.7826147): multipliers 1, 1, e^{±1.83i}, 267.4, 0.00374;
+kappa(E) 3.4 to 13.9; the 512-sample fit of Z inverts E to 2e-13 off-sample.
+Same setup as the Euclidean run (first perigee, 2 revolutions, 8 segments,
+q = 4, m_sigma = 0.144), d1 = orbit-mean h'^T h' = 0.465 so the phase closure
+time matches. All four cases reach epsilon = 1 in three accepted steps, none
+rejected (about 20 to 40 s each):
+
+| case | D | J | max abs S | max pos. err. (km) | min reduced eig |
+|---|---|---|---|---|---|
+| a | (d1, s, 0.1s, 0.1s, 10s, 0.1s), s = 0.039 (mean tr W_F = 6) | 3.2e-6 | 1.45e-2 | 2482 | 1.3e-4 |
+| b | as a with dc = ds = 0, pinned | 3.2e-6 | 9.9e-3 | 2279 | 7.8e-4 |
+| c | (d1, 1, 0.1, 0.1, 10, 0.1) | 1.75e-5 | 1.06e-2 | 1711 | 1.25e-3 |
+| d | as c with dc = ds = 0, pinned | 1.73e-5 | 7.5e-3 | 1762 | 1.26e-3 |
+| Euclidean | W = I | 1.41e-5 | 8.2e-3 | 1881 | 9.0e-4 |
+
+Each solution has the lower cost under its own metric (cross-evaluation in
+the reports), which is what a minimizer should show. Pinning the zero-weight
+modes removes the weak stable-mode start offset (c6(tau1) from 1e-2 to 0)
+and, at small weights, raises the smallest reduced-Hessian eigenvalue
+sixfold. The 2-revolution problem is easy for every metric: at 4 and 6
+revolutions (16 and 24 segments) the Euclidean, case c and case d runs also
+reach epsilon = 1 in three steps, with Floquet max |S| slightly below the
+Euclidean one. Reports: `runs/phase_free_homotopy/*_floquet_{a,b,c,d,stress}/`
+(git-ignored).
