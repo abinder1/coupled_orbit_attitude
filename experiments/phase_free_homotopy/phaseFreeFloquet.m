@@ -13,6 +13,7 @@
 %   of eq:pfe-slip matches the Euclidean run. The scale s makes the
 %   orbit-mean trace of W_F equal to trace(I) = 6, so the cost is comparable
 %   with the Euclidean W = I for an isotropic error.
+%   Sensitivity cases c and d repeat a and b with s = 1 (no trace scaling).
 %   Set FLOQUET_CASES (e.g. "b") before running to select cases. Outputs go to
 %   runs/phase_free_homotopy/<timestamp>_floquet_<case>/ (git-ignored).
 
@@ -21,7 +22,7 @@ root = fileparts(fileparts(here));
 addpath(fullfile(root, 'toolbox'), here, ...
         fullfile(root, 'external', 'ephem_integrator', 'toolbox'));
 if ~exist('FLOQUET_CASES', 'var')
-    FLOQUET_CASES = ["a", "b"];
+    FLOQUET_CASES = ["a", "b", "c", "d"];
 end
 
 options = phaseFreeSupport.defaultOptions();
@@ -58,7 +59,11 @@ notes = [sprintf("d1 = orbit-mean h''W h' with W = I = %.6g (phase closure match
                  mat2str(mode_trace, 4), s)
          sprintf("m_sigma = %.6g (Euclidean setup, slip_fraction %.3g).", ...
                  setup.m_sigma, options.slip_fraction)];
-cases = struct('name', {'a', 'b'}, 'weights', {weights_a, weights_b});
+% Sensitivity cases c and d: the same profile unscaled (s = 1).
+weights_c = [d1, profile];
+weights_d = weights_c .* [1, 1, 0, 0, 1, 0];
+cases = struct('name', {'a', 'b', 'c', 'd'}, ...
+               'weights', {weights_a, weights_b, weights_c, weights_d});
 
 for k = 1:numel(cases)
     if ~any(FLOQUET_CASES == string(cases(k).name))

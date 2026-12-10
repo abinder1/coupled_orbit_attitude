@@ -63,8 +63,48 @@ function run = floquetRun(setup, basis, weights, name, options)
     save(fullfile(folder, 'result.mat'), 'run', '-v7.3');
 
     euclidean = loadEuclidean(options.euclidean_result);
+    run.cross = crossMetric(setup, run, euclidean, metric_fn);
+    save(fullfile(folder, 'result.mat'), 'run', '-v7.3');
     plotFigures(setup, basis, run, euclidean, folder);
     writeReport(setup, basis, run, euclidean, options, folder);
+end
+
+function cross = crossMetric(setup, run, euclidean, metric_fn)
+    % Each final trajectory scored under both metrics (its own phase delta),
+    % and its largest position error |r - h_r(theta)| in km.
+    final = run.result.final;
+    identity = phaseFreeSupport.euclideanMetric(eye(6));
+    under_identity = phaseFreeSupport.evaluateCost(setup, final.states(:), ...
+                                                   final.phase(:), final.epsilon, ...
+                                                   'metric_fn', identity, ...
+                                                   'm_sigma', run.m_sigma);
+    cross.floquet_J_floquet = final.evaluation.J;
+    cross.floquet_J_identity = under_identity.J;
+    cross.floquet_position_km = positionKm(setup, final.evaluation);
+    if isempty(euclidean) || ~isfield(euclidean, 'final') || ...
+       euclidean.final.epsilon ~= final.epsilon
+        return
+    end
+    states = euclidean.final.states(:);
+    phase = euclidean.final.phase(:);
+    euclid_identity = phaseFreeSupport.evaluateCost(setup, states, phase, ...
+                                                    final.epsilon, ...
+                                                    'metric_fn', identity, ...
+                                                    'm_sigma', run.m_sigma);
+    euclid_floquet = phaseFreeSupport.evaluateCost(setup, states, phase, ...
+                                                   final.epsilon, ...
+                                                   'metric_fn', metric_fn, ...
+                                                   'm_sigma', run.m_sigma);
+    cross.euclidean_J_identity = euclid_identity.J;
+    cross.euclidean_J_floquet = euclid_floquet.J;
+    cross.euclidean_position_km = positionKm(setup, euclid_identity);
+end
+
+function value = positionKm(setup, evaluation)
+    nodes = evaluation.nodes;
+    reference = phaseFreeSupport.fourierEval(setup.fit, nodes.theta);
+    value = max(vecnorm(nodes.position - reference(1:3, :))) * ...
+            setup.options.length_scale;
 end
 
 function euclidean = loadEuclidean(file)
@@ -262,6 +302,15 @@ function writeReport(setup, basis, run, euclidean, options, folder)
         w('| max abs S | %.4e | %.4e |\n', history.max_error(end), eh.max_error(end));
         w('| min reduced eig | %.4e | %.4e |\n', history.min_reduced_eig(end), ...
           eh.min_reduced_eig(end));
+        cross = run.cross;
+        if isfield(cross, 'euclidean_J_identity')
+            w('| J under W = I (own delta) | %.4e | %.4e |\n', ...
+              cross.floquet_J_identity, cross.euclidean_J_identity);
+            w('| J under this W_F (own delta) | %.4e | %.4e |\n', ...
+              cross.floquet_J_floquet, cross.euclidean_J_floquet);
+            w('| max position error vs h(theta) (km) | %.1f | %.1f |\n', ...
+              cross.floquet_position_km, cross.euclidean_position_km);
+        end
     end
     w('\n## Figures\n\n');
     w('- `floquet_coefficients.png`: c_i(tau) per mode at the final point.\n');
