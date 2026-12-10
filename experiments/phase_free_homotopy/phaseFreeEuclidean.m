@@ -65,8 +65,11 @@ function result = phaseFreeEuclidean(options)
         failure = caught.message;
     end
     if isempty(failure)
-        fprintf('Continuation %s at epsilon %.9g after %.1f min: %s.\n', ...
-                ternary(result.converged, 'converged', 'stopped'), ...
+        outcome = 'stopped';
+        if result.converged
+            outcome = 'converged';
+        end
+        fprintf('Continuation %s at epsilon %.9g after %.1f min: %s.\n', outcome, ...
                 result.final.epsilon, result.elapsed_seconds / 60, result.reason);
         analysis = analyze(setup, result, options);
         analysis.fixed_phase = compareFixedPhase(setup, result, options);
@@ -435,12 +438,4 @@ function writeReport(setup, result, analysis, options, failure, elapsed)
     fprintf(file, ['\n## Figures\n\n![trajectory](trajectory.png)\n\n', ...
                    '![phase](phase.png)\n\n![error](error.png)\n\n', ...
                    '![cost](cost.png)\n']);
-end
-
-function value = ternary(condition, yes, no)
-    if condition
-        value = yes;
-    else
-        value = no;
-    end
 end

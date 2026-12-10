@@ -133,7 +133,6 @@ function result = continuePhaseFree(setup, options)
     result.reason = info.reason;
     result.start = start;
     result.settings = rmfield(options, 'progress_fn');
-    result.settings.m_sigma = options.m_sigma;
     result.history = table();
     if options.diagnostics
         result.history = pathHistory(setup, problem, path);
