@@ -18,6 +18,7 @@
 \usepackage{bm}
 \usepackage{bbm}
 \usepackage{hyperref}
+\addbibresource{ekf_equations.bib}
 
 %%%%%%%%%%%%% Macro definitions %%%%%%%%%%%%%
 
@@ -100,13 +101,35 @@ $\dot{\Phim}(t,t_{k-1}) = \Fm(t)\Phim(t,t_{k-1})$, $\Phim(t_{k-1},t_{k-1})=\Id$:
 where $\Phim_k \equiv \Phim(t_k,t_{k-1})$.
 
 \section*{Continuous measurements: matrix Riccati ODE (Kalman--Bucy)}
+The Kalman--Bucy filter~\cite{kalman1961} is the continuous-time companion
+of the discrete Kalman filter~\cite{kalman1960}: the measurement is a
+continuous signal rather than a sequence of samples, and the estimate is
+corrected continuously. Textbook treatments in this document's notation are
+in~\cite{crassidis2012,simon2006}. The toolbox does
+not implement it (\texttt{coa.filter.propagate} integrates the Lyapunov
+equation~\eqref{eq:lyapunov} and updates at discrete times); the equations
+below serve for covariance analysis and for reasoning about dense sensors.
+
+\paragraph{Model.}
 If measurements are available continuously,
 \begin{equation}
   \z(t) = \bm{h}\big(\x(t),t\big) + \bm{v}(t), \qquad
   \mathbb{E}\!\left[\bm{v}(t)\bm{v}^\top(\tau)\right] = \Rm(t)\,\delta(t-\tau),
   \quad \Rm(t)\succ 0,
 \end{equation}
-with $\bm{v}$ uncorrelated with $\bm{w}$, the extended Kalman--Bucy filter is
+with $\bm{v}$ uncorrelated with $\bm{w}$. Here $\Rm(t)$ is a power spectral
+density, with units of (measurement)$^2\cdot$s, not a variance. A sensor
+sampled every $\Delta t$ with per-sample covariance $\Rm_k$ corresponds to
+\begin{equation}
+  \Rm(t) \approx \Rm_k\,\Delta t ,
+  \label{eq:kb-noise-density}
+\end{equation}
+so halving the sampling interval at fixed per-sample noise halves the
+density and doubles the information rate. Confusing the two is the usual
+cause of an over- or under-confident continuous model.
+
+\paragraph{Filter.}
+The extended Kalman--Bucy filter is
 \begin{align}
   \dot{\xh}(t) &= \bm{f}\big(\xh(t),\bm{u}(t),t\big)
                  + \Km(t)\Big[\z(t) - \bm{h}\big(\xh(t),t\big)\Big], \\
@@ -116,26 +139,92 @@ with $\bm{v}$ uncorrelated with $\bm{w}$, the extended Kalman--Bucy filter is
   \label{eq:riccati}
 \end{align}
 with $\Hm(t) = \partial\bm{h}/\partial\x\,\big|_{\xh(t)}$ and
-$\Pm(t_0) = \Pm_0 \succ 0$.
+$\Pm(t_0) = \Pm_0 \succ 0$. Unlike the discrete gain, $\Km(t)$ has no
+innovation covariance to invert: with white measurement noise the
+measurement term $\Rm$ dominates $\Hm\Pm\Hm^\top$ over any short interval.
 
 Equation~\eqref{eq:riccati} is the matrix Riccati differential equation.
 The terms $\Fm\Pm + \Pm\Fm^\top$ transport uncertainty through the dynamics,
 $\Gm\Qm\Gm^\top$ injects uncertainty from process noise, and
 $-\Pm\Hm^\top\Rm^{-1}\Hm\Pm$ removes uncertainty through measurement information.
+For linear $\bm{f}$ and $\bm{h}$ the filter is the minimum-variance
+estimator; the extended form relinearizes about $\xh(t)$ and, like the EKF,
+is a heuristic whose covariance is only as good as that linearization.
+
+\paragraph{Information form.}
+Writing $\bm{\mathcal{I}} = \Pm^{-1}$ and using
+$\dot{\bm{\mathcal{I}}} = -\bm{\mathcal{I}}\dot{\Pm}\bm{\mathcal{I}}$,
+\begin{equation}
+  \dot{\bm{\mathcal{I}}} = -\bm{\mathcal{I}}\Fm - \Fm^\top\bm{\mathcal{I}}
+      - \bm{\mathcal{I}}\Gm\Qm\Gm^\top\bm{\mathcal{I}}
+      + \Hm^\top\Rm^{-1}\Hm .
+  \label{eq:kb-information}
+\end{equation}
+Measurements add information at the rate $\Hm^\top\Rm^{-1}\Hm$, independent of
+the current uncertainty, which makes this form the natural one for asking
+which state directions a sensor set observes. Without process noise
+($\Qm=\mathbf{0}$) and with no prior ($\bm{\mathcal{I}}(t_0)=\mathbf{0}$),
+the solution is the observability Gramian
+$\bm{\mathcal{I}}(t) = \int_{t_0}^{t}\Phim^\top(\tau,t)\Hm^\top\Rm^{-1}\Hm
+\Phim(\tau,t)\,d\tau$; the state is observable on $[t_0,t]$ exactly when it
+is nonsingular.
 
 \paragraph{Relation to the continuous--discrete filter.}
 Between discrete measurement times no information is received, so the
 quadratic term is absent and the Riccati equation reduces to the Lyapunov
 equation~\eqref{eq:lyapunov} on $t\in(t_{k-1},t_k)$. The information removal
 then occurs impulsively at each $t_k$ through the discrete (Joseph-form)
-update below. In the limit of densely sampled measurements with
-$\Rm_k = \Rm(t_k)/\Delta t$, the discrete filter recovers~\eqref{eq:riccati}.
+update below. With $\Rm_k = \Rm(t_k)/\Delta t$ from~\eqref{eq:kb-noise-density},
+one discrete update gives
+\begin{equation}
+  \Pm_k^+ = \Pm_k^- - \Pm_k^-\Hm_k^\top
+            \big(\Hm_k\Pm_k^-\Hm_k^\top + \Rm/\Delta t\big)^{-1}\Hm_k\Pm_k^-
+          = \Pm_k^- - \Delta t\,\Pm_k^-\Hm_k^\top\Rm^{-1}\Hm_k\Pm_k^-
+            + \mathcal{O}(\Delta t^2),
+\end{equation}
+which is $\Delta t$ times the measurement term of~\eqref{eq:riccati}; the
+discrete filter recovers~\eqref{eq:riccati} as $\Delta t\to 0$. The
+continuous model is therefore a good approximation when the sampling
+interval is short compared with the dynamics' time scales and each
+sample is individually weak, $\Hm_k\Pm_k^-\Hm_k^\top \ll \Rm_k$. A
+sparse, precise sensor (for example a single ranging pass) is better
+treated as discrete.
 
-\paragraph{Positive definiteness.}
+\paragraph{Steady state and periodic references.}
+For constant $\Fm$, $\Gm$, $\Qm$, $\Hm$, $\Rm$, the covariance tends to the
+stabilizing solution of the algebraic Riccati equation
+\begin{equation}
+  \mathbf{0} = \Fm\Pm_\infty + \Pm_\infty\Fm^\top + \Gm\Qm\Gm^\top
+               - \Pm_\infty\Hm^\top\Rm^{-1}\Hm\Pm_\infty ,
+  \label{eq:kb-algebraic}
+\end{equation}
+which exists and is unique when $(\Fm,\Hm)$ is detectable and
+$(\Fm,\Gm\Qm^{1/2})$ is stabilizable~\cite{simon2006}. Linearized
+about a periodic orbit, such as the CR3BP halo, $\Fm$ and $\Hm$ are periodic
+instead, and under the analogous periodic conditions $\Pm(t)$ tends to a
+periodic solution of~\eqref{eq:riccati}: the achievable accuracy then repeats
+around the orbit rather than settling to a constant. About the ephemeris
+quasi-halo the linearization is only approximately periodic, so the long-run
+covariance is an envelope rather than a closed curve. Either way, integrating
+the covariance equation alone, without a truth model or Monte Carlo runs,
+predicts the accuracy a sensor set can deliver.
+
+\paragraph{Duality with optimal control.}
+Equation~\eqref{eq:riccati} has the form of the linear-quadratic regulator's
+Riccati equation under $\Fm\leftrightarrow\Fm^\top$,
+$\Hm^\top\Rm^{-1}\Hm\leftrightarrow\mathbf{B}\mathbf{R}_u^{-1}\mathbf{B}^\top$
+and $\Gm\Qm\Gm^\top\leftrightarrow$ state weight, integrated forward rather than
+backward in time~\cite{kalman1961}. Existence and stability results transfer
+between the two.
+
+\paragraph{Positive definiteness and numerics.}
 For $\Pm_0\succ 0$ and $\Rm(t)\succ 0$, the solution of~\eqref{eq:riccati}
 remains symmetric positive definite for all $t\ge t_0$ in exact arithmetic.
-Numerically, integrate the $n(n+1)/2$ independent entries (or a square-root
-factor) to preserve symmetry.
+Numerically, integrate the $n(n+1)/2$ independent entries (171 for the
+18-state tethered model) or a square-root factor to preserve symmetry. A
+small $\Rm$ makes the quadratic term large and the equation stiff, so an
+implicit integrator, or the information form~\eqref{eq:kb-information}, is
+then preferable.
 
 \section*{Measurement update (Joseph form)}
 \begin{align}
@@ -651,5 +740,7 @@ $\mathbf{r}_1=\mathbf{r}_2$, and $\hat{\mathbf{e}}_3$ is undefined if
 $\mathbf{v}_2-\mathbf{v}_1$ is parallel to $\mathbf{r}_2-\mathbf{r}_1$ (a
 non-spinning tether). The sample correlations have a standard error of about
 $1/\sqrt{N}$ for $N$ runs.
+
+\printbibliography
 
 \end{document}
