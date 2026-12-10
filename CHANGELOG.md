@@ -1,11 +1,18 @@
 # Changelog
 
 ## [Unreleased]
-- Add design derivations of a continuous phase-free homotopy cost, one per
-  metric: `docs/derivations/phase_free_homotopy_euclidean.tex` (constant
-  metric) and `phase_free_homotopy_floquet.tex` (Floquet-mode metric, with its
-  own gradient and Hessian), each with a prior-work section, checked by
-  `docs/derivations/validation/checkPhaseFreeHomotopy.m`. Not implemented.
+- Add derivations of a continuous phase-free homotopy cost, one per metric:
+  `docs/derivations/phase_free_homotopy_euclidean.tex` (constant metric) and
+  `phase_free_homotopy_floquet.tex` (Floquet-mode metric, with its own
+  gradient and Hessian), each with a prior-work section, checked by
+  `docs/derivations/validation/checkPhaseFreeHomotopy.m`.
+- Add the Euclidean phase-free CR3BP-to-DE440 homotopy prototype in
+  `experiments/phase_free_homotopy/`: the `phaseFreeSupport` solver core
+  (Fourier halo reference, LGL phase correction, quadrature cost with exact
+  phase blocks, KKT system and pseudo-arclength continuation with a final
+  polish at tight integration tolerance), the `phaseFreeEuclidean` driver,
+  `phaseFreeEuclideanSweep`, and `tests/unit/experiments/PhaseFreeEuclideanTest.m`.
+  Status and results: `docs/notes/phase_free_prototype.md`.
 - Polish of the perigee experiment: one `ephemerisHaloSupport.retainedArc`
   helper for the retained patch range, one support test per helper, comments
   on the new helpers and tests, and the experiment details moved from the

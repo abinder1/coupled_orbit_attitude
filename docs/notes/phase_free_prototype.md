@@ -27,9 +27,10 @@ worktrees. Nothing is pushed.
 | `phaseFreeEuclidean.m` (driver script) | euclidean |
 | `+phaseFreeSupport/floquet*.m` | floquet |
 | `phaseFreeFloquet.m` (driver script) | floquet |
-| `tests/*Euclidean*`, `tests/*Floquet*` | matching branch |
 
-Disjoint files keep the later merges conflict-free. Run outputs go to
+Tests live under the repository's `tests/unit/experiments/`
+(`PhaseFreeEuclideanTest.m`, and a Floquet test next to it), so `buildtool`
+runs them. Disjoint files keep the later merges conflict-free. Run outputs go to
 `runs/phase_free_homotopy/<timestamp>_<metric>/` (git-ignored).
 
 ## Interface contract
