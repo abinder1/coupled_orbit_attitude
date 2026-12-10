@@ -90,3 +90,39 @@ revolutions (16 and 24 segments) the Euclidean, case c and case d runs also
 reach epsilon = 1 in three steps, with Floquet max |S| slightly below the
 Euclidean one. Reports: `runs/phase_free_homotopy/*_floquet_{a,b,c,d,stress}/`
 (git-ignored).
+
+### Floquet stress sweeps (2026-12-09)
+
+`experiments/phase_free_homotopy/phaseFreeFloquetSweep.m` runs each setting
+with three metrics: Euclidean W = I, Floquet c D = (d1, 1, 0.1, 0.1, 10, 0.1)
+and Floquet d (as c with dc = ds = 0 and start pins). 112 runs; outputs in
+`runs/phase_free_homotopy/*_floquet_sweep_*/summary.md` (git-ignored).
+
+| sweep | range | outcome |
+|---|---|---|
+| span | 2, 4, 8, 12, 16 revolutions | all reach epsilon = 1 in 3 steps |
+| m_sigma | slip fraction 0.3 to 1e-4 (4 rev) | all pass |
+| one-shot | fixed step 0.25, 0.5, 1 (4 rev) | all pass, including epsilon 0 to 1 in one Newton solve |
+| start phase | theta0 = 0, P/4, P/2, 3P/4 (4 rev) | all pass |
+| perigee | perigees 1 to 4 (4 rev) | all pass |
+| combined | 8 or 16 rev x slip 0.1 or 0.003 x one step of 1 | all pass |
+| center weight | dc = 0 (pinned), 1e-3, 1e-2, 0.1, 1, 10 (8 rev) | dc = 1e-3 stalls at epsilon 0.56; the rest pass |
+
+- Small m_sigma is where the Floquet metric helps: at slip 1e-3 to 1e-4 the
+  smallest reduced-Hessian eigenvalue is 6e-5 (Floquet) against 6e-6
+  (Euclidean), and |sigma| stays below 0.07 against 0.10. The advantage is
+  gone at 16 revolutions with slip 0.003 (all near 3e-6).
+- Max |S| is within about 10 % across metrics everywhere; Euclidean J is
+  usually somewhat lower (it is measured in a different metric).
+- Small positive center weights fail. Without pins the center pair has
+  reduced-Hessian eigenvalues of about 0.032 dc. The path stays smooth and
+  its smallest eigenvalue grows, so this is not a fold or bifurcation: the
+  corrector stops contracting. The stall epsilon moves with dc: 0.34 at
+  3e-4, 0.56 at 1e-3, and 3e-3 passes after two rejected steps. Working
+  explanation: the Gauss-Newton H_xx in kktSystem drops O(|S|) terms that
+  exceed the soft center stiffness. The observed growth (about sqrt(dc)) is
+  not yet explained. Rule: pin a mode (d = 0) or give it d >= 1e-2, nothing
+  in between. Logs: `runs/phase_free_homotopy/*_floquet_dc_diagnosis/`.
+- Core fix on this branch (3d6abe3): the Kepler-time event in buildSetup is
+  no longer terminal, so deval covers tau_1 + T (it failed at 12 revolutions).
+  Port it to the Euclidean branch.

@@ -10,6 +10,8 @@ function table_out = phaseFreeFloquetSweep(sweep, options)
     %   Sweeps:
     %     span      revolutions 2, 4, 8, 12, 16
     %     msigma    slip_fraction 0.3, 0.1, 0.03, 0.01, 0.003 (4 revolutions)
+    %     msigma_low  slip_fraction 1e-3, 3e-4, 1e-4 (4 revolutions)
+    %     combo     8 and 16 revolutions x slip 0.1, 0.003, one fixed step of 1
     %     oneshot   fixed steps 0.25, 0.5, 1 from epsilon 0 (4 revolutions)
     %     phase     theta0 = 0, 1/4, 1/2, 3/4 of P_K (4 revolutions)
     %     dc        Floquet dc = 0 (pinned), 1e-3, 1e-2, 0.1, 1, 10 (8 revolutions)
@@ -52,6 +54,7 @@ function table_out = phaseFreeFloquetSweep(sweep, options)
             base.revolutions = s.revolutions;
             base.slip_fraction = s.slip_fraction;
             base.perigee_index = s.perigee_index;
+            base.search_days = 35 + 28 * (s.perigee_index - 1);
             if isempty(basis)
                 probe = phaseFreeSupport.buildSetup(base);
                 basis = phaseFreeSupport.floquetBasis(probe.halo, probe.period, ...
@@ -96,6 +99,28 @@ function settings = sweepSettings(sweep, metrics)
                 v.slip_fraction = slip;
                 v.label = sprintf("slip=%g", slip);
                 variants = [variants, v]; %#ok<AGROW>
+            end
+        case "msigma_low"
+            for slip = [1e-3, 3e-4, 1e-4]
+                v = base;
+                v.slip_fraction = slip;
+                v.label = sprintf("slip=%g", slip);
+                variants = [variants, v]; %#ok<AGROW>
+            end
+        case "combo"
+            % Long span, stiff phase and a single Newton jump together.
+            for revolutions = [8, 16]
+                for slip = [0.1, 0.003]
+                    v = base;
+                    v.revolutions = revolutions;
+                    v.slip_fraction = slip;
+                    v.step_control = 'fixed';
+                    v.initial_step = 1;
+                    v.max_step = 1;
+                    v.max_iterations = 15;
+                    v.label = sprintf("revs=%d slip=%g step=1", revolutions, slip);
+                    variants = [variants, v]; %#ok<AGROW>
+                end
             end
         case "oneshot"
             for step = [0.25, 0.5, 1]
