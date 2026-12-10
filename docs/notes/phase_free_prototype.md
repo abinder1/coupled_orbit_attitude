@@ -144,8 +144,9 @@ kktSystem omits. Logs and scripts: `runs/phase_free_homotopy/*_floquet_dc_diagno
   5e-7, 7e-9, 5e-9 (quadratic).
 - Full continuation with exact Hxx: dc = 1e-3 reaches epsilon = 1 in three
   accepted steps, no rejections (Gauss-Newton stalled at 0.56). dc = 3e-4
-  (Gauss-Newton stalled at 0.34): rerunning after the crash (an earlier
-  run reached 0.93 before the machine went down). dc = 1e-4: **paused** to reduce machine
+  (Gauss-Newton stalled at 0.34) reaches epsilon = 1 in four accepted steps,
+  no rejections, smallest reduced eigenvalue 1.05e-4 at the end (18 min).
+  dc = 1e-4: **paused** to reduce machine
   load (it had reached 0.35 before the crash); restart later with
   `dcexact(1e-4)` from the diagnosis folder.
 - Cost: 12 extra cost evaluations per Jacobian, about 10x slower (20 min
