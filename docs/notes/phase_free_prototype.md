@@ -126,3 +126,29 @@ and Floquet d (as c with dc = ds = 0 and start pins). 90 runs; outputs in
 - Core fix on this branch (3d6abe3): the Kepler-time event in buildSetup is
   no longer terminal, so deval covers tau_1 + T (it failed at 12 revolutions).
   Port it to the Euclidean branch.
+
+### Exact H_xx test (2026-12-10)
+
+Test of the Gauss-Newton explanation for the small-dc stall, with
+`continuePhaseFree(..., 'hxx_mode', 'finite_difference')` (1fadaf1): Hxx is
+replaced by central differences of the Lagrangian gradient gx + Dc' gamma,
+which adds both the second-order flow terms and the constraint Hessian that
+kktSystem omits. Logs and scripts: `runs/phase_free_homotopy/*_floquet_dc_diagnosis/`.
+
+- At the dc = 1e-3 stall point (epsilon 0.5598, 8 revolutions) the exact and
+  Gauss-Newton Hxx differ by 0.17 (|Hxx| = 24); the difference is the same at
+  steps 1e-4 and 1e-5, and 2e-5 at epsilon = 0 where S = 0. The exact reduced
+  Hessian is positive definite (smallest eigenvalues 5.9e-5, 1.6e-4).
+- Fixed-epsilon Newton at epsilon 0.57 from that point: Gauss-Newton
+  residuals 1.8e-4, 5e-6, 1e-5, ... 1e-3 (diverges); exact Hxx 1.8e-4,
+  5e-7, 7e-9, 5e-9 (quadratic).
+- Full continuation with exact Hxx: dc = 1e-3 reaches epsilon = 1 in three
+  accepted steps, no rejections (Gauss-Newton stalled at 0.56). dc = 3e-4
+  (Gauss-Newton stalled at 0.34): rerunning after the crash (an earlier
+  run reached 0.93 before the machine went down). dc = 1e-4: **paused** to reduce machine
+  load (it had reached 0.35 before the crash); restart later with
+  `dcexact(1e-4)` from the diagnosis folder.
+- Cost: 12 extra cost evaluations per Jacobian, about 10x slower (20 min
+  against 2 min at 8 revolutions). A cheaper exact Hxx would need
+  second-order state-transition terms, or switching to the exact block only
+  when the corrector stops contracting.
