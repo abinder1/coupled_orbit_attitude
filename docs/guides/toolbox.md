@@ -20,12 +20,6 @@ quantities must use consistent physical or fixed-scaled length and time units.
 
 ## Halo multiple shooting
 
-`coa.orbit.haloCurve` builds a periodic CR3BP halo evaluator in Kepler time.
-It checks one-period closure to `1e-11` and returns states and optional first
-and second flow derivatives at wrapped phases. It restarts each evaluation
-from the nearest stored sample, so integration and closure errors can cause
-small numerical jumps at sample-selection seams and the period boundary.
-
 `coa.frame.lunarApsides(parameters, time_window)` finds lunar perigee and
 apogee epochs within the inclusive solver-time window. Its half-day scan
 uses the prepared ephemeris time scale; unscaled ephemerides use ET seconds.
@@ -44,11 +38,6 @@ before using the returned patches. `result.path`, `result.log`, and
 `result.options` retain the accepted points, attempts, and settings. The
 returned `patches.kepler_times` remain reference metadata, not recomputed
 Kepler times for the continued trajectory.
-For custom shooting costs, `coa.shooting.kktResidual` accepts `problem.cost_fn`
-and `problem.variable_count` instead of `reference` and `weights`; the cost
-callback supplies the gradient, sparse symmetric Hessian and scalar cost.
-The current callback has no epsilon argument and assumes the cost has no
-explicit epsilon dependence.
 Set the `progress_fn` field of the `continuation` struct to a function handle to receive each
 attempt's status; the circular demo prints these updates to the console.
 Accepted events also carry the corrected `unknowns`. A `progress_fn` field in
