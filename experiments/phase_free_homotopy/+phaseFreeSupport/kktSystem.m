@@ -14,6 +14,9 @@ function [residual, jacobian, d_epsilon, info, evaluation] = ...
     %   [H, A'; A, 0] with A = [Dc; Dp] and H = [Hxx, Hxd; Hxd', Hdd]
     %   (Gauss-Newton Hxx, exact Hxd; Hdd per hdd_mode); it omits the
     %   constraint Hessian gamma' d2c, as coa.shooting.kktResidual does.
+    %   With problem.hxx_mode = 'finite_difference' (step problem.hxx_step)
+    %   Hxx is instead the exact Lagrangian block d(gx + Dc' gamma)/dx by
+    %   central differences, which includes both dropped terms.
     %   d_epsilon is [gex; ged; dc/deps; 0] (eq:pff-epsilon), dropping the
     %   epsilon derivative of Dc' gamma. info has cost, constraint_norm,
     %   stationarity_norm, sigma_min and sigma_max; evaluation is the
@@ -45,7 +48,12 @@ function [residual, jacobian, d_epsilon, info, evaluation] = ...
     else
         Hdd = evaluation.Hdd_gn;
     end
-    H = [evaluation.Hxx, evaluation.Hxd; evaluation.Hxd', Hdd];
+    Hxx = evaluation.Hxx;
+    if nargout > 1 && isfield(problem, 'hxx_mode') && ...
+       strcmp(problem.hxx_mode, 'finite_difference')
+        Hxx = lagrangianHxx(setup, states, phase, epsilon, gamma, problem);
+    end
+    H = [Hxx, evaluation.Hxd; evaluation.Hxd', Hdd];
     H = sparse((H + H') / 2);
     jacobian = [H, A'; A, sparse(size(A, 1), size(A, 1))];
     d_epsilon = [evaluation.gex; evaluation.ged; evaluation.dc_deps; ...
@@ -55,6 +63,38 @@ function [residual, jacobian, d_epsilon, info, evaluation] = ...
                   'stationarity_norm', norm(stationarity, Inf), ...
                   'sigma_min', evaluation.sigma_min, ...
                   'sigma_max', evaluation.sigma_max, 'variable_count', nx + nd);
+end
+
+function hxx = lagrangianHxx(setup, states, phase, epsilon, gamma, problem)
+    % Exact state block of the Lagrangian Hessian, d(gx + Dc' gamma)/dx, by
+    % central differences. It is block diagonal by segment (gx and Dc' gamma
+    % at x_i depend only on x_i), so perturbing component j of every segment
+    % at once gives column j of every block: 12 cost evaluations. It adds the
+    % second-order flow terms Gauss-Newton drops and the constraint Hessian.
+    n = setup.n;
+    step = problem.hxx_step;
+    columns = zeros(6 * n, 6);
+    for j = 1:6
+        offset = zeros(6 * n, 1);
+        offset(j:6:end) = step;
+        plus = lagrangianGradient(setup, states + offset, phase, epsilon, gamma, ...
+                                  problem);
+        minus = lagrangianGradient(setup, states - offset, phase, epsilon, gamma, ...
+                                   problem);
+        columns(:, j) = (plus - minus) / (2 * step);
+    end
+    blocks = cell(n, 1);
+    for i = 1:n
+        blocks{i} = columns(6 * i - 5:6 * i, :);
+    end
+    hxx = sparse(blkdiag(blocks{:}));
+end
+
+function value = lagrangianGradient(setup, states, phase, epsilon, gamma, problem)
+    result = phaseFreeSupport.evaluateCost(setup, states, phase, epsilon, ...
+                                           'metric_fn', problem.metric_fn, ...
+                                           'm_sigma', problem.m_sigma);
+    value = result.gx + result.Dc' * gamma;
 end
 
 function [value, jacobian] = startPins(setup, states, pins)

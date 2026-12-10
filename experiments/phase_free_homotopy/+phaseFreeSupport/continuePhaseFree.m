@@ -15,6 +15,8 @@ function result = continuePhaseFree(setup, options)
     %     start_pins         k-by-6 P of eq:pff-mode-pins (default none)
     %     m_sigma            rate weight (setup.m_sigma)
     %     hdd_mode           'exact' (default) or 'gauss_newton' phase block
+    %     hxx_mode           'gauss_newton' (default) or 'finite_difference':
+    %                        exact Lagrangian state block (step hxx_step, 1e-5)
     %     residual_tolerance, step_tolerance   (setup.options values)
     %     continuation       struct of pseudoArclength options
     %                        (setup.options.continuation)
@@ -36,6 +38,11 @@ function result = continuePhaseFree(setup, options)
         options.m_sigma (1, 1) double {mustBePositive} = setup.m_sigma
         options.hdd_mode (1, :) char {mustBeMember(options.hdd_mode, ...
                                                    {'exact', 'gauss_newton'})} = 'exact'
+        options.hxx_mode (1, :) char {mustBeMember(options.hxx_mode, ...
+                                                   {'gauss_newton', ...
+                                                    'finite_difference'})} = ...
+            'gauss_newton'
+        options.hxx_step (1, 1) double {mustBePositive} = 1e-5
         options.residual_tolerance (1, 1) double {mustBePositive} = ...
             setup.options.residual_tolerance
         options.step_tolerance (1, 1) double {mustBePositive} = ...
@@ -51,7 +58,8 @@ function result = continuePhaseFree(setup, options)
     started = tic;
     problem = struct('setup', setup, 'metric_fn', options.metric_fn, ...
                      'm_sigma', options.m_sigma, 'start_pins', options.start_pins, ...
-                     'hdd_mode', options.hdd_mode);
+                     'hdd_mode', options.hdd_mode, 'hxx_mode', options.hxx_mode, ...
+                     'hxx_step', options.hxx_step);
     residual_fn = @(z, epsilon) phaseFreeSupport.kktSystem(z, epsilon, problem);
     nx = 6 * setup.n;
     nd = setup.n * setup.q;
