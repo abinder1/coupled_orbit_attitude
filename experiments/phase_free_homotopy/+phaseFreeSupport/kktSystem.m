@@ -9,8 +9,9 @@ function [residual, jacobian, d_epsilon, info, evaluation] = ...
     %   [x_1..x_n (6n); d (nq); gamma (6(n-1)); beta (k)], where p are the
     %   optional start pins P (L(tau_1) x_1 - h(theta_0)) = 0 of
     %   eq:pff-mode-pins (k-by-6 problem.start_pins, possibly empty).
-    %   problem has setup, metric_fn, m_sigma, start_pins and hdd_mode
-    %   ('exact' or 'gauss_newton'). The Jacobian is the sparse KKT matrix
+    %   problem has setup, metric_fn, m_sigma, start_pins, hdd_mode
+    %   ('exact' or 'gauss_newton') and optionally ode, the segment integration
+    %   tolerances (default setup.options.ode). The Jacobian is the sparse KKT matrix
     %   [H, A'; A, 0] with A = [Dc; Dp] and H = [Hxx, Hxd; Hxd', Hdd]
     %   (Gauss-Newton Hxx, exact Hxd; Hdd per hdd_mode); it omits the
     %   constraint Hessian gamma' d2c, as coa.shooting.kktResidual does.
@@ -29,9 +30,13 @@ function [residual, jacobian, d_epsilon, info, evaluation] = ...
     setup = problem.setup;
     [states, phase, gamma, beta] = phaseFreeSupport.splitUnknowns(setup, unknowns, ...
                                                                   problem.start_pins);
+    ode = setup.options.ode;
+    if isfield(problem, 'ode')
+        ode = problem.ode;
+    end
     evaluation = phaseFreeSupport.evaluateCost(setup, states, phase, epsilon, ...
                                                'metric_fn', problem.metric_fn, ...
-                                               'm_sigma', problem.m_sigma);
+                                               'm_sigma', problem.m_sigma, 'ode', ode);
     nx = 6 * setup.n;
     nd = numel(phase);
     [pin_value, pin_jacobian] = startPins(setup, states, problem.start_pins);

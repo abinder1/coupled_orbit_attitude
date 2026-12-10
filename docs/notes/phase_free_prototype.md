@@ -76,6 +76,7 @@ phase-free optimum has J = 1.41e-5 against 2.08e-5 synchronous, and the saved
 fixed-phase solution scores 1.72e-5 on this cost. |sigma| stays at or below
 2e-2, and the smallest reduced-Hessian eigenvalue stays positive along every
 path. Independent re-propagation gives continuity of 0.07 km or better. Open
-items: small m_sigma needs a mesh fine enough for its closure time, and the
-1e-9 polish stalls at the 3e-7 ODE noise floor on long runs. Run summary:
+item: small m_sigma needs a mesh fine enough for its closure time. The final
+1e-9 polish integrates the segments at 1e-12 (`polish_ode`); at the
+continuation's 3e-7 it stalled at the ODE noise floor on long runs. Run summary:
 `runs/phase_free_homotopy/SUMMARY_euclidean.md` (git-ignored).

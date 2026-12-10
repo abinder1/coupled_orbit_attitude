@@ -23,6 +23,10 @@ function result = continuePhaseFree(setup, options)
     %     diagnostics        re-evaluate accepted points for the history (true)
     %     polish_tolerance   Newton-polish the last point at fixed epsilon to
     %                        this residual and step (1e-9; [] skips)
+    %     polish_ode         segment integration tolerances for the polish,
+    %                        tighter than the continuation's so the polished
+    %                        point is a KKT point of the true dynamics
+    %                        (RelTol = AbsTol = 1e-12)
     %     progress_fn        callback per attempt (default prints one line)
     %   result has path (accepted points: epsilon, states 6-by-n, phase,
     %   multipliers), log, converged, reason, polish, final (last point,
@@ -50,14 +54,18 @@ function result = continuePhaseFree(setup, options)
         options.initial_epsilon (1, 1) double = 0
         options.diagnostics (1, 1) logical = true
         options.polish_tolerance double = 1e-9
+        options.polish_ode (1, 1) struct = odeset('RelTol', 1e-12, 'AbsTol', 1e-12)
         options.progress_fn = []
     end
 
     started = tic;
     problem = struct('setup', setup, 'metric_fn', options.metric_fn, ...
                      'm_sigma', options.m_sigma, 'start_pins', options.start_pins, ...
-                     'hdd_mode', options.hdd_mode);
+                     'hdd_mode', options.hdd_mode, 'ode', setup.options.ode);
     residual_fn = @(z, epsilon) phaseFreeSupport.kktSystem(z, epsilon, problem);
+    polish_problem = problem;
+    polish_problem.ode = options.polish_ode;
+    polish_fn = @(z, epsilon) phaseFreeSupport.kktSystem(z, epsilon, polish_problem);
     nx = 6 * setup.n;
     nd = setup.n * setup.q;
     nm = 6 * (setup.n - 1) + size(options.start_pins, 1);
@@ -138,21 +146,23 @@ function result = continuePhaseFree(setup, options)
     if options.diagnostics
         result.history = pathHistory(setup, problem, path);
     end
-    % Optional fixed-epsilon polish of the last point to a tight tolerance,
-    % which measures how far the continuation tolerance leaves it from the
-    % KKT point. A failed polish keeps the unpolished point.
+    % Optional fixed-epsilon polish of the last point to a tight residual with
+    % tight segment integration: the continuation's ODE tolerance leaves
+    % metre-level patch defects that a residual tolerance alone cannot remove.
+    % A failed polish keeps the unpolished point.
     last = path(end);
     final_unknowns = last.unknowns;
+    final_fn = residual_fn;
     result.polish = struct('requested', ~isempty(options.polish_tolerance));
     if result.polish.requested
-        [~, ~, ~, before] = residual_fn(last.unknowns, last.epsilon);
+        [~, ~, ~, before] = polish_fn(last.unknowns, last.epsilon);
         tolerance = options.polish_tolerance;
         [polished, newton] = ...
-            coa.shooting.newtonCorrect(residual_fn, last.unknowns, last.epsilon, ...
+            coa.shooting.newtonCorrect(polish_fn, last.unknowns, last.epsilon, ...
                                        'residual_tolerance', tolerance, ...
                                        'step_tolerance', tolerance, ...
                                        'max_iterations', 20);
-        [~, ~, ~, after] = residual_fn(polished, last.epsilon);
+        [~, ~, ~, after] = polish_fn(polished, last.epsilon);
         result.polish = struct('requested', true, 'converged', newton.converged, ...
                                'reason', newton.reason, ...
                                'iterations', newton.iterations, ...
@@ -170,9 +180,10 @@ function result = continuePhaseFree(setup, options)
                 result.polish.phase_change);
         if newton.converged
             final_unknowns = polished;
+            final_fn = polish_fn;
         end
     end
-    [~, ~, ~, ~, evaluation] = residual_fn(final_unknowns, last.epsilon);
+    [~, ~, ~, ~, evaluation] = final_fn(final_unknowns, last.epsilon);
     [states, phase] = phaseFreeSupport.splitUnknowns(setup, final_unknowns, ...
                                                      options.start_pins);
     result.final = struct('epsilon', last.epsilon, 'unknowns', final_unknowns, ...
