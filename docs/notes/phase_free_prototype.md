@@ -60,3 +60,22 @@ including `metric_fn`, `start_pins` and `m_sigma` returns the accepted path,
 final variables, cost history, the phase correction delta and diagnostics.
 The euclidean branch marks the commit that makes this usable with a message
 starting `Core ready:`.
+
+## Euclidean status (2026-12-09)
+
+The core (`Core ready:` commit `44b9694`) passes `tests/PhaseFreeEuclideanTest.m`
+(central differences on the DE440 setup for both a constant and a synthetic
+phase-dependent metric). The driver `phaseFreeEuclidean.m` and
+`phaseFreeEuclideanSweep.m` start at the first lunar perigee with W = I and
+m_sigma set from a slip fraction (eq:pfe-slip, default 0.1 of T). All 11 cases
+tried reached epsilon = 1 in three accepted steps with no rejection: 2, 4, 8
+and 16 revolutions (up to 193 days), slip fractions 0.01 to 1.0, 4 or 8
+segments per revolution, and exact or Gauss-Newton H_dd. The closed-form
+start is a root to 7e-9, so it needs no correction. At 2 revolutions the
+phase-free optimum has J = 1.41e-5 against 2.08e-5 synchronous, and the saved
+fixed-phase solution scores 1.72e-5 on this cost. |sigma| stays at or below
+2e-2, and the smallest reduced-Hessian eigenvalue stays positive along every
+path. Independent re-propagation gives continuity of 0.07 km or better. Open
+items: small m_sigma needs a mesh fine enough for its closure time, and the
+1e-9 polish stalls at the 3e-7 ODE noise floor on long runs. Run summary:
+`runs/phase_free_homotopy/SUMMARY_euclidean.md` (git-ignored).
