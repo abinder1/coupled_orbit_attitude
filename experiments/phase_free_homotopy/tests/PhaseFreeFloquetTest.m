@@ -96,7 +96,7 @@ classdef PhaseFreeFloquetTest < matlab.unittest.TestCase
             h_p = [h(4:6); coa.orbit.cr3bp(h, tc.mu)];
             W = metric_fn(theta);
             S = 1e-3 * [0.4; -0.2; 0.7; 0.1; -0.5; 0.3];
-            z = phaseFreeSupport.floquetFourierEval(tc.basis.zfit, theta);
+            z = phaseFreeSupport.fourierEval(tc.basis.zfit, theta);
             Z = reshape(z, 6, 6);
             c = Z * S;
             tc.verifyEqual(h_p' * W * h_p, tc.weights(1), 'RelTol', 1e-9);
@@ -112,7 +112,7 @@ classdef PhaseFreeFloquetTest < matlab.unittest.TestCase
             period = tc.basis.period;
             halo = @(u) deval(tc.basis.stm, mod(u, period), 1:6);
             theta = 0.37 * period;
-            e = phaseFreeSupport.floquetFourierEval(tc.basis.efit, theta);
+            e = phaseFreeSupport.fourierEval(tc.basis.efit, theta);
             y = reshape(e, 6, 6) * [0; 0.8; -0.5; 0.3; 0.6; -0.4];
             settings = optimset('TolX', 1e-15);
             window = theta + 0.01 * period * [-1, 1];
@@ -136,7 +136,7 @@ classdef PhaseFreeFloquetTest < matlab.unittest.TestCase
             weights = [3, 2, 0, 0, 10, 0];
             theta_0 = 0.21 * tc.basis.period;
             pins = phaseFreeSupport.floquetPins(tc.basis, weights, theta_0);
-            E = reshape(phaseFreeSupport.floquetFourierEval(tc.basis.efit, theta_0), ...
+            E = reshape(phaseFreeSupport.fourierEval(tc.basis.efit, theta_0), ...
                         6, 6);
             identity = eye(6);
             tc.verifyEqual(pins * E, identity([3, 4, 6], :), 'AbsTol', 1e-8);

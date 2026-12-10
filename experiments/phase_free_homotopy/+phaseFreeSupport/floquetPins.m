@@ -23,6 +23,6 @@ function pins = floquetPins(basis, weights, theta_0)
         error('phaseFreeSupport:floquetPins:PhaseOrFamily', ...
               'The phase and family weights d1 and d2 must be positive.');
     end
-    Z = reshape(phaseFreeSupport.floquetFourierEval(basis.zfit, theta_0), 6, 6);
+    Z = reshape(phaseFreeSupport.fourierEval(basis.zfit, theta_0), 6, 6);
     pins = Z(modes, :);
 end

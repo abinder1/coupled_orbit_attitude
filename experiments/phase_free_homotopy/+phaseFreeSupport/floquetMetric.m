@@ -26,11 +26,11 @@ end
 
 function [weight, weight_p, weight_pp] = evaluate(zfit, d_matrix, theta)
     if nargout == 1
-        Z = reshape(phaseFreeSupport.floquetFourierEval(zfit, theta), 6, 6);
+        Z = reshape(phaseFreeSupport.fourierEval(zfit, theta), 6, 6);
         weight = Z' * d_matrix * Z;
         return
     end
-    [z, z_p, z_pp] = phaseFreeSupport.floquetFourierEval(zfit, theta);
+    [z, z_p, z_pp] = phaseFreeSupport.fourierEval(zfit, theta);
     Z = reshape(z, 6, 6);
     Z_p = reshape(z_p, 6, 6);
     Z_pp = reshape(z_pp, 6, 6);
