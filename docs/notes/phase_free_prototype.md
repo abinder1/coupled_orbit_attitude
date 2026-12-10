@@ -63,7 +63,7 @@ starting `Core ready:`.
 
 ## Euclidean status (2026-12-09)
 
-The core (`Core ready:` commit `44b9694`) passes `tests/PhaseFreeEuclideanTest.m`
+The core (`Core ready:` commit `44b9694`) passes `tests/unit/experiments/PhaseFreeEuclideanTest.m`
 (central differences on the DE440 setup for both a constant and a synthetic
 phase-dependent metric). The driver `phaseFreeEuclidean.m` and
 `phaseFreeEuclideanSweep.m` start at the first lunar perigee with W = I and

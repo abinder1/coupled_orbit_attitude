@@ -19,11 +19,12 @@ classdef PhaseFreeEuclideanTest < matlab.unittest.TestCase
     methods (TestClassSetup)
 
         function buildProblem(tc)
-            here = fileparts(mfilename('fullpath'));
-            root = fileparts(fileparts(fileparts(here)));
+            root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
+            original_path = path;
             addpath(fullfile(root, 'toolbox'), ...
                     fullfile(root, 'external', 'ephem_integrator', 'toolbox'), ...
-                    fileparts(here));
+                    fullfile(root, 'experiments', 'phase_free_homotopy'));
+            tc.addTeardown(@path, original_path);
             options = phaseFreeSupport.defaultOptions();
             options.revolutions = 0.5;
             options.segments_per_revolution = 4;
