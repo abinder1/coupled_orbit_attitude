@@ -29,7 +29,8 @@ function result = continuePhaseFree(setup, options)
     %   polished if that converged, with its evaluateCost evaluation),
     %   history (table per accepted point:
     %   epsilon, cost, constraint_norm, stationarity_norm, sigma_min,
-    %   sigma_max, sigma_end, max_error, min_reduced_eig, max_reduced_eig),
+    %   sigma_max (signed range), sigma_abs_max, sigma_end, max_error,
+    %   min_reduced_eig, max_reduced_eig),
     %   start, settings and elapsed_seconds.
     %   (docs/derivations/phase_free_homotopy_euclidean.tex)
     arguments
@@ -184,7 +185,7 @@ function history = pathHistory(setup, problem, path)
     % Re-evaluate every accepted point for the cost and conditioning history.
     count = numel(path);
     columns = {'epsilon', 'cost', 'constraint_norm', 'stationarity_norm', ...
-               'sigma_min', 'sigma_max', 'sigma_end', 'max_error', ...
+               'sigma_min', 'sigma_max', 'sigma_abs_max', 'sigma_end', 'max_error', ...
                'min_reduced_eig', 'max_reduced_eig'};
     values = nan(count, numel(columns));
     nv = 6 * setup.n + setup.n * setup.q;
@@ -194,7 +195,8 @@ function history = pathHistory(setup, problem, path)
         [low, high] = reducedHessianRange(jacobian, nv);
         values(k, :) = [path(k).epsilon, info.cost, info.constraint_norm, ...
                         info.stationarity_norm, evaluation.sigma_min, ...
-                        evaluation.sigma_max, evaluation.sigma_end, ...
+                        evaluation.sigma_max, evaluation.sigma_abs_max, ...
+                        evaluation.sigma_end, ...
                         max(evaluation.nodes.error_norm), low, high];
     end
     history = array2table(values, 'VariableNames', columns);

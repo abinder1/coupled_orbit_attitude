@@ -16,7 +16,8 @@ function [residual, jacobian, d_epsilon, info, evaluation] = ...
     %   constraint Hessian gamma' d2c, as coa.shooting.kktResidual does.
     %   d_epsilon is [gex; ged; dc/deps; 0] (eq:pff-epsilon), dropping the
     %   epsilon derivative of Dc' gamma. info has cost, constraint_norm,
-    %   stationarity_norm, sigma_min and sigma_max; evaluation is the
+    %   stationarity_norm, sigma_min, sigma_max (signed range) and
+    %   sigma_abs_max; evaluation is the
     %   phaseFreeSupport.evaluateCost result.
     %   (docs/derivations/phase_free_homotopy_euclidean.tex)
     arguments
@@ -54,7 +55,8 @@ function [residual, jacobian, d_epsilon, info, evaluation] = ...
     info = struct('cost', evaluation.J, 'constraint_norm', norm(constraints, Inf), ...
                   'stationarity_norm', norm(stationarity, Inf), ...
                   'sigma_min', evaluation.sigma_min, ...
-                  'sigma_max', evaluation.sigma_max, 'variable_count', nx + nd);
+                  'sigma_max', evaluation.sigma_max, ...
+                  'sigma_abs_max', evaluation.sigma_abs_max, 'variable_count', nx + nd);
 end
 
 function [value, jacobian] = startPins(setup, states, pins)
