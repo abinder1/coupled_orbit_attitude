@@ -182,7 +182,7 @@ function result = evaluateCost(setup, states, phase, epsilon, options)
     result.sigma_min = min(node_sigma);
     result.sigma_max = max(abs(node_sigma));
     result.sigma_end = (nodes_all(segments(end).local)' * setup.end_dpsi) / ...
-                       rateAt(setup.mesh(end), setup.parameters);
+                       setup.mesh_rate(end);
     result.nodes = struct('t', node_t, 'theta', node_theta, 'delta', node_delta, ...
                           'sigma', node_sigma, 'error_norm', node_error, ...
                           'weighted_error', node_weighted, ...
@@ -208,9 +208,4 @@ function derivative = augmentedDerivative(time, augmented, epsilon, parameters)
         coa.shooting.homotopyDynamics(time, augmented(1:6), epsilon, parameters);
     derivative = [flow; reshape(jacobian * reshape(augmented(7:42), 6, 6), [], 1); ...
                   jacobian * augmented(43:48) + d_depsilon];
-end
-
-function rate = rateAt(time, parameters)
-    frame = coa.frame.scales(time, parameters);
-    rate = frame.rate;
 end
