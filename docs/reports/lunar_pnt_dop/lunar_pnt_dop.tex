@@ -1,0 +1,1322 @@
+% Copyright (c) 2026 Andrew Binder
+% !TEX program = pdflatex
+% Build: latexmk -pdf lunar_pnt_dop.tex (from this folder).
+\documentclass[11pt]{article}
+
+%%%%%%%%%%%%% Packages %%%%%%%%%%%%%
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath, amssymb, bm}
+\usepackage{booktabs, array, multirow}
+\usepackage{graphicx}
+\usepackage[font=small, labelfont=bf]{caption}
+\usepackage[numbers, sort&compress]{natbib}
+\usepackage{xcolor}
+\usepackage[colorlinks=true, linkcolor=blue!50!black, citecolor=blue!50!black,
+            urlcolor=blue!50!black]{hyperref}
+\usepackage{siunitx}
+\sisetup{group-separator={,}, group-minimum-digits=4}
+\setlength{\emergencystretch}{3em}
+\graphicspath{{figures/}}
+
+%%%%%%%%%%%%% Notation %%%%%%%%%%%%%
+\newcommand{\vect}[1]{\bm{#1}}
+\newcommand{\er}{\vect{e}_r}
+\newcommand{\eto}{\vect{e}_{t1}}
+\newcommand{\etb}{\vect{e}_{t2}}
+\newcommand{\los}{\vect{\ell}}
+\newcommand{\E}{\operatorname{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\original}{\textsc{[original]}}
+\newcommand{\assumed}{\textsc{[assumed]}}
+
+\title{Geometry-Limited Positioning at the Earth--Moon $L_1$ Point from
+Lunar PNT Sidelobes and Earth GPS Sidelobes:\\
+A Snapshot Dilution-of-Precision Study}
+\author{Andrew Binder\\
+\small School of Aeronautics and Astronautics, Purdue University}
+\date{Technical report, draft of \today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A spacecraft near the Earth--Moon $L_1$ point, about \SI{58000}{km} from the
+Moon and \SI{326000}{km} from the Earth, sits outside the service volume of
+both the planned lunar positioning, navigation and timing (PNT) systems and
+terrestrial GNSS. Any pseudorange it receives arrives through transmit
+sidelobes. This report asks how well such a user can position itself from
+geometry alone. We simulate the user's sky over one sidereal month for three
+published lunar constellations (an ESA Moonlight-like 24~h elliptical lunar
+frozen orbit, a JAXA LNSS-concept 12~h ELFO, and the NASA LCRNS reference
+constellation~3.1) and the 24-slot GPS baseline. We apply lunar and Earth
+occultation and a sweep of transmit off-boresight cutoffs, and compute
+snapshot dilution of precision (DOP) resolved along and across the Moon line
+of sight for six measurement models, with and without a receiver clock state.
+Three results stand out. First, with the only published lunar beam widths
+($15^\circ$ and $30^\circ$ about nadir), no lunar constellation ever provides
+an $L_1$ fix: the problem is deep sidelobe, not over-the-limb reception.
+Second, the narrow-cone heuristics, cross-track DOP $\propto 1/\theta$ and
+radial-with-clock DOP $\propto 1/\theta^2$, hold exactly in form (log--log
+slopes $-1.000$ and $-2.000$). We derive closed forms for their coefficients.
+Real sparse constellations sit 1.5--11 times above them. Third, combining
+lunar and GPS pseudoranges under one receiver clock cuts the radial DOP from
+$10^2$--$10^3$ to about $0.3$--$0.5$. The gain vanishes if the inter-system
+time offset must be estimated. A link budget built from measured GPS antenna patterns and the
+minimum transmit powers of the GNSS space service volume then shows that GPS
+alone gives no $L_1$ fix above 15~dB-Hz, while GPS, GLONASS, Galileo, BDS and
+QZSS together keep four or more satellites in view all month up to 23~dB-Hz.
+Mapping DOP through a sourced user range error budget gives snapshot
+$1\sigma$ errors of about 1--17~km radial and 0.2--2.6~km cross-track (lunar
+only, best case), 2.3--7.9~km and 70--190~m (all GNSS), and 3--35~m and
+45--650~m (lunar plus GNSS, shared clock).
+\end{abstract}
+
+\paragraph{Provenance.} Every number taken from the literature carries a
+citation. Every source is in the author's Zotero library (collection
+``JGCD 2026 Tether Instruments'', tag \texttt{lunar-pnt-dop}), and every DOI
+was checked against Crossref on 2026-12-11. Derivations, simulations and
+estimates that are this report's own work are marked \original; modeling
+choices without a source are marked \assumed. The simulation is
+\texttt{experiments/lunar\_pnt\_dop/lunarPntDopCheck.m}, and the results
+quoted here are from run \texttt{runs/lunar\_pnt\_dop/20261211\_001354}. The
+multi-GNSS link-budget results of Section~\ref{sec:gnss} come from
+\texttt{lunarPntGnssCheck.m}, run \texttt{20261211\_013240}.
+
+\tableofcontents
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Introduction}
+\label{sec:intro}
+
+The coupled orbit--attitude filter in this repository is demonstrated with a
+continuous-time (Kalman--Bucy) estimator that measures the positions of three
+tethered bodies near Earth--Moon $L_1$. The demonstration uses an isotropic
+measurement noise of \SI{10}{m} per axis and no receiver clock. That raises a
+practical question: where would such position information come from, and is
+an isotropic, clock-free model honest?
+
+The natural candidates are the lunar PNT systems now in development, namely
+ESA's Moonlight Lunar Communication and Navigation Service
+(LCNS)~\cite{grenier2022,venturatraveset2025}, NASA's Lunar Communications
+Relay and Navigation Systems (LCRNS)~\cite{ryden2025,brack2025} under the
+LunaNet framework~\cite{lnis2025,lsis2025}, and JAXA's Lunar Navigation
+Satellite System (LNSS)~\cite{murata2022,murata2026}, together with
+terrestrial GPS received far above its constellation. Neither class of system
+is designed for an $L_1$ user. The lunar systems point their antennas at the
+Moon's center and specify service only up to \SI{200}{km} altitude
+\cite{lnis2025}. GPS points at the Earth and specifies its space service
+volume (SSV) only to geosynchronous altitude \cite{icgssv2021}. An $L_1$ user
+is in the position of a geosynchronous satellite using GPS signals that spill
+past the Earth's limb, an approach that is now operational on GOES-R
+\cite{winkler2017} and that Magnetospheric Multiscale (MMS) has pushed to
+25~Earth radii \cite{winternitz2017navi,winternitz2017ion}. The Lunar GNSS
+Receiver Experiment (LuGRE) recently obtained GPS fixes at \SI{329982}{km},
+essentially the $L_1$ distance \cite{parker2026}.
+
+The concern is geometric. Seen from $L_1$, every lunar satellite lies within a
+narrow cone about the Moon direction, and every GPS satellite within a narrow
+cone about the opposite, Earth direction. An earlier internal note proposed
+two heuristics for a cone of half-angle $\theta$: cross-track errors grow like
+$1/\sin\theta$, and the radial position and the receiver clock become nearly
+degenerate, with radial dilution growing like $1/\theta^2$. Winternitz et
+al.\ give the published form of the same scaling for GPS users far above the
+constellation: lateral error grows linearly with distance $d$ and range/clock
+error grows like $d^2$ \cite{winternitz2019}. No source examined in this
+study analyzes $L_1$ users of the lunar systems.
+
+This report answers four questions:
+\begin{enumerate}
+\item How many lunar and GPS satellites can an $L_1$ user see, as a function
+  of how far off boresight their transmitters radiate usable power?
+\item What is the snapshot DOP along the Moon line and across it, with and
+  without a receiver clock state?
+\item Do the narrow-cone heuristics hold, and with what coefficients?
+\item What position accuracy does that imply, for lunar signals, for GPS
+  signals, and for the two combined?
+\end{enumerate}
+
+Section~\ref{sec:background} summarizes the relevant systems and flight
+results. Section~\ref{sec:geometry} sets up the geometry and orbits, and
+Section~\ref{sec:visibility} the visibility model. Section~\ref{sec:dop}
+develops the measurement model and DOP, and Section~\ref{sec:theory} derives
+the narrow-cone results analytically. Section~\ref{sec:setup} describes the
+simulation, Section~\ref{sec:results} presents the results,
+Section~\ref{sec:gnss} replaces the GPS cutoffs with a five-constellation
+link budget,
+Section~\ref{sec:accuracy} converts them to position accuracy,
+Section~\ref{sec:discussion} discusses implications and limitations, and
+Section~\ref{sec:conclusions} concludes.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Background}
+\label{sec:background}
+
+\subsection{Lunar PNT systems}
+
+All three providers use elliptical lunar frozen orbits (ELFOs) with apolune
+over the south pole, so that the service region sees satellites high in the
+sky for most of each orbit. Table~\ref{tab:constellations} lists the
+parameters used here. The LunaNet Augmented Forward Signal (AFS) is broadcast
+at \SI{2492.028}{MHz} \cite{lnis2025}. Its signal-in-space error (SISE)
+specification is \SI{40}{m} (95\%) in position \cite{lsis2025}. Provider
+design values are tighter: \SI{15}{m} per axis and \SI{10}{m} clock
+($1\sigma$) in ESA's lander study \cite{grenier2022}, \SI{20}{m}
+($2\sigma$) for Moonlight and the JAXA demonstrator \cite{melman2025,
+murata2026}, and \SI{13.43}{m} ($3\sigma$) for LCRNS \cite{gramling2025}.
+User targets are set only for lunar users: below \SI{10}{m} for a rover,
+\SI{50}{m} for a lander and \SI{100}{m} for a low-lunar-orbit spacecraft
+(95\%) \cite{venturatraveset2025}.
+
+No provider publishes a transmit pattern. The LSIS standard specifies received
+power at the lunar surface ($-160$ to \SI{-147}{dBW} for a \SI{0}{dBi}
+antenna) and notes that the signal ``may be transmitted outside the
+LNSP-defined service volume to enable opportunistic use'' \cite{lsis2025}.
+The only beam models in the literature are an isotropic \SI{0}{dBi} gain
+within \SI{30}{\degree} of boresight \cite{grenier2022} and a
+\SI{15}{\degree} semi-aperture cone \cite{sabatini2024}, both nadir-pointing.
+Melman et al.\ plot a full pattern graphically, without tabulated values
+\cite{melman2022}.
+
+\subsection{Earth GNSS far above the constellation}
+
+GPS satellites point their antennas at the Earth's center. The traditional
+L1 main beam is quoted as \SI{21.3}{\degree} half-power; the SSV reference
+off-boresight angle is \SI{23.5}{\degree} at L1 and \SI{26}{\degree} at L2/L5
+\cite{icgssv2021,donaldson2020}. Signals more than \SI{13.8}{\degree} off
+boresight clear the Earth's limb, and sidelobes sit 10--15~dB below the
+main-lobe peak \cite{donaldson2020}. Per-satellite IIR and IIR-M patterns,
+including the sidelobe region, are published by Lockheed Martin
+\cite{marquis2015,marquisslides2015}. Broadcast-ephemeris accuracy is
+excellent: the 2022 constellation's 95th-percentile user range error (URE)
+was \SI{1.13}{m} \cite{arlut2023}, against a specification of \SI{7.0}{m}
+(95\%) \cite{spsps2020}.
+
+Flight experience grows in a clear progression:
+\begin{itemize}
+\item GOES-R at geosynchronous orbit tracks sidelobes down to 17~dB-Hz, with
+  more than 11 satellites, DOP of 5--15, and a NASA $3\sigma$ estimate of
+  about \SI{50}{m} against a 100/75/75~m requirement \cite{winkler2017}.
+  Its clock is a temperature-sensitive oven oscillator, not a USO, and the
+  operational solution is about \SI{20}{m} nominally and \SI{30}{m} during
+  maneuvers \cite{ramsey2019}.
+\item MMS at 12~Earth radii ($R_E$) depends on sidelobes (GDOP often above 100;
+  removing sidelobes makes errors four times larger), and at 25~$R_E$ its
+  $1\sigma$ formal error peaks at about \SI{50}{m} near apogee with about
+  three signals \cite{winternitz2017navi,winternitz2017ion}.
+\item LuGRE obtained its first fix at \SI{329982}{km} and tracked to
+  \SI{433220}{km}. Its C/N$_0$ came in 7--12~dB below prediction, and
+  range errors were 0.1--1~km at GDOP $\approx 50$ \cite{parker2026}.
+  On the lunar surface, single-epoch fixes were off by about \SI{130}{km}
+  (67th percentile); batching 120 epochs of a static receiver with a known
+  altitude brings this to \SI{110}{m} (67th) and \SI{210}{m} (95th), but
+  without the altitude constraint the 67th percentile is \SI{5.8}{km}
+  \cite{kim2026}.
+\item Post-processed LuGRE snapshots show that other constellations matter
+  more than GPS sidelobes: at $51.7\,R_E$, the share of epochs with at
+  least four satellites rises from 8.7\% (GPS and Galileo) to 92.8\% (all
+  constellations, including SBAS) at a 26~dB-Hz threshold \cite{sciacca2026}.
+\end{itemize}
+Simulations at lunar distance with a high-gain antenna and a filter agree on
+the same picture. In a lunar libration-orbit concept with an ultra-stable oscillator (USO),
+the $3\sigma$ range formal error is 0.6--1.0~km (actual errors up to about
+\SI{1.5}{km}) and the lateral error 50--100~m, with spikes to about
+\SI{200}{m} \cite{winternitz2017ion}. In an NRHO the 3-RMS errors are
+202.9/31.3~m (range/lateral) with a USO and 8.5/30.5~m with a rubidium
+standard \cite{winternitz2019}. Capuano et al.\ report about \SI{14}{km}
+single-epoch error at GDOP $>1000$ near the Moon \cite{capuano2015} but
+\SI{80.5}{m} ($1\sigma$, 3D) with an adaptive orbital filter
+\cite{capuano2016}. The order-of-magnitude gap between snapshot and filtered
+results is a recurring theme below.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Geometry and orbits}
+\label{sec:geometry}
+
+\subsection{The user at $L_1$}
+
+In the circular restricted three-body problem with mass parameter
+$\mu = \mu_\text{M}/(\mu_\text{E} + \mu_\text{M})$, the collinear point $L_1$
+lies between the primaries at distance $\gamma D$ from the Moon, where $D$ is
+the Earth--Moon distance. With the barycentric rotating coordinate
+$x = 1 - \mu - \gamma$, the equilibrium condition
+$x - (1-\mu)/(x+\mu)^2 + \mu/(x-1+\mu)^2 = 0$ becomes
+\begin{equation}
+  (1 - \mu - \gamma) - \frac{1-\mu}{(1-\gamma)^2} + \frac{\mu}{\gamma^2} = 0,
+  \label{eq:l1}
+\end{equation}
+which is equivalent to the familiar quintic in $\gamma$. With
+$\mu_\text{E} = \SI{398600.4418}{km^3/s^2}$ and
+$\mu_\text{M} = \SI{4902.800066}{km^3/s^2}$ (DE440), $\mu = 0.0121506$ and
+$\gamma = 0.1509$, so the user is \SI{58019}{km} from the Moon's center for
+$D = \SI{384400}{km}$. The user is held fixed at this point in the rotating
+frame. A halo orbit about $L_1$ would move the user by up to a few tens of
+thousands of kilometres and change the cone half-angles; that is left for
+later work.
+
+\subsection{Frames}
+
+The simulation works in a Moon-centred inertial frame whose $z$ axis is
+normal to the Moon's orbit. The Earth circles the Moon at distance $D$ with
+the sidereal period of \SI{27.321661}{d}:
+\begin{equation}
+  \vect{r}_\text{E}(t) = D\,[\cos\omega t,\ \sin\omega t,\ 0]^\top,
+  \qquad \omega = 2\pi/T_\text{sid},
+  \qquad \vect{r}_u(t) = \gamma\,\vect{r}_\text{E}(t).
+\end{equation}
+The DOP results are resolved in a local frame attached to the user:
+\begin{equation}
+  \er = \frac{\vect{r}_u}{\|\vect{r}_u\|},\qquad
+  \eto = \frac{\hat{\vect{z}} \times \er}{\|\hat{\vect{z}} \times \er\|},\qquad
+  \etb = \er \times \eto .
+  \label{eq:local}
+\end{equation}
+Here $\er$ points from the Moon to the user (and on to the Earth), $\eto$ lies
+in the Moon's orbit plane, and $\etb$ is the orbit normal. In this report
+``radial'' or ``Moon-line'' means the $\er$ component and ``cross-track''
+means the $\eto$ and $\etb$ components.
+
+Two \assumed\ simplifications enter here. The lunar constellations' elements
+are given in each source's Moon-centred frame (lunar equator or principal
+axes at its epoch), and we take them directly in the frame above, which puts
+the lunar equator in the Moon's orbit plane. The true angle is about
+\SI{6.7}{\degree}. The GPS elements are Earth-equatorial, and we tilt the
+Earth's equator by the obliquity, \SI{23.44}{\degree}, about the frame's $x$
+axis. The true angle between the Earth's equator and the lunar orbit varies
+from \SI{18.3}{\degree} to \SI{28.6}{\degree} over 18.6 years. Neither choice
+changes the cone half-angles materially, since those are set by the orbit
+sizes. Each constellation's epoch phase relative to the Earth direction is
+also arbitrary; sampling a full sidereal month sweeps it.
+
+\subsection{Orbit propagation}
+
+Every satellite follows a two-body Keplerian orbit about its central body.
+Given semi-major axis $a$, eccentricity $e$, inclination $i$, right ascension
+of the ascending node $\Omega$, argument of periapsis $\omega_p$ and mean
+anomaly at epoch $M_0$, the mean anomaly is $M(t) = M_0 + n_k t$ with
+$n_k = \sqrt{\mu/a^3}$. Kepler's equation
+\begin{equation}
+  M = E - e\sin E
+\end{equation}
+is solved for the eccentric anomaly $E$ by Newton iteration, and the position
+is
+\begin{equation}
+  \vect{r} = R_z(\Omega)\,R_x(i)\,R_z(\omega_p)
+  \begin{bmatrix} a(\cos E - e) \\ a\sqrt{1-e^2}\,\sin E \\ 0 \end{bmatrix}.
+\end{equation}
+Sources that give a true anomaly $\nu_0$ are converted with
+$E_0 = 2\arctan\!\big(\sqrt{(1-e)/(1+e)}\tan(\nu_0/2)\big)$ and
+$M_0 = E_0 - e\sin E_0$. Two-body motion ignores Earth and solar
+perturbations of the lunar orbits and the Earth's oblateness for GPS. Over a
+month these perturbations shift satellite phases but not the overall
+geometry, which is what DOP depends on.
+
+\subsection{Constellations}
+
+Table~\ref{tab:constellations} summarizes the four constellations. Exact
+flight elements for Moonlight and LNSS are not published, so each lunar
+constellation is the closest published proxy:
+\begin{itemize}
+\item \textbf{Moonlight-like 24~h:} the four-satellite ELFO of Sesta et
+  al.\ (Table~1), described as ``in line with the parameters used for the
+  Moonlight project'' \cite{sesta2025}. The table does not say which
+  satellites share a plane; satellites 1--2 and 3--4 are taken as the two
+  planes, matching their paired inclinations, nodes and arguments of
+  periapsis \assumed.
+\item \textbf{LNSS-concept 12~h:} JAXA's baseline is eight satellites in two
+  ELFOs of about 12~h \cite{murata2022}. We use the 12~h design of
+  Bhamidipati et al.\ (Table~1, case A) \cite{bhamidipati2023}, which matches
+  that description. JAXA's own demonstrator is a 6~h circular polar orbit
+  \cite{murata2026,melman2025}; the 24~h ELFO sometimes attributed to LNSS
+  belongs to ESA's LCNS \cite{murata2026}.
+\item \textbf{LCRNS reference 3.1:} the five-satellite NASA reference
+  constellation, exact elements in Table~1 of \cite{ryden2025}, consistent
+  with the Intuitive Machines design of Brack et al.\ \cite{brack2025}.
+\item \textbf{GPS:} the 24-slot baseline of the SPS Performance Standard
+  (Tables 3.2-1 and 3.2-3) \cite{spsps2020}.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Constellations used in the simulation. $r_a = a(1+e)$ is the
+apoapsis radius and $\theta_a = \arcsin(r_a/\gamma D)$ the largest angle an
+apoapsis can subtend from the Moon direction as seen from $L_1$.}
+\label{tab:constellations}
+\small
+\begin{tabular}{@{}lccccccl@{}}
+\toprule
+Constellation & $N$ & $a$ [km] & $e$ & $i$ [deg] & $r_a$ [km] & $\theta_a$ [deg] & Source \\
+\midrule
+Moonlight-like 24 h & 4 & 9750.73 & 0.6383 & 52.12, 55.20 & \num{15975} & 16.0 & \cite{sesta2025} \\
+LNSS-concept 12 h & 8 & 6143 & 0.6 & 51.7 & \num{9829} & 9.8 & \cite{bhamidipati2023} \\
+LCRNS ref.\ 3.1 & 5 & \num{11305}--\num{11326} & 0.692 & 52.5--59.4 & \num{19163} & 19.3 & \cite{ryden2025} \\
+GPS 24-slot & 24 & 26559.8 & 0 & 55 & \num{26560} & -- & \cite{spsps2020} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Visibility model}
+\label{sec:visibility}
+
+A satellite at $\vect{r}_s$ is usable at time $t$ if its line of sight to the
+user clears the occulting bodies and the user lies within the transmitter's
+usable beam. Link closure (received power against receiver sensitivity) is
+not modelled; the off-boresight cutoff stands in for it.
+
+\paragraph{Occultation.} Let $\vect{c}$ be the center of a body of radius $R$
+and let the segment from satellite to user be
+$\vect{p}(\lambda) = \vect{r}_s + \lambda(\vect{r}_u - \vect{r}_s)$,
+$\lambda \in [0,1]$. The closest point to the body's center is at
+\begin{equation}
+  \lambda^* = \operatorname{clip}_{[0,1]}
+  \frac{(\vect{c} - \vect{r}_s)\cdot(\vect{r}_u - \vect{r}_s)}
+       {\|\vect{r}_u - \vect{r}_s\|^2},
+\end{equation}
+and the line of sight is clear if $\|\vect{p}(\lambda^*) - \vect{c}\| >
+R + h$, where $h$ is a grazing margin. For the Moon, $h = \SI{50}{km}$
+\cite{sabatini2024}. For the Earth, $h = \SI{100}{km}$ \assumed, roughly
+the ionosphere's dense region, which matters little because GPS signals near
+the limb fall inside the cutoffs anyway. Each test checks both bodies.
+
+\paragraph{Off-boresight cutoff.} Both systems point their antennas at their
+central body's center \cite{grenier2022,melman2022,donaldson2020}. The
+off-boresight angle seen at the satellite is
+\begin{equation}
+  \alpha_\text{ob} = \arccos
+  \frac{(\vect{c} - \vect{r}_s)\cdot(\vect{r}_u - \vect{r}_s)}
+       {\|\vect{c} - \vect{r}_s\|\,\|\vect{r}_u - \vect{r}_s\|},
+\end{equation}
+and the satellite is usable if $\alpha_\text{ob} \le \alpha_\text{max}$. The
+cutoff $\alpha_\text{max}$ is swept, because it is the least known input:
+\begin{itemize}
+\item lunar: $15^\circ$ \cite{sabatini2024} and $30^\circ$
+  \cite{grenier2022} are the published beam models; $45^\circ$, $60^\circ$,
+  $90^\circ$ and $180^\circ$ (no cutoff, occultation only) are \assumed\
+  sidelobe reaches;
+\item GPS: $23.5^\circ$, the SSV L1 reference angle \cite{icgssv2021};
+  $40^\circ$, $60^\circ$ and $90^\circ$ are \assumed\ sidelobe reaches, to be
+  checked against the measured patterns \cite{marquis2015,marquisslides2015,
+  donaldson2020}.
+\end{itemize}
+The cutoff is an absolute angle, not an angle beyond the limb. At
+$\alpha_\text{max} = 180^\circ$ the result is purely geometric: it is the best
+an $L_1$ user could ever do with a given constellation.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Measurement model and dilution of precision}
+\label{sec:dop}
+
+\subsection{Linearized pseudoranges}
+
+A pseudorange from satellite $k$ of system $s(k)$ is
+\begin{equation}
+  \rho_k = \|\vect{r}_k - \vect{r}_u\| + c\,b_u + c\,\delta_{s(k)} + \varepsilon_k,
+  \label{eq:pseudorange}
+\end{equation}
+where $b_u$ is the receiver clock bias, $\delta_s$ an offset between system
+$s$'s time and the receiver's reference time, and $\varepsilon_k$ the user
+range error (UERE), comprising signal-in-space error and receiver noise.
+Linearizing about a nominal position with the unit line of sight
+$\los_k = (\vect{r}_k - \vect{r}_u)/\|\vect{r}_k - \vect{r}_u\|$ gives
+\begin{equation}
+  \delta\rho_k = -\los_k^\top \delta\vect{r}_u + \vect{h}_k^\top \vect{b}
+  + \varepsilon_k ,
+\end{equation}
+where $\vect{b}$ collects the clock states and $\vect{h}_k$ is row $k$ of a
+clock design matrix. Stacking $n$ measurements, the geometry matrix is
+\begin{equation}
+  G = \begin{bmatrix} -\los_1^\top & \vect{h}_1^\top \\
+                      \vdots & \vdots \\
+                      -\los_n^\top & \vect{h}_n^\top \end{bmatrix}
+  \in \mathbb{R}^{n \times (3 + m)},
+\end{equation}
+with the lines of sight expressed in the local frame \eqref{eq:local}.
+
+\subsection{DOP}
+
+For independent, equal-variance errors $\varepsilon_k \sim
+\mathcal{N}(0,\sigma_\text{UERE}^2)$, the least-squares estimate has
+covariance $\sigma_\text{UERE}^2 Q$ with
+\begin{equation}
+  Q = (G^\top G)^{-1}.
+  \label{eq:Q}
+\end{equation}
+The dilutions of precision are square roots of diagonal elements and sums of
+them:
+\begin{equation}
+  \text{DOP}_r = \sqrt{Q_{11}},\quad
+  \text{DOP}_{t1} = \sqrt{Q_{22}},\quad
+  \text{DOP}_{t2} = \sqrt{Q_{33}},\quad
+  \text{DOP}_\perp = \sqrt{Q_{22} + Q_{33}},
+\end{equation}
+\begin{equation}
+  \text{PDOP} = \sqrt{Q_{11}+Q_{22}+Q_{33}},\qquad
+  \text{GDOP} = \sqrt{\operatorname{tr} Q}.
+\end{equation}
+$\text{DOP}_r$ is the Moon-line DOP and $\text{DOP}_\perp$ the
+root-sum-square (rss) cross-track DOP. The $1\sigma$ position error along a
+local axis is that axis's DOP times $\sigma_\text{UERE}$. A sample counts as
+\emph{available} if $n \ge 3 + m$ and the reciprocal condition number of
+$G^\top G$ exceeds $10^{-15}$; DOP statistics are taken over available
+samples only.
+
+\subsection{Six measurement models}
+
+Table~\ref{tab:cases} defines the cases. They differ in which satellites
+enter $G$ and in the clock columns.
+
+\begin{table}[t]
+\centering
+\caption{Measurement models. $\vect{1}$ is a column of ones;
+$\vect{1}_\text{G}$ is one on GPS rows and zero on lunar rows.}
+\label{tab:cases}
+\small
+\begin{tabular}{@{}lll p{6.2cm}@{}}
+\toprule
+Case & Satellites & Clock columns & Interpretation \\
+\midrule
+lunar & lunar & none & receiver clock known (e.g.\ synchronized atomic clock) \\
+lunar\_clock & lunar & $\vect{1}$ & standard single-system fix \\
+gps\_clock & GPS & $\vect{1}$ & standard single-system fix \\
+combined & both & none & both clocks known \\
+combined\_clock & both & $\vect{1}$ & one receiver clock; lunar time tied to GPS time \\
+combined\_offset & both & $[\vect{1},\ \vect{1}_\text{G}]$ & receiver clock plus estimated inter-system offset \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The combined\_offset case drops the offset column whenever one system has no
+satellite in view, since the offset is then unobservable and irrelevant. The
+case distinction matters because LunaNet defines its own time scale; whether
+a user can treat the lunar-to-GPS offset as known is a system-design question
+outside this report.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Narrow-cone theory}
+\label{sec:theory}
+
+This section is \original. It explains the structure behind the simulated
+numbers and gives closed forms for the heuristics.
+
+\subsection{Lines of sight in a cone}
+
+Let the satellites lie in a cone of half-angle $\theta$ about $-\er$ (toward
+the Moon). Write each line of sight as
+\begin{equation}
+  \los_k = [-c_k,\ s_k\cos\phi_k,\ s_k\sin\phi_k]^\top,\qquad
+  c_k = \cos\alpha_k,\ s_k = \sin\alpha_k,
+\end{equation}
+where $\alpha_k \in [0,\theta]$ is the angle from the cone axis and $\phi_k$
+the azimuth about it. Row $k$ of $G$ is then
+$[\,c_k,\ -s_k\cos\phi_k,\ -s_k\sin\phi_k,\ \vect{h}_k^\top]$. Every radial
+entry is close to one. That single fact explains both heuristics: the radial
+column is nearly identical to the clock column $\vect{1}$, and the cross-track
+columns are small, of order $\theta$.
+
+\subsection{Expected normal matrix for a filled cone}
+
+Suppose the lines of sight are uniform in solid angle inside the cone. Then
+$c = \cos\alpha$ is uniform on $[c_0, 1]$ with $c_0 = \cos\theta$, and $\phi$
+is uniform on $[0, 2\pi)$, independent of $c$. The moments are
+\begin{equation}
+  \E[c] = \frac{1 + c_0}{2},\qquad
+  \E[c^2] = \frac{1 + c_0 + c_0^2}{3},\qquad
+  \Var(c) = \frac{(1 - c_0)^2}{12},
+\end{equation}
+and $\E[s^2\cos^2\phi] = \E[s^2\sin^2\phi] = (1 - \E[c^2])/2$, with all
+moments odd in $\cos\phi$ or $\sin\phi$ vanishing. For $n$ satellites and one
+clock column, the expected normal matrix is therefore
+\begin{equation}
+  \E[G^\top G] = n
+  \begin{bmatrix}
+    \E[c^2] & 0 & 0 & \E[c] \\
+    0 & \tfrac{1}{2}(1-\E[c^2]) & 0 & 0 \\
+    0 & 0 & \tfrac{1}{2}(1-\E[c^2]) & 0 \\
+    \E[c] & 0 & 0 & 1
+  \end{bmatrix}.
+  \label{eq:normal}
+\end{equation}
+The cross-track block decouples from the radial--clock block.
+
+\paragraph{Cross-track DOP.} Inverting the diagonal cross-track block gives,
+per axis,
+\begin{equation}
+  \text{DOP}_{t1} = \text{DOP}_{t2}
+  = \left[\frac{n}{2}\big(1 - \E[c^2]\big)\right]^{-1/2}
+  = \left[\frac{n}{6}(1 - c_0)(2 + c_0)\right]^{-1/2}
+  \;\approx\; \frac{2}{\theta\sqrt{n}}\quad(\theta \ll 1).
+  \label{eq:cross}
+\end{equation}
+The scaling is $1/\theta$, as the heuristic says, but the coefficient is $2$
+rather than $1$, and the $1/\sqrt{n}$ factor is explicit. At
+$\theta = 9^\circ$ the per-axis cross-track DOP is about $12.7/\sqrt{n}$, not
+the ``$1/\sin 9^\circ \approx 6.4$'' of the heuristic. A ring of $n-1$
+satellites on the cone edge plus one on the axis is the best geometry for
+cross-track; there $\text{DOP}_{t1} = [\tfrac{1}{2}(n-1)\sin^2\theta]^{-1/2}
+\approx \sqrt{2}/(\theta\sqrt{n})$.
+
+\paragraph{Radial DOP without a clock.} With no clock column the radial entry
+is simply $[n\,\E[c^2]]^{-1/2} \approx 1/\sqrt{n}$. Ranging along the Moon
+line is excellent when the clock is known; this is why the ``lunar'' case in
+Section~\ref{sec:results} has radial DOP below one.
+
+\paragraph{Radial DOP with a clock.} The radial--clock block of
+\eqref{eq:normal} has inverse with $(1,1)$ element
+$1/\big(n(\E[c^2] - \E[c]^2)\big) = 1/(n\Var(c))$. Hence
+\begin{equation}
+  \text{DOP}_r = \frac{1}{\sqrt{n\,\Var(c)}}
+  = \frac{\sqrt{12}}{(1 - \cos\theta)\sqrt{n}}
+  \;\approx\; \frac{4\sqrt{3}}{\theta^2\sqrt{n}}\quad(\theta \ll 1).
+  \label{eq:radial}
+\end{equation}
+This makes the degeneracy precise. With a clock, the radial position is
+determined only by the \emph{spread} of $\cos\alpha$ across the satellites,
+and that spread is of order $\theta^2$. The same algebra holds for any
+geometry, not just a filled cone:
+\begin{equation}
+  \text{DOP}_r^{-2} \;\le\; \sum_k (c_k - \bar{c})^2
+  \qquad\text{(equality when cross-track couplings vanish)},
+\end{equation}
+where $\bar{c}$ is the sample mean; coupling to the cross-track axes can only remove radial information. A clock offset adds the same amount to
+every pseudorange, and so does a radial shift, to within $1 - \cos\alpha_k
+\approx \alpha_k^2/2$. At $\theta = 10^\circ$, $1 - \cos\theta = 0.015$, and
+equation~\eqref{eq:radial} gives $\text{DOP}_r \approx 228/\sqrt{n}$.
+
+\paragraph{Random geometries.} Equations~\eqref{eq:cross} and
+\eqref{eq:radial} invert the \emph{expected} normal matrix. For a random
+geometry, $\E[(G^\top G)^{-1}] \succeq (\E[G^\top G])^{-1}$ by Jensen's
+inequality for the matrix inverse, so the median DOP of random draws lies
+somewhat above the closed forms. Real constellations, with four to eight
+satellites that bunch together during parts of each orbit, lie further above.
+
+\subsection{Combining two antiparallel cones}
+
+\paragraph{One shared clock.} GPS lines of sight from $L_1$ point the other
+way, along $+\er$ within a cone of a few degrees. Their radial entries are
+close to $-1$. In the idealized limit where lunar entries are exactly $+1$
+($n_\ell$ satellites) and GPS entries exactly $-1$ ($n_g$ satellites), the
+spread of the radial column is
+\begin{equation}
+  \Var(c) = 1 - \left(\frac{n_\ell - n_g}{n}\right)^2
+          = \frac{4 n_\ell n_g}{n^2},
+  \qquad
+  \text{DOP}_r = \frac{1}{\sqrt{n\Var(c)}}
+               = \frac{1}{2}\sqrt{\frac{n_\ell + n_g}{n_\ell n_g}} .
+  \label{eq:antiparallel}
+\end{equation}
+For five lunar and thirteen GPS satellites this gives $0.26$. The two
+systems' clocks cancel against each other: the receiver clock adds equally to
+both, while a radial shift adds to one and subtracts from the other.
+
+\paragraph{Estimated inter-system offset.} With the offset column
+$\vect{1}_\text{G}$, the clock columns span the indicator vectors of each
+system separately, so each system effectively has its own clock. Eliminating
+the clocks, the position information is the sum of the two systems' Schur
+complements,
+\begin{equation}
+  S = S_\ell + S_g,\qquad
+  S_s = G_{p,s}^\top G_{p,s} - \frac{1}{n_s} G_{p,s}^\top \vect{1}\vect{1}^\top G_{p,s},
+\end{equation}
+where $G_{p,s}$ is the position block of system $s$. Each $S_s$ is nearly
+singular along $\er$, by the argument behind \eqref{eq:radial}. Their sum
+remains weak along $\er$, so the antiparallel benefit of
+\eqref{eq:antiparallel} is lost. The radial DOP improves only to roughly the
+weaker of the two single-system values divided by a modest factor.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Simulation setup}
+\label{sec:setup}
+
+The simulation samples the geometry every \SI{600}{s} for one sidereal month
+(\num{3935} epochs). One month spans every constellation period (12--30~h)
+many times and the full rotation of the Earth direction relative to the
+lunar orbit planes. At each epoch it propagates all satellites, applies the
+visibility model for every combination of lunar cutoff (six values) and GPS
+cutoff (four values), and evaluates the six cases of Table~\ref{tab:cases}.
+For each lunar constellation it also records the widest visible line of
+sight from the Moon direction, $\theta_\text{max}$, which serves as the
+effective cone half-angle when comparing with Section~\ref{sec:theory}.
+
+Separately, a Monte Carlo sweep tests the narrow-cone theory in isolation.
+For $n = 6$ satellites and 25 half-angles from $0.5^\circ$ to $60^\circ$, it
+draws 2000 filled-cone geometries per half-angle (fixed seed) and records the
+median DOP. It also evaluates the deterministic ring-plus-axis geometry and
+the closed forms~\eqref{eq:cross} and \eqref{eq:radial}.
+
+\paragraph{Verification.} Before the production run, the DOP routine
+reproduced the textbook tetrahedron (four satellites at the vertices of a
+regular tetrahedron plus a clock) with $\text{GDOP} = 1.581$ and
+$\text{PDOP} = 1.500$. The cone sweep reproduced slopes of $-0.996$ and
+$-2.009$ in a smoke test, and $-1.000$ and $-2.000$ in the production run
+($\theta \le 10^\circ$). The GPS orbit radius was checked to be exact.
+
+\paragraph{Implementation.} The code is MATLAB, under
+\texttt{experiments/lunar\_pnt\_dop/}: \texttt{keplerPositions} (orbits),
+\texttt{visibleSatellites} (occultation and cutoff), \texttt{dopMetrics}
+(equation~\eqref{eq:Q} and the DOP definitions), \texttt{coneSweep}
+(Section~\ref{sec:theory}), \texttt{runCheck} (the month-long sweep) and
+\texttt{dopOptions} (every parameter with its source). The run takes a few
+minutes on one MATLAB process.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Results}
+\label{sec:results}
+
+\subsection{The sky from $L_1$}
+
+Figure~\ref{fig:sky} shows each lunar constellation's satellites as seen from
+$L_1$ over one constellation period, in angles from the Moon direction. The
+Moon's disk subtends only $1.7^\circ$. The satellites trace their orbits in a
+field a few degrees to $\pm 15^\circ$ across: the Moonlight-like and LCRNS
+orbits reach about $10^\circ$--$15^\circ$ out-of-plane at apolune, and the
+LNSS-concept orbits stay within about $7^\circ$. Apolune lies over the lunar
+south pole, so the out-of-plane excursions are mostly negative.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{sky.png}
+\caption{Lunar satellites seen from $L_1$ over one constellation period
+(\SI{600}{s} samples), plotted as the in-plane ($\eto$) and out-of-plane
+($\etb$) angles from the Moon direction. Grey: not usable; blue: usable with
+the published \SI{30}{\degree} beam model \cite{grenier2022}; shaded disk:
+the Moon. Only short arcs just past the limb, where a satellite on the far
+side looks back through its beam edge, are ever usable.}
+\label{fig:sky}
+\end{figure}
+
+The blue points show the decisive result. With the \SI{30}{\degree} beam
+model, the only usable satellites are those just beyond the lunar limb on the
+far side of the Moon, whose nadir beam edge happens to point toward $L_1$.
+Every satellite on the near side, between the Moon and the user, points its
+antenna away from the user. Its off-boresight angle toward $L_1$ is large:
+near $180^\circ$ for a satellite directly between the Moon and $L_1$, and
+about $74^\circ$ at the largest elongation.
+
+\subsection{Satellites in view}
+
+Table~\ref{tab:visibility} gives the fraction of the month with at least one
+and at least four lunar satellites usable, for each lunar cutoff.
+
+\begin{table}[t]
+\centering
+\caption{Share of the month with at least 1 and at least 4 usable lunar
+satellites, by transmit cutoff (maximum count in parentheses where below 4).
+The 15° and 30° cutoffs are the published beam models.}
+\label{tab:visibility}
+\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Lunar cutoff & Moonlight-like $\ge1$ / $\ge4$ & LNSS 12 h $\ge1$ / $\ge4$ & LCRNS $\ge1$ / $\ge4$ \\
+\midrule
+$15^\circ$ \cite{sabatini2024} & 0.3\% / 0\% (1) & 0\% / 0\% (0) & 0.2\% / 0\% (1) \\
+$30^\circ$ \cite{grenier2022}  & 11\% / 0\% (2) & 12\% / 0\% (2) & 11\% / 0\% (2) \\
+$45^\circ$ & 49\% / 0\% (2) & 84\% / 0\% (2) & 73\% / 0\% (2) \\
+$60^\circ$ & 83\% / 0\% (2) & 100\% / 4\% & 98\% / 0\% (3) \\
+$90^\circ$ & 99\% / 8\% & 100\% / 93\% & 100\% / 27\% \\
+none ($180^\circ$) & 100\% / 96\% & 100\% / 100\% & 100\% / 100\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+With either published beam model, no constellation ever provides the four
+satellites needed for a fix with a clock, or even three for a fix without
+one. A usable service at $L_1$ needs transmit gain that remains usable to
+about $60^\circ$--$90^\circ$ off boresight for the LNSS-concept
+constellation and beyond $90^\circ$ for Moonlight and LCRNS. The difference
+follows from orbit size: LNSS's smaller orbits keep its satellites closer to
+the Moon's direction, so they are seen at smaller off-boresight angles.
+
+For GPS the picture is similar. With the \SI{23.5}{\degree} SSV angle, at
+least one GPS satellite is usable 56\% of the time but four never are. With
+cutoffs of $40^\circ$, $60^\circ$ and $90^\circ$, four or more are usable
+26\%, 99.7\% and 100\% of the time, with median counts of 3, 7 and 13. This is
+consistent with the pre-flight LuGRE analysis, which expected an average of
+4--5 visible satellites at 62~$R_E$ \cite{konitzer2022}, and with the SSV
+handbook's finding of zero availability beyond about 30~$R_E$ for main-lobe
+signals at 20~dB-Hz \cite{icgssv2021}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\textwidth]{in_view.png}
+\caption{Satellites in view from $L_1$ over the first three days, in the
+best-case geometry: no lunar cutoff (occultation only) and GPS usable to
+\SI{90}{\degree} off boresight.}
+\label{fig:inview}
+\end{figure}
+
+Figure~\ref{fig:inview} shows the best case over three days. The LNSS-concept
+constellation shows 7--8 satellites, alternating at its 12~h period as one
+satellite passes behind the Moon. LCRNS holds 5 with brief drops to 4, and
+the Moonlight-like constellation holds 4 with drops to 3 and, briefly, 2. GPS
+shows 10--15. Even with no transmit cutoff at all, the four-satellite
+Moonlight-like constellation is short of satellites part of the time.
+
+\subsection{DOP time histories}
+
+Figure~\ref{fig:doptime} shows the radial and cross-track DOP in the same
+best-case geometry for four cases. Three features stand out.
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.92\textwidth]{dop_time.png}
+\caption{Radial (Moon-line, left) and rss cross-track (right) DOP over the
+first three days, no lunar cutoff, GPS cutoff \SI{90}{\degree}. Orange:
+lunar with clock; blue: lunar without clock; green: lunar plus GPS with one
+clock; black: lunar plus GPS with clock and inter-system offset. Gaps mark
+samples with too few satellites.}
+\label{fig:doptime}
+\end{figure}
+
+First, the lunar-with-clock radial DOP (orange) is two to five orders of
+magnitude above the lunar-without-clock value (blue). This is the
+radial--clock degeneracy of equation~\eqref{eq:radial}, made visible. Spikes
+reach $10^4$--$10^5$ for the Moonlight-like constellation when its four
+satellites bunch on one side of the Moon.
+
+Second, adding GPS with a shared clock (green) brings the radial DOP below
+one for all constellations, well below even the lunar-without-clock curve.
+The antiparallel geometry of equation~\eqref{eq:antiparallel} is at work.
+Cross-track DOP also improves, to 5--8, because GPS adds a second, slightly
+different cone.
+
+Third, estimating the inter-system offset (black) puts the radial DOP back
+near $10^2$. It is better than lunar alone, but by one order of magnitude,
+not three. The cross-track DOP is barely affected: the offset couples only to
+the radial direction.
+
+The slow decline of the LNSS-concept lunar-with-clock DOP over three days
+reflects the Earth direction (and hence $L_1$) rotating relative to the
+constellation's orbit planes. The full month samples all orientations.
+
+\subsection{Sensitivity to the lunar cutoff}
+
+Figure~\ref{fig:cutoff} shows median DOP against lunar cutoff with the GPS
+main lobe only ($23.5^\circ$). Missing points are cutoffs at which a case is
+never available. The lunar-with-clock case first appears at $60^\circ$ (LNSS)
+or $90^\circ$ (Moonlight, LCRNS), and its radial median stays in the hundreds.
+The one-clock combined case is available at more cutoffs because GPS
+contributes one or two satellites, but its availability at small cutoffs is
+tiny: 0.1--0.2\% at $30^\circ$ and 1--5\% at $45^\circ$--$60^\circ$. The
+medians at those cutoffs describe rare epochs, not a service.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\textwidth]{cutoff_sweep.png}
+\caption{Median radial and cross-track DOP against the lunar transmit cutoff,
+GPS cutoff \SI{23.5}{\degree}. Medians are over available samples only; see
+Table~\ref{tab:visibility} and the text for availability.}
+\label{fig:cutoff}
+\end{figure}
+
+\subsection{GPS sidelobe reach and the combined solution}
+
+Table~\ref{tab:best} collects median (95th percentile) DOP in the best-case
+lunar geometry with GPS usable to $90^\circ$. Table~\ref{tab:gpssweep} shows
+how the combined solutions depend on the GPS cutoff.
+
+\begin{table}[t]
+\centering
+\caption{Median (95th percentile) DOP, no lunar cutoff, GPS cutoff
+\SI{90}{\degree}. ``Radial'' is the Moon line; ``cross'' is rss
+cross-track.}
+\label{tab:best}
+\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Case & Moonlight-like radial / cross & LNSS 12 h radial / cross & LCRNS radial / cross \\
+\midrule
+lunar, no clock & 2.3 (11) / 19 (58) & 0.66 (0.85) / 9.1 (10) & 0.90 (1.6) / 6.6 (9.5) \\
+lunar, clock & 693 (\num{13000}) / 102 (\num{1630}) & 232 (482) / 20 (45) & 92 (268) / 17 (49) \\
+GPS only, clock & \multicolumn{3}{c}{314 (425) / 8.8 (9.9), all constellations} \\
+combined, one clock & 0.51 (0.73) / 7.0 (8.2) & 0.29 (0.33) / 6.1 (6.6) & 0.40 (0.57) / 5.2 (5.9) \\
+combined, clock + offset & 105 (291) / 7.5 (8.8) & 101 (146) / 7.0 (7.7) & 42 (62) / 6.7 (7.5) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Combined solutions against GPS cutoff, no lunar cutoff: availability
+and median radial / cross DOP. GPS alone needs a cutoff of at least $60^\circ$
+for near-continuous service.}
+\label{tab:gpssweep}
+\small
+\begin{tabular}{@{}llccc@{}}
+\toprule
+GPS cutoff & Case & Moonlight-like & LNSS 12 h & LCRNS \\
+\midrule
+\multirow{2}{*}{$23.5^\circ$} & one clock & 98\%: 3.8 / 36 & 100\%: 0.66 / 9.8 & 100\%: 0.90 / 8.5 \\
+ & clock + offset & 97\%: 645 / 93 & 100\%: 230 / 20 & 100\%: 92 / 17 \\
+\multirow{2}{*}{$40^\circ$} & one clock & 99\%: 1.0 / 15 & 100\%: 0.44 / 8.6 & 100\%: 0.55 / 6.5 \\
+ & clock + offset & 99\%: 213 / 23 & 100\%: 184 / 15 & 100\%: 76 / 14 \\
+\multirow{2}{*}{$60^\circ$} & one clock & 100\%: 0.70 / 10 & 100\%: 0.35 / 7.6 & 100\%: 0.46 / 6.0 \\
+ & clock + offset & 100\%: 133 / 12 & 100\%: 128 / 10 & 100\%: 55 / 9.6 \\
+\multirow{2}{*}{$90^\circ$} & one clock & 100\%: 0.51 / 7.0 & 100\%: 0.29 / 6.1 & 100\%: 0.40 / 5.2 \\
+ & clock + offset & 100\%: 105 / 7.5 & 100\%: 101 / 7.0 & 100\%: 42 / 6.7 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+GPS alone is limited the same way as the lunar systems, only more so. Its
+cone, seen from \SI{326000}{km}, is about $4.7^\circ$ wide
+($\arcsin(26560/326400)$). The radial DOP with a clock is 314 at a
+$90^\circ$ cutoff and 733 at $60^\circ$, while cross-track DOP is 8.8 and
+16.7. Combined with any lunar constellation under one clock, the radial DOP
+drops to 0.3--1.0 for GPS cutoffs of $40^\circ$ or more. The simulated values
+are within a factor of about 1.3--1.8 of the idealized antiparallel formula
+\eqref{eq:antiparallel} (0.26, 0.23 and 0.29 for the LCRNS, LNSS and
+Moonlight satellite counts in view).
+
+\subsection{The heuristics, tested}
+
+Figure~\ref{fig:heuristics} compares the theory of Section~\ref{sec:theory}
+with the sampled constellations. The curves are scaled by $\sqrt{n}$ so that
+geometries with different numbers of satellites can share one axis.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{heuristics.png}
+\caption{Narrow-cone scaling. Left: per-axis cross-track DOP without a clock;
+right: radial DOP with a clock, both times $\sqrt{n}$, against cone
+half-angle. Lines: median of 2000 filled-cone draws ($n=6$), ring plus axis,
+the closed forms \eqref{eq:cross} and \eqref{eq:radial}, and the original
+heuristic ($1/\sin\theta$ on the left, $1/\theta^2$ on the right; dotted).
+Dots: every sample of each constellation with no lunar cutoff, at its widest
+visible line of sight $\theta_\text{max}$.}
+\label{fig:heuristics}
+\end{figure}
+
+In the idealized cones the scalings hold exactly: log--log slopes are
+$-1.000$ for cross-track and $-2.000$ for radial-with-clock at
+$\theta \le 10^\circ$. The closed forms track the filled-cone medians within
+a factor of 1.2--1.4, as the Jensen argument predicts. The original
+heuristics have the right slope but sit low by a factor of about 2 (cross)
+and $4\sqrt{3} \approx 7$ (radial, before the $\sqrt{n}$ scaling).
+
+The constellation samples sit on or above the filled-cone curves, sometimes
+far above. Table~\ref{tab:cone} compares their medians with the closed forms
+at each constellation's median $\theta_\text{max}$. The eight-satellite LNSS
+constellation comes within a factor of 1.5--2.4; the four-satellite
+Moonlight-like constellation is 3--11 times worse, because four satellites
+cannot fill a cone and often bunch on one side. The Moonlight-like samples in
+the left panel climb steeply near $\theta \approx 15^\circ$: there the widest
+satellite is near apolune but the others are close to the axis, so
+$\theta_\text{max}$ overstates the effective spread.
+
+\begin{table}[t]
+\centering
+\caption{Effective cone half-angle and median DOP against the closed forms
+(\original). $\theta_\text{max}$: median widest visible line of sight, no
+lunar cutoff (5th--95th percentile). Cross: rss of both axes, no clock.}
+\label{tab:cone}
+\small
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Constellation & $\theta_\text{max}$ [deg] & $n$ & cross: sim / closed & radial+clock: sim / closed \\
+\midrule
+Moonlight-like & 13.5 (4.9--15.8) & 4 & 19.2 / 6.0 & 693 / 63 \\
+LNSS 12 h & 9.2 (8.4--9.7) & 8 & 9.1 / 6.3 & 232 / 95 \\
+LCRNS & 18.2 (15.4--19.2) & 5 & 6.6 / 4.0 & 92 / 31 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Link-budget visibility with five GNSS constellations}
+\label{sec:gnss}
+
+The GPS rows above rest on sharp, assumed cutoffs. Two facts from the
+literature argue against them. The measured IIR and IIR-M patterns fall
+17--31~dB below peak at $40^\circ$--$60^\circ$ off boresight and are not
+measured beyond $90^\circ$ \cite{marquisslides2015}. And post-processed
+LuGRE data show that the constellations other than GPS supply most of the
+signals near $L_1$ \cite{sciacca2026}. This section replaces the cutoffs with
+a C/N$_0$ test and adds GLONASS, Galileo, BDS and QZSS (\original\ model,
+sourced inputs).
+
+\subsection{Model}
+
+The constellations are those of the ICG SSV booklet, Annex~D: 27 GPS, 24
+GLONASS, 24 Galileo, 30 BDS (24 MEO, 3 GEO, 3 IGSO) and 7 QZSS satellites, at
+a common epoch \cite{icgssv2021}. NavIC broadcasts no L1 signal and is left
+out; so are the SBAS satellites, which the booklet does not define. The
+geometry and the Earth tilt are those of Section~\ref{sec:geometry}.
+
+A satellite is tracked when its line of sight clears the Earth (with the
+same \SI{100}{km} margin) and
+\begin{equation}
+  \frac{C}{N_0} = \text{EIRP}(\alpha) - 20\log_{10}\frac{4\pi d f}{c}
+  + G_r - 10\log_{10}(k T_\text{sys}) \;\ge\; \left(\frac{C}{N_0}\right)_\text{min},
+  \label{eq:cn0}
+\end{equation}
+with $\alpha$ the transmit off-boresight angle, $d$ the range and $f$ the
+carrier. Each system's SSV entry gives a reference angle $\alpha_s$ and a
+minimum radiated transmit power (MRTP) at that angle: GPS
+$23.5^\circ$/\SI{9.1}{dBW}, GLONASS $26^\circ$/\SI{14.1}{dBW}, Galileo
+$20.5^\circ$/\SI{10.9}{dBW}, BDS MEO $25^\circ$/\SI{9}{dBW}, BDS GEO/IGSO
+$19^\circ$/\SI{9}{dBW} and QZSS $22^\circ$/\SI{9.0}{dBW} \cite{icgssv2021}.
+The transmit pattern $G(\alpha)$ is a piecewise-linear reading of the GPS L1
+roll patterns \cite{marquisslides2015}, and
+\begin{equation}
+  \text{EIRP}(\alpha) = \text{MRTP}_s + \bigl[G_b^\text{peak} -
+  G_b(23.5^\circ)\bigr] + \bigl[G(\alpha - \alpha_s + 23.5^\circ) -
+  G^\text{peak}\bigr],
+  \label{eq:eirp}
+\end{equation}
+where $G_b$ is the baseline pattern. The baseline pattern therefore radiates
+exactly the SSV minimum at each system's reference angle, all patterns share
+the same peak EIRP (\SI{25.4}{dBW} for GPS), and the other systems use the
+GPS shape shifted in angle, as Peters et al.\ do for GLONASS and NavIC
+\cite{peters2026} \assumed. Beyond $90^\circ$ no signal is assumed. As a
+check, GPS at its MRTP over the SSV worst-case GEO limb distance gives
+\SI{-183.9}{dBW}, against the SSV minimum of \SI{-184}{dBW}.
+
+Three patterns bracket the reading (Fig.~\ref{fig:gnsscn0}): the middle of the
+spread across the 36 azimuth cuts of the IIR-M (improved) panel
+(baseline), the upper edge of that spread, and the middle for the IIR legacy
+panel, which has a null at $23^\circ$ and stronger sidelobes near $30^\circ$
+and $55^\circ$. The receiver is Earth-pointing with the LuGRE antenna gain of
+\SI{15.35}{dBic} \cite{sciacca2026}, flat over the $\pm 8^\circ$ that the
+GNSS orbits span at $L_1$ \assumed, and $T_\text{sys} = \SI{175}{K}$
+\cite{peters2026}. Other losses are not modeled; they trade one-for-one with
+the threshold, which is swept over 15, 20, 23 and 26~dB-Hz
+\cite{peters2026,icgssv2021,sciacca2026}. LuGRE's C/N$_0$ came in 7--12~dB
+below prediction \cite{parker2026}, so a nominal 15~dB-Hz receiver flown
+under those conditions behaves like the 23--26~dB-Hz rows.
+
+Three GNSS-only measurement models are compared: GPS alone with one clock;
+all systems with one clock (inter-system offsets known, e.g.\ broadcast);
+and all systems with one clock plus an offset for each further system in
+view. With a lunar constellation added, the lunar system counts as one more
+system.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.75\textwidth]{gnss_cn0.png}
+\caption{GPS L1 C/N$_0$ at the $L_1$ range (\SI{326400}{km}) against
+transmit off-boresight angle, from \eqref{eq:cn0}--\eqref{eq:eirp}, for the
+three pattern readings, with the swept thresholds. The main lobe reaches
+about 40~dB-Hz; the sidelobes sit near 20--28~dB-Hz out to
+$55^\circ$ and fall below 15~dB-Hz beyond about $60^\circ$ except in the
+envelope reading.}
+\label{fig:gnsscn0}
+\end{figure}
+
+\subsection{Results}
+
+Table~\ref{tab:gnssvis} and Fig.~\ref{fig:gnssavail} give the visibility.
+With the baseline pattern, GPS alone has four or more satellites only at
+15~dB-Hz; from 20~dB-Hz up it keeps one, the main-lobe satellite that
+clears the Earth. That reproduces the earlier main-lobe result: GPS alone
+gives no fix. All five systems together keep at least four satellites 100\%
+of the time up to 23~dB-Hz (median 30, 14 and 9 satellites at 15, 20 and
+23~dB-Hz) and 49\% of the time at 26~dB-Hz. GLONASS contributes most,
+because its SSV minimum power is 5~dB above GPS's. Most tracked signals are
+sidelobes: 89\% at 15~dB-Hz, 63\% at 23~dB-Hz.
+
+\begin{table}[t]
+\centering
+\caption{Tracked satellites at $L_1$ over one month (\original): median
+count per system, and share of the month with at least four, by pattern and
+threshold.}
+\label{tab:gnssvis}
+\footnotesize
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+Pattern & C/N$_0$ & median n, & GPS & GPS+GAL & all & sidelobe \\
+ & min & GPS/GLO/GAL/BDS/QZS & $\ge 4$ & $\ge 4$ & $\ge 4$ & share \\
+\midrule
+\multirow{4}{*}{IIR-M typical} & 15 & 7/8/6/8/1 & 99.9\% & 100\% & 100\% & 0.89 \\
+ & 20 & 1/6/4/2/0 & 0.3\% & 97\% & 100\% & 0.76 \\
+ & 23 & 1/5/1/1/0 & 0.1\% & 17\% & 99.9\% & 0.63 \\
+ & 26 & 1/1/0/1/0 & 0\% & 0.6\% & 49\% & 0.17 \\
+\midrule
+IIR-M envelope & 26 & 2/6/5/2/0 & 2.1\% & 99.8\% & 100\% & 0.80 \\
+IIR typical & 20 & 5/7/5/5/1 & 85\% & 100\% & 100\% & 0.89 \\
+IIR typical & 26 & 0/2/0/0/0 & 0\% & 0.1\% & 54\% & 0.52 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.75\textwidth]{gnss_availability.png}
+\caption{Share of the month with at least four tracked satellites against
+threshold, for GPS, GPS plus Galileo and all five systems, for the three
+pattern readings (solid: IIR-M typical; dashed: IIR-M envelope; dotted: IIR
+typical). Diamonds: LuGRE-calibrated simulation at 51.69 Earth radii
+and 26~dB-Hz \cite{sciacca2026}: 8.7\% for GPS plus Galileo and 92.8\% for
+all constellations, including SBAS.}
+\label{fig:gnssavail}
+\end{figure}
+
+The comparison with Sciacca et al.\ at the same distance is the main
+external check. At 26~dB-Hz they find 8.7\% (GPS plus Galileo, L1 and L5)
+and 92.8\% (all constellations) \cite{sciacca2026}. This model gives 0.6\%
+and 49\% with the typical pattern and 99.8\% and 100\% with the envelope
+pattern. The flight-calibrated values fall between the two readings, which
+is what one expects: real satellites radiate above the SSV minimum, and the
+typical reading discards the strong azimuth cuts. The remaining gap in the
+all-constellation number is consistent with the SBAS satellites and L5
+signals that this model leaves out. Peters et al.\ report a mean of 6.3
+satellites at 23~dB-Hz in an NRHO, 55--70 Earth radii out \cite{peters2026};
+this model gives a median of 9 at 51 Earth radii.
+
+\begin{table}[t]
+\centering
+\caption{Median (95th percentile) DOP at $L_1$, IIR-M typical pattern
+(\original). Earth line for GNSS only; Moon line with a lunar constellation
+(no lunar cutoff). ``Avail.'' is the share of the month with a fix.}
+\label{tab:gnssdop}
+\small
+\begin{tabular}{@{}llccc@{}}
+\toprule
+Case & C/N$_0$ min & avail. & radial & cross \\
+\midrule
+\multirow{4}{*}{all GNSS, one clock} & 15 & 100\% & 229 (331) & 6.6 (8.2) \\
+ & 20 & 100\% & 500 (786) & 12.8 (17.7) \\
+ & 23 & 99.9\% & 787 (\num{2120}) & 18.9 (33) \\
+ & 26 & 49\% & \num{4690} (\num{35600}) & 54 (385) \\
+\midrule
+\multirow{2}{*}{all GNSS, offset per system} & 15 & 100\% & 253 (361) & 6.7 (8.4) \\
+ & 23 & 98.6\% & \num{1300} (\num{6620}) & 22.5 (84) \\
+\midrule
+\multirow{2}{*}{LCRNS + GNSS, one clock} & 15 & 100\% & 0.36 (0.48) & 4.4 (5.2) \\
+ & 23 & 100\% & 0.45 (0.73) & 6.1 (7.9) \\
+\multirow{2}{*}{LNSS + GNSS, one clock} & 15 & 100\% & 0.25 (0.27) & 5.1 (5.9) \\
+ & 23 & 100\% & 0.33 (0.42) & 7.8 (8.7) \\
+\multirow{2}{*}{LCRNS + GNSS, offset per system} & 15 & 100\% & 37 (55) & 5.3 (6.5) \\
+ & 23 & 100\% & 59 (106) & 10.5 (15) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{gnss_dop.png}
+\caption{Median DOP against threshold, IIR-M typical pattern: all GNSS with
+one clock, all GNSS with an offset per system, and LCRNS plus all GNSS with
+one clock (no lunar cutoff). Left: along the Earth/Moon line; right: rss
+cross-track.}
+\label{fig:gnssdop}
+\end{figure}
+
+Table~\ref{tab:gnssdop} and Fig.~\ref{fig:gnssdop} give the DOP. More
+satellites do not widen the cone: every GNSS satellite still lies within
+about $8^\circ$ of the Earth direction, so the Earth-line DOP with a clock
+stays at 200--800, close to the GPS-only value of the cutoff study
+(Table~\ref{tab:best}). What the extra systems buy is availability and a
+lower cross-track DOP (6.6--19 against 8.8--17 for GPS to
+$60^\circ$--$90^\circ$). Estimating one offset per system costs little at
+15~dB-Hz but up to a factor of 1.7 at 23~dB-Hz, where some systems are
+represented by a single satellite. Combined with a lunar constellation under
+one clock, the radial DOP drops to 0.25--0.9 for every pattern and threshold
+up to 23~dB-Hz; with an offset per system it rises to 37--300.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Position accuracy estimate}
+\label{sec:accuracy}
+
+This section is \original: it combines the simulated DOP with a user range
+error budget assembled from the sources.
+
+\subsection{User range error}
+
+For the lunar signals, the SISE projected onto a range is about 5--20~m
+($1\sigma$), spanning the provider values cited in
+Section~\ref{sec:background} \cite{lsis2025,grenier2022,melman2025,
+gramling2025,murata2026}. Sidelobe signals arrive weak, so receiver noise
+dominates. MMS sidelobe pseudorange residuals were below \SI{10}{m} ($1\sigma$)
+overall \cite{winternitz2017ion}, and we adopt \SI{10}{m} receiver noise for
+lunar sidelobes as well \assumed. The lunar UERE is therefore taken as
+10--25~m. For GPS, the URE is about \SI{0.6}{m} $1\sigma$
+\cite{arlut2023}, sidelobe pseudorange deviations are under \SI{2}{m}
+\cite{donaldson2020}, and receiver noise is \SI{10}{m}
+\cite{winternitz2017ion}: a GPS UERE of about \SI{10}{m}.
+
+\subsection{Snapshot accuracy}
+
+The $1\sigma$ error along each axis is $\text{DOP} \times
+\sigma_\text{UERE}$. Table~\ref{tab:accuracy} applies this to the median DOP
+of the best available geometries. Ranges span the three constellations, the
+relevant GPS cutoffs and the UERE range.
+
+\begin{table}[t]
+\centering
+\caption{Estimated snapshot $1\sigma$ position error at $L_1$ (\original).}
+\label{tab:accuracy}
+\small
+\begin{tabular}{@{}p{4.6cm}ccp{4.6cm}@{}}
+\toprule
+Source & Moon/Earth line & Cross-track & Conditions \\
+\midrule
+Lunar, published beams ($15^\circ$--$30^\circ$) & no fix & no fix & at most 2 satellites, about 11\% of the time \\
+Lunar, clock estimated & 0.9--17 km & 0.2--2.6 km & usable gain beyond $90^\circ$ off boresight; 4--8 satellites \\
+Lunar, clock known & 7--60 m & 0.07--0.5 km & same visibility \\
+GPS only, cutoff study & 3--7 km & 90--170 m & GPS sidelobes usable to $60^\circ$--$90^\circ$ (Sec.~\ref{sec:gnss}: no fix above 15~dB-Hz) \\
+All five GNSS, link budget & 2.3--7.9 km & 70--190 m & one clock; 15--23~dB-Hz threshold, 100\% availability \\
+All five GNSS, 26~dB-Hz & about 47 km & about 0.5 km & 49\% availability \\
+Combined, one clock & 3--35 m & 50--650 m & lunar time tied to GPS time; GPS cutoff $\ge 40^\circ$ \\
+Combined with all GNSS, one clock & 2.5--22 m & 45--360 m & all system times tied together; up to 23~dB-Hz \\
+Combined, offset estimated & 0.4--15 km & 70--200 m & offset re-creates the degeneracy \\
+Combined with all GNSS, offset per system & 0.4--7.7 km & 50--450 m & up to 23~dB-Hz \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+These are single-epoch numbers. A filter with orbital dynamics accumulates
+geometry along the trajectory and resolves the radial--clock degeneracy over
+time, as the clock's stability allows. The literature shows filtered errors
+at lunar distance one to two orders of magnitude below snapshot DOP times
+UERE: compare \SI{14}{km} single-epoch \cite{capuano2015} with \SI{80.5}{m}
+filtered \cite{capuano2016}, and LuGRE's surface fixes, about \SI{130}{km} single-epoch against
+\SI{110}{m} batched (67th percentile) \cite{kim2026}. The second comparison
+flatters filtering: the batch exploits a static receiver and a known
+altitude, and without the altitude constraint it reaches only \SI{5.8}{km}. The
+clock matters as much as the geometry. In the NRHO study of
+\cite{winternitz2019}, replacing a USO with a rubidium standard cuts the
+range error from \SI{202.9}{m} to \SI{8.5}{m} (3-RMS) while barely changing
+the lateral error.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{Implications for the Kalman--Bucy demonstration}
+
+The isotropic, clock-free \SI{10}{m} measurement model is optimistic in three
+ways.
+\begin{enumerate}
+\item \textbf{Availability.} With any published lunar beam model there is no
+  measurement at all. The demonstration should state the sidelobe assumption
+  explicitly, or use Earth GNSS. Section~\ref{sec:gnss} shows that GPS alone
+  is not enough above 15~dB-Hz, but all five GNSS constellations keep four or
+  more satellites in view up to 23~dB-Hz.
+\item \textbf{Anisotropy.} The error ellipsoid is strongly elongated. With a
+  clock state, the Moon-line error exceeds the cross-track error by a factor
+  of 5--12. Without one, the ratio inverts and cross-track is worse by 7--14.
+  A position-fix measurement model should use an anisotropic $R$ rotating
+  with the Moon line of sight, with ratios taken from Table~\ref{tab:best}
+  rather than from the $1/\sin\theta$ heuristic.
+\item \textbf{Clock.} The honest model is pseudoranges plus a clock state
+  with Allan-variance process noise. That makes $H$ state-dependent, which
+  the current constant-$H$ robust Kalman--Bucy form does not support.
+\end{enumerate}
+
+\subsection{Limitations}
+
+\begin{itemize}
+\item Link budgets. The GNSS link budget of Section~\ref{sec:gnss} uses an
+  azimuth-averaged plot reading of one GPS block, shifted in angle for the
+  other systems and anchored to SSV minimum powers; azimuth structure (10--25
+  dB), GPS IIF and III patterns, SBAS and L5 are left out. The lunar side
+  still has no link budget: whether lunar sidelobes at $90^\circ$ close is
+  not established. LuGRE's 7--12~dB shortfall against prediction
+  \cite{parker2026} is a caution for both.
+\item Equal weights. Real receivers weight measurements by C/N$_0$; sidelobe
+  signals would be down-weighted, which tends to worsen DOP-equivalent
+  geometry.
+\item Proxy constellations. Moonlight and LNSS flight elements are
+  unpublished, and the Moonlight-like plane assignment is an interpretation.
+\item Simplified dynamics and frames: two-body orbits, the lunar equator in
+  the orbit plane, a fixed obliquity, and a user fixed at $L_1$ rather than
+  on a halo orbit.
+\item Snapshot only. Filtering changes the absolute numbers substantially;
+  the ratios and the availability conclusions are the robust products.
+\end{itemize}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Conclusions}
+\label{sec:conclusions}
+
+\begin{enumerate}
+\item An $L_1$ user cannot use lunar PNT signals with any published beam
+  model. Usable service requires transmit gain that extends to $60^\circ$--
+  $90^\circ$ off boresight for the LNSS concept and beyond $90^\circ$ for
+  Moonlight and LCRNS. This is deep-sidelobe reception, not over-the-limb
+  reception.
+\item The narrow-cone heuristics are correct in scaling and wrong in
+  coefficient. Per-axis cross-track DOP is $2/(\theta\sqrt{n})$ and radial
+  DOP with a clock is $4\sqrt{3}/(\theta^2\sqrt{n})$ for a filled cone. Real
+  sparse constellations are 1.5--11 times worse.
+\item From $L_1$ the lunar constellations span effective half-angles of
+  9--18$^\circ$ and GPS about $4.7^\circ$, so both systems alone give radial
+  DOP of order $10^2$--$10^3$ with a clock state.
+\item Combining the two systems under a single clock exploits their
+  antiparallel geometry and reduces radial DOP to 0.3--1, giving metre-to-
+  decametre radial accuracy even in a snapshot. This depends on the lunar
+  time scale being tied to GPS time; estimating the offset gives most of the
+  benefit back.
+\item A link budget built from the measured GPS patterns and the SSV
+  minimum powers shows that GPS alone gives no $L_1$ fix above 15~dB-Hz,
+  while GPS, GLONASS, Galileo, BDS and QZSS together keep at least four
+  satellites in view all month up to 23~dB-Hz and half the month at
+  26~dB-Hz. More systems improve availability and cross-track DOP, not the
+  Earth-line DOP, which stays at 200--800.
+\item The resulting snapshot $1\sigma$ estimates are about 1--17~km radial and
+  0.2--2.6~km cross-track (lunar only), 2.3--7.9~km and 70--190~m (all GNSS,
+  one clock), and 3--35~m and 45--650~m (lunar plus GNSS, shared clock). Filtering should improve
+  these by one to two orders of magnitude, with the clock's stability
+  setting the radial floor.
+\end{enumerate}
+
+\paragraph{Next steps.} Refine the GNSS link budget with per-satellite and
+per-azimuth patterns \cite{marquis2015,donaldson2020}, IIF/III, SBAS and L5,
+and build one for the lunar systems from provider EIRP values and the
+Melman pattern \cite{grenier2022,melman2022,melman2025};
+move the user onto an $L_1$ halo orbit; add C/N$_0$ weighting; and feed the
+resulting anisotropic, time-varying $R$ (or pseudoranges with a clock state)
+into the Kalman--Bucy demonstration.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\appendix
+\section{Parameters and assumptions}
+\label{app:params}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{@{}llp{6.5cm}@{}}
+\toprule
+Parameter & Value & Source / status \\
+\midrule
+$\mu_\text{E}$, $\mu_\text{M}$ & 398600.4418, 4902.800066 km$^3$/s$^2$ & DE440 \\
+$R_\text{E}$, $R_\text{M}$ & 6378.137, 1737.4 km & standard \\
+$D$ & 384400 km & repository scenario length scale \\
+Sidereal month & 27.321661 d & standard \\
+Moon grazing margin & 50 km & \cite{sabatini2024} \\
+Earth grazing margin & 100 km & \assumed \\
+Earth equator tilt & $23.44^\circ$ & \assumed\ (true: $18.3^\circ$--$28.6^\circ$) \\
+Lunar equator & in orbit plane & \assumed\ (true: about $6.7^\circ$) \\
+Lunar cutoffs & 15, 30 / 45, 60, 90, 180 deg & \cite{sabatini2024,grenier2022} / \assumed \\
+GPS cutoffs & 23.5 / 40, 60, 90 deg & \cite{icgssv2021} / \assumed \\
+GNSS constellations, MRTP & SSV Annex D, Table C6 & \cite{icgssv2021} \\
+GNSS transmit pattern & GPS IIR/IIR-M L1, shifted & \cite{marquisslides2015} read-off, \cite{peters2026} shift; \assumed \\
+Receiver gain, $T_\text{sys}$ & 15.35 dBic, 175 K & \cite{sciacca2026}, \cite{peters2026} \\
+C/N$_0$ thresholds & 15, 20, 23, 26 dB-Hz & \cite{peters2026,icgssv2021,sciacca2026} \\
+Moonlight-like planes & satellites 1--2, 3--4 & \assumed\ reading of \cite{sesta2025} \\
+Lunar UERE & 10--25 m ($1\sigma$) & \cite{lsis2025,grenier2022,winternitz2017ion}, \assumed\ noise \\
+GPS UERE & about 10 m ($1\sigma$) & \cite{arlut2023,donaldson2020,winternitz2017ion} \\
+Sampling & 600 s for one sidereal month & \original \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Reproducing the results}
+
+From the repository root, on branch \texttt{lunar-pnt-dop}, in MATLAB
+R2024a or later:
+\begin{verbatim}
+run('experiments/lunar_pnt_dop/lunarPntDopCheck.m')
+run('experiments/lunar_pnt_dop/lunarPntGnssCheck.m')
+\end{verbatim}
+Outputs (report, CSV, MAT file and figures) go to a timestamped folder under
+\texttt{runs/lunar\_pnt\_dop/}. The figures in this report were copied from
+\texttt{runs/lunar\_pnt\_dop/20261211\_001354} (cutoff study) and
+\texttt{runs/lunar\_pnt\_dop/20261211\_013240} (link budget,
+Section~\ref{sec:gnss}).
+
+\bibliographystyle{unsrtnat}
+\bibliography{lunar_pnt_dop}
+
+\end{document}
