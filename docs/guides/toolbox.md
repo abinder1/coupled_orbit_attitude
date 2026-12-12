@@ -238,6 +238,60 @@ must be nonsingular.
 acceptance bounds for the mean of independent chi-square statistics, such as
 ANEES. Degrees of freedom may be supplied as a scalar or matrix.
 
+## Kalman-Bucy filter (continuous measurements)
+
+`coa.filter.kalmanBucyFilter(times, initial_state, initial_covariance, record, dynamics, measurement_model, switch_rate, ...)`
+runs the extended Kalman-Bucy filter for a continuous measurement
+`dz = h(x) dt + dv` whose noise is given by its power spectral density `R`
+(measurement units squared times time; a sensor sampled every `dt` with
+variance `R_k` corresponds to `R = R_k * dt`, eq:kb-noise-density). It
+integrates the robust (pathwise) form of Clark (1978), eq:kb-robust in
+`docs/derivations/ekf_equations.tex`, which removes the white-noise term so
+MATLAB's ODE solvers apply. `H` and `R` must be constant.
+
+- `dynamics(t, x)` returns `[f, F, W]`: drift, Jacobian and process-noise
+  density `W = G Q G'`. `measurement_model(x)` returns `[h, H, R]`.
+- `record(t)` returns `[z~, c]`: the integrated measurement minus the integral
+  of a reference prediction `c(t)` (for example `H x_ref(t)` along the filter
+  model's prediction), and `c(t)` itself. The offset keeps `K z~` small.
+- The run has a transient phase, until `lambda_max(H P H' R^-1)` falls to
+  `switch_rate`, then a steady phase. Each phase has a form
+  (`transient_form`, default `"information"`; `steady_form`, default
+  `"covariance"`) and a solver (`transient_solver` and `steady_solver`, both
+  default `ode45`). The defaults are the cheapest accurate pairing in the
+  demo's comparison (`docs/notes/kalman_bucy_comparison/`); do not pair
+  `"hamiltonian"` with an implicit solver in the transient (eq:kb-gain-pulse).
+  The forms are `"covariance"` (eq:kb-robust), `"information"`
+  (eq:kb-information-robust), `"square_root"` (eq:kb-sqrt) and
+  `"hamiltonian"` (eq:kb-hamiltonian).
+- `breakpoints` lists times where the record's derivative jumps (the sample
+  times of a linearly interpolated record); both phases restart there, and
+  the Hamiltonian form renormalizes. `abs_tol_scale` scales the default
+  AbsTol, for RelTol sweeps.
+
+`coa.filter.kalmanBucyRate` (eq:riccati), `coa.filter.kalmanBucyRobust`,
+`coa.filter.kalmanBucyInformation`, `coa.filter.kalmanBucySquareRoot` and
+`coa.filter.kalmanBucyHamiltonian` are the right-hand sides it integrates.
+Two fixed-step alternatives take the same inputs plus a step:
+`coa.filter.kalmanBucySplitStep` (Strang splitting with an exact measurement
+step, eq:kb-split) and `coa.filter.kalmanBucyEulerMaruyama`
+(eq:kb-euler-maruyama, explicit; unstable for a large prior).
+`coa.filter.processNoise` also returns a factor `G` with `W = G G'`, for
+simulating process noise.
+
+`experiments/kalman_bucy/kalmanBucyDemo.m` runs it on the tethered
+three-body system in the classical CR3BP with continuous position
+measurements of all three bodies, compares every integration method on a
+transient arc and a steady arc (`kalmanBucySupport.compareMethods`), and
+checks consistency by Monte Carlo. Settings are in
+`kalmanBucySupport.demoOptions`; output (figures, `report.md`,
+`results.mat`) goes to `runs/kalmanBucyDemo/<timestamp>/`.
+`experiments/kalman_bucy/kalmanBucyGpsCases.m` re-runs the single realization
+and the Monte Carlo with anisotropic position-fix noise for an Earth-Moon L1
+user (`kalmanBucySupport.gpsCases`: GPS only, and GPS plus lunar PNT under one
+clock, each at the best and worst end of its range), every case on the same
+truths and noise draws; output in `runs/kalmanBucyGpsCases/<timestamp>/`.
+
 Run `experiments/tether_filter/tetherFilterDemo.m` in MATLAB for an example
 that propagates the tethered three-body estimate and covariance for four
 hours, applying six noisy measurement updates, with the last update 30 minutes
