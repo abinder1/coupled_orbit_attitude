@@ -12,9 +12,11 @@ It runs in three ways:
     hook.py --session-start  Claude Code, at session start. Prints a reminder for
                              Claude's context and installs the pre-commit git hook
                              if the repo has a config but no hook yet.
-    hook.py --staged         The pre-commit framework, at every commit (yours,
-                             Copilot's or Claude's). Checks the staged .py and .m
-                             files and fails the commit on new problems.
+    hook.py --staged [FILE]  The pre-commit framework, at every commit (yours,
+                             Copilot's or Claude's). Checks the files pre-commit
+                             passes (its files/exclude patterns choose them), or
+                             every staged .py and .m file when none are given,
+                             and fails the commit on new problems.
 
 What gets checked, and why old code never blocks: see checks.py.
 """
@@ -79,20 +81,18 @@ def after_edit(file_path: str) -> int:
     return 0
 
 
-def before_commit(root: Path) -> int:
-    """Check every staged source file; stop the commit on new problems.
+def before_commit(root: Path, names: list[str]) -> int:
+    """Check the named files (else every staged source file); stop the commit on new problems.
 
-    shortcut: tools read the working-tree file, not the staged copy, so an
-    unstaged fix can let a commit through; upgrade if partial staging becomes
-    common.
+    pre-commit stashes unstaged edits first, so the tools see what is staged.
     """
-    staged = staged_sources(root)
+    staged = [root / name for name in names] if names else staged_sources(root)
 
     # Fixers changed a new file: like any pre-commit fixer, stop so it can be re-staged.
     fixed = [path for path in staged if autofix(path)]
     if fixed:
-        names = ", ".join(str(path.relative_to(root)) for path in fixed)
-        print(f"Coding standards auto-fixed {names}: review, git add, and commit again.", file=sys.stderr)
+        fixed_names = ", ".join(str(path.relative_to(root)) for path in fixed)
+        print(f"Coding standards auto-fixed {fixed_names}: review, git add, and commit again.", file=sys.stderr)
         return COMMIT_BLOCKED
 
     blocking = [finding for path in staged for finding in check(path)[0]]
@@ -115,7 +115,8 @@ def main(argv: list[str], stdin_text: str) -> int:
         return session_start(current_repo())
 
     if "--staged" in argv:
-        return before_commit(current_repo())
+        names = [arg for arg in argv if arg != "--staged"]
+        return before_commit(current_repo(), names)
 
     # PostToolUse sends the tool call; Edit and Write both carry file_path.
     call = json.loads(stdin_text or "{}")

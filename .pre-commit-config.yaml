@@ -32,7 +32,6 @@ repos:
         entry: python .claude/hooks/hook.py --staged
         language: system
         files: \.(py|m)$
-        pass_filenames: false
   - repo: local
     hooks:
       - id: commit-message
