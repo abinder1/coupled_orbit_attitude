@@ -53,9 +53,11 @@ runtests('tests/unit/sim/QuasiHaloReferenceTest.m')  % one test class directly
 
 - `pre-commit` (via `.githooks/`, installed with
   `scripts/install_git_hooks.{sh,ps1}`): end-of-file / trailing-whitespace /
-  YAML checks, then MISS_HIT `mh_style --fix` and `mh_lint` on staged `.m`
-  files. `mh_style --fix` rewrites files, so re-stage after it runs.
-- `pre-push`: `buildtool('test')`.
+  YAML checks, then the coding-standards hooks, MISS_HIT `mh_style --fix`,
+  `mh_lint` and `mh_metric` included. `mh_style --fix` rewrites files, so
+  re-stage after it runs.
+- `pre-push`: `./check.sh` (every hook on every file, then
+  `buildtool clean test` where MATLAB is installed).
 - No hosted CI (MATLAB licensing); hooks are the only automated gate.
 - Run MISS_HIT locally: `pip install miss_hit==0.9.44`, then
   `mh_style --fix <files>` and `mh_lint <files>`.

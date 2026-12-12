@@ -7,33 +7,27 @@ repos:
       - id: end-of-file-fixer
       - id: trailing-whitespace
       - id: check-yaml
+      - id: check-added-large-files
 
-  - repo: local
-    hooks:
-      - id: matlab-style-format
-        name: MATLAB style formatter (MISS_HIT)
-        language: python
-        additional_dependencies:
-          - miss_hit==0.9.44
-        entry: mh_style --fix
-        files: \.m$
-
-      - id: matlab-lint
-        name: MATLAB linter (MISS_HIT)
-        language: python
-        additional_dependencies:
-          - miss_hit==0.9.44
-        entry: mh_lint
-        files: \.m$
   - repo: https://github.com/abinder1/coding-standards
-    rev: edb6ace35cc8eef069219586a25e43eccb6ac7f4  # v1.3.0
+    rev: 9a91786ccfa3320dd440eedfa15fa270b7596622  # v1.4.0
     hooks:
       - id: coding-standards
       - id: commit-message
       - id: markdown-format
       - id: markdown-lint
       - id: pin-check
+      - id: skill-check
   - repo: https://github.com/WGUNDERWOOD/tex-fmt
     rev: v0.5.8
     hooks:
       - id: tex-fmt
+  - repo: local
+    hooks:
+      - id: check-before-push
+        name: check.sh (every check and the tests, before each push)
+        entry: ./check.sh
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]

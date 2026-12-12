@@ -23,9 +23,11 @@ pre-commit run --all-files
 ## Hook behavior
 
 - `pre-commit`: runs `.pre-commit-config.yaml` hooks
-  - `mh_style --fix` on staged `.m` files
-  - `mh_lint` on staged `.m` files
-- `pre-push`: runs `buildtool('test')`
+  - the coding-standards hooks (abinder1/coding-standards: MISS_HIT
+    `mh_style --fix`, `mh_lint` and `mh_metric` on the changed lines of staged
+    `.m` files, plus Markdown, LaTeX and the basic file checks)
+- `pre-push`: runs `./check.sh`, the check script every repo of Andrew's shares:
+  every commit hook on every file, then a fresh MATLAB `buildtool clean test`
 
 ## Notes
 

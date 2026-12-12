@@ -1,6 +1,6 @@
 # Ruff configuration for Andrew's Python repos.
 #
-# Each rule group is here because it catches a lesson in coding-standards LESSONS.md (or a whole
+# Each rule group is here because it catches a lesson in LESSONS.md (or a whole
 # class of bugs) deterministically. A repo with its own ruff config keeps it.
 
 line-length = 120          # lesson 4 (Andrew, Dec 11 2026: 120 everywhere)
@@ -13,6 +13,8 @@ select = [
     "E", "W",              # layout: blank lines, spacing, line length (lessons 3, 4)
     "F",                   # pyflakes: unused imports and names, undefined names (lesson 16)
     "B",                   # bugbear: likely bugs (mutable defaults, loop closures, ...)
+    "BLE",                 # blind except: catching every exception hides bugs
+    "S",                   # security: shell injection, unsafe temp files, eval, secrets
     "D1",                  # a docstring on every module, class and function (lesson 1)
     "N",                   # naming conventions (lesson 7)
     "A",                   # shadowing a builtin (lesson 7)
@@ -31,13 +33,21 @@ ignore = [
     "D105",                # magic methods explain themselves
     "D107",                # __init__ is covered by the class docstring
     "RUF201",              # keep rule codes: older ruff on laptops can't read rule names
+    "RUF105",              # keep "# noqa": every linter reads it, and ruff calls the rule opinionated
+    # Scientific code: matrices are named like the math (P, K, H) and
+    # docstrings use Greek letters (sigma, mu).
+    "N803", "N806",        # uppercase argument and variable names
+    "RUF001", "RUF002", "RUF003",  # "ambiguous" Unicode letters
+    # Calling a fixed command list without a shell is the safe form already.
+    "S404", "S603", "S607",
 ]
 
 [lint.per-file-ignores]
 # Test functions are named for what they check, and literal expected
 # values are the point of a test.
-"**/tests/**" = ["D103", "PLR2004", "ARG"]
-"**/test_*.py" = ["D103", "PLR2004", "ARG"]
+# values are the point of a test; pytest is built on assert.
+"**/tests/**" = ["D103", "PLR2004", "ARG", "S101"]
+"**/test_*.py" = ["D103", "PLR2004", "ARG", "S101"]
 
 [lint.mccabe]
 max-complexity = 10
