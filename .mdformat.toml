@@ -1,0 +1,4 @@
+# mdformat: Markdown's formatter (Lesson 4, 21). Wraps prose at 80 and numbers ordered lists.
+wrap = 80
+number = true
+end_of_line = "keep"
