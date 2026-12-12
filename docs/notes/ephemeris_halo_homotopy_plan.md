@@ -140,7 +140,7 @@ deferred.
 `tests/unit/shooting/`. Two functions go in existing packages, plus one new
 experiment folder.
 
-```
+```text
 toolbox/+coa/+orbit/correctHalo.m                  (new)
 toolbox/+coa/+frame/lunarApsides.m                 (new)
 toolbox/+coa/+shooting/homotopyDynamics.m
@@ -179,7 +179,7 @@ unless stated. Each function's help ends with
 
 ### 5.1 `coa.orbit.correctHalo`
 
-```
+```text
 [state_0, period, info] = coa.orbit.correctHalo(guess, period_guess, mu, Name=Value)
 ```
 
@@ -203,7 +203,7 @@ unless stated. Each function's help ends with
 
 ### 5.2 Analytic ephemeris state Jacobian
 
-```
+```text
 [derivative, jacobian] = emframe.dynamics.pulsatingRotating(time, state, parameters)
 ```
 
@@ -217,7 +217,7 @@ unless stated. Each function's help ends with
 
 ### 5.3 `coa.frame.lunarApsides`
 
-```
+```text
 [perigee_times, apogee_times] = coa.frame.lunarApsides(parameters, time_window)
 ```
 
@@ -231,7 +231,7 @@ unless stated. Each function's help ends with
 
 ### 5.4 `coa.shooting.homotopyDynamics`
 
-```
+```text
 [derivative, jacobian, d_depsilon] = coa.shooting.homotopyDynamics(time, state, epsilon, parameters)
 ```
 
@@ -252,7 +252,7 @@ unless stated. Each function's help ends with
 
 ### 5.5 `coa.shooting.propagateSegment`
 
-```
+```text
 segment = coa.shooting.propagateSegment(start_time, duration, state_0, epsilon, parameters, Name=Value)
 ```
 
@@ -271,7 +271,7 @@ segment = coa.shooting.propagateSegment(start_time, duration, state_0, epsilon, 
 
 ### 5.6 `coa.shooting.discretizeReference`
 
-```
+```text
 patches = coa.shooting.discretizeReference(halo_state, period, revolutions, per_revolution, start_time, parameters)
 ```
 
@@ -291,7 +291,7 @@ patches = coa.shooting.discretizeReference(halo_state, period, revolutions, per_
 
 ### 5.7 `coa.shooting.packVariables` / `unpackVariables`
 
-```
+```text
 variables = coa.shooting.packVariables(patches)
 patches = coa.shooting.unpackVariables(variables, template)
 ```
@@ -303,7 +303,7 @@ patches = coa.shooting.unpackVariables(variables, template)
 
 ### 5.8 `coa.shooting.continuityConstraints`
 
-```
+```text
 [constraints, constraint_jacobian, d_depsilon] = coa.shooting.continuityConstraints(variables, epsilon, template, parameters, options)
 ```
 
@@ -320,7 +320,7 @@ patches = coa.shooting.unpackVariables(variables, template)
 
 ### 5.9 `coa.shooting.kktResidual`
 
-```
+```text
 [residual, d_unknowns, d_epsilon, info] = coa.shooting.kktResidual(unknowns, epsilon, problem)
 ```
 
@@ -345,7 +345,7 @@ patches = coa.shooting.unpackVariables(variables, template)
 
 ### 5.10 `coa.shooting.newtonCorrect`
 
-```
+```text
 [unknowns, info] = coa.shooting.newtonCorrect(residual_fn, unknowns, epsilon, Name=Value)
 ```
 
@@ -363,7 +363,7 @@ patches = coa.shooting.unpackVariables(variables, template)
 
 ### 5.11 `coa.shooting.pseudoArclength`
 
-```
+```text
 [path, log, info] = coa.shooting.pseudoArclength(residual_fn, unknowns, epsilon, Name=Value)
 ```
 
@@ -405,7 +405,7 @@ patches = coa.shooting.unpackVariables(variables, template)
 
 ### 5.12 `coa.shooting.continueHomotopy`
 
-```
+```text
 result = coa.shooting.continueHomotopy(patches, parameters, Name=Value)
 ```
 
@@ -431,7 +431,7 @@ result = coa.shooting.continueHomotopy(patches, parameters, Name=Value)
 
 ### 5.13 `tests/support/circularEphemerisInputs.m`
 
-```
+```text
 [parameters, mu] = circularEphemerisInputs()
 ```
 
@@ -513,7 +513,9 @@ result = coa.shooting.continueHomotopy(patches, parameters, Name=Value)
 
 ______________________________________________________________________
 
-## 6. Implementation order (one commit per step, each with its tests; stop at each gate)
+## 6. Implementation order
+
+One commit per step, each with its tests; stop at each gate.
 
 | Step | Work                                                                                                                                                                                                                                                                                      | Gate                                                                                                                                                                          |
 | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -653,7 +655,7 @@ converged steps that needed more than k̃ iterations.)
 
 ### 8.4 Proposed rule (method B, with A's angle factor and early abort)
 
-```
+```text
 inputs: target_iterations k̃ = 3, nominal_angle α̃ = 0.1 rad,
         max_contraction κ_max = 0.5, initial_step 0.02,
         min_step 1e-5, max_step 0.2, max_corrector_iterations 6
