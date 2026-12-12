@@ -21,6 +21,7 @@ them before changing public behavior.
 | `experiments/ephemeris_halo/` | Halo correction, lunar apsides, homotopy segment and continuation demos, with shared helpers in `+ephemerisHaloSupport/`. |
 | `experiments/tether_filter/` | `tetherFilterDemo.m`, `tetherAccelerationComparison.m`, and their configuration and plotting helpers in `+tetherFilterDemoSupport/`. |
 | `experiments/tether_quasi_halo/` | `tetherQuasiHaloDemo.m`: the tether started on the saved quasi-halo at a chosen epoch and spin phase, with publication figures; helpers in `+tetherQuasiHaloSupport/`. |
+| `experiments/kalman_bucy/` | `kalmanBucyDemo.m`: extended Kalman-Bucy filter (robust form, `coa.filter.kalmanBucyFilter`) with continuous position measurements in the classical CR3BP, transient method comparison and Monte Carlo; `kalmanBucyGpsCases.m`: the same with L1 GPS/lunar-PNT position-fix noise; helpers in `+kalmanBucySupport/`. |
 | `data/ephemeris_halo/` | Saved DE440 halo baseline (`.mat`) and its field and unit notes. |
 | `scripts/` | Git-hook installers and `test_report.py` (HTML test report). `test_report.py` and `miss_hit.cfg` are shared with emframe; `SharedToolingTest` keeps them identical. |
 | `test_results/` | Generated XML/HTML test outputs (git-ignored). |

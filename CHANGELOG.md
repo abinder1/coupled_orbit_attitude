@@ -1,6 +1,37 @@
 # Changelog
 
 ## [Unreleased]
+- Added the extended Kalman-Bucy filter for continuous measurements:
+  `coa.filter.kalmanBucyFilter` integrates the robust (Clark 1978) form with
+  MATLAB ODE solvers, a transient phase (default information form with
+  ode45) then a steady phase (default covariance form with ode45), the
+  pairing chosen from the demo's method comparison,
+  with optional solver restarts at record breakpoints. Right-hand sides
+  `kalmanBucyRate` (eq:riccati), `kalmanBucyRobust` (eq:kb-robust) and
+  `kalmanBucyInformation` (eq:kb-information-robust), `kalmanBucySquareRoot`
+  (eq:kb-sqrt) and `kalmanBucyHamiltonian` (eq:kb-hamiltonian), selectable per
+  phase (`transient_form`, `steady_form`); fixed-step alternatives
+  `kalmanBucySplitStep` (eq:kb-split) and `kalmanBucyEulerMaruyama`
+  (eq:kb-euler-maruyama); tests in `KalmanBucyTest`. `coa.filter.processNoise` also returns the noise factor
+  `G` (`W = G G'`). New `experiments/kalman_bucy/kalmanBucyDemo.m`: continuous
+  position measurements of all three bodies over 30 minutes, a comparison of
+  every integration method on transient and steady arcs, and Monte Carlo
+  consistency. The Kalman-Bucy
+  section of `ekf_equations.tex` gains the robust forms and the four other
+  integration methods, citing Clark (1978), Morf et al. (1978), Davison and
+  Maki (1973), Kenney and Leipnik (1985), Strang (1968) and Kloeden and
+  Platen (1992). It also derives why the linear-fractional form fails with
+  implicit solvers in the transient (eq:kb-gain-pulse), the half-step lead
+  of Euler-Maruyama (eq:kb-em-lead), the gain rate for a time-varying `R`
+  (eq:kb-gain-rate-varying) and the double-integrator steady state
+  (eq:kb-double-integrator). `docs/notes/kalman_bucy_comparison/` holds the
+  method-comparison report.
+- `kalmanBucyDemo` measurement noise is now per rotating axis
+  (`noise_sigma_m`, 1x3), and `experiments/kalman_bucy/kalmanBucyGpsCases.m`
+  re-runs the single realization and Monte Carlo with anisotropic L1
+  position-fix noise (GPS only, and GPS plus lunar PNT under one clock, at the
+  ends of the snapshot ranges of the lunar PNT DOP report), all cases on the
+  same truths and noise draws (`kalmanBucySupport.withNoise`).
 - Added `experiments/tether_quasi_halo/`: the tether's center of mass starts on
   the saved DE440 quasi-halo at a chosen ET (default the retained perigee),
   with a chosen spin phase about +z (default along rotating +x). The demo
