@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Commit-msg hook: check the message with the pre-commit framework (gitlint).
+set -euo pipefail
+if command -v pre-commit >/dev/null 2>&1; then
+	exec pre-commit run --hook-stage commit-msg --commit-msg-filename "$1"
+fi
+exec python -m pre_commit run --hook-stage commit-msg --commit-msg-filename "$1"

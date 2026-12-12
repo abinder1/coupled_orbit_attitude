@@ -30,3 +30,13 @@ external/*
 slides/
 .archive/
 experiments/tether_filter/ephemeris-truth-config.json
+
+# TeX build artifacts
+*.dvi
+*.lof
+*.lot
+*.nav
+*.snm
+*.synctex(busy)
+*.synctex.gz(busy)
+*.xdv
