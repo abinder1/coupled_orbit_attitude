@@ -1,0 +1,25 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" || exit 0; if command -v pre-commit >/dev/null; then pre-commit install --hook-type pre-commit --hook-type commit-msg >/dev/null 2>&1; pre-commit install-hooks >/dev/null 2>&1; else echo 'note: pre-commit is not installed, so edits and commits are not checked (pip install pre-commit)'; fi; echo 'Coding standards (abinder1/coding-standards): load the coding-standards skill before writing code; its Lessons are binding. pre-commit checks every Edit, Write and commit with ruff, mypy, MISS_HIT, codespell and lessons_check; fix what it reports on lines you changed. Offer Andrew #lesson tags after each finished piece of work and at the end of the session (TAGS.md).'"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" || exit 0; command -v pre-commit >/dev/null || exit 0; P=python3; command -v python3 >/dev/null || P=python; file=$($P -c 'import json, os, sys; path = json.load(sys.stdin).get(\"tool_input\", {}).get(\"file_path\", \"\"); print(os.path.relpath(path) if path else \"\")'); [ -f \"$file\" ] || exit 0; case \"$file\" in ../*) exit 0;; esac; pre-commit run coding-standards --files \"$file\" >&2 || exit 2"
+          }
+        ]
+      }
+    ]
+  }
+}

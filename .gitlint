@@ -1,0 +1,21 @@
+# gitlint: checks every commit message against Chris Beams' seven rules
+# (https://cbea.ms/git-commit/). Runs as a commit-msg hook via pre-commit.
+[general]
+# A one-line message is fine for a change that needs no context.
+ignore=body-is-missing
+# Merge, fixup and revert commits keep git's own wording.
+ignore-merge-commits=true
+ignore-revert-commits=true
+ignore-fixup-commits=false
+
+# Rule 2: about 50 characters is the aim; 72 is the hard limit.
+[title-max-length]
+line-length=72
+
+# Rules 3 and 5: capitalized and imperative ("Add", not "Added" or "Adding").
+[title-match-regex]
+regex=^(?![A-Z][a-z]*(ed|ing)\b)[A-Z]
+
+# Rule 6: wrap the body at 72.
+[body-max-line-length]
+line-length=72

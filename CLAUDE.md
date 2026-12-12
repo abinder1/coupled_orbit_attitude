@@ -101,3 +101,4 @@ runtests('tests/unit/sim/QuasiHaloReferenceTest.m')  % one test class directly
 - Keep commits focused; commit messages are short imperative summaries
   (e.g. "Extract tether-aligned frame construction").
 - Ask before consequential modeling, filter-design, or scientific choices.
+- **Coding standards** (Andrew, Dec 2026; abinder1/coding-standards, whose `LESSONS.md` is the source): load the coding-standards skill before writing code. pre-commit runs its `coding-standards` hook, pinned in `.pre-commit-config.yaml`, after every Claude Edit or Write and at every commit: ruff (the full coding-standards rules), mypy, MISS_HIT, codespell and lessons_check. Findings on changed lines block; older ones don't. Its `commit-message` hook runs gitlint on every message (Chris Beams' seven rules, `.gitlint`). Change the checks in coding-standards, never here; upgrade with `pre-commit autoupdate --repo https://github.com/abinder1/coding-standards`.

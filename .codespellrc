@@ -1,0 +1,7 @@
+# codespell: catches misspelled words in code, comments and docs.
+# Installed by coding-standards; a repo with its own codespell config keeps it.
+[codespell]
+skip = .git,*.pdf,*.png,*.jpg,*.svg,*.csv,*.json,*.bib,*.mat,*.ipynb,third_party,vendor,data,exports
+# Domain words: MATLAB's ans, short math names, NEES (filter consistency),
+# delt (deltoid), AAS and ALS (acronyms).
+ignore-words-list = ans,nd,te,ser,nees,delt,aas,als
