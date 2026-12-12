@@ -53,7 +53,8 @@
 \section*{Model}
 \begin{align}
   \dot{\x}(t) &= \bm{f}\big(\x(t),\bm{u}(t),t\big) + \Gm(t)\,\bm{w}(t),
-  & \mathbb{E}\!\left[\bm{w}(t)\bm{w}^\top(\tau)\right] &= \Qm(t)\,\delta(t-\tau), \\
+  & \mathbb{E}\!\left[\bm{w}(t)\bm{w}^\top(\tau)\right] &=
+  \Qm(t)\,\delta(t-\tau), \\
   \z_k &= \bm{h}\big(\x(t_k),t_k\big) + \bm{v}_k,
   & \mathbb{E}\!\left[\bm{v}_k\bm{v}_j^\top\right] &= \Rm_k\,\delta_{kj},
 \end{align}
@@ -96,7 +97,7 @@ $\dot{\Phim}(t,t_{k-1}) = \Fm(t)\Phim(t,t_{k-1})$, $\Phim(t_{k-1},t_{k-1})=\Id$:
 \begin{align}
   \Pm_k^- &= \Phim_k \Pm_{k-1}^+ \Phim_k^\top + \Qm_k, \\
   \Qm_k   &= \int_{t_{k-1}}^{t_k}
-             \Phim(t_k,\tau)\,\Gm(\tau)\Qm(\tau)\Gm^\top(\tau)\,\Phim^\top(t_k,\tau)\,d\tau,
+  \Phim(t_k,\tau)\,\Gm(\tau)\Qm(\tau)\Gm^\top(\tau)\,\Phim^\top(t_k,\tau)\,d\tau,
 \end{align}
 where $\Phim_k \equiv \Phim(t_k,t_{k-1})$.
 
@@ -132,10 +133,10 @@ cause of an over- or under-confident continuous model.
 The extended Kalman--Bucy filter is
 \begin{align}
   \dot{\xh}(t) &= \bm{f}\big(\xh(t),\bm{u}(t),t\big)
-                 + \Km(t)\Big[\z(t) - \bm{h}\big(\xh(t),t\big)\Big], \\
+  + \Km(t)\Big[\z(t) - \bm{h}\big(\xh(t),t\big)\Big], \\
   \Km(t) &= \Pm(t)\Hm^\top(t)\Rm^{-1}(t), \\
   \dot{\Pm}(t) &= \Fm(t)\Pm(t) + \Pm(t)\Fm^\top(t) + \Gm(t)\Qm(t)\Gm^\top(t)
-                 - \Pm(t)\Hm^\top(t)\Rm^{-1}(t)\Hm(t)\Pm(t),
+  - \Pm(t)\Hm^\top(t)\Rm^{-1}(t)\Hm(t)\Pm(t),
   \label{eq:riccati}
 \end{align}
 with $\Hm(t) = \partial\bm{h}/\partial\x\,\big|_{\xh(t)}$ and
@@ -146,7 +147,8 @@ measurement term $\Rm$ dominates $\Hm\Pm\Hm^\top$ over any short interval.
 Equation~\eqref{eq:riccati} is the matrix Riccati differential equation.
 The terms $\Fm\Pm + \Pm\Fm^\top$ transport uncertainty through the dynamics,
 $\Gm\Qm\Gm^\top$ injects uncertainty from process noise, and
-$-\Pm\Hm^\top\Rm^{-1}\Hm\Pm$ removes uncertainty through measurement information.
+$-\Pm\Hm^\top\Rm^{-1}\Hm\Pm$ removes uncertainty through measurement
+information.
 For linear $\bm{f}$ and $\bm{h}$ the filter is the minimum-variance
 estimator; the extended form relinearizes about $\xh(t)$ and, like the EKF,
 is a heuristic whose covariance is only as good as that linearization.
@@ -156,8 +158,8 @@ Writing $\bm{\mathcal{I}} = \Pm^{-1}$ and using
 $\dot{\bm{\mathcal{I}}} = -\bm{\mathcal{I}}\dot{\Pm}\bm{\mathcal{I}}$,
 \begin{equation}
   \dot{\bm{\mathcal{I}}} = -\bm{\mathcal{I}}\Fm - \Fm^\top\bm{\mathcal{I}}
-      - \bm{\mathcal{I}}\Gm\Qm\Gm^\top\bm{\mathcal{I}}
-      + \Hm^\top\Rm^{-1}\Hm .
+  - \bm{\mathcal{I}}\Gm\Qm\Gm^\top\bm{\mathcal{I}}
+  + \Hm^\top\Rm^{-1}\Hm .
   \label{eq:kb-information}
 \end{equation}
 Measurements add information at the rate $\Hm^\top\Rm^{-1}\Hm$, independent of
@@ -178,9 +180,9 @@ update below. With $\Rm_k = \Rm(t_k)/\Delta t$ from~\eqref{eq:kb-noise-density},
 one discrete update gives
 \begin{equation}
   \Pm_k^+ = \Pm_k^- - \Pm_k^-\Hm_k^\top
-            \big(\Hm_k\Pm_k^-\Hm_k^\top + \Rm/\Delta t\big)^{-1}\Hm_k\Pm_k^-
-          = \Pm_k^- - \Delta t\,\Pm_k^-\Hm_k^\top\Rm^{-1}\Hm_k\Pm_k^-
-            + \mathcal{O}(\Delta t^2),
+  \big(\Hm_k\Pm_k^-\Hm_k^\top + \Rm/\Delta t\big)^{-1}\Hm_k\Pm_k^-
+  = \Pm_k^- - \Delta t\,\Pm_k^-\Hm_k^\top\Rm^{-1}\Hm_k\Pm_k^-
+  + \mathcal{O}(\Delta t^2),
 \end{equation}
 which is $\Delta t$ times the measurement term of~\eqref{eq:riccati}; the
 discrete filter recovers~\eqref{eq:riccati} as $\Delta t\to 0$. The
@@ -195,7 +197,7 @@ For constant $\Fm$, $\Gm$, $\Qm$, $\Hm$, $\Rm$, the covariance tends to the
 stabilizing solution of the algebraic Riccati equation
 \begin{equation}
   \mathbf{0} = \Fm\Pm_\infty + \Pm_\infty\Fm^\top + \Gm\Qm\Gm^\top
-               - \Pm_\infty\Hm^\top\Rm^{-1}\Hm\Pm_\infty ,
+  - \Pm_\infty\Hm^\top\Rm^{-1}\Hm\Pm_\infty ,
   \label{eq:kb-algebraic}
 \end{equation}
 which exists and is unique when $(\Fm,\Hm)$ is detectable and
@@ -229,16 +231,16 @@ then preferable.
 \section*{Measurement update (Joseph form)}
 \begin{align}
   \tilde{\z}_k &= \z_k - \bm{h}\big(\xh_k^-,t_k\big)
-     && \text{(innovation)} \\
+  && \text{(innovation)} \\
   \Sm_k &= \Hm_k\Pm_k^-\Hm_k^\top + \Rm_k
-     && \text{(innovation covariance)} \\
+  && \text{(innovation covariance)} \\
   \Km_k &= \Pm_k^-\Hm_k^\top\Sm_k^{-1}
-     && \text{(gain)} \\
+  && \text{(gain)} \\
   \xh_k^+ &= \xh_k^- + \Km_k\tilde{\z}_k
-     && \text{(state update)} \\
+  && \text{(state update)} \\
   \Pm_k^+ &= \big(\Id-\Km_k\Hm_k\big)\Pm_k^-\big(\Id-\Km_k\Hm_k\big)^\top
-             + \Km_k\Rm_k\Km_k^\top
-     && \text{(Joseph form)}
+  + \Km_k\Rm_k\Km_k^\top
+  && \text{(Joseph form)}
 \end{align}
 
 For the optimal gain this reduces analytically to
@@ -259,7 +261,8 @@ central feedback force. Let
   \mathbf{e}=\frac{\mathbf{d}}{L},\qquad
   \dot L=\mathbf{e}^{\top}(\dot{\mathbf{p}}_2-\dot{\mathbf{p}}_1),
 \end{equation}
-and define the reference length $L_{\mathrm{ref}}(t)=L_0+\dot L_{\mathrm{ref}}t$.
+and define the reference length $L_{\mathrm{ref}}(t)=L_0+\dot
+L_{\mathrm{ref}}t$.
 For stiffness $k\geq0$ and damping $c\geq0$, the desired radial acceleration
 is
 \begin{equation}
@@ -277,7 +280,7 @@ The scalar central-force magnitude required to realize
 Eq.~\eqref{eq:sd-radial-accel} is
 \begin{equation}
   T = \mathbf{e}^{\top}(\mathbf{a}_2^0-\mathbf{a}_1^0)
-      + a_{\mathrm{c}}-\ddot L_{\mathrm{des}},
+  + a_{\mathrm{c}}-\ddot L_{\mathrm{des}},
 \end{equation}
 with mass-weighted accelerations
 \begin{equation}
@@ -324,7 +327,8 @@ its covariance contribution per unit fixed-scaled solver time is
   \Gm_{\mathrm{common}}^\top,\qquad
   \Gm_{\mathrm{common}} =
   \begin{bmatrix}\mathbf{0}_{9\times3}\\\mathbf{I}_3\\
-                  \mathbf{I}_3\\\mathbf{0}_{3\times3}\end{bmatrix}.
+    \mathbf{I}_3\\\mathbf{0}_{3\times3}
+  \end{bmatrix}.
 \end{equation}
 It drives the tether center of mass but not its relative acceleration. The
 channel is omitted when its PSD is not supplied. In pulsating coordinates,
@@ -378,7 +382,7 @@ To place these acceleration perturbations in the EKF state equation, use the
 state ordering
 \begin{equation}
   \x=[\mathbf{p}_1^\top,\mathbf{p}_2^\top,
-      \dot{\mathbf{p}}_1^\top,\dot{\mathbf{p}}_2^\top]^\top.
+  \dot{\mathbf{p}}_1^\top,\dot{\mathbf{p}}_2^\top]^\top.
 \end{equation}
 In the first-order state equation, the position derivatives are the
 velocities, so this acceleration noise enters only the velocity-derivative
@@ -438,13 +442,13 @@ Using normalized masses $\bar m_1=1-\eta$ and $\bar m_2=\eta$, divide the
 force perturbations by the respective masses to obtain
 \begin{align}
   \delta\ddot{\mathbf{p}}_1
-    &=\frac{\mathbf{P}_\perp\bm{\xi}_\perp}{1-\eta}, &
+  &=\frac{\mathbf{P}_\perp\bm{\xi}_\perp}{1-\eta}, &
   \delta\ddot{\mathbf{p}}_2
-    &=-\frac{\mathbf{P}_\perp\bm{\xi}_\perp}{\eta}, \\
+  &=-\frac{\mathbf{P}_\perp\bm{\xi}_\perp}{\eta}, \\
   \delta\ddot{\mathbf{d}}
-    &=-\left(\frac{1}{1-\eta}+\frac{1}{\eta}\right)
-      \mathbf{P}_\perp\bm{\xi}_\perp
-    =-\frac{\mathbf{P}_\perp\bm{\xi}_\perp}{\eta(1-\eta)}.
+  &=-\left(\frac{1}{1-\eta}+\frac{1}{\eta}\right)
+  \mathbf{P}_\perp\bm{\xi}_\perp
+  =-\frac{\mathbf{P}_\perp\bm{\xi}_\perp}{\eta(1-\eta)}.
 \end{align}
 The relative acceleration is perpendicular to the current separation,
 because $\mathbf{d}^\top\mathbf{P}_\perp=\mathbf{0}^\top$. Thus this noise
@@ -462,9 +466,10 @@ $\x=[\mathbf{p}_1^\top,\mathbf{p}_2^\top,
     -\mathbf{P}_\perp/\eta
   \end{bmatrix},\qquad
   \dot{\Pm}=\Fm\Pm+\Pm\Fm^\top
-    +\Gm_\perp(q_\perp\mathbf{I}_3)\Gm_\perp^\top.
+  +\Gm_\perp(q_\perp\mathbf{I}_3)\Gm_\perp^\top.
 \end{equation}
-For the rigid-tether reference model, passing the unconstrained acceleration noise
+For the rigid-tether reference model, passing the unconstrained
+acceleration noise
 through the acceleration map in equation~13 gives the same result:
 the map corrects only the relative component parallel to $\mathbf{d}$, and
 $\mathbf{P}_\perp$ has no such component. With an initially constraint-
@@ -499,61 +504,94 @@ mechanism~$\mathbf{r}_2$ and the payload~$\mathbf{r}_3$.
 \newlength{\sensorcolM}
 \newlength{\sensorcolN}
 \newcommand{\sensorgroup}[4]{%
-  \multicolumn{5}{@{}>{\columncolor{groupband}[0pt][0pt]}p{\linewidth}@{}}{\rule{0pt}{2.6ex}\textbf{Group #1}
+  \multicolumn{5}{@{}>{\columncolor{groupband}[0pt][0pt]}p{\linewidth}@{}}{\rule{0pt}{2.6ex}\textbf{Group
+    #1}
     \ \ $\cdot$\ \ \texttt{#2}\ \ $\cdot$\ \ #3
-    \hfill\textit{#4}\ }\\[0.3ex]}
+\hfill\textit{#4}\ }\\[0.3ex]}
 
 {\footnotesize
-\setlength{\tabcolsep}{4pt}
-\renewcommand{\arraystretch}{1.25}
-\setlength{\sensorcolM}{0.31\linewidth}
-\setlength{\sensorcolN}{0.21\linewidth}
-\setlength{\sensorcolS}{\dimexpr\linewidth-\sensorcolM-\sensorcolN-4.2em-8\tabcolsep\relax}
-\begin{longtable}{@{}>{\raggedleft\arraybackslash}p{1.6em}
-  >{\raggedright\arraybackslash}p{\sensorcolS}
-  >{\raggedright\arraybackslash}p{\sensorcolM}
-  >{\centering\arraybackslash}p{2.6em}
-  >{\raggedright\arraybackslash}p{\sensorcolN}@{}}
-\caption{Implemented sensors, ordered by measurement group.}
-\label{tab:sensor_list}\\
-\toprule
-\# & Sensor & Measurement model & Rows & Noise ($1\sigma$) \\
-\midrule
-\endfirsthead
-\toprule
-\# & Sensor & Measurement model & Rows & Noise ($1\sigma$) \\
-\midrule
-\endhead
-\bottomrule
-\endlastfoot
-\sensorgroup{1}{ground\_angles}{Ground optical angles}{6 rows of $\bm{h}$}
-1 & Ground optical angles of $\mathbf{r}_1$ & $(\alpha,\delta) = (h_1,h_2)(\mathbf{r}_1)$ & 1--2 & 2\,arcsec\newline\texttt{ground\_angles} \\
-2 & Ground optical angles of $\mathbf{r}_2$ & $(\alpha,\delta) = (h_1,h_2)(\mathbf{r}_2)$ & 3--4 & same \\
-3 & Ground optical angles of $\mathbf{r}_3$ & $(\alpha,\delta) = (h_1,h_2)(\mathbf{r}_3)$ & 5--6 & same \\
-\sensorgroup{2}{onboard\_angles}{Camera / star-tracker angles}{4 rows of $\bm{h}$}
-4 & Onboard camera angles of the catch mechanism from the payload & $(\alpha,\delta) = (h_1,h_2)(\mathbf{r}_2-\mathbf{r}_3)$ & 1--2 & 5\,arcsec\newline\texttt{camera\_angles} \\
-5 & Star-tracker angles of the tether orientation & $(\alpha,\delta) = (h_1,h_2)(\mathbf{r}_2-\mathbf{r}_1)$ & 3--4 & 10\,arcsec\newline\texttt{star\_tracker\_angles} \\
-\sensorgroup{3}{camera\_angular\_size}{Camera angular size}{1 row of $\bm{h}$}
-6 & Onboard camera angular size of the tether in the payload's sky & $\theta = h_3(\mathbf{r}_1-\mathbf{r}_3,\ \mathbf{r}_2-\mathbf{r}_3)$ & 1 & $\sqrt{2}\cdot5$\,arcsec\newline\texttt{camera\_angular\_size} \\
-\sensorgroup{4}{dsn\_range}{DSN range}{3 rows of $\bm{h}$}
-7 & DSN ground radar range to $\mathbf{r}_1$ & $r = h_4(\mathbf{r}_1)$ & 1 & 10\,m\newline\texttt{dsn\_range} \\
-8 & DSN ground radar range to $\mathbf{r}_2$ & $r = h_4(\mathbf{r}_2)$ & 2 & same \\
-9 & DSN ground radar range to $\mathbf{r}_3$ & $r = h_4(\mathbf{r}_3)$ & 3 & same \\
-\sensorgroup{5}{dsn\_range\_rate}{DSN range rate}{3 rows of $\bm{h}$}
-10 & DSN ground radar range rate of body~1 & $\dot{r} = h_5(\mathbf{r}_1,\ \mathbf{v}_1)$ & 1 & 1\,mm/s\newline\texttt{dsn\_range\_rate} \\
-11 & DSN ground radar range rate of body~2 & $\dot{r} = h_5(\mathbf{r}_2,\ \mathbf{v}_2)$ & 2 & same \\
-12 & DSN ground radar range rate of body~3 & $\dot{r} = h_5(\mathbf{r}_3,\ \mathbf{v}_3)$ & 3 & same \\
-\sensorgroup{6}{crosslink\_range}{Crosslink range}{2 rows of $\bm{h}$}
-13 & RF crosslink range, payload to catch mechanism & $r = h_4(\mathbf{r}_2-\mathbf{r}_3)$ & 1 & 1\,m\newline\texttt{crosslink\_range} \\
-14 & RF crosslink range, catch mechanism to tether end (tether length) & $r = h_4(\mathbf{r}_2-\mathbf{r}_1)$ & 2 & same \\
-\sensorgroup{7}{crosslink\_range\_rate}{Crosslink range rate}{2 rows of $\bm{h}$}
-15 & RF crosslink Doppler, payload to catch mechanism & $\dot{r} = h_5(\mathbf{r}_2-\mathbf{r}_3,\ \mathbf{v}_2-\mathbf{v}_3)$ & 1 & 1\,mm/s\newline\texttt{crosslink\_range\_rate} \\
-16 & RF crosslink Doppler, catch mechanism to tether end (tether length rate) & $\dot{r} = h_5(\mathbf{r}_2-\mathbf{r}_1,\ \mathbf{v}_2-\mathbf{v}_1)$ & 2 & same \\
-\sensorgroup{8}{gnss\_position}{GNSS position}{9 rows of $\bm{h}$}
-17 & Lunar PN\&T/GNSS position fix of $\mathbf{r}_1$ & $\mathbf{z} = h_6(\mathbf{r}_1)$ & 1--3 & 10\,m per axis\newline\texttt{gnss\_position} \\
-18 & Lunar PN\&T/GNSS position fix of $\mathbf{r}_2$ & $\mathbf{z} = h_6(\mathbf{r}_2)$ & 4--6 & same \\
-19 & Lunar PN\&T/GNSS position fix of $\mathbf{r}_3$ & $\mathbf{z} = h_6(\mathbf{r}_3)$ & 7--9 & same \\
-\end{longtable}
+  \setlength{\tabcolsep}{4pt}
+  \renewcommand{\arraystretch}{1.25}
+  \setlength{\sensorcolM}{0.31\linewidth}
+  \setlength{\sensorcolN}{0.21\linewidth}
+  \setlength{\sensorcolS}{\dimexpr\linewidth-\sensorcolM-\sensorcolN-4.2em-8\tabcolsep\relax}
+  \begin{longtable}{@{}>{\raggedleft\arraybackslash}p{1.6em}
+      >{\raggedright\arraybackslash}p{\sensorcolS}
+      >{\raggedright\arraybackslash}p{\sensorcolM}
+      >{\centering\arraybackslash}p{2.6em}
+    >{\raggedright\arraybackslash}p{\sensorcolN}@{}}
+    \caption{Implemented sensors, ordered by measurement group.}
+    \label{tab:sensor_list}\\
+    \toprule
+    \# & Sensor & Measurement model & Rows & Noise ($1\sigma$) \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \# & Sensor & Measurement model & Rows & Noise ($1\sigma$) \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endlastfoot
+    \sensorgroup{1}{ground\_angles}{Ground optical angles}{6 rows of $\bm{h}$}
+    1 & Ground optical angles of $\mathbf{r}_1$ & $(\alpha,\delta) =
+    (h_1,h_2)(\mathbf{r}_1)$ & 1--2 &
+    2\,arcsec\newline\texttt{ground\_angles} \\
+    2 & Ground optical angles of $\mathbf{r}_2$ & $(\alpha,\delta) =
+    (h_1,h_2)(\mathbf{r}_2)$ & 3--4 & same \\
+    3 & Ground optical angles of $\mathbf{r}_3$ & $(\alpha,\delta) =
+    (h_1,h_2)(\mathbf{r}_3)$ & 5--6 & same \\
+    \sensorgroup{2}{onboard\_angles}{Camera / star-tracker angles}{4
+    rows of $\bm{h}$}
+    4 & Onboard camera angles of the catch mechanism from the payload
+    & $(\alpha,\delta) = (h_1,h_2)(\mathbf{r}_2-\mathbf{r}_3)$ & 1--2
+    & 5\,arcsec\newline\texttt{camera\_angles} \\
+    5 & Star-tracker angles of the tether orientation &
+    $(\alpha,\delta) = (h_1,h_2)(\mathbf{r}_2-\mathbf{r}_1)$ & 3--4 &
+    10\,arcsec\newline\texttt{star\_tracker\_angles} \\
+    \sensorgroup{3}{camera\_angular\_size}{Camera angular size}{1 row
+    of $\bm{h}$}
+    6 & Onboard camera angular size of the tether in the payload's
+    sky & $\theta =
+    h_3(\mathbf{r}_1-\mathbf{r}_3,\ \mathbf{r}_2-\mathbf{r}_3)$ & 1 &
+    $\sqrt{2}\cdot5$\,arcsec\newline\texttt{camera\_angular\_size} \\
+    \sensorgroup{4}{dsn\_range}{DSN range}{3 rows of $\bm{h}$}
+    7 & DSN ground radar range to $\mathbf{r}_1$ & $r =
+    h_4(\mathbf{r}_1)$ & 1 & 10\,m\newline\texttt{dsn\_range} \\
+    8 & DSN ground radar range to $\mathbf{r}_2$ & $r =
+    h_4(\mathbf{r}_2)$ & 2 & same \\
+    9 & DSN ground radar range to $\mathbf{r}_3$ & $r =
+    h_4(\mathbf{r}_3)$ & 3 & same \\
+    \sensorgroup{5}{dsn\_range\_rate}{DSN range rate}{3 rows of $\bm{h}$}
+    10 & DSN ground radar range rate of body~1 & $\dot{r} =
+    h_5(\mathbf{r}_1,\ \mathbf{v}_1)$ & 1 &
+    1\,mm/s\newline\texttt{dsn\_range\_rate} \\
+    11 & DSN ground radar range rate of body~2 & $\dot{r} =
+    h_5(\mathbf{r}_2,\ \mathbf{v}_2)$ & 2 & same \\
+    12 & DSN ground radar range rate of body~3 & $\dot{r} =
+    h_5(\mathbf{r}_3,\ \mathbf{v}_3)$ & 3 & same \\
+    \sensorgroup{6}{crosslink\_range}{Crosslink range}{2 rows of $\bm{h}$}
+    13 & RF crosslink range, payload to catch mechanism & $r =
+    h_4(\mathbf{r}_2-\mathbf{r}_3)$ & 1 &
+    1\,m\newline\texttt{crosslink\_range} \\
+    14 & RF crosslink range, catch mechanism to tether end (tether
+    length) & $r = h_4(\mathbf{r}_2-\mathbf{r}_1)$ & 2 & same \\
+    \sensorgroup{7}{crosslink\_range\_rate}{Crosslink range rate}{2
+    rows of $\bm{h}$}
+    15 & RF crosslink Doppler, payload to catch mechanism & $\dot{r}
+    = h_5(\mathbf{r}_2-\mathbf{r}_3,\ \mathbf{v}_2-\mathbf{v}_3)$ & 1
+    & 1\,mm/s\newline\texttt{crosslink\_range\_rate} \\
+    16 & RF crosslink Doppler, catch mechanism to tether end (tether
+    length rate) & $\dot{r} =
+    h_5(\mathbf{r}_2-\mathbf{r}_1,\ \mathbf{v}_2-\mathbf{v}_1)$ & 2 & same \\
+    \sensorgroup{8}{gnss\_position}{GNSS position}{9 rows of $\bm{h}$}
+    17 & Lunar PN\&T/GNSS position fix of $\mathbf{r}_1$ &
+    $\mathbf{z} = h_6(\mathbf{r}_1)$ & 1--3 & 10\,m per
+    axis\newline\texttt{gnss\_position} \\
+    18 & Lunar PN\&T/GNSS position fix of $\mathbf{r}_2$ &
+    $\mathbf{z} = h_6(\mathbf{r}_2)$ & 4--6 & same \\
+    19 & Lunar PN\&T/GNSS position fix of $\mathbf{r}_3$ &
+    $\mathbf{z} = h_6(\mathbf{r}_3)$ & 7--9 & same \\
+  \end{longtable}
 }
 
 \subsection{Model listing}
@@ -562,10 +600,10 @@ Angles measurement, input position vector $\boldsymbol{\rho}$:
 
 \begin{align}
   \alpha &= h_1(\boldsymbol{\rho})
-          = \operatorname{atan2}(\rho_y,\rho_x), \\
+  = \operatorname{atan2}(\rho_y,\rho_x), \\
   \delta &= h_2(\boldsymbol{\rho})
-          = \operatorname{atan2}\!\left(\rho_z,
-              \sqrt{\rho_x^2+\rho_y^2}\right).
+  = \operatorname{atan2}\!\left(\rho_z,
+  \sqrt{\rho_x^2+\rho_y^2}\right).
   \label{eq:measurement-angles}
 \end{align}
 The declination expression is equivalent to
@@ -598,11 +636,11 @@ measurement value is defined for parallel and antiparallel nonzero vectors,
 but the Jacobians are rejected when $\sin\theta<10^{-12}$. For other inputs,
 \begin{align}
   \pd{\theta}{\boldsymbol{\rho}_1}
-    &= -\frac{(\mathbf{u}_2-c\mathbf{u}_1)^\top}
-             {\|\boldsymbol{\rho}_1\|\sin\theta}, \\
+  &= -\frac{(\mathbf{u}_2-c\mathbf{u}_1)^\top}
+  {\|\boldsymbol{\rho}_1\|\sin\theta}, \\
   \pd{\theta}{\boldsymbol{\rho}_2}
-    &= -\frac{(\mathbf{u}_1-c\mathbf{u}_2)^\top}
-             {\|\boldsymbol{\rho}_2\|\sin\theta},\qquad
+  &= -\frac{(\mathbf{u}_1-c\mathbf{u}_2)^\top}
+  {\|\boldsymbol{\rho}_2\|\sin\theta},\qquad
   c=\mathbf{u}_1^\top\mathbf{u}_2.
 \end{align}
 
@@ -621,10 +659,10 @@ $\boldsymbol{\rho}$ and $\dot{\boldsymbol{\rho}}$:
 
 \begin{align}
   \dot{r} &= h_5(\boldsymbol{\rho},\dot{\boldsymbol{\rho}})
-    = \frac{\boldsymbol{\rho}^\top\dot{\boldsymbol{\rho}}}{r},
-    \qquad r=\|\boldsymbol{\rho}\|, \\
+  = \frac{\boldsymbol{\rho}^\top\dot{\boldsymbol{\rho}}}{r},
+  \qquad r=\|\boldsymbol{\rho}\|, \\
   \pd{\dot{r}}{\boldsymbol{\rho}}
-    &= \frac{(\dot{\boldsymbol{\rho}}-\dot{r}\mathbf{u})^\top}{r},
+  &= \frac{(\dot{\boldsymbol{\rho}}-\dot{r}\mathbf{u})^\top}{r},
   \qquad
   \pd{\dot{r}}{\dot{\boldsymbol{\rho}}}=\mathbf{u}^\top,
   \qquad \mathbf{u}=\frac{\boldsymbol{\rho}}{r}.
@@ -647,15 +685,19 @@ It measures position only.
 \paragraph{Quantity of interest.}
 The rendezvous depends on the payload state relative to the catch mechanism,
 \begin{equation}
-  \bm{d} = \begin{bmatrix} \mathbf{r}_3 - \mathbf{r}_2 \\ \mathbf{v}_3 - \mathbf{v}_2 \end{bmatrix}
-         = \mathbf{T}\,\x, \qquad
-  \mathbf{T} = \begin{bmatrix}
+  \bm{d} =
+  \begin{bmatrix} \mathbf{r}_3 - \mathbf{r}_2 \\ \mathbf{v}_3 - \mathbf{v}_2
+  \end{bmatrix}
+  = \mathbf{T}\,\x, \qquad
+  \mathbf{T} =
+  \begin{bmatrix}
     \mathbf{0} & -\Id & \Id & \mathbf{0} & \mathbf{0} & \mathbf{0} \\
     \mathbf{0} & \mathbf{0} & \mathbf{0} & \mathbf{0} & -\Id & \Id
   \end{bmatrix} \in \mathbb{R}^{6\times 18},
   \label{eq:relative-state}
 \end{equation}
-with the $3\times3$ blocks acting on $\x=[\mathbf{r}_1;\mathbf{r}_2;\mathbf{r}_3;
+with the $3\times3$ blocks acting on
+$\x=[\mathbf{r}_1;\mathbf{r}_2;\mathbf{r}_3;
 \mathbf{v}_1;\mathbf{v}_2;\mathbf{v}_3]$ in state order.
 
 \paragraph{It is derived, not measured.}
@@ -682,15 +724,18 @@ factor through it, $\Hm = (\partial\bm{h}/\partial\bm{d})\,\mathbf{T}$
 \paragraph{Tether frame.}
 The distribution is expressed in a frame defined by the tether geometry:
 \begin{equation}
-  \hat{\mathbf{e}}_1 = \frac{\mathbf{r}_2-\mathbf{r}_1}{\norm{\mathbf{r}_2-\mathbf{r}_1}},
+  \hat{\mathbf{e}}_1 =
+  \frac{\mathbf{r}_2-\mathbf{r}_1}{\norm{\mathbf{r}_2-\mathbf{r}_1}},
   \qquad
-  \hat{\mathbf{e}}_3 = \frac{(\mathbf{r}_2-\mathbf{r}_1)\times(\mathbf{v}_2-\mathbf{v}_1)}
-                         {\norm{(\mathbf{r}_2-\mathbf{r}_1)\times(\mathbf{v}_2-\mathbf{v}_1)}},
+  \hat{\mathbf{e}}_3 =
+  \frac{(\mathbf{r}_2-\mathbf{r}_1)\times(\mathbf{v}_2-\mathbf{v}_1)}
+  {\norm{(\mathbf{r}_2-\mathbf{r}_1)\times(\mathbf{v}_2-\mathbf{v}_1)}},
   \qquad
   \hat{\mathbf{e}}_2 = \hat{\mathbf{e}}_3\times\hat{\mathbf{e}}_1.
   \label{eq:tether-frame}
 \end{equation}
-For a spinning tether $\hat{\mathbf{e}}_1$ is along the tether, $\hat{\mathbf{e}}_3$
+For a spinning tether $\hat{\mathbf{e}}_1$ is along the tether,
+$\hat{\mathbf{e}}_3$
 is its spin axis as observed in the scenario's rotating axes, and
 $\hat{\mathbf{e}}_2$ is the in-plane transverse direction.
 Let $\mathbf{C}$ have rows $\hat{\mathbf{e}}_1^\top,\hat{\mathbf{e}}_2^\top,
@@ -705,20 +750,21 @@ the state and the velocities $\mathbf{v}_i$ are expressed). Then
 \paragraph{Procedure.}
 \begin{enumerate}
   \item Evaluate $\mathbf{C}$ once from the reference run's final posterior
-        estimate $\xh_K^+$ (the best available knowledge of the tether
-        geometry; the truth is not available to a real filter). The frame is
-        then a fixed, deterministic rotation shared by every Monte Carlo sample
-        and by the covariance.
+    estimate $\xh_K^+$ (the best available knowledge of the tether
+    geometry; the truth is not available to a real filter). The frame is
+    then a fixed, deterministic rotation shared by every Monte Carlo sample
+    and by the covariance.
   \item Form $\mathbf{M}$, and map the final-time Monte Carlo errors and the
-        final posterior covariance: $\bm{e}_{d,\mathrm{tf}}^{(i)}=\mathbf{M}\bm{e}_K^{(i)}$,
-        $\Pm_{d,\mathrm{tf}}=\mathbf{M}\Pm_K^+\mathbf{M}^\top$.
+    final posterior covariance:
+    $\bm{e}_{d,\mathrm{tf}}^{(i)}=\mathbf{M}\bm{e}_K^{(i)}$,
+    $\Pm_{d,\mathrm{tf}}=\mathbf{M}\Pm_K^+\mathbf{M}^\top$.
   \item Rescale to physical units (m and mm/s), divide each component by its
-        predicted standard deviation $\sqrt{[\Pm_{d,\mathrm{tf}}]_{jj}}$, and
-        compare to $\mathcal{N}(0,\mathrm{corr}(\Pm_{d,\mathrm{tf}}))$:
-        histograms against the unit normal on the diagonal, samples with the
-        $3\sigma$ covariance ellipse below it, and sample minus predicted
-        correlation above it. Report predicted standard deviation against
-        sample RMS for each component.
+    predicted standard deviation $\sqrt{[\Pm_{d,\mathrm{tf}}]_{jj}}$, and
+    compare to $\mathcal{N}(0,\mathrm{corr}(\Pm_{d,\mathrm{tf}}))$:
+    histograms against the unit normal on the diagonal, samples with the
+    $3\sigma$ covariance ellipse below it, and sample minus predicted
+    correlation above it. Report predicted standard deviation against
+    sample RMS for each component.
 \end{enumerate}
 
 \paragraph{Evaluation times.}

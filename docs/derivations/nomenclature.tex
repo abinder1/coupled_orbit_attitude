@@ -1,11 +1,12 @@
 \section*{Nomenclature}
 % Single source of truth: symbol <-> code name <-> units.
 \begin{tabular}{llll}
-\toprule
-Symbol & Code name & Units & Meaning \\
-\midrule
-$[\mathbf{v}]^\times$ & \texttt{coa.util.skew(v)} & -- & Cross-product matrix \\
-\bottomrule
+  \toprule
+  Symbol & Code name & Units & Meaning \\
+  \midrule
+  $[\mathbf{v}]^\times$ & \texttt{coa.util.skew(v)} & -- &
+  Cross-product matrix \\
+  \bottomrule
 \end{tabular}
 
 \subsection*{Pulsating-frame filter (Section~\ref{sec:pulsating-filter})}
@@ -13,85 +14,136 @@ Bars denote fixed-scaled solver units ($\bar L=L/L_*$, $\bar n=T_*n$, \dots);
 ``solver'' units are lengths per $L_*$ and times per $T_*$.
 
 {\small
-\begin{longtable}{>{\raggedright}p{0.15\linewidth}>{\raggedright}p{0.36\linewidth}%
->{\raggedright}p{0.11\linewidth}>{\raggedright\arraybackslash}p{0.26\linewidth}}
-\toprule
-Symbol & Code name & Units & Meaning \\
-\midrule
-\endhead
-\bottomrule
-\endfoot
-$t$, $\tau$ & \texttt{time} & s, solver & Elapsed time from $\mathrm{ET}_0$; $\tau=t/T_*$ \\
-$L_*$, $T_*$ & \texttt{config.length\_scale}, \texttt{config.time\_scale} & km, s & Fixed length and time scales \\
-$x$ & \texttt{state} (18$\times$1) & solver & $[\rho_1;\rho_2;\rho_3;v_1;v_2;v_3]$ \\
-$\rho_i$ & \texttt{state(coa.util.positionRows(i))} & -- & Pulsating position of body $i$ \\
-$v_i$ & \texttt{state(coa.util.velocityRows(i))} & per s or per $\tau$ & $d\rho_i/dt$ (or $d\rho_i/d\tau$) \\
-$R,V,A,J$ & \texttt{parameters.ephemeris.moon(t)} columns & solver & Moon relative to Earth and its derivatives \\
-$C$ & \texttt{emframe.orbit.earthMoonBasis} & -- & Rotating-to-inertial axes \\
-$\omega$ & \texttt{emframe.orbit.earthMoonFrameKinematics} & rad per time & Frame angular velocity \\
-$L,\dot L,\ddot L$ & \texttt{frame.separation}, \texttt{separation\_rate}, \texttt{separation\_accel} & solver & Earth--Moon separation and derivatives \\
-$\mu$ & \texttt{mu} & -- & $GM_M/(GM_E+GM_M)$ from \texttt{force.moon\_gm}, \texttt{earth\_gm} \\
-$n,\dot n$ & \texttt{frame.rate}, \texttt{frame.rate\_dot} & per time & Instantaneous Kepler rate \\
-$\lambda$, $u$ & -- & --, -- & Kepler-scaled time; $u=\rho'=v/n$ \\
-$J_*$ & \texttt{coa.frame.pulsatingThreeBodyJacobian} & -- & Pulsating-to-fixed-scale state map, $y=J_*x$ \\
-$y$ & \texttt{coa.sim.reportingStates} output & solver & Fixed-scale rotating state \\
-$\eta$ & \texttt{config.mass\_2\_fraction}, \texttt{eta} & -- & $m_2/(m_1+m_2)$ \\
-$d,w$ & \texttt{relative} in \texttt{coa.tether.radialTarget} & solver & $\rho_2-\rho_1$, $v_2-v_1$ \\
-$\ell$, $e$ & \texttt{pulsating\_length}, \texttt{direction} & --, -- & Pulsating tether length and unit direction \\
-$D,\dot D$ & \texttt{length}, \texttt{length\_rate} (\texttt{radialTarget}) & solver & Dimensional tether length and rate \\
-$D_{\mathrm{ref}}$ & \texttt{reference.length}, \texttt{rate}, \texttt{acceleration} & solver & Reference tether length history \\
-$k$, $c$ & \texttt{config.spring\_damper.stiffness}, \texttt{damping} & s$^{-2}$, s$^{-1}$ & Spring-damper gains \\
-$g$ & -- (\texttt{coa.tether.correction}) & solver & Pulsating radial target $\ddot\ell_{\mathrm{des}}$ \\
-$T$ & \texttt{tension} & solver & Signed relative tether acceleration \\
-$\mathcal A_{12},\mathcal B_{12}$ & \texttt{da\_dp}, \texttt{da\_du} & -- & Endpoint acceleration Jacobians \\
-$F$ & \texttt{coa.tether.threeBodyRhs} Jacobian & per $\tau$ & State Jacobian $\partial f/\partial x$ \\
-$P$ & \texttt{covariance} & solver & State error covariance \\
-$q_R,q_\perp,q_3,q_C$ & \texttt{process\_noise.tension\_psd}, \texttt{transverse\_psd}, \texttt{body\_3\_acceleration\_psd}, \texttt{common\_acceleration\_psd} & solver & Process-noise PSDs \\
-$W_*$ & \texttt{coa.filter.processNoise} & solver & Fixed-scale diffusion $GQG^{\mathsf T}$ \\
-$z$, $h$, $H$, $R$ & \texttt{observation}, \texttt{measurement\_model} & mixed & Measurement, model, Jacobian, noise covariance \\
-$\nu$, $S$, $K$ & \texttt{info.innovation}, \texttt{innovation\_covariance}, \texttt{gain} & mixed & Innovation, its covariance, gain \\
-NEES, ANEES & \texttt{coa.filter.computeNees} & -- & Normalized estimation error squared and its mean \\
-\end{longtable}
+  \begin{longtable}{>{\raggedright}p{0.15\linewidth}>{\raggedright}p{0.36\linewidth}%
+    >{\raggedright}p{0.11\linewidth}>{\raggedright\arraybackslash}p{0.26\linewidth}}
+    \toprule
+    Symbol & Code name & Units & Meaning \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+    $t$, $\tau$ & \texttt{time} & s, solver & Elapsed time from
+    $\mathrm{ET}_0$; $\tau=t/T_*$ \\
+    $L_*$, $T_*$ & \texttt{config.length\_scale},
+    \texttt{config.time\_scale} & km, s & Fixed length and time scales \\
+    $x$ & \texttt{state} (18$\times$1) & solver &
+    $[\rho_1;\rho_2;\rho_3;v_1;v_2;v_3]$ \\
+    $\rho_i$ & \texttt{state(coa.util.positionRows(i))} & -- &
+    Pulsating position of body $i$ \\
+    $v_i$ & \texttt{state(coa.util.velocityRows(i))} & per s or per
+    $\tau$ & $d\rho_i/dt$ (or $d\rho_i/d\tau$) \\
+    $R,V,A,J$ & \texttt{parameters.ephemeris.moon(t)} columns &
+    solver & Moon relative to Earth and its derivatives \\
+    $C$ & \texttt{emframe.orbit.earthMoonBasis} & -- &
+    Rotating-to-inertial axes \\
+    $\omega$ & \texttt{emframe.orbit.earthMoonFrameKinematics} & rad
+    per time & Frame angular velocity \\
+    $L,\dot L,\ddot L$ & \texttt{frame.separation},
+    \texttt{separation\_rate}, \texttt{separation\_accel} & solver &
+    Earth--Moon separation and derivatives \\
+    $\mu$ & \texttt{mu} & -- & $GM_M/(GM_E+GM_M)$ from
+    \texttt{force.moon\_gm}, \texttt{earth\_gm} \\
+    $n,\dot n$ & \texttt{frame.rate}, \texttt{frame.rate\_dot} & per
+    time & Instantaneous Kepler rate \\
+    $\lambda$, $u$ & -- & --, -- & Kepler-scaled time; $u=\rho'=v/n$ \\
+    $J_*$ & \texttt{coa.frame.pulsatingThreeBodyJacobian} & -- &
+    Pulsating-to-fixed-scale state map, $y=J_*x$ \\
+    $y$ & \texttt{coa.sim.reportingStates} output & solver &
+    Fixed-scale rotating state \\
+    $\eta$ & \texttt{config.mass\_2\_fraction}, \texttt{eta} & -- &
+    $m_2/(m_1+m_2)$ \\
+    $d,w$ & \texttt{relative} in \texttt{coa.tether.radialTarget} &
+    solver & $\rho_2-\rho_1$, $v_2-v_1$ \\
+    $\ell$, $e$ & \texttt{pulsating\_length}, \texttt{direction} &
+    --, -- & Pulsating tether length and unit direction \\
+    $D,\dot D$ & \texttt{length}, \texttt{length\_rate}
+    (\texttt{radialTarget}) & solver & Dimensional tether length and rate \\
+    $D_{\mathrm{ref}}$ & \texttt{reference.length}, \texttt{rate},
+    \texttt{acceleration} & solver & Reference tether length history \\
+    $k$, $c$ & \texttt{config.spring\_damper.stiffness},
+    \texttt{damping} & s$^{-2}$, s$^{-1}$ & Spring-damper gains \\
+    $g$ & -- (\texttt{coa.tether.correction}) & solver & Pulsating
+    radial target $\ddot\ell_{\mathrm{des}}$ \\
+    $T$ & \texttt{tension} & solver & Signed relative tether acceleration \\
+    $\mathcal A_{12},\mathcal B_{12}$ & \texttt{da\_dp},
+    \texttt{da\_du} & -- & Endpoint acceleration Jacobians \\
+    $F$ & \texttt{coa.tether.threeBodyRhs} Jacobian & per $\tau$ &
+    State Jacobian $\partial f/\partial x$ \\
+    $P$ & \texttt{covariance} & solver & State error covariance \\
+    $q_R,q_\perp,q_3,q_C$ & \texttt{process\_noise.tension\_psd},
+    \texttt{transverse\_psd}, \texttt{body\_3\_acceleration\_psd},
+    \texttt{common\_acceleration\_psd} & solver & Process-noise PSDs \\
+    $W_*$ & \texttt{coa.filter.processNoise} & solver & Fixed-scale
+    diffusion $GQG^{\mathsf T}$ \\
+    $z$, $h$, $H$, $R$ & \texttt{observation},
+    \texttt{measurement\_model} & mixed & Measurement, model,
+    Jacobian, noise covariance \\
+    $\nu$, $S$, $K$ & \texttt{info.innovation},
+    \texttt{innovation\_covariance}, \texttt{gain} & mixed &
+    Innovation, its covariance, gain \\
+    NEES, ANEES & \texttt{coa.filter.computeNees} & -- & Normalized
+    estimation error squared and its mean \\
+  \end{longtable}
 }
 
 \subsection*{Ephemeris halo homotopy
-  (Section~\ref{sec:ephemeris-halo-homotopy})}
+(Section~\ref{sec:ephemeris-halo-homotopy})}
 
 {\small
-\begin{longtable}{>{\raggedright}p{0.15\linewidth}>{\raggedright}p{0.36\linewidth}%
->{\raggedright}p{0.11\linewidth}>{\raggedright\arraybackslash}p{0.26\linewidth}}
-\toprule
-Symbol & Code name & Units & Meaning \\
-\midrule
-\endhead
-\bottomrule
-\endfoot
-$\epsilon$ & \texttt{epsilon} & -- & Homotopy parameter, from CR3BP (0) to ephemeris (1) \\
-$f_{\mathrm C}$, $f_{\mathrm P}$ & -- & solver & Kepler-rate CR3BP and ephemeris pulsating dynamics \\
-$A_{\mathrm C}$, $A_{\mathrm P}$ & \texttt{cr3bp\_jacobian}, \texttt{ephemeris\_jacobian} & mixed & State Jacobians of the two models \\
-$\Phi_i$ & \texttt{segment.stm} & mixed & Segment state transition matrix \\
-$w_{\epsilon,i}$ & \texttt{segment.d\_depsilon} & solver & Segment final-state sensitivity to $\epsilon$ \\
-$x_{f,i}$ & \texttt{segment.final\_state} & solver & Propagated final state of segment $i$ \\
-$x_i$ & \texttt{patches.states(:, i)} & solver & State at patch $i$, $[\rho;v]$ \\
-$\tau_i$ & \texttt{patches.epochs(i)} & solver & Patch epoch; $\tau_1$ is fixed \\
-$\Delta\tau_i$ & \texttt{patches.durations(i)} & solver & Duration of segment $i$ \\
-$X$ & \texttt{variables} & mixed & Packed patch states, durations, and free epochs \\
-$c$, $D c$ & \texttt{constraints}, \texttt{constraint\_jacobian} & mixed & Continuity constraints and their Jacobian \\
-$\mathcal W$ & \texttt{weights} & mixed & Diagonal cost weights \\
-$\gamma$ & \texttt{multipliers} & mixed & KKT multipliers for continuity constraints \\
-$Z$ & \texttt{unknowns} & mixed & KKT unknowns $[X;\gamma]$ \\
-$\mathcal G$ & \texttt{residual} & mixed & KKT residual \\
-$\Delta s$ & \texttt{step} & -- & Pseudo-arclength step \\
-$\psi$ & \texttt{tangent} & mixed & Unit continuation tangent in the arclength metric \\
-$S$ & \texttt{metric\_mask} & -- & Arclength metric; excludes the KKT multipliers \\
-$k$, $\widetilde k$ & \texttt{corrector\_iterations}, \texttt{target\_iterations} & -- & Applied bordered corrections and their target \\
-$\omega_{\mathrm p}$, $\kappa$ & \texttt{omega}, \texttt{contraction} & -- & Corrector progress and two-step contraction ratios \\
-$\vartheta$, $f$ & \texttt{turn\_angle}, \texttt{factor} & rad, -- & Tangent turn and adaptive deceleration factor \\
-$g$ & \texttt{radial} (\texttt{lunarApsides}) & solver & Moon-relative $R^{\mathsf T}V$ for apsis crossings \\
-$P_K$ & \texttt{period} & Kepler time & Corrected CR3BP halo period \\
-$N$, $m$ & \texttt{revolutions}, \texttt{per\_revolution} & -- & Padded revolutions and patches per revolution \\
-\bottomrule
-\end{longtable}
+  \begin{longtable}{>{\raggedright}p{0.15\linewidth}>{\raggedright}p{0.36\linewidth}%
+    >{\raggedright}p{0.11\linewidth}>{\raggedright\arraybackslash}p{0.26\linewidth}}
+    \toprule
+    Symbol & Code name & Units & Meaning \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+    $\epsilon$ & \texttt{epsilon} & -- & Homotopy parameter, from
+    CR3BP (0) to ephemeris (1) \\
+    $f_{\mathrm C}$, $f_{\mathrm P}$ & -- & solver & Kepler-rate
+    CR3BP and ephemeris pulsating dynamics \\
+    $A_{\mathrm C}$, $A_{\mathrm P}$ & \texttt{cr3bp\_jacobian},
+    \texttt{ephemeris\_jacobian} & mixed & State Jacobians of the two models \\
+    $\Phi_i$ & \texttt{segment.stm} & mixed & Segment state transition matrix \\
+    $w_{\epsilon,i}$ & \texttt{segment.d\_depsilon} & solver &
+    Segment final-state sensitivity to $\epsilon$ \\
+    $x_{f,i}$ & \texttt{segment.final\_state} & solver & Propagated
+    final state of segment $i$ \\
+    $x_i$ & \texttt{patches.states(:, i)} & solver & State at patch
+    $i$, $[\rho;v]$ \\
+    $\tau_i$ & \texttt{patches.epochs(i)} & solver & Patch epoch;
+    $\tau_1$ is fixed \\
+    $\Delta\tau_i$ & \texttt{patches.durations(i)} & solver &
+    Duration of segment $i$ \\
+    $X$ & \texttt{variables} & mixed & Packed patch states,
+    durations, and free epochs \\
+    $c$, $D c$ & \texttt{constraints}, \texttt{constraint\_jacobian}
+    & mixed & Continuity constraints and their Jacobian \\
+    $\mathcal W$ & \texttt{weights} & mixed & Diagonal cost weights \\
+    $\gamma$ & \texttt{multipliers} & mixed & KKT multipliers for
+    continuity constraints \\
+    $Z$ & \texttt{unknowns} & mixed & KKT unknowns $[X;\gamma]$ \\
+    $\mathcal G$ & \texttt{residual} & mixed & KKT residual \\
+    $\Delta s$ & \texttt{step} & -- & Pseudo-arclength step \\
+    $\psi$ & \texttt{tangent} & mixed & Unit continuation tangent in
+    the arclength metric \\
+    $S$ & \texttt{metric\_mask} & -- & Arclength metric; excludes the
+    KKT multipliers \\
+    $k$, $\widetilde k$ & \texttt{corrector\_iterations},
+    \texttt{target\_iterations} & -- & Applied bordered corrections
+    and their target \\
+    $\omega_{\mathrm p}$, $\kappa$ & \texttt{omega},
+    \texttt{contraction} & -- & Corrector progress and two-step
+    contraction ratios \\
+    $\vartheta$, $f$ & \texttt{turn\_angle}, \texttt{factor} & rad,
+    -- & Tangent turn and adaptive deceleration factor \\
+    $g$ & \texttt{radial} (\texttt{lunarApsides}) & solver &
+    Moon-relative $R^{\mathsf T}V$ for apsis crossings \\
+    $P_K$ & \texttt{period} & Kepler time & Corrected CR3BP halo period \\
+    $N$, $m$ & \texttt{revolutions}, \texttt{per\_revolution} & -- &
+    Padded revolutions and patches per revolution \\
+    \bottomrule
+  \end{longtable}
 }
 
 \begin{equation}\label{eq:skew}

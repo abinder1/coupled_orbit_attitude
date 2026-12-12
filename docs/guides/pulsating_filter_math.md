@@ -2,212 +2,213 @@
 
 The mathematics of the ephemeris-truth, CR3BP-filter path in
 [`tetherFilterDemo.m`](../../experiments/tether_filter/tetherFilterDemo.m) is
-derived in [`docs/derivations/pulsating_filter.tex`](../derivations/pulsating_filter.tex),
-which is the single source of truth. Build it in `docs/derivations/`: first
-the standalone papers it cites (`latexmk -pdf ekf_equations.tex` and
-`iekf_notes.tex`; `main.tex` links all seven with the `xr` package, which
-reads their `.aux` files), then `latexmk -pdf main.tex`. To build in VS Code instead, see
-[Building the derivations](developer_setup.md#building-the-derivations).
+derived in
+[`docs/derivations/pulsating_filter.tex`](../derivations/pulsating_filter.tex),
+which is the single source of truth. Build it in `docs/derivations/`: first the
+standalone papers it cites (`latexmk -pdf ekf_equations.tex` and
+`iekf_notes.tex`; `main.tex` links all seven with the `xr` package, which reads
+their `.aux` files), then `latexmk -pdf main.tex`. To build in VS Code instead,
+see [Building the derivations](developer_setup.md#building-the-derivations).
 
-This page maps each equation label to the code that implements it. In the
-LaTeX each equation is followed by `% IMPL:` lines naming the same files, and
-the implementing functions cite the label in their help, so
-`grep -r "eq:pf-kepler-rate"` finds the equation, its code and its tests.
-When an implemented equation changes, update all three, and add new symbols
-to [`nomenclature.tex`](../derivations/nomenclature.tex).
+This page maps each equation label to the code that implements it. In the LaTeX
+each equation is followed by `% IMPL:` lines naming the same files, and the
+implementing functions cite the label in their help, so
+`grep -r "eq:pf-kepler-rate"` finds the equation, its code and its tests. When
+an implemented equation changes, update all three, and add new symbols to
+[`nomenclature.tex`](../derivations/nomenclature.tex).
 
-Equations with no implementation listed are definitions or identities used
-in the derivation.
+Equations with no implementation listed are definitions or identities used in
+the derivation.
 
 ## 1. Notation and state
 
-| Label | Implementation |
-|---|---|
-| `eq:pf-solver-time` | — |
-| `eq:pf-state` | — |
+| Label               | Implementation |
+| ------------------- | -------------- |
+| `eq:pf-solver-time` | —              |
+| `eq:pf-state`       | —              |
 
 ## 2. Earth--Moon frame and pulsation
 
 ### 2.1 Ephemeris axes
 
-| Label | Implementation |
-|---|---|
-| `eq:pf-frame-axes` | [`emframe.orbit.earthMoonBasis`](../../external/ephem_integrator/toolbox/+emframe/+orbit/earthMoonBasis.m), [`emframe.orbit.earthMoonFrameKinematics`](../../external/ephem_integrator/toolbox/+emframe/+orbit/earthMoonFrameKinematics.m) |
-| `eq:pf-separation-derivatives` | [`emframe.orbit.earthMoonSeparation`](../../external/ephem_integrator/toolbox/+emframe/+orbit/earthMoonSeparation.m) |
-| `eq:pf-frame-angular-velocity` | [`emframe.orbit.earthMoonFrameKinematics`](../../external/ephem_integrator/toolbox/+emframe/+orbit/earthMoonFrameKinematics.m) |
+| Label                          | Implementation                                                                                                                                                                                                                             |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `eq:pf-frame-axes`             | [`emframe.orbit.earthMoonBasis`](../../external/ephem_integrator/toolbox/+emframe/+orbit/earthMoonBasis.m), [`emframe.orbit.earthMoonFrameKinematics`](../../external/ephem_integrator/toolbox/+emframe/+orbit/earthMoonFrameKinematics.m) |
+| `eq:pf-separation-derivatives` | [`emframe.orbit.earthMoonSeparation`](../../external/ephem_integrator/toolbox/+emframe/+orbit/earthMoonSeparation.m)                                                                                                                       |
+| `eq:pf-frame-angular-velocity` | [`emframe.orbit.earthMoonFrameKinematics`](../../external/ephem_integrator/toolbox/+emframe/+orbit/earthMoonFrameKinematics.m)                                                                                                             |
 
 ### 2.2 The Kepler time scale
 
-| Label | Implementation |
-|---|---|
+| Label               | Implementation                                                                       |
+| ------------------- | ------------------------------------------------------------------------------------ |
 | `eq:pf-kepler-rate` | [`coa.frame.pulsatingFrameScales`](../../toolbox/+coa/+frame/pulsatingFrameScales.m) |
 
 ### 2.3 Physical and solver-scaled frame quantities
 
-| Label | Implementation |
-|---|---|
-| `eq:pf-scaled-frame` | [`coa.frame.scales`](../../toolbox/+coa/+frame/scales.m), [`emframe.prepareScaledDynamics`](../../external/ephem_integrator/toolbox/+emframe/prepareScaledDynamics.m) |
-| `eq:pf-scaled-ephemeris` | [`emframe.prepareScaledDynamics`](../../external/ephem_integrator/toolbox/+emframe/prepareScaledDynamics.m) |
+| Label                    | Implementation                                                                                                                                                        |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `eq:pf-scaled-frame`     | [`coa.frame.scales`](../../toolbox/+coa/+frame/scales.m), [`emframe.prepareScaledDynamics`](../../external/ephem_integrator/toolbox/+emframe/prepareScaledDynamics.m) |
+| `eq:pf-scaled-ephemeris` | [`emframe.prepareScaledDynamics`](../../external/ephem_integrator/toolbox/+emframe/prepareScaledDynamics.m)                                                           |
 
 ## 3. Coordinate, velocity, and acceleration maps
 
-| Label | Implementation |
-|---|---|
-| `eq:pf-pulsating-state-map` | [`emframe.orbit.rotatingToPulsating`](../../external/ephem_integrator/toolbox/+emframe/+orbit/rotatingToPulsating.m), [`emframe.orbit.pulsatingToRotating`](../../external/ephem_integrator/toolbox/+emframe/+orbit/pulsatingToRotating.m) |
-| `eq:pf-rotating-to-inertial` | [`emframe.orbit.pulsatingToEmbInertial`](../../external/ephem_integrator/toolbox/+emframe/+orbit/pulsatingToEmbInertial.m), [`emframe.orbit.embInertialToPulsating`](../../external/ephem_integrator/toolbox/+emframe/+orbit/embInertialToPulsating.m) |
+| Label                              | Implementation                                                                                                                                                                                                                                                                             |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `eq:pf-pulsating-state-map`        | [`emframe.orbit.rotatingToPulsating`](../../external/ephem_integrator/toolbox/+emframe/+orbit/rotatingToPulsating.m), [`emframe.orbit.pulsatingToRotating`](../../external/ephem_integrator/toolbox/+emframe/+orbit/pulsatingToRotating.m)                                                 |
+| `eq:pf-rotating-to-inertial`       | [`emframe.orbit.pulsatingToEmbInertial`](../../external/ephem_integrator/toolbox/+emframe/+orbit/pulsatingToEmbInertial.m), [`emframe.orbit.embInertialToPulsating`](../../external/ephem_integrator/toolbox/+emframe/+orbit/embInertialToPulsating.m)                                     |
 | `eq:pf-pulsating-acceleration-map` | [`emframe.orbit.rotatingToPulsatingAcceleration`](../../external/ephem_integrator/toolbox/+emframe/+orbit/rotatingToPulsatingAcceleration.m), [`emframe.orbit.pulsatingToRotatingAcceleration`](../../external/ephem_integrator/toolbox/+emframe/+orbit/pulsatingToRotatingAcceleration.m) |
-| `eq:pf-three-body-jacobian` | [`coa.frame.pulsatingThreeBodyJacobian`](../../toolbox/+coa/+frame/pulsatingThreeBodyJacobian.m) |
+| `eq:pf-three-body-jacobian`        | [`coa.frame.pulsatingThreeBodyJacobian`](../../toolbox/+coa/+frame/pulsatingThreeBodyJacobian.m)                                                                                                                                                                                           |
 
 ## 4. Free-body acceleration models
 
 ### 4.1 Ephemeris truth
 
-| Label | Implementation |
-|---|---|
-| `eq:pf-newtonian-acceleration` | [`emframe.internal.gravityAcceleration`](../../external/ephem_integrator/toolbox/+emframe/+internal/gravityAcceleration.m) |
-| `eq:pf-solar-1pn` | [`emframe.internal.gravityAcceleration`](../../external/ephem_integrator/toolbox/+emframe/+internal/gravityAcceleration.m) |
+| Label                                   | Implementation                                                                                                                                                                                                                   |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `eq:pf-newtonian-acceleration`          | [`emframe.internal.gravityAcceleration`](../../external/ephem_integrator/toolbox/+emframe/+internal/gravityAcceleration.m)                                                                                                       |
+| `eq:pf-solar-1pn`                       | [`emframe.internal.gravityAcceleration`](../../external/ephem_integrator/toolbox/+emframe/+internal/gravityAcceleration.m)                                                                                                       |
 | `eq:pf-rotating-ephemeris-acceleration` | [`emframe.dynamics.pulsatingRotating`](../../external/ephem_integrator/toolbox/+emframe/+dynamics/pulsatingRotating.m), [`coa.orbit.ephemerisPulsatingAcceleration`](../../toolbox/+coa/+orbit/ephemerisPulsatingAcceleration.m) |
 
 ### 4.2 CR3BP filter
 
-| Label | Implementation |
-|---|---|
-| `eq:pf-cr3bp-geometry` | [`coa.orbit.cr3bp`](../../toolbox/+coa/+orbit/cr3bp.m) |
-| `eq:pf-cr3bp-acceleration` | [`coa.orbit.cr3bp`](../../toolbox/+coa/+orbit/cr3bp.m) |
-| `eq:pf-cr3bp-components` | [`coa.orbit.cr3bp`](../../toolbox/+coa/+orbit/cr3bp.m) |
-| `eq:pf-cr3bp-jacobian` | [`coa.orbit.cr3bp`](../../toolbox/+coa/+orbit/cr3bp.m) |
-| `eq:pf-pulsating-cr3bp` | [`coa.orbit.pulsatingCr3bp`](../../toolbox/+coa/+orbit/pulsatingCr3bp.m) |
+| Label                      | Implementation                                                           |
+| -------------------------- | ------------------------------------------------------------------------ |
+| `eq:pf-cr3bp-geometry`     | [`coa.orbit.cr3bp`](../../toolbox/+coa/+orbit/cr3bp.m)                   |
+| `eq:pf-cr3bp-acceleration` | [`coa.orbit.cr3bp`](../../toolbox/+coa/+orbit/cr3bp.m)                   |
+| `eq:pf-cr3bp-components`   | [`coa.orbit.cr3bp`](../../toolbox/+coa/+orbit/cr3bp.m)                   |
+| `eq:pf-cr3bp-jacobian`     | [`coa.orbit.cr3bp`](../../toolbox/+coa/+orbit/cr3bp.m)                   |
+| `eq:pf-pulsating-cr3bp`    | [`coa.orbit.pulsatingCr3bp`](../../toolbox/+coa/+orbit/pulsatingCr3bp.m) |
 
 ## 5. Tether geometry and radial law
 
-| Label | Implementation |
-|---|---|
-| `eq:pf-tether-geometry` | [`coa.tether.correction`](../../toolbox/+coa/+tether/correction.m) |
-| `eq:pf-tether-dimensional-length` | [`coa.tether.radialTarget`](../../toolbox/+coa/+tether/radialTarget.m) |
-| `eq:pf-radial-identity` | [`coa.tether.correction`](../../toolbox/+coa/+tether/correction.m) |
-| `eq:pf-spring-damper-target` | [`coa.tether.radialTarget`](../../toolbox/+coa/+tether/radialTarget.m) |
-| `eq:pf-pulsating-radial-target` | [`coa.tether.correction`](../../toolbox/+coa/+tether/correction.m) |
-| `eq:pf-reference-length` | [`coa.sim.internal.tetherReference`](../../toolbox/+coa/+sim/+internal/tetherReference.m) |
-| `eq:pf-scaled-tether` | [`coa.tether.radialTarget`](../../toolbox/+coa/+tether/radialTarget.m) |
+| Label                             | Implementation                                                                            |
+| --------------------------------- | ----------------------------------------------------------------------------------------- |
+| `eq:pf-tether-geometry`           | [`coa.tether.correction`](../../toolbox/+coa/+tether/correction.m)                        |
+| `eq:pf-tether-dimensional-length` | [`coa.tether.radialTarget`](../../toolbox/+coa/+tether/radialTarget.m)                    |
+| `eq:pf-radial-identity`           | [`coa.tether.correction`](../../toolbox/+coa/+tether/correction.m)                        |
+| `eq:pf-spring-damper-target`      | [`coa.tether.radialTarget`](../../toolbox/+coa/+tether/radialTarget.m)                    |
+| `eq:pf-pulsating-radial-target`   | [`coa.tether.correction`](../../toolbox/+coa/+tether/correction.m)                        |
+| `eq:pf-reference-length`          | [`coa.sim.internal.tetherReference`](../../toolbox/+coa/+sim/+internal/tetherReference.m) |
+| `eq:pf-scaled-tether`             | [`coa.tether.radialTarget`](../../toolbox/+coa/+tether/radialTarget.m)                    |
 
 ## 6. Central correction and its complete Jacobians
 
-| Label | Implementation |
-|---|---|
-| `eq:pf-tension` | [`coa.tether.correction`](../../toolbox/+coa/+tether/correction.m) |
+| Label                           | Implementation                                                     |
+| ------------------------------- | ------------------------------------------------------------------ |
+| `eq:pf-tension`                 | [`coa.tether.correction`](../../toolbox/+coa/+tether/correction.m) |
 | `eq:pf-corrected-accelerations` | [`coa.tether.correction`](../../toolbox/+coa/+tether/correction.m) |
 
 ### 6.1 Geometry and target derivatives
 
-| Label | Implementation |
-|---|---|
-| `eq:pf-rate-partials` | [`coa.tether.correction`](../../toolbox/+coa/+tether/correction.m) |
-| `eq:pf-curvature-partials` | [`coa.tether.correction`](../../toolbox/+coa/+tether/correction.m) |
-| `eq:pf-effective-gains` | [`coa.tether.correction`](../../toolbox/+coa/+tether/correction.m) |
-| `eq:pf-target-partials` | [`coa.tether.correction`](../../toolbox/+coa/+tether/correction.m) |
+| Label                             | Implementation                                                     |
+| --------------------------------- | ------------------------------------------------------------------ |
+| `eq:pf-rate-partials`             | [`coa.tether.correction`](../../toolbox/+coa/+tether/correction.m) |
+| `eq:pf-curvature-partials`        | [`coa.tether.correction`](../../toolbox/+coa/+tether/correction.m) |
+| `eq:pf-effective-gains`           | [`coa.tether.correction`](../../toolbox/+coa/+tether/correction.m) |
+| `eq:pf-target-partials`           | [`coa.tether.correction`](../../toolbox/+coa/+tether/correction.m) |
 | `eq:pf-tension-geometry-partials` | [`coa.tether.correction`](../../toolbox/+coa/+tether/correction.m) |
 
 ### 6.2 Include free-body partials and assemble endpoint blocks
 
-| Label | Implementation |
-|---|---|
-| `eq:pf-tension-partials` | [`coa.tether.correction`](../../toolbox/+coa/+tether/correction.m) |
+| Label                       | Implementation                                                     |
+| --------------------------- | ------------------------------------------------------------------ |
+| `eq:pf-tension-partials`    | [`coa.tether.correction`](../../toolbox/+coa/+tether/correction.m) |
 | `eq:pf-correction-partials` | [`coa.tether.correction`](../../toolbox/+coa/+tether/correction.m) |
-| `eq:pf-endpoint-jacobians` | [`coa.tether.correction`](../../toolbox/+coa/+tether/correction.m) |
+| `eq:pf-endpoint-jacobians`  | [`coa.tether.correction`](../../toolbox/+coa/+tether/correction.m) |
 
 ## 7. Continuous prediction and its linearization
 
-| Label | Implementation |
-|---|---|
+| Label                    | Implementation                                                         |
+| ------------------------ | ---------------------------------------------------------------------- |
 | `eq:pf-state-derivative` | [`coa.tether.threeBodyRhs`](../../toolbox/+coa/+tether/threeBodyRhs.m) |
-| `eq:pf-state-jacobian` | [`coa.tether.threeBodyRhs`](../../toolbox/+coa/+tether/threeBodyRhs.m) |
+| `eq:pf-state-jacobian`   | [`coa.tether.threeBodyRhs`](../../toolbox/+coa/+tether/threeBodyRhs.m) |
 
 ## 8. Initialization and initial uncertainty
 
 ### 8.1 Tether and payload
 
-| Label | Implementation |
-|---|---|
+| Label                        | Implementation                                                                                                                                                          |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `eq:pf-tether-initial-state` | [`coa.tether.initialState`](../../toolbox/+coa/+tether/initialState.m), [`coa.sim.internal.initialTetherState`](../../toolbox/+coa/+sim/+internal/initialTetherState.m) |
 
 ### 8.2 Initial covariance and sampling factor
 
-| Label | Implementation |
-|---|---|
-| `eq:pf-initial-error-map` | [`coa.filter.tetherInitialCovariance`](../../toolbox/+coa/+filter/tetherInitialCovariance.m) |
+| Label                      | Implementation                                                                                                                                                               |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `eq:pf-initial-error-map`  | [`coa.filter.tetherInitialCovariance`](../../toolbox/+coa/+filter/tetherInitialCovariance.m)                                                                                 |
 | `eq:pf-initial-covariance` | [`coa.filter.tetherInitialCovariance`](../../toolbox/+coa/+filter/tetherInitialCovariance.m), [`coa.sim.makeInitialEstimate`](../../toolbox/+coa/+sim/makeInitialEstimate.m) |
 
 ## 9. Process noise and covariance propagation
 
 ### 9.1 Fixed-scale noise channels
 
-| Label | Implementation |
-|---|---|
-| `eq:pf-noise-tether-inputs` | [`coa.filter.processNoise`](../../toolbox/+coa/+filter/processNoise.m) |
-| `eq:pf-noise-common-inputs` | [`coa.filter.processNoise`](../../toolbox/+coa/+filter/processNoise.m) |
+| Label                         | Implementation                                                         |
+| ----------------------------- | ---------------------------------------------------------------------- |
+| `eq:pf-noise-tether-inputs`   | [`coa.filter.processNoise`](../../toolbox/+coa/+filter/processNoise.m) |
+| `eq:pf-noise-common-inputs`   | [`coa.filter.processNoise`](../../toolbox/+coa/+filter/processNoise.m) |
 | `eq:pf-fixed-scale-diffusion` | [`coa.filter.processNoise`](../../toolbox/+coa/+filter/processNoise.m) |
-| `eq:pf-noise-psd` | [`coa.filter.processNoise`](../../toolbox/+coa/+filter/processNoise.m) |
+| `eq:pf-noise-psd`             | [`coa.filter.processNoise`](../../toolbox/+coa/+filter/processNoise.m) |
 
 ### 9.2 Transform diffusion and propagate covariance
 
-| Label | Implementation |
-|---|---|
-| `eq:pf-covariance-propagation` | [`coa.filter.propagate`](../../toolbox/+coa/+filter/propagate.m) |
-| `eq:pf-covariance-propagation-physical` | [`coa.filter.propagate`](../../toolbox/+coa/+filter/propagate.m) |
-| `eq:pf-transformed-dynamics` | — |
-| `eq:pf-psd-scaling` | [`coa.sim.internal.calibratedProcessNoise`](../../toolbox/+coa/+sim/+internal/calibratedProcessNoise.m) |
+| Label                                   | Implementation                                                                                          |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `eq:pf-covariance-propagation`          | [`coa.filter.propagate`](../../toolbox/+coa/+filter/propagate.m)                                        |
+| `eq:pf-covariance-propagation-physical` | [`coa.filter.propagate`](../../toolbox/+coa/+filter/propagate.m)                                        |
+| `eq:pf-transformed-dynamics`            | —                                                                                                       |
+| `eq:pf-psd-scaling`                     | [`coa.sim.internal.calibratedProcessNoise`](../../toolbox/+coa/+sim/+internal/calibratedProcessNoise.m) |
 
 ### 9.3 Example calibration and its assumptions
 
-| Label | Implementation |
-|---|---|
+| Label                         | Implementation                                                                                          |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `eq:pf-mismatch-combinations` | [`coa.sim.internal.calibratedProcessNoise`](../../toolbox/+coa/+sim/+internal/calibratedProcessNoise.m) |
-| `eq:pf-mismatch-rms-tether` | [`coa.sim.internal.calibratedProcessNoise`](../../toolbox/+coa/+sim/+internal/calibratedProcessNoise.m) |
-| `eq:pf-mismatch-rms-body` | [`coa.sim.internal.calibratedProcessNoise`](../../toolbox/+coa/+sim/+internal/calibratedProcessNoise.m) |
-| `eq:pf-calibrated-psd` | [`coa.sim.internal.calibratedProcessNoise`](../../toolbox/+coa/+sim/+internal/calibratedProcessNoise.m) |
+| `eq:pf-mismatch-rms-tether`   | [`coa.sim.internal.calibratedProcessNoise`](../../toolbox/+coa/+sim/+internal/calibratedProcessNoise.m) |
+| `eq:pf-mismatch-rms-body`     | [`coa.sim.internal.calibratedProcessNoise`](../../toolbox/+coa/+sim/+internal/calibratedProcessNoise.m) |
+| `eq:pf-calibrated-psd`        | [`coa.sim.internal.calibratedProcessNoise`](../../toolbox/+coa/+sim/+internal/calibratedProcessNoise.m) |
 
 ## 10. Measurement model in the pulsating state
 
-| Label | Implementation |
-|---|---|
-| `eq:pf-measurement-chain-rule` | [`coa.meas.pulsatingMeasurementModels`](../../toolbox/+coa/+meas/pulsatingMeasurementModels.m) |
-| `eq:pf-relative-scaled-state` | [`coa.meas.pulsatingMeasurementModels`](../../toolbox/+coa/+meas/pulsatingMeasurementModels.m) |
-| `eq:pf-range-partials` | [`coa.meas.range`](../../toolbox/+coa/+meas/range.m), [`coa.meas.rangeRate`](../../toolbox/+coa/+meas/rangeRate.m) |
+| Label                          | Implementation                                                                                                     |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `eq:pf-measurement-chain-rule` | [`coa.meas.pulsatingMeasurementModels`](../../toolbox/+coa/+meas/pulsatingMeasurementModels.m)                     |
+| `eq:pf-relative-scaled-state`  | [`coa.meas.pulsatingMeasurementModels`](../../toolbox/+coa/+meas/pulsatingMeasurementModels.m)                     |
+| `eq:pf-range-partials`         | [`coa.meas.range`](../../toolbox/+coa/+meas/range.m), [`coa.meas.rangeRate`](../../toolbox/+coa/+meas/rangeRate.m) |
 
 ### 10.2 Stacked sensor groups
 
-| Label | Implementation |
-|---|---|
+| Label                          | Implementation                                         |
+| ------------------------------ | ------------------------------------------------------ |
 | `eq:pf-sensor-group-jacobians` | [`coa.meas.models`](../../toolbox/+coa/+meas/models.m) |
 
 ### 10.3 Measurement covariance and units
 
-| Label | Implementation |
-|---|---|
+| Label                         | Implementation                                                                                |
+| ----------------------------- | --------------------------------------------------------------------------------------------- |
 | `eq:pf-simulated-measurement` | [`coa.sim.internal.measurementUpdate`](../../toolbox/+coa/+sim/+internal/measurementUpdate.m) |
 
 ## 11. Discrete iterated EKF update
 
-| Label | Implementation |
-|---|---|
+| Label                  | Implementation                                                   |
+| ---------------------- | ---------------------------------------------------------------- |
 | `eq:pf-iekf-iteration` | [`coa.filter.ekfUpdate`](../../toolbox/+coa/+filter/ekfUpdate.m) |
-| `eq:pf-iekf-stop` | [`coa.filter.ekfUpdate`](../../toolbox/+coa/+filter/ekfUpdate.m) |
-| `eq:pf-joseph-update` | [`coa.filter.ekfUpdate`](../../toolbox/+coa/+filter/ekfUpdate.m) |
+| `eq:pf-iekf-stop`      | [`coa.filter.ekfUpdate`](../../toolbox/+coa/+filter/ekfUpdate.m) |
+| `eq:pf-joseph-update`  | [`coa.filter.ekfUpdate`](../../toolbox/+coa/+filter/ekfUpdate.m) |
 
 ## 12. Reporting, error covariance, and consistency
 
-| Label | Implementation |
-|---|---|
-| `eq:pf-reporting-map` | [`coa.sim.internal.reportingJacobian`](../../toolbox/+coa/+sim/+internal/reportingJacobian.m), [`coa.sim.internal.reportingUpdate`](../../toolbox/+coa/+sim/+internal/reportingUpdate.m) |
-| `eq:pf-dimensional-reporting` | [`coa.sim.reportingStates`](../../toolbox/+coa/+sim/reportingStates.m), [`coa.sim.internal.appendPredictionHistory`](../../toolbox/+coa/+sim/+internal/appendPredictionHistory.m) |
-| `eq:pf-nees` | [`coa.filter.computeNees`](../../toolbox/+coa/+filter/computeNees.m) |
-| `eq:pf-anees` | [`coa.filter.computeNees`](../../toolbox/+coa/+filter/computeNees.m) |
-| `eq:pf-anees-bounds` | [`coa.filter.meanChiSquareBounds`](../../toolbox/+coa/+filter/meanChiSquareBounds.m) |
+| Label                         | Implementation                                                                                                                                                                           |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `eq:pf-reporting-map`         | [`coa.sim.internal.reportingJacobian`](../../toolbox/+coa/+sim/+internal/reportingJacobian.m), [`coa.sim.internal.reportingUpdate`](../../toolbox/+coa/+sim/+internal/reportingUpdate.m) |
+| `eq:pf-dimensional-reporting` | [`coa.sim.reportingStates`](../../toolbox/+coa/+sim/reportingStates.m), [`coa.sim.internal.appendPredictionHistory`](../../toolbox/+coa/+sim/+internal/appendPredictionHistory.m)        |
+| `eq:pf-nees`                  | [`coa.filter.computeNees`](../../toolbox/+coa/+filter/computeNees.m)                                                                                                                     |
+| `eq:pf-anees`                 | [`coa.filter.computeNees`](../../toolbox/+coa/+filter/computeNees.m)                                                                                                                     |
+| `eq:pf-anees-bounds`          | [`coa.filter.meanChiSquareBounds`](../../toolbox/+coa/+filter/meanChiSquareBounds.m)                                                                                                     |
 
 ## Notes not in the equations
 
-- Sections `sec:pf-default-scenario-earlier` (default scenario and the
-  earlier matched comparison, kept at Git tag `pre-reorganization`) and
+- Sections `sec:pf-default-scenario-earlier` (default scenario and the earlier
+  matched comparison, kept at Git tag `pre-reorganization`) and
   `sec:pf-checks-limits-implementation` (checks and limits) are prose only.
 - The primitive measurement functions are derived in
   [`ekf_equations.tex`](../derivations/ekf_equations.tex) (`sec:sensors`), and
