@@ -26,7 +26,14 @@ repos:
         entry: mh_lint
         files: \.m$
   - repo: https://github.com/abinder1/coding-standards
-    rev: ce5ffecc38c1dca698914f75dd2cc2b1e92b18f2  # v1.1.0
+    rev: edb6ace35cc8eef069219586a25e43eccb6ac7f4  # v1.3.0
     hooks:
       - id: coding-standards
       - id: commit-message
+      - id: markdown-format
+      - id: markdown-lint
+      - id: pin-check
+  - repo: https://github.com/WGUNDERWOOD/tex-fmt
+    rev: v0.5.8
+    hooks:
+      - id: tex-fmt

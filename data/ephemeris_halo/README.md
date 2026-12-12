@@ -38,13 +38,13 @@ specified DE440 data and a compatible force model.
   independently propagated segment samples, in the same respective coordinates
   and units as the patch states. Both sides of a patch are retained: the last
   sample of segment `k` need not exactly equal patch `k+1`.
-- `segment_state_defect`: propagated segment-end pulsating state minus the
-  next patch state, in mixed solver units. `segment_state_defect_inf`,
-  `segment_position_defect_m`, and `segment_epoch_defect_tau` give one value
-  per segment. Position defects use the EMB-inertial frame at the propagated
-  segment end epoch; epoch defects are absolute.
-- `retained_first_patch`, `retained_last_patch`: inclusive patch indices for
-  the retained arc. Its segment indices are `first:last-1`.
+- `segment_state_defect`: propagated segment-end pulsating state minus the next
+  patch state, in mixed solver units. `segment_state_defect_inf`,
+  `segment_position_defect_m`, and `segment_epoch_defect_tau` give one value per
+  segment. Position defects use the EMB-inertial frame at the propagated segment
+  end epoch; epoch defects are absolute.
+- `retained_first_patch`, `retained_last_patch`: inclusive patch indices for the
+  retained arc. Its segment indices are `first:last-1`.
 - Remaining fields record scales, ephemeris and code revisions, force model,
   weighted cost, correction history, and validation tolerances.
 
@@ -52,17 +52,17 @@ specified DE440 data and a compatible force model.
 
 The endpoint was polished using continuity constraints only while holding the
 retained-start perigee epoch fixed; the polish did not enforce least-change
-stationarity. Independent state-only segment propagations give a maximum
-state infinity-norm defect of `3.54e-10` in mixed solver units, a maximum
-position defect of `0.084 m`, and a maximum epoch defect of `3.55e-15` solver
-time units. These are numerical checks, not exact continuity or a guarantee
-of long-term stability.
+stationarity. Independent state-only segment propagations give a maximum state
+infinity-norm defect of `3.54e-10` in mixed solver units, a maximum position
+defect of `0.084 m`, and a maximum epoch defect of `3.55e-15` solver time units.
+These are numerical checks, not exact continuity or a guarantee of long-term
+stability.
 
-The long-arc inertial-frame cross-check does not close on the polished
-endpoint (`max_long_arc_frame_error` is approximately `1.51e-2` in mixed
-solver units), and the original homotopy run's combined validation likewise
-did not pass. This is expected: on an unstable halo, integration error at
-MATLAB's attainable tolerances grows until one uninterrupted propagation
-leaves the orbit. The patched segments, not a single long propagation, are
-the trajectory. No individual saved sample is a planned maneuver; the
-separate shooting segments do have small numerical patch discontinuities.
+The long-arc inertial-frame cross-check does not close on the polished endpoint
+(`max_long_arc_frame_error` is approximately `1.51e-2` in mixed solver units),
+and the original homotopy run's combined validation likewise did not pass. This
+is expected: on an unstable halo, integration error at MATLAB's attainable
+tolerances grows until one uninterrupted propagation leaves the orbit. The
+patched segments, not a single long propagation, are the trajectory. No
+individual saved sample is a planned maneuver; the separate shooting segments do
+have small numerical patch discontinuities.

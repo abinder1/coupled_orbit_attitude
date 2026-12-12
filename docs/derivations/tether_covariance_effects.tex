@@ -73,11 +73,11 @@ Independent isotropic errors in $\mathbf{c}$ and $\mathbf{r}$ yield correlated
 body-position errors. For example,
 \begin{align}
   \operatorname{Cov}(\mathbf{p}_1)
-    &=\left(\sigma_c^2+\eta^2\sigma_r^2\right)\mathbf{I}_3,\\
+  &=\left(\sigma_c^2+\eta^2\sigma_r^2\right)\mathbf{I}_3,\\
   \operatorname{Cov}(\mathbf{p}_1,\mathbf{p}_2)
-    &=\left(\sigma_c^2-\eta(1-\eta)\sigma_r^2\right)\mathbf{I}_3,\\
+  &=\left(\sigma_c^2-\eta(1-\eta)\sigma_r^2\right)\mathbf{I}_3,\\
   \operatorname{Cov}(\mathbf{p}_2)
-    &=\left(\sigma_c^2+(1-\eta)^2\sigma_r^2\right)\mathbf{I}_3.
+  &=\left(\sigma_c^2+(1-\eta)^2\sigma_r^2\right)\mathbf{I}_3.
 \end{align}
 The same construction is used for velocities; the payload uncertainty is
 independent. In the demo, the factor $\mathbf{A}$ satisfies
@@ -93,7 +93,9 @@ position—and therefore its length—much better known.
 Linearizing the length $L = \norm{\bm{d}}$ about the current state gives
 \begin{equation}
   \delta L = \bm{g}^{\top}\delta\bm{x}, \qquad
-  \bm{g} = \begin{bmatrix} -\ehat \\ \ehat \end{bmatrix}, \qquad
+  \bm{g} =
+  \begin{bmatrix} -\ehat \\ \ehat
+  \end{bmatrix}, \qquad
   \ehat = \frac{\bm{d}}{\norm{\bm{d}}},
 \end{equation}
 so the length variance is the quadratic form
@@ -233,7 +235,7 @@ unity the distribution wraps. For a wrapped normal distribution the mean
 resultant length is
 \begin{equation}
   R = \left\lvert \mathrm{E}\!\left[e^{i\varphi}\right]\right\rvert
-    = e^{-\sigma_\varphi^{2}/2},
+  = e^{-\sigma_\varphi^{2}/2},
 \end{equation}
 and in the limit $\sigma_\varphi\to\infty$ the samples are uniform on the
 circle with circular standard deviation approaching $\pi/\sqrt{3}
@@ -259,20 +261,21 @@ The spin phase from the Monte Carlo samples was compared against
 $\sigma_\varphi$ computed from the linear $\Pm$ with the gradient of
 $\operatorname{atan2}$:
 \begin{center}
-\begin{tabular}{rccc}
-  \toprule
-  Time [h] & Linear $\sigma_\varphi$ [rad] & Monte Carlo $\sigma_\varphi$ [rad] &
-  $R$ (Monte Carlo) \\
-  \midrule
-   0 & 0.0001 & 0.0001 & 1.000 \\
-  12 & 0.2161 & 0.2340 & 0.973 \\
-  24 & 0.4321 & 0.4674 & 0.897 \\
-  36 & 0.6481 & 0.7007 & 0.783 \\
-  48 & 0.8641 & 0.9340 & 0.647 \\
-  60 & 1.0801 & 1.1674 & 0.505 \\
-  72 & 1.2960 & 1.3560 & 0.372 \\
-  \bottomrule
-\end{tabular}
+  \begin{tabular}{rccc}
+    \toprule
+    Time [h] & Linear $\sigma_\varphi$ [rad] & Monte Carlo
+    $\sigma_\varphi$ [rad] &
+    $R$ (Monte Carlo) \\
+    \midrule
+    0 & 0.0001 & 0.0001 & 1.000 \\
+    12 & 0.2161 & 0.2340 & 0.973 \\
+    24 & 0.4321 & 0.4674 & 0.897 \\
+    36 & 0.6481 & 0.7007 & 0.783 \\
+    48 & 0.8641 & 0.9340 & 0.647 \\
+    60 & 1.0801 & 1.1674 & 0.505 \\
+    72 & 1.2960 & 1.3560 & 0.372 \\
+    \bottomrule
+  \end{tabular}
 \end{center}
 The phase standard deviations agree within about 5\% through 72~h for this
 100-sample run. This supports the implemented Jacobian for this case, but is

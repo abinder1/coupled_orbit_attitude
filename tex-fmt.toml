@@ -1,0 +1,3 @@
+# tex-fmt: LaTeX's formatter (Lesson 4, 21). Wraps prose at 80.
+wrap = true
+wraplen = 80

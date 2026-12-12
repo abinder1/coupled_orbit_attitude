@@ -16,14 +16,15 @@ py -m pre_commit run --all-files
 ```
 
 The MATLAB pre-commit pipeline is defined in `.pre-commit-config.yaml` and uses:
+
 - `mh_style --fix` (auto-format/style fixes)
 - `mh_lint` (lint/static analysis)
 
 Project defaults for MISS_HIT are in `miss_hit.cfg`.
 
-The test/coverage report (`scripts/test_report.py`) needs Python 3 on
-`PATH` (already required above for `pre-commit`) and no additional packages.
-Its `--run` option also needs `matlab` on `PATH`.
+The test/coverage report (`scripts/test_report.py`) needs Python 3 on `PATH`
+(already required above for `pre-commit`) and no additional packages. Its
+`--run` option also needs `matlab` on `PATH`.
 
 3. Run MATLAB build checks locally (same commands used by hook tasks):
 
@@ -40,7 +41,8 @@ pwsh -Command "matlab -batch \"buildtool('test')\""
 5. See repository developer docs and checklist:
 
 - [`HOOKS.md`](HOOKS.md) — hook behavior and installer notes (Windows specifics)
-- [`COMMIT_CHECKLIST.md`](COMMIT_CHECKLIST.md) — concise commit/push checklist (Windows-focused)
+- [`COMMIT_CHECKLIST.md`](COMMIT_CHECKLIST.md) — concise commit/push checklist
+  (Windows-focused)
 
 ## Building the derivations
 
@@ -51,16 +53,21 @@ settings offer a two-pass `pdflatex` recipe for `main.tex` and a separate
 bibliographies. Open `coupled_orbit_attitude` as the workspace folder to use
 those settings; a parent workspace's settings can override them. Automatic
 cleanup is disabled because `xr` needs the standalone papers' `.aux` files.
-`latexmk` requires Perl; when it is unavailable, the VS Code recipes do not.
-The `main.tex` compiler directive avoids an unconditional user-level BibTeX
-recipe even when the parent folder is open. It runs one pass per build, so
-build twice after changes to resolve cross-references, or select the module's
-two-pass recipe explicitly.
+`latexmk` requires Perl; when it is unavailable, the VS Code recipes do not. The
+`main.tex` compiler directive avoids an unconditional user-level BibTeX recipe
+even when the parent folder is open. It runs one pass per build, so build twice
+after changes to resolve cross-references, or select the module's two-pass
+recipe explicitly.
 
 ## CI strategy (local-only)
 
-This repository uses local hooks (`.githooks/pre-commit` and `.githooks/pre-push`) for automated checks on your machine. This avoids hosted runner costs and MATLAB licensing issues.
+This repository uses local hooks (`.githooks/pre-commit` and
+`.githooks/pre-push`) for automated checks on your machine. This avoids hosted
+runner costs and MATLAB licensing issues.
 
-If in future you want remote PR gating or cross-release testing, use a self-hosted runner with an activated MATLAB license or re-add a workflow and provide a license secret.
+If in future you want remote PR gating or cross-release testing, use a
+self-hosted runner with an activated MATLAB license or re-add a workflow and
+provide a license secret.
 
-If you need to bypass hooks for a one-off commit or push, use `--no-verify` with `git commit` or `git push`.
+If you need to bypass hooks for a one-off commit or push, use `--no-verify` with
+`git commit` or `git push`.

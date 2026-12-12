@@ -21,9 +21,9 @@ packages to install. `--run` also needs `matlab` on `PATH`.
    matlab -batch "buildtool clean test"
    ```
 
-3. Watch the browser. When the run finishes the page updates itself within
-   a few seconds; no refresh needed. The header shows when the results were
-   written, followed by "live: updates automatically".
+3. Watch the browser. When the run finishes the page updates itself within a few
+   seconds; no refresh needed. The header shows when the results were written,
+   followed by "live: updates automatically".
 
 In VS Code you can do the same from Terminal > Run Task: **Run tests and open
 report** (starts live mode and runs the tests), or **Test report (live)** and
@@ -67,8 +67,8 @@ only code under `toolbox/` is measured.
 
 ## Files
 
-The script lives in `scripts/` (an identical copy is in emframe's
-`scripts/`; `SharedToolingTest` fails if they differ). Everything in
-`test_results/` (`report.html`, `report_data.js` and the XML results) is
-regenerated and git-ignored. `buildtool clean` deletes only the two XML result files; the
-report files remain until the next run of the script overwrites them.
+The script lives in `scripts/` (an identical copy is in emframe's `scripts/`;
+`SharedToolingTest` fails if they differ). Everything in `test_results/`
+(`report.html`, `report_data.js` and the XML results) is regenerated and
+git-ignored. `buildtool clean` deletes only the two XML result files; the report
+files remain until the next run of the script overwrites them.

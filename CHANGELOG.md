@@ -1,88 +1,90 @@
 # Changelog
 
 ## [Unreleased]
+
 - Added the extended Kalman-Bucy filter for continuous measurements:
   `coa.filter.kalmanBucyFilter` integrates the robust (Clark 1978) form with
-  MATLAB ODE solvers, a transient phase (default information form with
-  ode45) then a steady phase (default covariance form with ode45), the
-  pairing chosen from the demo's method comparison,
-  with optional solver restarts at record breakpoints. Right-hand sides
-  `kalmanBucyRate` (eq:riccati), `kalmanBucyRobust` (eq:kb-robust) and
-  `kalmanBucyInformation` (eq:kb-information-robust), `kalmanBucySquareRoot`
-  (eq:kb-sqrt) and `kalmanBucyHamiltonian` (eq:kb-hamiltonian), selectable per
-  phase (`transient_form`, `steady_form`); fixed-step alternatives
+  MATLAB ODE solvers, a transient phase (default information form with ode45)
+  then a steady phase (default covariance form with ode45), the pairing chosen
+  from the demo's method comparison, with optional solver restarts at record
+  breakpoints. Right-hand sides `kalmanBucyRate` (eq:riccati),
+  `kalmanBucyRobust` (eq:kb-robust) and `kalmanBucyInformation`
+  (eq:kb-information-robust), `kalmanBucySquareRoot` (eq:kb-sqrt) and
+  `kalmanBucyHamiltonian` (eq:kb-hamiltonian), selectable per phase
+  (`transient_form`, `steady_form`); fixed-step alternatives
   `kalmanBucySplitStep` (eq:kb-split) and `kalmanBucyEulerMaruyama`
-  (eq:kb-euler-maruyama); tests in `KalmanBucyTest`. `coa.filter.processNoise` also returns the noise factor
-  `G` (`W = G G'`). New `experiments/kalman_bucy/kalmanBucyDemo.m`: continuous
-  position measurements of all three bodies over 30 minutes, a comparison of
-  every integration method on transient and steady arcs, and Monte Carlo
-  consistency. The Kalman-Bucy
+  (eq:kb-euler-maruyama); tests in `KalmanBucyTest`. `coa.filter.processNoise`
+  also returns the noise factor `G` (`W = G G'`). New
+  `experiments/kalman_bucy/kalmanBucyDemo.m`: continuous position measurements
+  of all three bodies over 30 minutes, a comparison of every integration method
+  on transient and steady arcs, and Monte Carlo consistency. The Kalman-Bucy
   section of `ekf_equations.tex` gains the robust forms and the four other
-  integration methods, citing Clark (1978), Morf et al. (1978), Davison and
-  Maki (1973), Kenney and Leipnik (1985), Strang (1968) and Kloeden and
-  Platen (1992). It also derives why the linear-fractional form fails with
-  implicit solvers in the transient (eq:kb-gain-pulse), the half-step lead
-  of Euler-Maruyama (eq:kb-em-lead), the gain rate for a time-varying `R`
+  integration methods, citing Clark (1978), Morf et al. (1978), Davison and Maki
+  (1973), Kenney and Leipnik (1985), Strang (1968) and Kloeden and Platen
+  (1992). It also derives why the linear-fractional form fails with implicit
+  solvers in the transient (eq:kb-gain-pulse), the half-step lead of
+  Euler-Maruyama (eq:kb-em-lead), the gain rate for a time-varying `R`
   (eq:kb-gain-rate-varying) and the double-integrator steady state
   (eq:kb-double-integrator). `docs/notes/kalman_bucy_comparison/` holds the
   method-comparison report.
-- `kalmanBucyDemo` measurement noise is now per rotating axis
-  (`noise_sigma_m`, 1x3), and `experiments/kalman_bucy/kalmanBucyGpsCases.m`
-  re-runs the single realization and Monte Carlo with anisotropic L1
-  position-fix noise (GPS only, and GPS plus lunar PNT under one clock, at the
-  ends of the snapshot ranges of the lunar PNT DOP report), all cases on the
-  same truths and noise draws (`kalmanBucySupport.withNoise`).
+- `kalmanBucyDemo` measurement noise is now per rotating axis (`noise_sigma_m`,
+  1x3), and `experiments/kalman_bucy/kalmanBucyGpsCases.m` re-runs the single
+  realization and Monte Carlo with anisotropic L1 position-fix noise (GPS only,
+  and GPS plus lunar PNT under one clock, at the ends of the snapshot ranges of
+  the lunar PNT DOP report), all cases on the same truths and noise draws
+  (`kalmanBucySupport.withNoise`).
 - Added `experiments/tether_quasi_halo/`: the tether's center of mass starts on
-  the saved DE440 quasi-halo at a chosen ET (default the retained perigee),
-  with a chosen spin phase about +z (default along rotating +x). The demo
-  propagates the truth dynamics and saves `.fig` and 600-dpi PNG figures
-  of the quasi-halo, the tether's orbit and spin, and the center-of-mass
-  deviation from the quasi-halo; by default (`plot_modes` "both") figures
-  are saved and also shown. The new public `coa.sim.quasiHaloReference`
-  evaluates the quasi-halo at any time inside it (`QuasiHaloReferenceTest`).
-- Added `docs/guides/ephemeris_halo_homotopy.md`, mapping every `eq:hh-*`
-  label to its code and tests. `homotopyDynamics` and `kktResidual` help now
-  cite `eq:hh-ephemeris-jacobian` and `eq:hh-cost`. The eight-revolution
-  baseline replaces the planned eight-epoch sweep.
+  the saved DE440 quasi-halo at a chosen ET (default the retained perigee), with
+  a chosen spin phase about +z (default along rotating +x). The demo propagates
+  the truth dynamics and saves `.fig` and 600-dpi PNG figures of the quasi-halo,
+  the tether's orbit and spin, and the center-of-mass deviation from the
+  quasi-halo; by default (`plot_modes` "both") figures are saved and also shown.
+  The new public `coa.sim.quasiHaloReference` evaluates the quasi-halo at any
+  time inside it (`QuasiHaloReferenceTest`).
+- Added `docs/guides/ephemeris_halo_homotopy.md`, mapping every `eq:hh-*` label
+  to its code and tests. `homotopyDynamics` and `kktResidual` help now cite
+  `eq:hh-ephemeris-jacobian` and `eq:hh-cost`. The eight-revolution baseline
+  replaces the planned eight-epoch sweep.
 - Polish of the perigee experiment: one `ephemerisHaloSupport.retainedArc`
-  helper for the retained patch range, one support test per helper, comments
-  on the new helpers and tests, and the experiment details moved from the
-  README to the toolbox guide. No behavior changes.
+  helper for the retained patch range, one support test per helper, comments on
+  the new helpers and tests, and the experiment details moved from the README to
+  the toolbox guide. No behavior changes.
 - `coa.shooting.continueHomotopy` takes `fixed_epoch_index`, which holds one
   free patch epoch at its reference value with an extra constraint
   (eq:hh-epoch-anchor). `coa.shooting.propagateSegment` takes `progress_fn`,
-  called with each segment's start and duration, and accepted
-  `pseudoArclength` progress events carry the corrected `unknowns`.
-- `coa.orbit.ephemerisPulsatingJacobian` (central differences, added earlier
-  on this branch) is gone; `coa.shooting.homotopyDynamics` uses the second
-  output of `emframe.dynamics.pulsatingRotating`.
-- The long halo experiment saves trajectory and patch-defect snapshots for
-  each accepted continuation attempt and treats the 1e-3 weighted cost as a
-  reported shape benchmark rather than a convergence gate.
+  called with each segment's start and duration, and accepted `pseudoArclength`
+  progress events carry the corrected `unknowns`.
+- `coa.orbit.ephemerisPulsatingJacobian` (central differences, added earlier on
+  this branch) is gone; `coa.shooting.homotopyDynamics` uses the second output
+  of `emframe.dynamics.pulsatingRotating`.
+- The long halo experiment saves trajectory and patch-defect snapshots for each
+  accepted continuation attempt and treats the 1e-3 weighted cost as a reported
+  shape benchmark rather than a convergence gate.
 - Construct the perigee experiment's CR3BP reference by stacking periodic
   revolutions, checking closure rather than accumulating unstable long-arc
   propagation errors.
 - Pinned emframe v0.4.0 and use its analytic pulsating state Jacobian for
   homotopy variational equations.
 - Compute the segment start-epoch partial using the flow identity, eliminating
-  two shifted integrations per segment. **Breaking:** the `epoch_step`
-  option was removed; remove it from saved segment option structs.
+  two shifted integrations per segment. **Breaking:** the `epoch_step` option
+  was removed; remove it from saved segment option structs.
 - Added a perigee-anchored single-epoch DE440 halo homotopy experiment with
   independent validation, progress output, saved diagnostics and report.
-- Tuned that single-epoch experiment using a validated four-segment trial
-  with an aggressive direct landing and relaxed corrector tolerances, and
-  added dense reference and ballistic-drift visualization.
+- Tuned that single-epoch experiment using a validated four-segment trial with
+  an aggressive direct landing and relaxed corrector tolerances, and added dense
+  reference and ballistic-drift visualization.
 - Documentation pass over the halo homotopy code: help with sizes, units and
   outputs for `coa.shooting`, `coa.orbit.correctHalo` and
-  `coa.frame.lunarApsides`, comments on the packed layouts and step control,
-  and a one-line comment on every halo test and demo helper. No code changes.
+  `coa.frame.lunarApsides`, comments on the packed layouts and step control, and
+  a one-line comment on every halo test and demo helper. No code changes.
 - `coa.orbit.correctHalo` and the `coa.shooting` correctors and continuation
   (`propagateSegment`, `newtonCorrect`, `pseudoArclength`, `continueHomotopy`)
-  take name-value options instead of an options struct. `continueHomotopy`
-  still takes `continuation` and `segment` structs.
-- The halo demos moved from `experiments/{halo_correction, homotopy_segment,
-  lunar_apsides, multiple_shooting}/` to `experiments/ephemeris_halo/`, and
-  share one homotopy propagation helper, `ephemerisHaloSupport.propagate`.
+  take name-value options instead of an options struct. `continueHomotopy` still
+  takes `continuation` and `segment` structs.
+- The halo demos moved from
+  `experiments/{halo_correction, homotopy_segment, lunar_apsides, multiple_shooting}/`
+  to `experiments/ephemeris_halo/`, and share one homotopy propagation helper,
+  `ephemerisHaloSupport.propagate`.
 - `coa.sim.internal.frameScales` is now public as `coa.frame.scales` and also
   returns the mass ratio `mu`.
 - Added `coa.frame.lunarApsides` and a synthetic apsis visualization.
@@ -92,21 +94,22 @@
 - Added `coa.shooting.continueHomotopy` and a circular-fixture continuation
   demo, with fixed-step pseudo-arclength and explicit continuation status.
 - Documentation pass: every toolbox function, experiment helper and test has
-  help with usage, inputs and outputs, and the non-obvious steps are
-  commented. The `% IMPL:` tags in `coa.meas` help, which repeated the
-  `Implements` lines, are gone (IMPL tags stay in the LaTeX).
-  `ScenarioConfig.tether_direction` help now says the vector points from body
-  2 toward body 1, as `coa.tether.initialState` uses it. No code changes.
+  help with usage, inputs and outputs, and the non-obvious steps are commented.
+  The `% IMPL:` tags in `coa.meas` help, which repeated the `Implements` lines,
+  are gone (IMPL tags stay in the LaTeX). `ScenarioConfig.tether_direction` help
+  now says the vector points from body 2 toward body 1, as
+  `coa.tether.initialState` uses it. No code changes.
 - Updated the ephem_integrator submodule to emframe 0.3.1, whose
   `prepareScaledDynamics` pads the window end by one ulp;
   `coa.sim.prepareEphemeris` no longer pads it itself.
 - **Breaking:** `coa.sim.ScenarioConfig` no longer holds the loaded DE440
-  dynamics (`ephemeris_parameters` is gone). Pass `coa.sim.loadEphemeris`
-  output as a new `ephemeris` argument: `makeInitialEstimate(config,
-  ephemeris)`, `propagateScenario(initial_state, config, ephemeris)`,
-  `runFilter(..., config, ephemeris, ...)` and `runMonteCarlo(..., config,
-  ephemeris, ...)`. `reportingStates(time, states, ephemeris)` takes it in
-  place of `config`. Results are bit-identical.
+  dynamics (`ephemeris_parameters` is gone). Pass `coa.sim.loadEphemeris` output
+  as a new `ephemeris` argument: `makeInitialEstimate(config, ephemeris)`,
+  `propagateScenario(initial_state, config, ephemeris)`,
+  `runFilter(..., config, ephemeris, ...)` and
+  `runMonteCarlo(..., config, ephemeris, ...)`.
+  `reportingStates(time, states, ephemeris)` takes it in place of `config`.
+  Results are bit-identical.
 - `coa.tether.springDamperAccel` is now `coa.tether.correction` with a fixed
   frame (separation 1, zero rate and acceleration) instead of a second copy of
   the tension and Jacobian code. Outputs are bit-identical; coincident masses
@@ -119,35 +122,34 @@
 - **Breaking:** dropped the package name repeated in function names:
   `coa.tether.tetherFrame`, `tetherInitialState` and `tetherSpringDamperAccel`
   are now `coa.tether.frame`, `initialState` and `springDamperAccel`;
-  `coa.meas.measurementModels`, `measurementGroups` and
-  `measurementCovariances` are now `coa.meas.models`, `groups` and
-  `covariances`. Their error identifiers follow (e.g.
-  `coa:meas:groups:UnknownSensor`). Behavior is unchanged.
+  `coa.meas.measurementModels`, `measurementGroups` and `measurementCovariances`
+  are now `coa.meas.models`, `groups` and `covariances`. Their error identifiers
+  follow (e.g. `coa:meas:groups:UnknownSensor`). Behavior is unchanged.
 - `coa.meas.models` builds each sensor group from a table of observation
   primitives instead of one branch per sensor, and `coa.sim.runFilter` and
-  `runMonteCarlo` share one EKF pass (`coa.sim.internal.filterPass`).
-  Outputs are bit-identical.
+  `runMonteCarlo` share one EKF pass (`coa.sim.internal.filterPass`). Outputs
+  are bit-identical.
 - `docs/derivations/main.tex` links the seven standalone papers with `xr`
-  (prefixes `ekf-`, `iekf-`, `sensors-`, `lagrangian-`, `tethercov-`,
-  `health-`, `motivation-`), so `pulsating_filter.tex` cites their equations
-  with `\eqref` instead of plain text. Build the papers before `main.tex`.
-  `nomenclature.tex` lists the pulsating-filter symbols, and the tests cite
-  the `eq:pf-*` labels they exercise.
+  (prefixes `ekf-`, `iekf-`, `sensors-`, `lagrangian-`, `tethercov-`, `health-`,
+  `motivation-`), so `pulsating_filter.tex` cites their equations with `\eqref`
+  instead of plain text. Build the papers before `main.tex`. `nomenclature.tex`
+  lists the pulsating-filter symbols, and the tests cite the `eq:pf-*` labels
+  they exercise.
 - Folded `coa.sim`'s two `private/` folders into `coa.sim.internal`
   (`makeEndpoint`, `neesBlocks`, `filterDerivative`, `truthDerivative`,
   `singleBodyDerivative`, `propagateSingleBody`, `pulsatingTetherState`,
-  `tetherReference`), so coa hides helpers only with `+internal`, like
-  emframe. Behavior is unchanged.
+  `tetherReference`), so coa hides helpers only with `+internal`, like emframe.
+  Behavior is unchanged.
 - Ported the pulsating-filter mathematics from
   `docs/guides/pulsating_filter_math.md` to
   `docs/derivations/pulsating_filter.tex` (input from `main.tex`), which is now
   the single source of truth. Its 67 equations carry `eq:pf-*` labels and
-  `% IMPL:` lines; the implementing functions cite the labels in their help,
-  and the Markdown guide is now an equation-to-code map.
-- Moved `test_results/test_report.py` to `scripts/test_report.py`, identical
-  to emframe's copy; `test_results/` is now fully git-ignored.
-  `SharedToolingTest` fails if `scripts/test_report.py` or `miss_hit.cfg`
-  drifts from the submodule's copy.
+  `% IMPL:` lines; the implementing functions cite the labels in their help, and
+  the Markdown guide is now an equation-to-code map.
+- Moved `test_results/test_report.py` to `scripts/test_report.py`, identical to
+  emframe's copy; `test_results/` is now fully git-ignored. `SharedToolingTest`
+  fails if `scripts/test_report.py` or `miss_hit.cfg` drifts from the
+  submodule's copy.
 - Added `coa.util.splitState` / `joinState` (3xN per-body positions and
   velocities for any `[r1..rN; v1..vN]` state) and
   `coa.filter.packStateCovariance` / `unpackStateCovariance` (replaces
@@ -158,27 +160,26 @@
   `propagateScenario`, `runFilter`, `runMonteCarlo`, `reportingStates`). The
   helpers they use moved to `coa.sim.internal`, with error IDs
   `coa:sim:internal:*`.
-- Bumped `external/ephem_integrator` to `v0.3.0`. The rotating <-> pulsating
-  state and acceleration maps moved to `emframe.orbit`
-  (`rotatingToPulsating`, `pulsatingToRotating`,
-  `rotatingToPulsatingAcceleration`, `pulsatingToRotatingAcceleration`); the
-  four `coa.frame` copies are gone. `coa.frame.pulsatingFrameScales` takes the
-  separation from `emframe.orbit.earthMoonSeparation`, so a zero separation
-  raises `emframe:orbit:earthMoonSeparation:ZeroSeparation`.
-  `coa.sim.loadEphemeris` reads the files through `emframe.de440.load`; its
-  configuration errors are now `emframe:de440:readSettings:*`. emframe's
-  struct fields are snake_case (`moon_gm`, `earth_gm`, `constant_values`,
-  ...).
-- Bumped `external/ephem_integrator` to release `v0.2.0` and moved to its
-  new names: `emframe.de440.readAscii` and `emframe.de440.constants` (were
+- Bumped `external/ephem_integrator` to `v0.3.0`. The rotating \<-> pulsating
+  state and acceleration maps moved to `emframe.orbit` (`rotatingToPulsating`,
+  `pulsatingToRotating`, `rotatingToPulsatingAcceleration`,
+  `pulsatingToRotatingAcceleration`); the four `coa.frame` copies are gone.
+  `coa.frame.pulsatingFrameScales` takes the separation from
+  `emframe.orbit.earthMoonSeparation`, so a zero separation raises
+  `emframe:orbit:earthMoonSeparation:ZeroSeparation`. `coa.sim.loadEphemeris`
+  reads the files through `emframe.de440.load`; its configuration errors are now
+  `emframe:de440:readSettings:*`. emframe's struct fields are snake_case
+  (`moon_gm`, `earth_gm`, `constant_values`, ...).
+- Bumped `external/ephem_integrator` to release `v0.2.0` and moved to its new
+  names: `emframe.de440.readAscii` and `emframe.de440.constants` (were
   `emframe.interp.readDe440Ascii` and `de440Constants`), and
   `emframe.dynamics.embRotating` and `pulsatingRotating` (were
   `emframe.embRotatingDerivative` and `pulsatingRotatingDerivative`).
 - Shortened the README to an overview and quick start; its sections moved to
   `docs/guides/toolbox.md`, `ephemeris_setup.md`, `test_report.md` and
   `developer_setup.md`.
-- Gathered the documentation into one tree: LaTeX in `docs/derivations/`
-  (was `derivations/`), Markdown guides in `docs/guides/`, and the Aaron Liao
+- Gathered the documentation into one tree: LaTeX in `docs/derivations/` (was
+  `derivations/`), Markdown guides in `docs/guides/`, and the Aaron Liao
   recommendations in `docs/notes/110226_aaron_liao_recommendations.txt`.
 - Moved `examples/tetherHaloDemo.m` and `examples/tetherSpringDamperAccelDemo.m`
   to `experiments/tether_dynamics/`; `examples/` is gone.
@@ -188,24 +189,24 @@
   `pulsatingThreeBodyJacobian` drop their Kepler-rate arguments,
   `coa.tether.radialTarget` drops `rate`, and `coa.tether.correction` and
   `coa.tether.threeBodyRhs` no longer use `frame.rate` or `frame.rate_dot`.
-  `coa.orbit.ephemerisPulsatingAcceleration` returns the `emframe`
-  acceleration directly. The new `coa.orbit.pulsatingCr3bp` is the filter's
-  CR3BP model, rewritten exactly from Kepler-scaled time; the filter and truth
-  models are mathematically unchanged, so results change only at the level of
-  integration error.
+  `coa.orbit.ephemerisPulsatingAcceleration` returns the `emframe` acceleration
+  directly. The new `coa.orbit.pulsatingCr3bp` is the filter's CR3BP model,
+  rewritten exactly from Kepler-scaled time; the filter and truth models are
+  mathematically unchanged, so results change only at the level of integration
+  error.
 - Fixed `coa.sim.loadEphemeris`, which called `prepareEphemeris` without its
-  package name after the move to package functions; a test now runs the
-  loader end to end with a stub DE440 reader.
+  package name after the move to package functions; a test now runs the loader
+  end to end with a stub DE440 reader.
 - Sensors are selected by name instead of a bit mask:
   `coa.meas.measurementModels(state, sensors, meas_covs)`,
-  `coa.meas.pulsatingMeasurementModels` and `coa.meas.measurementGroups` take
-  a string array such as `["dsn_range", "crosslink_range"]` (default: all),
-  and `ScenarioConfig.measurement_mask` is now `measurement_sensors`. The new
+  `coa.meas.pulsatingMeasurementModels` and `coa.meas.measurementGroups` take a
+  string array such as `["dsn_range", "crosslink_range"]` (default: all), and
+  `ScenarioConfig.measurement_mask` is now `measurement_sensors`. The new
   `coa.meas.sensorNames()` lists the eight names in stacked order, which is
   unchanged. `measurementGroups` returns `name`, `label` and `rows`, and an
   unknown name raises `coa:meas:measurementGroups:UnknownSensor`.
-- Renamed the pulsating functions: `pulsatingTetheredThreeBodyEkfPropagation`
-  is now `coa.filter.propagate`, `tetheredThreeBodyProcessNoise` is
+- Renamed the pulsating functions: `pulsatingTetheredThreeBodyEkfPropagation` is
+  now `coa.filter.propagate`, `tetheredThreeBodyProcessNoise` is
   `coa.filter.processNoise`, `pulsatingTetheredThreeBodyRhs` is
   `coa.tether.threeBodyRhs`, `pulsatingTetherAccel` is `coa.tether.correction`,
   and `pulsatingTetherRadialTarget` is `coa.tether.radialTarget`. Their error
@@ -213,28 +214,27 @@
 - Removed the rigid tether model: `coa.tether.tetherAccel`, its test, and the
   halo demo's `use_spring_damper` option. The spring-damper is the only tether
   model; the rigid derivation stays in `derivations/lagrangian_based.tex`.
-- Moved the fixed-scale `coa.filter.tetheredThreeBodyEkfPropagation`, used
-  only by tests, to `tests/reference/tetheredThreeBodyEkfPropagation`. Its
+- Moved the fixed-scale `coa.filter.tetheredThreeBodyEkfPropagation`, used only
+  by tests, to `tests/reference/tetheredThreeBodyEkfPropagation`. Its
   spring-damper argument is now required and comes before `process_noise`.
 - Added the validated `coa.sim.ScenarioConfig` class, which replaces the demo's
   `scenarioConfig` and `demoConfig` structs. Its properties have units and
-  defaults; `duration`, `measurement_times`, `spring_damper` and
-  `process_noise` are derived unless set. Set `duration_s`, not `duration`.
-  Every `coa.sim` function that takes a config now requires a
-  `ScenarioConfig`; the `validateConfig` check and its
-  `SpringDamperRequired` error are gone. Monte Carlo and plot settings moved to
-  `tetherFilterDemoSupport.demoOptions`: `coa.sim.runFilter` takes
-  `'samples_per_interval'` and `coa.sim.runMonteCarlo` takes `'run_count'` and
-  `'nees_confidence'`, and the demo plotting functions take an `options`
-  argument.
+  defaults; `duration`, `measurement_times`, `spring_damper` and `process_noise`
+  are derived unless set. Set `duration_s`, not `duration`. Every `coa.sim`
+  function that takes a config now requires a `ScenarioConfig`; the
+  `validateConfig` check and its `SpringDamperRequired` error are gone. Monte
+  Carlo and plot settings moved to `tetherFilterDemoSupport.demoOptions`:
+  `coa.sim.runFilter` takes `'samples_per_interval'` and `coa.sim.runMonteCarlo`
+  takes `'run_count'` and `'nees_confidence'`, and the demo plotting functions
+  take an `options` argument.
 - The demo's `Visualization` and `PlotOutput` static classes are now
   `tetherFilterDemoSupport` functions (`reportFilterRun`,
   `plotPredictionHistory`, `plotTruthTrajectory`, `preparePlotOutput`,
   `plotMode`, `newFigure`, `finishFigure`).
-- Replaced the static classes `coa.sim.Scenario`, `PulsatingScenario`,
-  `Filter`, `MonteCarlo`, `Coordinates` and `Ephemeris` with plain package
-  functions, e.g. `coa.sim.makeInitialEstimate`, `coa.sim.runFilter`.
-  Renamed: `Ephemeris.loadParameters` to `coa.sim.loadEphemeris`,
+- Replaced the static classes `coa.sim.Scenario`, `PulsatingScenario`, `Filter`,
+  `MonteCarlo`, `Coordinates` and `Ephemeris` with plain package functions, e.g.
+  `coa.sim.makeInitialEstimate`, `coa.sim.runFilter`. Renamed:
+  `Ephemeris.loadParameters` to `coa.sim.loadEphemeris`,
   `Ephemeris.prepareParameters` to `coa.sim.prepareEphemeris`, and
   `Filter.propagate` to `coa.sim.propagateFilter`. Internal helpers moved to
   `coa.sim` private functions. Error IDs now name the function, e.g.
@@ -244,9 +244,9 @@
   `analysis.runAll(monte_carlo, config)` replaces
   `Analysis.runMonteCarloAnalyses(Analysis.monteCarloAnalyses(), ...)`.
 - Added `coa.util.positionRows`, `coa.util.velocityRows` and
-  `coa.util.bodyRows`, which name the rows of the 18-element three-body
-  state; the toolbox, demo and tests use them instead of index arithmetic.
-  The demo config no longer has `position_rows` and `velocity_rows`.
+  `coa.util.bodyRows`, which name the rows of the 18-element three-body state;
+  the toolbox, demo and tests use them instead of index arithmetic. The demo
+  config no longer has `position_rows` and `velocity_rows`.
 - Split `coa.orbit`: the tether functions (`tetherAccel`,
   `tetherSpringDamperAccel`, `tetherFrame`, `tetherInitialState`,
   `pulsatingTetherAccel`, `pulsatingTetherRadialTarget`,
@@ -269,19 +269,19 @@
   `Coordinates.isPulsating`, `tetherFilterDemoSupport.ephemerisTruthDynamics`,
   and the routing methods of `Scenario`); callers use `PulsatingScenario`
   directly. `demoConfig` now sets the calibrated process noise. The demo's
-  output is unchanged. The options remain at Git tag `pre-reorganization`;
-  the tests keep the pulsating-versus-fixed-frame cross-checks with local
-  reference helpers.
+  output is unchanged. The options remain at Git tag `pre-reorganization`; the
+  tests keep the pulsating-versus-fixed-frame cross-checks with local reference
+  helpers.
 - Removed `examples/tetherFilterComparison.m` and
   `tetherFilterDemoSupport.compareFilters`, the matched pulsating, fixed-scale
   and CR3BP filter comparison. They remain at Git tag `pre-reorganization`;
   `docs/pulsating_filter_math.md` section 13 keeps the recorded results.
 - `examples/tetherAccelerationComparison.m` now propagates the demo's default
   pulsating-frame ephemeris truth and maps it to fixed-scale rotating
-  coordinates before comparing accelerations, instead of propagating
-  fixed-scale ephemeris truth. The two truth trajectories differ by about
-  1 cm in position at integration tolerance; the acceleration mismatches change
-  by less than 1e-12 m/s^2, and the printed table is unchanged.
+  coordinates before comparing accelerations, instead of propagating fixed-scale
+  ephemeris truth. The two truth trajectories differ by about 1 cm in position
+  at integration tolerance; the acceleration mismatches change by less than
+  1e-12 m/s^2, and the printed table is unchanged.
 - Removed `examples/tetherCovarianceDemo.m` and `examples/earthOrbitWithSTM.m`.
   Both remain available at Git tag `pre-reorganization`.
 - `tetherFilterDemoSupport.Ephemeris.loadParameters` falls back to the
@@ -289,24 +289,25 @@
   the local JSON configuration file does not exist. The file still wins when
   both are set.
 - Bumped `external/ephem_integrator` to its reorganized layout: the force model
-  is now the public `emframe.makeForceModel` (was `emframe.internal.makeForceModel`,
-  same arguments and error IDs), and `tetherFilterDemoSupport.Ephemeris` and its
-  tests call it there.
-- `tetherFilterDemoSupport.Ephemeris.prepareParameters` takes the DE header
-  GMs from `emframe.interp.de440Constants` (submodule bumped to that
-  commit). A missing header constant now raises
-  `emframe:validation:MissingDeConstant`.
-- `tetherFilterDemoSupport.Ephemeris.prepareParameters` pads the prepared
-  window end by one ulp. Before, a run length that is not exact at ET
-  magnitude (for example 3600.1 s) left the final solver time just outside
-  the window and the demo stopped with `PreparedOutOfCoverage`.
+  is now the public `emframe.makeForceModel` (was
+  `emframe.internal.makeForceModel`, same arguments and error IDs), and
+  `tetherFilterDemoSupport.Ephemeris` and its tests call it there.
+- `tetherFilterDemoSupport.Ephemeris.prepareParameters` takes the DE header GMs
+  from `emframe.interp.de440Constants` (submodule bumped to that commit). A
+  missing header constant now raises `emframe:validation:MissingDeConstant`.
+- `tetherFilterDemoSupport.Ephemeris.prepareParameters` pads the prepared window
+  end by one ulp. Before, a run length that is not exact at ET magnitude (for
+  example 3600.1 s) left the final solver time just outside the window and the
+  demo stopped with `PreparedOutOfCoverage`.
 - `derivations/paper_motivation.tex`: the study-model paragraph now follows the
-  2026-11-24 code plan (ephemeris gravity in the pulsating rotating frame, ballistic
-  L1 quasi-halo for the tether center of mass, sensors with realistic sampling, raw
-  measurement types and time-correlated noise) instead of the CR3BP halo setup.
-- `derivations/ekf_health_diagnostics.tex`: new subsection on uncertainty-weighted
-  LinCov fidelity checks (Kulik, Hastings & LeGrand 2025) and how to apply them to
-  measurement gaps, measurement models and observability-vs-nonlinearity failures.
+  2026-11-24 code plan (ephemeris gravity in the pulsating rotating frame,
+  ballistic L1 quasi-halo for the tether center of mass, sensors with realistic
+  sampling, raw measurement types and time-correlated noise) instead of the
+  CR3BP halo setup.
+- `derivations/ekf_health_diagnostics.tex`: new subsection on
+  uncertainty-weighted LinCov fidelity checks (Kulik, Hastings & LeGrand 2025)
+  and how to apply them to measurement gaps, measurement models and
+  observability-vs-nonlinearity failures.
 - `tetherFilterDemo` defaults to fixed-scale ephemeris truth in instantaneous
   Earth-Moon rotating axes, with a CR3BP filter in the same axes. CR3BP truth
   remains selectable. The ephemeris model uses the default 11 attractors and
@@ -316,16 +317,15 @@
   and observed consistency limitations in the demo and EKF derivation.
 - `coa.orbit.tetherAccel`, `tetherSpringDamperAccel`, and
   `tetheredThreeBodyEkfPropagation` now use acceleration callbacks with
-  signature `accel_fn(time, state)`. `tetherAccel` now takes time as its
-  first argument; covariance propagation still requires state Jacobians.
+  signature `accel_fn(time, state)`. `tetherAccel` now takes time as its first
+  argument; covariance propagation still requires state Jacobians.
 - `derivations/ekf_equations.tex`: the sensor table now follows
   `coa.meas.measurementModels`. Sensors are grouped and ordered by mask bit,
   with each group's bit, mask value and row count, and each sensor's stacked
-  rows and nominal noise from `coa.meas.measurementCovariances`. Crosslink
-  rows are renumbered to the code's order (13-14 range, 15-16 Doppler) and use
-  its vectors, `r2 - r3` and `r2 - r1`. The unimplemented accelerometer
-  candidates (old rows 20-22) are removed. Code comments and README updated to
-  match.
+  rows and nominal noise from `coa.meas.measurementCovariances`. Crosslink rows
+  are renumbered to the code's order (13-14 range, 15-16 Doppler) and use its
+  vectors, `r2 - r3` and `r2 - r1`. The unimplemented accelerometer candidates
+  (old rows 20-22) are removed. Code comments and README updated to match.
 - Initial repository structure, build file, and local Git hooks.
 - Added `coa.filter.ekfUpdate`, a reusable observation-driven Joseph-form EKF
   measurement update, extracted from `examples/tetherFilterDemo.m` (which now
@@ -342,13 +342,14 @@
   CR3BP integration starting from a broken length constraint, for several Ldot.
   Figures cover length and rate error against the exact theory, tension and its
   feedback split, trajectory/spin divergence, geometry, and solver cost.
-  `tetherSpringDamperAccel` also returns Jacobians (`[a, da_dp, da_dv, tension]`),
-  and `coa.orbit.tetheredThreeBodyEkfPropagation` accepts an optional
+  `tetherSpringDamperAccel` also returns Jacobians
+  (`[a, da_dp, da_dv, tension]`), and
+  `coa.orbit.tetheredThreeBodyEkfPropagation` accepts an optional
   `spring_damper` struct (`initial_length`, `stiffness`, `damping`) to use it in
   place of the rigid `tetherAccel`. `examples/tetherHaloDemo.m` now uses the
   critically damped spring-damper by default (`use_spring_damper = false`
-  restores the rigid constraint). `examples/tetherCovarianceDemo.m` now
-  uses the spring-damper tether with a COM/relative initial covariance
+  restores the rigid constraint). `examples/tetherCovarianceDemo.m` now uses the
+  spring-damper tether with a COM/relative initial covariance
   (`coa.filter.tetherInitialCovariance`), checks it against the rigid tether,
   and compares the linear covariance (including spin phase) with a Monte Carlo
   run, for zero and nonzero (reel in/out) length rates.

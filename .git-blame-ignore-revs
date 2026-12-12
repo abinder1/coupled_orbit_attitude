@@ -1,0 +1,5 @@
+# Formatting-only commits that git blame skips (git config blame.ignoreRevsFile .git-blame-ignore-revs;
+# GitHub reads this file by itself).
+
+# Format Markdown and LaTeX at 80 columns
+b74bfff11770fd0e8a14677613da8f9cb8a74212
