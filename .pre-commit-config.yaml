@@ -8,9 +8,14 @@ repos:
       - id: trailing-whitespace
       - id: check-yaml
       - id: check-added-large-files
+      - id: check-json
+        exclude: (^|/)\.(vscode|devcontainer)/
+      - id: pretty-format-json
+        args: [--autofix, --indent, "2", --no-sort-keys, --no-ensure-ascii]
+        exclude: (^|/)\.(vscode|devcontainer)/
 
   - repo: https://github.com/abinder1/coding-standards
-    rev: 9a91786ccfa3320dd440eedfa15fa270b7596622  # v1.4.0
+    rev: 267ecab1a5e46513febb713b3a6fa79f2c491ea4  # v1.8.0
     hooks:
       - id: coding-standards
       - id: commit-message

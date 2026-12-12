@@ -113,8 +113,9 @@ runtests('tests/unit/sim/QuasiHaloReferenceTest.m')  % one test class directly
   every Claude Edit or Write and at every commit: `coding-standards` on code
   (ruff with the full coding-standards rules, mypy, MISS_HIT, codespell and
   lessons_check; findings on changed lines block, older ones don't), mdformat
-  and rumdl on Markdown, and tex-fmt on LaTeX (80 columns, whole files; a
-  formatter that rewrote a file means re-read and re-stage it). Its
-  `commit-message` hook runs gitlint on every message (Chris Beams' seven rules,
-  `.gitlint`). Change the checks in coding-standards, never here; upgrade with
-  `pre-commit autoupdate --repo https://github.com/abinder1/coding-standards`.
+  and rumdl on Markdown, check-json and pretty-format-json on JSON, and tex-fmt
+  on LaTeX (80 columns, whole files; a formatter that rewrote a file means
+  re-read and re-stage it). Its `commit-message` hook runs gitlint on every
+  message (Chris Beams' seven rules), with the rules the hook carries. Change
+  the checks in coding-standards, never here; its `pin-check` hook moves the pin
+  to each new release.
