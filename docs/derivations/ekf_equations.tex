@@ -105,10 +105,13 @@ The Kalman--Bucy filter~\cite{kalman1961} is the continuous-time companion
 of the discrete Kalman filter~\cite{kalman1960}: the measurement is a
 continuous signal rather than a sequence of samples, and the estimate is
 corrected continuously. Textbook treatments in this document's notation are
-in~\cite{crassidis2012,simon2006}. The toolbox does
-not implement it (\texttt{coa.filter.propagate} integrates the Lyapunov
-equation~\eqref{eq:lyapunov} and updates at discrete times); the equations
-below serve for covariance analysis and for reasoning about dense sensors.
+in~\cite{crassidis2012,simon2006}. The main toolbox filter is
+continuous--discrete (\texttt{coa.filter.propagate} integrates the Lyapunov
+equation~\eqref{eq:lyapunov} and updates at discrete times). The
+Kalman--Bucy filter is implemented separately, in the robust form below, by
+\texttt{coa.filter.kalmanBucyFilter} and its helpers, for continuous
+measurements with constant $\Hm$ and $\Rm$
+(\texttt{experiments/kalman\_bucy/kalmanBucyDemo.m}).
 
 \paragraph{Model.}
 If measurements are available continuously,
@@ -126,7 +129,7 @@ sampled every $\Delta t$ with per-sample covariance $\Rm_k$ corresponds to
 \end{equation}
 so halving the sampling interval at fixed per-sample noise halves the
 density and doubles the information rate. Confusing the two is the usual
-cause of an over- or under-confident continuous model.
+cause of an over- or under-confident continuous model~\cite{crassidis2012,simon2006}.
 
 \paragraph{Filter.}
 The extended Kalman--Bucy filter is
@@ -138,6 +141,8 @@ The extended Kalman--Bucy filter is
                  - \Pm(t)\Hm^\top(t)\Rm^{-1}(t)\Hm(t)\Pm(t),
   \label{eq:riccati}
 \end{align}
+% IMPL: toolbox/+coa/+filter/kalmanBucyRate.m
+% IMPL: toolbox/+coa/+filter/kalmanBucyRobust.m
 with $\Hm(t) = \partial\bm{h}/\partial\x\,\big|_{\xh(t)}$ and
 $\Pm(t_0) = \Pm_0 \succ 0$. Unlike the discrete gain, $\Km(t)$ has no
 innovation covariance to invert: with white measurement noise the
@@ -149,10 +154,10 @@ $\Gm\Qm\Gm^\top$ injects uncertainty from process noise, and
 $-\Pm\Hm^\top\Rm^{-1}\Hm\Pm$ removes uncertainty through measurement information.
 For linear $\bm{f}$ and $\bm{h}$ the filter is the minimum-variance
 estimator; the extended form relinearizes about $\xh(t)$ and, like the EKF,
-is a heuristic whose covariance is only as good as that linearization.
+is a heuristic whose covariance is only as good as that linearization~\cite{crassidis2012,simon2006}.
 
 \paragraph{Information form.}
-Writing $\bm{\mathcal{I}} = \Pm^{-1}$ and using
+Following~\cite{simon2006}, writing $\bm{\mathcal{I}} = \Pm^{-1}$ and using
 $\dot{\bm{\mathcal{I}}} = -\bm{\mathcal{I}}\dot{\Pm}\bm{\mathcal{I}}$,
 \begin{equation}
   \dot{\bm{\mathcal{I}}} = -\bm{\mathcal{I}}\Fm - \Fm^\top\bm{\mathcal{I}}
@@ -160,6 +165,7 @@ $\dot{\bm{\mathcal{I}}} = -\bm{\mathcal{I}}\dot{\Pm}\bm{\mathcal{I}}$,
       + \Hm^\top\Rm^{-1}\Hm .
   \label{eq:kb-information}
 \end{equation}
+% IMPL: toolbox/+coa/+filter/kalmanBucyInformation.m
 Measurements add information at the rate $\Hm^\top\Rm^{-1}\Hm$, independent of
 the current uncertainty, which makes this form the natural one for asking
 which state directions a sensor set observes. Without process noise
@@ -168,6 +174,205 @@ the solution is the observability Gramian
 $\bm{\mathcal{I}}(t) = \int_{t_0}^{t}\Phim^\top(\tau,t)\Hm^\top\Rm^{-1}\Hm
 \Phim(\tau,t)\,d\tau$; the state is observable on $[t_0,t]$ exactly when it
 is nonsingular.
+
+\paragraph{Robust (pathwise) form.}
+The estimate equation is driven by the white noise in $d\z$, which an ODE
+solver cannot integrate. For constant $\Hm$ and $\Rm$ the substitution of
+Clark~\cite{clark1978} removes it. Let $\tilde{\z}(t) = \z(t) -
+\int_{t_0}^{t}\bm{c}(s)\,ds$ be the integrated measurement record, offset
+by any known reference prediction $\bm{c}(t)$ (for example
+$\Hm\x_{\mathrm{ref}}(t)$ along the filter model's prediction, which keeps
+$\Km\tilde{\z}$ small and avoids cancellation; this offset is an exact
+change of variables introduced in this work, for which we found no prior
+source), so that
+$d\z - \bm{h}\,dt = d\tilde{\z} - (\bm{h}-\bm{c})\,dt$. With
+$\bm{\xi} = \xh - \Km\tilde{\z}$,
+\begin{equation}
+  \dot{\bm{\xi}} = \bm{f}(\xh) - \Km\big[\bm{h}(\xh) - \bm{c}(t)\big]
+      - \dot{\Km}\,\tilde{\z}(t), \qquad
+  \xh = \bm{\xi} + \Km\tilde{\z}(t), \qquad
+  \dot{\Km} = \dot{\Pm}\Hm^\top\Rm^{-1},
+  \label{eq:kb-robust}
+\end{equation}
+% IMPL: toolbox/+coa/+filter/kalmanBucyRobust.m
+together with~\eqref{eq:riccati}: an ordinary differential equation driven
+by the continuous path $\tilde{\z}(t)$. Because $\Km(t)$ has bounded
+variation, no It\^o correction arises~\cite{clark1978}. The substitution
+needs only $\Km(t)$ to be differentiable and independent of $\xh$, so it also
+holds for a known time-varying $\Rm(t)\succ 0$ (for example a position fix
+whose error ellipsoid turns with a line of sight), with
+\begin{equation}
+  \dot{\Km} = \dot{\Pm}\Hm^\top\Rm^{-1}
+              - \Pm\Hm^\top\Rm^{-1}\dot{\Rm}\,\Rm^{-1},
+  \label{eq:kb-gain-rate-varying}
+\end{equation}
+from $\tfrac{d}{dt}\Rm^{-1} = -\Rm^{-1}\dot{\Rm}\Rm^{-1}$ (this extension
+is ours; the toolbox implements constant $\Rm$ only). Applying the same
+substitution to the information filter (a derivation of this work, not
+taken from a source) gives, with
+$\bm{y} = \bm{\mathcal{I}}\xh$ and $\bm{\eta} = \bm{y} -
+\Hm^\top\Rm^{-1}\tilde{\z}$,
+\begin{equation}
+  \dot{\bm{\eta}} = -\big(\Fm^\top + \bm{\mathcal{I}}\Gm\Qm\Gm^\top\big)\bm{y}
+      + \bm{\mathcal{I}}\big(\bm{f}(\xh) - \Fm\xh\big)
+      + \Hm^\top\Rm^{-1}\big[\Hm\xh - \bm{h}(\xh) + \bm{c}(t)\big],
+  \qquad \xh = \bm{\mathcal{I}}^{-1}\bm{y},
+  \label{eq:kb-information-robust}
+\end{equation}
+% IMPL: toolbox/+coa/+filter/kalmanBucyInformation.m
+with~\eqref{eq:kb-information}. A large prior makes $-\Pm\Hm^\top\Rm^{-1}\Hm\Pm$
+fast (rate $\lambda_{\max}(\Hm\Pm\Hm^\top\Rm^{-1})\approx P/R$) but leaves
+the information form non-stiff, since there the measurement enters as the
+constant source $\Hm^\top\Rm^{-1}\Hm$; stiffness in this sense, a fast
+decaying mode that limits explicit step sizes, is treated
+in~\cite{hairer1996}. \texttt{coa.filter.kalmanBucyFilter} therefore
+integrates a transient phase, in any form and with a stiff (\texttt{ode15s},
+numerical differentiation formulas) or non-stiff (\texttt{ode45},
+Dormand--Prince) MATLAB solver~\cite{shampine1997,dormand1980}, until that
+rate falls to a threshold, then continues with a non-stiff solver; the
+switching rule is a design choice of this work. Its defaults, the
+information form through the transient and the covariance form after, both
+with \texttt{ode45}, are the cheapest accurate pair in the method comparison
+of \texttt{experiments/kalman\_bucy} (also a choice of this work): the
+information form has nothing fast to resolve while the gain collapses, and
+in the steady phase an explicit solver avoids the Jacobian that an implicit
+one re-forms at every restart. The measurement record is
+interpolated linearly between samples, so the right-hand side has a kink at
+each sample; both phases restart the solver there, since error-controlled
+solvers assume a smooth right-hand side~\cite{shampine2003}.
+
+\paragraph{Other integration methods.}
+Four further representations trade stiffness, positivity and cost
+differently; \texttt{experiments/kalman\_bucy} compares them. All use the
+robust state of~\eqref{eq:kb-robust} unless noted.
+
+\emph{Square root.} With $\Pm = \bm{S}\bm{S}^\top$, any $\dot{\bm{S}}$ with
+$\dot{\bm{S}}\bm{S}^\top + \bm{S}\dot{\bm{S}}^\top$ equal to the right-hand
+side of~\eqref{eq:riccati} will do~\cite{morf1978}; the choice without a
+rotation term is
+\begin{equation}
+  \dot{\bm{S}} = \Big(\Fm - \tfrac{1}{2}\Pm\Hm^\top\Rm^{-1}\Hm\Big)\bm{S}
+                 + \tfrac{1}{2}\Gm\Qm\Gm^\top\bm{S}^{-\top}.
+  \label{eq:kb-sqrt}
+\end{equation}
+% IMPL: toolbox/+coa/+filter/kalmanBucySquareRoot.m
+$\Pm$ then stays symmetric and positive semidefinite by construction, but the
+measurement term is as fast as in~\eqref{eq:riccati} (half the rate).
+
+\emph{Linear-fractional (Hamiltonian) form.} With $\Pm = \bm{Y}\bm{X}^{-1}$,
+\begin{equation}
+  \frac{d}{dt}\begin{bmatrix}\bm{X}\\ \bm{Y}\end{bmatrix}
+  = \begin{bmatrix} -\Fm^\top & \Hm^\top\Rm^{-1}\Hm \\
+                    \Gm\Qm\Gm^\top & \Fm \end{bmatrix}
+    \begin{bmatrix}\bm{X}\\ \bm{Y}\end{bmatrix},
+  \qquad \bm{X}(t_0) = \bm{I},\ \bm{Y}(t_0) = \Pm(t_0),
+  \label{eq:kb-hamiltonian}
+\end{equation}
+% IMPL: toolbox/+coa/+filter/kalmanBucyHamiltonian.m
+reproduces~\eqref{eq:riccati} exactly~\cite{davison1973}. The system is
+linear; its rates are the eigenvalues of the Hamiltonian matrix, which do not
+depend on $\Pm$, so a large prior is not stiff. $\bm{X}$ grows like
+$e^{\lambda t}$, so the integration restarts with $\bm{X} = \bm{I}$,
+$\bm{Y} = \Pm$ now and then~\cite{kenney1985}.
+
+\emph{Why the linear-fractional form needs an explicit solver in the
+transient} (an analysis of this work). The covariance factors are smooth,
+but the robust state still carries the gain collapse in its forcing
+$-\dot{\Km}\tilde{\z}$ of~\eqref{eq:kb-robust}. In the scalar case
+$\Fm=\Qm=0$, $\Hm=1$, with prior $P_0$, measurement rate
+$\lambda = P_0/R$ and prior error $e_0 = x - x_{\mathrm{ref}}$, so that
+$\tilde z \approx e_0 t$ before noise,
+\begin{equation}
+  X = 1 + \lambda t,\quad Y = P_0,\quad
+  K = \frac{\lambda}{1+\lambda t},\quad
+  -\dot K\tilde z \approx \frac{\lambda^2 e_0\,t}{(1+\lambda t)^2},\quad
+  \int_0^{T}\!-\dot K\tilde z\,dt
+  \approx e_0\big[\ln(1+\lambda T) - 1\big].
+  \label{eq:kb-gain-pulse}
+\end{equation}
+$X$ and $Y$ are linear in $t$, so any solver integrates them exactly with
+arbitrarily large steps, and they give the step-size control no reason to
+slow down. The forcing is a pulse of width $1/\lambda$ and height
+$\lambda e_0/4$ followed by an $e_0/t$ tail, whose integral grows by $e_0$
+per factor $e$ in time. The covariance form resolves it because $P$ itself
+has the same $1/(1+\lambda t)$ shape; \texttt{ode45} resolves it because
+the term $-K\,h(\xh)$ has rate $K$, and the explicit stability limit
+$h \lesssim 3/K = 3(1+\lambda t)/\lambda$ grades the steps geometrically,
+exactly as the tail needs. An implicit solver has neither constraint, steps
+over decades of the tail, and misjudges the integral by a relative amount
+$\epsilon$; the estimate is then wrong by about
+$\epsilon\, e_0 \ln(\lambda T)$. With $e_0 \approx 10^5$\,m,
+$\lambda \approx 2\times 10^{7}$\,s$^{-1}$ and a final $\sigma$ of a few
+metres, $\epsilon = 10^{-3}$ already gives hundreds of~$\sigma$, the size
+of the errors the comparison found for the linear-fractional form with
+\texttt{ode15s}; tighter tolerances, a smaller initial step or order-one
+formulas reduce but do not remove it. The covariance and information
+forms have no such gap.
+
+\emph{Split step.} Strang splitting~\cite{strang1968} alternates half a step
+$h/2$ of the dynamics alone ($\dot{\xh} = \bm{f}$ with~\eqref{eq:lyapunov})
+with a full step of the measurement alone, solved exactly; splitting of the
+differential Riccati equation and its convergence are analysed
+in~\cite{hansen2014}. With the state frozen over $[t, t+h]$, the
+measurement flow is a discrete update with the mean measurement rate and
+covariance $\Rm/h$, the inverse of~\eqref{eq:kb-noise-density}
+(see~\cite{crassidis2012,simon2006}),
+\begin{equation}
+  \Km_h = \Pm\Hm^\top\big(\Hm\Pm\Hm^\top + \Rm/h\big)^{-1},\quad
+  \xh \leftarrow \xh + \Km_h\Big(\tfrac{\Delta\tilde{\z}}{h} + \bar{\bm{c}}
+                                - \bm{h}(\xh)\Big),\quad
+  \Pm \leftarrow (\bm{I} - \Km_h\Hm)\Pm(\bm{I} - \Km_h\Hm)^\top
+                 + \Km_h\tfrac{\Rm}{h}\Km_h^\top,
+  \label{eq:kb-split}
+\end{equation}
+% IMPL: toolbox/+coa/+filter/kalmanBucySplitStep.m
+where $\Delta\tilde{\z}$ is the record increment and $\bar{\bm{c}}$ the mean
+reference rate, both evaluated by the trapezoid rule; the Joseph form keeps
+$\Pm$ positive definite~\cite{crassidis2012}. The measurement step is
+stable for any $h$; the splitting error is $O(h^2)$~\cite{strang1968}.
+
+\emph{Euler--Maruyama.} The filter is an SDE with additive noise ($\Km$ does
+not depend on $\xh$), so the explicit scheme~\cite{kloeden1992}
+\begin{equation}
+  \xh \leftarrow \xh + \bm{f}h
+       + \Km\big(\Delta\tilde{\z} + (\bar{\bm{c}} - \bm{h}(\xh))h\big),\qquad
+  \Pm \leftarrow \Pm + \dot{\Pm}\,h
+  \label{eq:kb-euler-maruyama}
+\end{equation}
+% IMPL: toolbox/+coa/+filter/kalmanBucyEulerMaruyama.m
+with $\dot{\Pm}$ from~\eqref{eq:riccati} converges with strong order one. It
+is stable only while $h\,\lambda_{\max}(\Hm\Pm\Hm^\top\Rm^{-1}) \lesssim 2$,
+which a large prior violates by orders of magnitude.
+
+Once stable, its error is dominated by a bias rather than by the strong-order
+term (an analysis of this work). Over a step the record measures
+$\int_{t}^{t+h}\Hm\x\,ds \approx \Hm(\x + \tfrac{h}{2}\dot{\x})h$, the
+position at the middle of the step, but~\eqref{eq:kb-euler-maruyama}
+compares it with $\bm{h}(\xh)h$ at the start. The innovation therefore
+carries a constant excess $\Hm\dot{\x}\,h/2$ per unit time, and in steady
+state, where $\Km\Hm$ dominates the position block of $\Fm$, the estimate
+settles ahead of the exact filter by half a step of travel,
+\begin{equation}
+  \xh_{\mathrm{EM}} - \xh \approx \tfrac{h}{2}
+  \begin{bmatrix}\dot{\bm{r}}\\ \mathbf{0}\end{bmatrix},
+  \label{eq:kb-em-lead}
+\end{equation}
+with $\dot{\bm{r}}$ the rotating-frame velocity of the measured positions.
+The error is first order in $h$ with a constant set by the speed, not by the
+filter's uncertainty, so it dwarfs $\sigma$ at practical steps. Evaluating
+$\bm{h}$ at the step's midpoint (or by the trapezoid rule, as the split-step
+update does) removes the $O(h)$ term.
+
+\paragraph{Verification in the experiment.}
+\texttt{experiments/kalman\_bucy} checks the methods against each other
+with work-precision diagrams (accuracy against cost over a tolerance or step
+sweep)~\cite{hairer1996}, and checks filter consistency by Monte Carlo with
+the normalized estimation error squared and its average over runs (NEES,
+ANEES) against $\chi^2$ bounds~\cite{barshalom2001}, and with the
+whiteness of the normalized innovation increments~\cite{mehra1970}. The
+truth is simulated with piecewise-constant process noise and a Brownian
+measurement-noise path of intensity $\Rm$, the standard discretizations of
+white noise~\cite{kloeden1992}.
 
 \paragraph{Relation to the continuous--discrete filter.}
 Between discrete measurement times no information is received, so the
@@ -199,7 +404,24 @@ stabilizing solution of the algebraic Riccati equation
   \label{eq:kb-algebraic}
 \end{equation}
 which exists and is unique when $(\Fm,\Hm)$ is detectable and
-$(\Fm,\Gm\Qm^{1/2})$ is stabilizable~\cite{simon2006}. Linearized
+$(\Fm,\Gm\Qm^{1/2})$ is stabilizable~\cite{simon2006}. For one axis of a
+free body far from gravity gradients, a double integrator with acceleration
+noise PSD $q$ and position-noise PSD $R$
+($\Fm = [\begin{smallmatrix}0&1\\0&0\end{smallmatrix}]$,
+$\Gm\Qm\Gm^\top = \mathrm{diag}(0,q)$, $\Hm = [1\ 0]$),
+the three scalar equations of~\eqref{eq:kb-algebraic},
+$2P_{12} = P_{11}^2/R$, $P_{22} = P_{11}P_{12}/R$ and $q = P_{12}^2/R$,
+give
+\begin{equation}
+  P_{11} = \sqrt{2}\,q^{1/4}R^{3/4},\qquad
+  P_{12} = \sqrt{qR},\qquad
+  P_{22} = \sqrt{2}\,q^{3/4}R^{1/4}
+  \label{eq:kb-double-integrator}
+\end{equation}
+% IMPL: experiments/kalman_bucy/+kalmanBucySupport/body3SteadySigma.m
+(solved here directly from~\eqref{eq:kb-algebraic}). The experiment
+compares the filter's steady position sigma of its free body with
+$\sqrt{P_{11}}$ on each axis. Linearized
 about a periodic orbit, such as the CR3BP halo, $\Fm$ and $\Hm$ are periodic
 instead, and under the analogous periodic conditions $\Pm(t)$ tends to a
 periodic solution of~\eqref{eq:riccati}: the achievable accuracy then repeats

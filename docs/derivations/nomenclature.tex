@@ -8,6 +8,29 @@ $[\mathbf{v}]^\times$ & \texttt{coa.util.skew(v)} & -- & Cross-product matrix \\
 \bottomrule
 \end{tabular}
 
+\subsection*{Kalman--Bucy filter (\texttt{ekf\_equations.tex})}
+{\small
+\begin{tabular}{llll}
+\toprule
+Symbol & Code name & Units & Meaning \\
+\midrule
+$\mathbf{R}$ & \texttt{noise\_density} & meas.$^2\cdot$time & Measurement-noise power spectral density \\
+$\mathbf{K}$ & \texttt{gain} & -- & Kalman--Bucy gain $\mathbf{P}\mathbf{H}^\top\mathbf{R}^{-1}$ \\
+$\tilde{\boldsymbol{z}}$ & \texttt{offset\_record} & meas.$\cdot$time & Integrated record minus $\int\boldsymbol{c}\,dt$ \\
+$\boldsymbol{c}$ & \texttt{reference\_rate} & meas. & Reference prediction offsetting the record \\
+$\boldsymbol{\xi}$ & \texttt{robust\_state} & state & Robust state $\hat{\boldsymbol{x}} - \mathbf{K}\tilde{\boldsymbol{z}}$ \\
+$\boldsymbol{\mathcal{I}}$ & \texttt{information} & state$^{-2}$ & Information matrix $\mathbf{P}^{-1}$ \\
+$\boldsymbol{\eta}$ & \texttt{robust\_state} (information form) & state$^{-1}$ & $\boldsymbol{\mathcal{I}}\hat{\boldsymbol{x}} - \mathbf{H}^\top\mathbf{R}^{-1}\tilde{\boldsymbol{z}}$ \\
+$\boldsymbol{S}$ & \texttt{factor} & state & Square root, $\mathbf{P} = \boldsymbol{S}\boldsymbol{S}^\top$ \\
+$\boldsymbol{X}, \boldsymbol{Y}$ & \texttt{denominator}, \texttt{numerator} & --, state$^2$ & Linear-fractional factors, $\mathbf{P} = \boldsymbol{Y}\boldsymbol{X}^{-1}$ \\
+$h$ & \texttt{step} & time & Fixed step of the split-step and Euler--Maruyama methods \\
+$\lambda$ (Kalman--Bucy) & \texttt{switch\_rate} (threshold) & time$^{-1}$ & Measurement rate $\lambda_{\max}(\mathbf{H}\mathbf{P}\mathbf{H}^\top\mathbf{R}^{-1})$ \\
+$e_0$ & -- & state & Prior error about the reference, $x - x_{\mathrm{ref}}$ \\
+$q$ & \texttt{body\_3\_q} & length$^2$/time$^3$ & Acceleration-noise PSD of one axis (double integrator) \\
+\bottomrule
+\end{tabular}
+}
+
 \subsection*{Pulsating-frame filter (Section~\ref{sec:pulsating-filter})}
 Bars denote fixed-scaled solver units ($\bar L=L/L_*$, $\bar n=T_*n$, \dots);
 ``solver'' units are lengths per $L_*$ and times per $T_*$.
