@@ -1,6 +1,6 @@
 # Ruff configuration for Andrew's Python repos.
 #
-# Each rule group is here because it catches a ponytail lesson (or a whole
+# Each rule group is here because it catches a lesson in coding-standards LESSONS.md (or a whole
 # class of bugs) deterministically. A repo with its own ruff config keeps it.
 
 line-length = 120          # lesson 4 (Andrew, Dec 11 2026: 120 everywhere)
