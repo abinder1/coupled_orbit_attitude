@@ -1,6 +1,6 @@
 % Copyright (c) 2026 Andrew Binder
 
-function covariance = processNoise(state, eta, process_noise)
+function [covariance, factor] = processNoise(state, eta, process_noise)
     % PROCESSNOISE Fixed-scale acceleration noise covariance.
     %   covariance = coa.filter.processNoise(state, eta, process_noise)
     % Returns the 18x18 G*Q*G' in positions-then-velocities ordering per
@@ -9,6 +9,11 @@ function covariance = processNoise(state, eta, process_noise)
     % (along the tether), transverse_psd (across it) and
     % body_3_acceleration_psd. An optional common_acceleration_psd drives
     % both tether endpoints equally.
+    % [covariance, factor] = coa.filter.processNoise(___) also returns an
+    % 18-by-k factor with covariance = factor * factor' (k = 7, or 10 with
+    % the common term), each column a noise shape times sqrt(PSD). The
+    % columns vary smoothly with the tether direction, so they suit
+    % simulating the noise, e.g. 18-by-1 increments factor * randn(k, 1).
     %   Implements eq:pf-noise-tether-inputs, eq:pf-noise-common-inputs,
     %   eq:pf-fixed-scale-diffusion, eq:pf-noise-psd
     %   (docs/derivations/pulsating_filter.tex).
@@ -57,5 +62,15 @@ function covariance = processNoise(state, eta, process_noise)
         common_shape = [zeros(9, 3); eye(3); eye(3); zeros(3)];
         covariance = covariance + process_noise.common_acceleration_psd * ...
                      (common_shape * common_shape');
+    end
+
+    if nargout > 1
+        factor = [sqrt(process_noise.tension_psd) * radial_shape, ...
+                  sqrt(process_noise.transverse_psd) * transverse_shape, ...
+                  sqrt(process_noise.body_3_acceleration_psd) * payload_shape];
+        if isfield(process_noise, 'common_acceleration_psd')
+            factor = [factor, sqrt(process_noise.common_acceleration_psd) * ...
+                      common_shape];
+        end
     end
 end

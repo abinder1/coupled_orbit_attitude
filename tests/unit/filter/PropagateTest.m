@@ -21,6 +21,19 @@ classdef PropagateTest < matlab.unittest.TestCase
 
     methods (Test)
 
+        function processNoiseFactorReproducesCovariance(tc)
+            % factor * factor' equals the covariance, with and without the
+            % common term.
+            [state, eta, ~, ~, ~, noise] = inputs();
+            [covariance, factor] = coa.filter.processNoise(state, eta, noise);
+            tc.verifySize(factor, [18, 10]);
+            tc.verifyEqual(factor * factor', covariance, 'AbsTol', 1e-15);
+            noise = rmfield(noise, 'common_acceleration_psd');
+            [covariance, factor] = coa.filter.processNoise(state, eta, noise);
+            tc.verifySize(factor, [18, 7]);
+            tc.verifyEqual(factor * factor', covariance, 'AbsTol', 1e-15);
+        end
+
         function fullJacobianMatchesFiniteDifferences(tc)
             % Check that full Jacobian matches finite differences.
             [state, eta, frame, reference, free] = inputs();
