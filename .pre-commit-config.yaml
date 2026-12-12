@@ -25,17 +25,8 @@ repos:
           - miss_hit==0.9.44
         entry: mh_lint
         files: \.m$
-  - repo: local
+  - repo: https://github.com/abinder1/coding-standards
+    rev: cb382ce65a2a46ff01a8447ce0087f7f155c822f  # v1.0.0
     hooks:
       - id: coding-standards
-        name: coding standards (ruff, mypy, MISS_HIT, codespell, lessons; changed lines only)
-        entry: python .claude/hooks/hook.py --staged
-        language: system
-        files: \.(py|m)$
-  - repo: local
-    hooks:
       - id: commit-message
-        name: commit message (gitlint, Chris Beams' seven rules)
-        entry: gitlint --msg-filename
-        language: system
-        stages: [commit-msg]
