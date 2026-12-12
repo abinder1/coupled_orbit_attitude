@@ -26,7 +26,7 @@ repos:
         entry: mh_lint
         files: \.m$
   - repo: https://github.com/abinder1/coding-standards
-    rev: cb382ce65a2a46ff01a8447ce0087f7f155c822f  # v1.0.0
+    rev: ce5ffecc38c1dca698914f75dd2cc2b1e92b18f2  # v1.1.0
     hooks:
       - id: coding-standards
       - id: commit-message
