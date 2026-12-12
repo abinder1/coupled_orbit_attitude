@@ -1,0 +1,25 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "P=python3; command -v python3 >/dev/null || P=python; $P \"$CLAUDE_PROJECT_DIR/.claude/hooks/hook.py\" --session-start"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "P=python3; command -v python3 >/dev/null || P=python; $P \"$CLAUDE_PROJECT_DIR/.claude/hooks/hook.py\""
+          }
+        ]
+      }
+    ]
+  }
+}
