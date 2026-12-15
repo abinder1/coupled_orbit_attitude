@@ -42,3 +42,6 @@ experiments/tether_filter/ephemeris-truth-config.json
 *.xdv
 .coverage
 coverage.xml
+
+# Knowledge graph that mgraph writes and the git hooks rebuild
+graphify-out/
