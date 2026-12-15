@@ -74,7 +74,7 @@ searching files: `graphify query "..."`, `graphify explain X`,
   and rewrite (`mgraph update --background .`, output in
   `graphify-out/mgraph.log`). Those hook types need a one-time
   `pre-commit install --hook-type post-commit --hook-type post-merge --hook-type post-checkout --hook-type post-rewrite`.
-  By hand: `mgraph update .`
+  By hand: `mgraph update .`, or `buildtool graph` in MATLAB.
 - Never run `graphify update`, `watch`, `hook install` or `claude install` here.
   graphify has no MATLAB extractor, so they wipe the graph's MATLAB; the
   `mgraph guard` Claude Code hook blocks them.
