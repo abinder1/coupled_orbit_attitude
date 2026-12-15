@@ -62,6 +62,23 @@ runtests('tests/unit/sim/QuasiHaloReferenceTest.m')  % one test class directly
 - Run MISS_HIT locally: `pip install miss_hit==0.9.44`, then
   `mh_style --fix <files>` and `mh_lint <files>`.
 
+## Knowledge graph
+
+`graphify-out/graph.json` (git-ignored) maps this repo's MATLAB functions and
+classes and the calls between them, written by
+[mgraph](https://github.com/abinder1/mgraph) in graphify's format. Ask it before
+searching files: `graphify query "..."`, `graphify explain X`,
+`graphify callers X`, `graphify path A B`.
+
+- The git hooks rebuild it in the background after each commit, merge, checkout
+  and rewrite (`mgraph update --background .`, output in
+  `graphify-out/mgraph.log`). Those hook types need a one-time
+  `pre-commit install --hook-type post-commit --hook-type post-merge --hook-type post-checkout --hook-type post-rewrite`.
+  By hand: `mgraph update .`
+- Never run `graphify update`, `watch`, `hook install` or `claude install` here.
+  graphify has no MATLAB extractor, so they wipe the graph's MATLAB; the
+  `mgraph guard` Claude Code hook blocks them.
+
 ## Code conventions
 
 - `miss_hit.cfg`: 88-char lines, 4-space indent. Functions/scripts/methods

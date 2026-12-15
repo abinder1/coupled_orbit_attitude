@@ -36,3 +36,10 @@ repos:
         pass_filenames: false
         always_run: true
         stages: [pre-push]
+      - id: mgraph-update
+        name: mgraph update (rebuilds the knowledge graph in the background)
+        entry: mgraph update --background .
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [post-commit, post-merge, post-checkout, post-rewrite]
