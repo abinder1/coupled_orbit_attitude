@@ -32,23 +32,11 @@ function result = continueHomotopy(patches, parameters, options)
     reference = coa.shooting.packVariables(patches);
     count = size(patches.states, 2);
     variable_count = numel(reference);
-    constraint_count = 7 * (count - 1);
-    if ~isempty(options.fixed_epoch_index)
-        validateattributes(options.fixed_epoch_index, {'double'}, ...
-                           {'real', 'finite', 'scalar', 'integer', ...
-                            '>=', 2, '<=', count}, mfilename, 'fixed_epoch_index');
-        constraint_count = constraint_count + 1;
-    end
+    checkOptions(options, count);
 
+    % One defect block per segment, plus the epoch anchor when an epoch is fixed.
+    constraint_count = 7 * (count - 1) + ~isempty(options.fixed_epoch_index);
     settings = options;
-    reserved = intersect(fieldnames(settings.continuation), ...
-                         {'metric_mask', 'target', 'residual_tolerance', ...
-                          'step_tolerance'});
-    if ~isempty(reserved)
-        error('coa:shooting:continueHomotopy:InvalidOptions', ...
-              'continueHomotopy sets continuation option(s): %s.', ...
-              strjoin(reserved, ', '));
-    end
 
     % Weights: 1 on the states, 0 on the durations (free to stretch) and
     % epoch_weight on the free epochs (eq:hh-cost).
@@ -74,18 +62,9 @@ function result = continueHomotopy(patches, parameters, options)
     end
     residual_fn = @(z, epsilon) coa.shooting.kktResidual(z, epsilon, problem);
 
-    % The reference already satisfies the epsilon = 0 constraints up to
-    % integration error, so one Newton step must reach tolerance.
-    initial = [reference; zeros(constraint_count, 1)];
-    tolerances = {'residual_tolerance', settings.residual_tolerance, ...
-                  'step_tolerance', settings.step_tolerance};
-    [initial, start_info] = coa.shooting.newtonCorrect(residual_fn, initial, 0, ...
-                                                       tolerances{:});
-    if ~start_info.converged || start_info.iterations > 1
-        error('coa:shooting:continueHomotopy:BadReference', ...
-              'Reference correction failed the one-iteration gate: %s (%d steps).', ...
-              start_info.reason, start_info.iterations);
-    end
+    [initial, start_info] = correctStart(residual_fn, ...
+                                         [reference; zeros(constraint_count, 1)], ...
+                                         settings);
 
     continuation_options = namedargs2cell(settings.continuation);
     [path, log, continuation_info] = ...
@@ -99,6 +78,39 @@ function result = continueHomotopy(patches, parameters, options)
                     'converged', continuation_info.converged, ...
                     'reason', continuation_info.reason, ...
                     'start_correction', start_info, 'options', settings);
+end
+
+function checkOptions(options, count)
+    % Reject a fixed_epoch_index outside the free epochs 2..count and any
+    % continuation option that continueHomotopy sets itself.
+    if ~isempty(options.fixed_epoch_index)
+        validateattributes(options.fixed_epoch_index, {'double'}, ...
+                           {'real', 'finite', 'scalar', 'integer', ...
+                            '>=', 2, '<=', count}, mfilename, 'fixed_epoch_index');
+    end
+    reserved = intersect(fieldnames(options.continuation), ...
+                         {'metric_mask', 'target', 'residual_tolerance', ...
+                          'step_tolerance'});
+    if ~isempty(reserved)
+        error('coa:shooting:continueHomotopy:InvalidOptions', ...
+              'continueHomotopy sets continuation option(s): %s.', ...
+              strjoin(reserved, ', '));
+    end
+end
+
+function [initial, start_info] = correctStart(residual_fn, initial, settings)
+    % Newton-correct the reference at epsilon = 0. The reference already
+    % satisfies those constraints up to integration error, so one Newton
+    % step must reach tolerance; anything else means a bad reference.
+    tolerances = {'residual_tolerance', settings.residual_tolerance, ...
+                  'step_tolerance', settings.step_tolerance};
+    [initial, start_info] = coa.shooting.newtonCorrect(residual_fn, initial, 0, ...
+                                                       tolerances{:});
+    if ~start_info.converged || start_info.iterations > 1
+        error('coa:shooting:continueHomotopy:BadReference', ...
+              'Reference correction failed the one-iteration gate: %s (%d steps).', ...
+              start_info.reason, start_info.iterations);
+    end
 end
 
 function [constraints, jacobian, partial] = ...
