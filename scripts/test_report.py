@@ -36,6 +36,8 @@ def parse_tests(path):
     for suite in ET.parse(path).getroot().iter("testsuite"):  # noqa: S314
         cases = []
         for case in suite.findall("testcase"):
+            # JUnit marks a test that did not pass with one child element; a test
+            # with none of them passed. The first one found sets the status.
             status, detail = "passed", ""
             for kind, label in (("failure", "failed"), ("error", "error"), ("skipped", "skipped")):
                 node = case.find(kind)
@@ -43,6 +45,8 @@ def parse_tests(path):
                     status = label
                     detail = (node.get("message") or "") + "\n" + (node.text or "")
                     break
+
+            # A test with no time attribute counts as zero seconds.
             cases.append(
                 {
                     "name": case.get("name", ""),
@@ -65,17 +69,25 @@ def read_source(path):
 def parse_coverage(path):
     """Return per-file line coverage and the source text for each file."""
     root = ET.parse(path).getroot()  # noqa: S314
+
+    # Cobertura lists the folders its file names are relative to.
     source_dirs = [Path(s.text.strip()) for s in root.iter("source") if s.text and s.text.strip()]
     files = []
     for package in root.iter("package"):
         for cls in package.iter("class"):
             relative = cls.get("filename", "")
+
+            # Executable line number -> how many times the tests ran it.
             hits = {int(line.get("number")): int(line.get("hits")) for line in cls.iter("line")}
+
+            # The page shows the source beside its coverage: take the file from
+            # the first listed folder that has it (None when none does).
             source = None
             for directory in source_dirs:
                 source = read_source(directory / relative)
                 if source is not None:
                     break
+
             files.append(
                 {
                     "name": cls.get("name", relative),
