@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- `coa.shooting.pseudoArclength` no longer has the "nonfinite tangent angle
+  metric" rejection: valid input cannot reach it, since both tangents are finite
+  and unit in the same metric.
 - `coa.filter.ekfUpdate` takes `angle_rows` and `max_iterations` as name-value
   options (`"angle_rows", rows, "max_iterations", n`) instead of positional
   arguments. Its update equations move from the help to

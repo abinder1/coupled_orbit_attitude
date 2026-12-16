@@ -159,20 +159,15 @@ function [path, log, info] = pseudoArclength(residual_fn, unknowns, epsilon, opt
             end
         end
 
-        % Accept unless the corrector failed, the turn angle is undefined or
-        % the adaptive angle guard rejects the step.
+        % Accept unless the corrector failed or the adaptive angle guard
+        % rejects the step.
         accepted = isempty(correction_reason);
         turn = NaN;
         step_factor = NaN;
         if accepted
             cosine = tangent.' * (metric .* new_tangent);
-            if ~isfinite(cosine)
-                accepted = false;
-                correction_reason = 'nonfinite tangent angle metric';
-            else
-                turn = acos(max(-1, min(1, cosine)));
-            end
-            if accepted && strcmp(settings.step_control, 'adaptive')
+            turn = acos(max(-1, min(1, cosine)));
+            if strcmp(settings.step_control, 'adaptive')
                 step_control = @coa.shooting.internal.adaptiveStepFactor;
                 [step_factor, diagnostic, reject] = ...
                     step_control(corrector_iterations, stats.omega, turn, settings);
