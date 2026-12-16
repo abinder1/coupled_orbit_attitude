@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- `coa.filter.ekfUpdate` takes `angle_rows` and `max_iterations` as name-value
+  options (`"angle_rows", rows, "max_iterations", n`) instead of positional
+  arguments. Its update equations move from the help to
+  `docs/guides/pulsating_filter_math.md`, section 11. Results are unchanged.
 - `ephemerisHaloSupport`'s plot and report writers (`plotContinuationStep`,
   `plotHomotopy`, `writeReport`, `writeFailureReport`) move to
   `ephemerisHaloSupport.output`. Behavior and error IDs are unchanged.

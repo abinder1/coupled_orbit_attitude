@@ -44,8 +44,9 @@ classdef EkfUpdateTest < matlab.unittest.TestCase
             observation = model(truth);
             angle_rows = (1:10)';
 
-            args = {prior, prior_covariance, observation, model, angle_rows};
-            [x_post, p_post, info] = coa.filter.ekfUpdate(args{:});
+            [x_post, p_post, info] = coa.filter.ekfUpdate(prior, prior_covariance, ...
+                                                          observation, model, ...
+                                                          "angle_rows", angle_rows);
 
             [h, H, R] = model(prior);
             nu = observation - h;
@@ -84,7 +85,7 @@ classdef EkfUpdateTest < matlab.unittest.TestCase
             observation = -pi + 0.01;
 
             args = {prior_angle, 1e-2, observation, model};
-            [x_wrapped, ~, wrapped] = coa.filter.ekfUpdate(args{:}, 1);
+            [x_wrapped, ~, wrapped] = coa.filter.ekfUpdate(args{:}, "angle_rows", 1);
             [~, ~, unwrapped] = coa.filter.ekfUpdate(args{:});
 
             tc.verifyEqual(wrapped.innovation, 0.02, "AbsTol", 1e-12);
@@ -123,7 +124,8 @@ classdef EkfUpdateTest < matlab.unittest.TestCase
                            'coa:filter:ekfUpdate:SizeMismatch');
             tc.verifyError(@() coa.filter.ekfUpdate([1; 2], eye(2), [1; 2], model), ...
                            'coa:filter:ekfUpdate:SizeMismatch');
-            tc.verifyError(@() coa.filter.ekfUpdate([1; 2], eye(2), 1, model, 2), ...
+            tc.verifyError(@() coa.filter.ekfUpdate([1; 2], eye(2), 1, model, ...
+                                                    "angle_rows", 2), ...
                            'coa:filter:ekfUpdate:SizeMismatch');
         end
 
@@ -143,9 +145,11 @@ classdef EkfUpdateTest < matlab.unittest.TestCase
             observation = model(tc.state + 1e-3 * (1:18)');
             angle_rows = (1:10)';
 
-            args = {tc.state, prior_covariance, observation, model, angle_rows};
+            args = {tc.state, prior_covariance, observation, model, ...
+                    "angle_rows", angle_rows};
             [x_default, p_default, info_default] = coa.filter.ekfUpdate(args{:});
-            [x_one, p_one, info_one] = coa.filter.ekfUpdate(args{:}, 1);
+            [x_one, p_one, info_one] = coa.filter.ekfUpdate(args{:}, ...
+                                                            "max_iterations", 1);
 
             tc.verifyEqual(x_one, x_default);
             tc.verifyEqual(p_one, p_default);
@@ -161,7 +165,7 @@ classdef EkfUpdateTest < matlab.unittest.TestCase
             args = {[1; 2; 3], prior_covariance, [3.5; 4.5], model};
 
             [x_single, p_single] = coa.filter.ekfUpdate(args{:});
-            [x_iter, p_iter, info] = coa.filter.ekfUpdate(args{:}, zeros(0, 1), 5);
+            [x_iter, p_iter, info] = coa.filter.ekfUpdate(args{:}, "max_iterations", 5);
 
             tc.verifyEqual(x_iter, x_single, "AbsTol", 1e-12);
             tc.verifyEqual(p_iter, p_single, "AbsTol", 1e-12);
@@ -179,7 +183,7 @@ classdef EkfUpdateTest < matlab.unittest.TestCase
 
             args = {prior, prior_covariance, observation, model};
             one_pass = coa.filter.ekfUpdate(args{:});
-            [iterated, ~, info] = coa.filter.ekfUpdate(args{:}, zeros(0, 1), 20);
+            [iterated, ~, info] = coa.filter.ekfUpdate(args{:}, "max_iterations", 20);
 
             tc.verifyGreaterThan(abs(norm(one_pass) - 5), 1);
             tc.verifyLessThan(abs(norm(iterated) - 5), 0.01);
@@ -192,7 +196,7 @@ classdef EkfUpdateTest < matlab.unittest.TestCase
             args = {[1; 3], diag([16, 0.1]), 5, model};
 
             [~, ~, one_pass] = coa.filter.ekfUpdate(args{:});
-            [~, ~, iterated] = coa.filter.ekfUpdate(args{:}, zeros(0, 1), 5);
+            [~, ~, iterated] = coa.filter.ekfUpdate(args{:}, "max_iterations", 5);
 
             tc.verifyEqual(iterated.innovation, one_pass.innovation);
             tc.verifyEqual(iterated.innovation_covariance, ...
@@ -204,7 +208,7 @@ classdef EkfUpdateTest < matlab.unittest.TestCase
             % Check that an invalid iteration count raises an error.
             model = @(x) affineModel(x, @(y) y(1), [1, 0], 1);
             call = @(count) coa.filter.ekfUpdate([1; 2], eye(2), 1, model, ...
-                                                 zeros(0, 1), count);
+                                                 "max_iterations", count);
 
             tc.verifyError(@() call(0), 'MATLAB:validators:mustBePositive');
             tc.verifyError(@() call(-1), 'MATLAB:validators:mustBePositive');

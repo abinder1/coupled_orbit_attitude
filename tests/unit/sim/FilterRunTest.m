@@ -216,7 +216,8 @@ function update = fixedFrameUpdate(prior_state, prior_covariance, truth_state, .
     [~, angle_rows] = coa.meas.groups(sensors);
     [posterior_state, posterior_covariance, update] = ...
         coa.filter.ekfUpdate(prior_state, prior_covariance, observation, model, ...
-                             angle_rows, config.ekf_iterations);
+                             "angle_rows", angle_rows, ...
+                             "max_iterations", config.ekf_iterations);
     update.posterior_state = posterior_state;
     update.posterior_covariance = posterior_covariance;
 end

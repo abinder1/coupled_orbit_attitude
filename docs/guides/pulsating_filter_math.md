@@ -195,6 +195,30 @@ the derivation.
 | `eq:pf-iekf-stop`      | [`coa.filter.ekfUpdate`](../../toolbox/+coa/+filter/ekfUpdate.m) |
 | `eq:pf-joseph-update`  | [`coa.filter.ekfUpdate`](../../toolbox/+coa/+filter/ekfUpdate.m) |
 
+With `H` the measurement Jacobian, `R` the measurement noise covariance and `h`
+the measurement model, the single-iteration update is
+
+```text
+nu  = z - h(x^-)                            (innovation)
+S   = H*P^-*H' + R                          (innovation covariance)
+K   = P^-*H'*S^-1                           (gain)
+x^+ = x^- + K*nu
+P^+ = (I - K*H)*P^-*(I - K*H)' + K*R*K'     (Joseph form)
+```
+
+The Joseph form stays symmetric and positive semidefinite under roundoff and for
+suboptimal gains; `P^+` is also symmetrized before return. For iterations
+`i = 1, 2, ...`, with iterate `eta_1 = x^-`, `H` and `R` are evaluated at
+`eta_i` and
+
+```text
+nu_i = z - h(eta_i) - H*(x^- - eta_i),   eta_(i+1) = x^- + K*nu_i
+```
+
+with `S` and `K` built from that `H`. `x^+` is the last iterate; `P^+` uses the
+final `H` and `K`. Iteration stops once `step'*inv(P^-)*step < 1e-6`, a step
+below 1e-3 prior standard deviations.
+
 ## 12. Reporting, error covariance, and consistency
 
 | Label                         | Implementation                                                                                                                                                                                                         |
