@@ -51,7 +51,8 @@ function reportProgress(event, mode)
 end
 
 function [residual, jacobian, partial] = foldToy(z, epsilon)
-    % epsilon = 4z(1 - z): a fold at z = 1/2, epsilon = 1.
+    % epsilon = 4z(1 - z): a fold at z = 1/2, epsilon = 1. A copy of
+    % tests/support/foldToy, which experiments do not put on the path.
     residual = epsilon - 4 * z * (1 - z);
     jacobian = sparse(-4 + 8 * z);
     partial = 1;
