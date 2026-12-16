@@ -29,28 +29,28 @@ Three-Body System:\\ A Method Comparison and a Full Account of the Run}
 \maketitle
 
 \begin{abstract}
-The extended Kalman--Bucy filter (continuous measurements) is integrated
-here in its robust (pathwise) form~\cite{clark1978}, so that MATLAB's ODE
-solvers can carry it. Four covariance representations (covariance,
-information, square root, linear-fractional), two MATLAB solvers
-(\texttt{ode15s}, \texttt{ode45}) and two fixed-step methods (Strang
-split step, Euler--Maruyama) are compared on one realization of a
-tethered three-body system near Earth--Moon $L_1$, through the collapse
-from a 100\,km prior and in steady state, and the filter's consistency is
-checked over 100 Monte Carlo runs. The information form with
-\texttt{ode45} is both the most accurate and the cheapest method through
-the transient ($\le$104 dynamics evaluations, $2\times10^{-7}\sigma$),
-and the covariance form with \texttt{ode45} in steady state is 20--70
-times cheaper than any implicit-solver run at equal or better accuracy.
-These two are now the defaults of \texttt{coa.filter.kalmanBucyFilter}.
-The linear-fractional form must not be paired with an implicit solver in
-the transient (errors up to $2.7\times10^{3}\sigma$), Euler--Maruyama
-cannot pass the transient at all and in steady state runs ahead of the
-truth by half a step of travel, and the split step converges at second
-order but costs more than the ODE methods. The filter is consistent:
-full-state ANEES 17.66 for 18 degrees of freedom, each body's position
-ANEES within 1\% of 3, and innovations with mean $-4\times10^{-4}$ and
-variance 1.0017.
+  The extended Kalman--Bucy filter (continuous measurements) is integrated
+  here in its robust (pathwise) form~\cite{clark1978}, so that MATLAB's ODE
+  solvers can carry it. Four covariance representations (covariance,
+  information, square root, linear-fractional), two MATLAB solvers
+  (\texttt{ode15s}, \texttt{ode45}) and two fixed-step methods (Strang
+  split step, Euler--Maruyama) are compared on one realization of a
+  tethered three-body system near Earth--Moon $L_1$, through the collapse
+  from a 100\,km prior and in steady state, and the filter's consistency is
+  checked over 100 Monte Carlo runs. The information form with
+  \texttt{ode45} is both the most accurate and the cheapest method through
+  the transient ($\le$104 dynamics evaluations, $2\times10^{-7}\sigma$),
+  and the covariance form with \texttt{ode45} in steady state is 20--70
+  times cheaper than any implicit-solver run at equal or better accuracy.
+  These two are now the defaults of \texttt{coa.filter.kalmanBucyFilter}.
+  The linear-fractional form must not be paired with an implicit solver in
+  the transient (errors up to $2.7\times10^{3}\sigma$), Euler--Maruyama
+  cannot pass the transient at all and in steady state runs ahead of the
+  truth by half a step of travel, and the split step converges at second
+  order but costs more than the ODE methods. The filter is consistent:
+  full-state ANEES 17.66 for 18 degrees of freedom, each body's position
+  ANEES within 1\% of 3, and innovations with mean $-4\times10^{-4}$ and
+  variance 1.0017.
 \end{abstract}
 
 \noindent\textbf{Provenance.} Equations are cited by their labels in
@@ -65,32 +65,32 @@ explanations and design choices that are this note's own work are marked
 
 \section{Summary}
 \begin{enumerate}
-\item \textbf{Transient (gain collapse from the 100\,km prior).} The
-  measurement rate $\lambda_{\max}(\Hm\Pm\Hm^\top\Rm^{-1})$ starts at
-  $2\times10^{7}$\,s$^{-1}$ and falls below 1\,s$^{-1}$ after 1.001\,s.
-  The information form with \texttt{ode45} needed 86--104 dynamics
-  evaluations in that second at every tolerance and agreed with the
-  reference to $1.6\times10^{-7}\sigma$ at RelTol $10^{-10}$. Every
-  other ODE pairing needs 1--100 times more work for less accuracy.
-\item \textbf{Steady state.} Every form with \texttt{ode45} reaches
-  $\approx5\times10^{-7}\sigma$ in 6--51\,s for 600\,s of filtering, nearly
-  independent of RelTol, because the 1\,s maximum step (one record sample)
-  already sets the step size. With \texttt{ode15s} the same arc costs
-  217--735\,s: the solver restarts at every record sample and forms a new
-  Jacobian each time.
-\item \textbf{Failure modes.} Linear-fractional form with \texttt{ode15s}
-  in the transient: 4.9 to $2.7\times10^{3}\sigma$, non-monotonic in
-  tolerance; the cause is analysed in Section~\ref{sec:hamiltonian}.
-  Euler--Maruyama: diverges at $t=1.7\times10^{-7}$\,s in the transient;
-  in steady state its error is $343h$\,m for step $h$ in seconds, the
-  half-step lead of Section~\ref{sec:em}.
-\item \textbf{Consistency.} 100 runs, none failed: ANEES 17.66 (18
-  expected), inside its 95\% band at 94.7\% of times; body ANEES 3.02,
-  2.97, 2.98; innovation variance 1.0017. Body~3 matches the analytic
-  steady-state sigma, 3.23\,m per axis, to three digits.
-\item \textbf{Defaults now in the toolbox} \orig: information form and
-  \texttt{ode45} through the transient, covariance form and \texttt{ode45}
-  after, switching at $\lambda_{\max}=1$\,s$^{-1}$.
+  \item \textbf{Transient (gain collapse from the 100\,km prior).} The
+    measurement rate $\lambda_{\max}(\Hm\Pm\Hm^\top\Rm^{-1})$ starts at
+    $2\times10^{7}$\,s$^{-1}$ and falls below 1\,s$^{-1}$ after 1.001\,s.
+    The information form with \texttt{ode45} needed 86--104 dynamics
+    evaluations in that second at every tolerance and agreed with the
+    reference to $1.6\times10^{-7}\sigma$ at RelTol $10^{-10}$. Every
+    other ODE pairing needs 1--100 times more work for less accuracy.
+  \item \textbf{Steady state.} Every form with \texttt{ode45} reaches
+    $\approx5\times10^{-7}\sigma$ in 6--51\,s for 600\,s of filtering, nearly
+    independent of RelTol, because the 1\,s maximum step (one record sample)
+    already sets the step size. With \texttt{ode15s} the same arc costs
+    217--735\,s: the solver restarts at every record sample and forms a new
+    Jacobian each time.
+  \item \textbf{Failure modes.} Linear-fractional form with \texttt{ode15s}
+    in the transient: 4.9 to $2.7\times10^{3}\sigma$, non-monotonic in
+    tolerance; the cause is analysed in Section~\ref{sec:hamiltonian}.
+    Euler--Maruyama: diverges at $t=1.7\times10^{-7}$\,s in the transient;
+    in steady state its error is $343h$\,m for step $h$ in seconds, the
+    half-step lead of Section~\ref{sec:em}.
+  \item \textbf{Consistency.} 100 runs, none failed: ANEES 17.66 (18
+    expected), inside its 95\% band at 94.7\% of times; body ANEES 3.02,
+    2.97, 2.98; innovation variance 1.0017. Body~3 matches the analytic
+    steady-state sigma, 3.23\,m per axis, to three digits.
+  \item \textbf{Defaults now in the toolbox} \orig: information form and
+    \texttt{ode45} through the transient, covariance form and \texttt{ode45}
+    after, switching at $\lambda_{\max}=1$\,s$^{-1}$.
 \end{enumerate}
 
 \section{Problem and scenario}
@@ -135,17 +135,24 @@ $|\tilde{\bm z}|$ reaches $2.1\times10^{8}$\,m\,s while the truth drifts
 \section{Methods compared}
 \label{sec:methods}
 {\small
-\begin{longtable}{>{\raggedright}p{0.17\linewidth}>{\raggedright}p{0.3\linewidth}>{\raggedright\arraybackslash}p{0.43\linewidth}}
-\toprule
-Method & Equations & Integrated variables \\
-\midrule
-Covariance & \eqlabel{eq:kb-robust}, \eqlabel{eq:riccati} & robust state $\bm\xi=\xh-\Km\tilde{\bm z}$ and $\Pm$ (342 states) \\
-Information & \eqlabel{eq:kb-information-robust}, \eqlabel{eq:kb-information} & $\bm\eta=\bm{\mathcal I}\xh-\Hm^\top\Rm^{-1}\tilde{\bm z}$ and $\bm{\mathcal I}=\Pm^{-1}$ (342) \\
-Square root & \eqlabel{eq:kb-sqrt} & $\bm\xi$ and $\bm S$, $\Pm=\bm S\bm S^\top$ (342) \\
-Linear-fractional & \eqlabel{eq:kb-hamiltonian} & $\bm\xi$, $\bm X$, $\bm Y$, $\Pm=\bm Y\bm X^{-1}$ (666) \\
-Split step & \eqlabel{eq:kb-split} & Strang: half dynamics step, exact measurement update with $\Rm/h$, half step \\
-Euler--Maruyama & \eqlabel{eq:kb-euler-maruyama} & explicit, strong order 1 \\
-\bottomrule
+  \begin{longtable}{>{\raggedright}p{0.17\linewidth}>{\raggedright}p{0.3\linewidth}>{\raggedright\arraybackslash}p{0.43\linewidth}}
+    \toprule
+    Method & Equations & Integrated variables \\
+    \midrule
+    Covariance & \eqlabel{eq:kb-robust}, \eqlabel{eq:riccati} &
+    robust state $\bm\xi=\xh-\Km\tilde{\bm z}$ and $\Pm$ (342 states) \\
+    Information & \eqlabel{eq:kb-information-robust},
+    \eqlabel{eq:kb-information} & $\bm\eta=\bm{\mathcal
+    I}\xh-\Hm^\top\Rm^{-1}\tilde{\bm z}$ and $\bm{\mathcal I}=\Pm^{-1}$ (342) \\
+    Square root & \eqlabel{eq:kb-sqrt} & $\bm\xi$ and $\bm S$,
+    $\Pm=\bm S\bm S^\top$ (342) \\
+    Linear-fractional & \eqlabel{eq:kb-hamiltonian} & $\bm\xi$, $\bm
+    X$, $\bm Y$, $\Pm=\bm Y\bm X^{-1}$ (666) \\
+    Split step & \eqlabel{eq:kb-split} & Strang: half dynamics step,
+    exact measurement update with $\Rm/h$, half step \\
+    Euler--Maruyama & \eqlabel{eq:kb-euler-maruyama} & explicit,
+    strong order 1 \\
+    \bottomrule
 \end{longtable}}
 
 The ODE forms run in \texttt{coa.filter.kalmanBucyFilter}: a transient
@@ -168,16 +175,17 @@ $10^{-12}$ (ODE methods) or a step sweep (fixed-step methods), and is
 compared with a reference at RelTol $10^{-13}$, itself checked against a
 second, independent form~\cite{hairer1996}. Metrics:
 \begin{itemize}
-\item \emph{Position diff}: the largest difference from the reference over
-  the 1\,s output times, per position component, in units of the
-  reference's own $\sigma$ at that time.
-\item \emph{End diff}: the 9-component position difference at the arc's
-  end, in metres.
-\item \emph{P rel.\ diff}: $\max\|\Pm-\Pm_{\mathrm{ref}}\|/\|\Pm_{\mathrm{ref}}\|$.
-\item \emph{min eig ratio}: smallest over largest eigenvalue of $\Pm$
-  (positive definiteness).
-\item \emph{f-evals}: calls of the dynamics, with Jacobian; the dominant
-  cost. Wall time on 4 cores, with three unrelated MATLAB jobs running.
+  \item \emph{Position diff}: the largest difference from the reference over
+    the 1\,s output times, per position component, in units of the
+    reference's own $\sigma$ at that time.
+  \item \emph{End diff}: the 9-component position difference at the arc's
+    end, in metres.
+  \item \emph{P rel.\ diff}:
+    $\max\|\Pm-\Pm_{\mathrm{ref}}\|/\|\Pm_{\mathrm{ref}}\|$.
+  \item \emph{min eig ratio}: smallest over largest eigenvalue of $\Pm$
+    (positive definiteness).
+  \item \emph{f-evals}: calls of the dynamics, with Jacobian; the dominant
+    cost. Wall time on 4 cores, with three unrelated MATLAB jobs running.
 \end{itemize}
 
 \paragraph{Consistency.} The normalized estimation error squared
@@ -191,27 +199,34 @@ after 120\,s.
 
 \section{The MATLAB run}
 \label{sec:run}
-\noindent\begin{tabularx}{\linewidth}{l>{\raggedright\arraybackslash}X}
-\toprule
-Script & \texttt{experiments/kalman\_bucy/kalmanBucyDemo.m}, settings \texttt{demoOptions} \\
-Software & MATLAB R2026a Update 2 (26.1.0.3251617), PCWIN64, 4 logical cores \\
-Started / finished & 2026-12-10 20:20:33 / 2026-12-11 00:44:49 (264.3\,min) \\
-Seed & \texttt{rng(1,'twister')} \\
-Output & \texttt{report.md}, \texttt{results.mat}, 7 figures (PNG 300\,dpi and \texttt{.fig}) \\
-\bottomrule
+\noindent
+\begin{tabularx}{\linewidth}{l>{\raggedright\arraybackslash}X}
+  \toprule
+  Script & \texttt{experiments/kalman\_bucy/kalmanBucyDemo.m},
+  settings \texttt{demoOptions} \\
+  Software & MATLAB R2026a Update 2 (26.1.0.3251617), PCWIN64, 4
+  logical cores \\
+  Started / finished & 2026-12-10 20:20:33 / 2026-12-11 00:44:49 (264.3\,min) \\
+  Seed & \texttt{rng(1,'twister')} \\
+  Output & \texttt{report.md}, \texttt{results.mat}, 7 figures (PNG
+  300\,dpi and \texttt{.fig}) \\
+  \bottomrule
 \end{tabularx}
 
 \medskip
 \begin{tabular}{lrl}
-\toprule
-Phase & Wall time & Notes \\
-\midrule
-1. One realization (30 min) & 1.7\,min & truth 54\,s, filter 51\,s \\
-2a. Transient arc (0--60\,s) & 18.4\,min & reference 83\,s; check 665\,s; 37 runs 357\,s \\
-2b. Steady arc (60--660\,s) & 109.4\,min & references 114\,s + 86\,s; 39 runs 6363\,s \\
-3. Monte Carlo, 100 runs & 133.6\,min & 80\,s per run: truth 45\,s, filter 35.6\,s \\
-Figures and report & 1.1\,min & \\
-\bottomrule
+  \toprule
+  Phase & Wall time & Notes \\
+  \midrule
+  1. One realization (30 min) & 1.7\,min & truth 54\,s, filter 51\,s \\
+  2a. Transient arc (0--60\,s) & 18.4\,min & reference 83\,s; check
+  665\,s; 37 runs 357\,s \\
+  2b. Steady arc (60--660\,s) & 109.4\,min & references 114\,s +
+  86\,s; 39 runs 6363\,s \\
+  3. Monte Carlo, 100 runs & 133.6\,min & 80\,s per run: truth 45\,s,
+  filter 35.6\,s \\
+  Figures and report & 1.1\,min & \\
+  \bottomrule
 \end{tabular}
 
 \medskip
@@ -228,14 +243,16 @@ remaining 1799\,s in 4659 \texttt{ode45} steps (29\,753 evaluations,
 the 18-state covariance spans ten decades, from tether-relative velocity to
 centre-of-mass position, but stays positive definite.
 
-{\small\begin{tabular}{crrrr}
-\toprule
-Body & Initial error [m] & Final error [m] & Final RSS $1\sigma$ [m] & Final velocity error / $1\sigma$ [mm/s] \\
-\midrule
-1 & $1.55\times10^{5}$ & 6.08 & 4.63 & 67.3 / 31.0 \\
-2 & $1.55\times10^{5}$ & 4.41 & 4.63 & 48.1 / 31.0 \\
-3 & $6.19\times10^{4}$ & 4.88 & 5.60 & 31.9 / 41.4 \\
-\bottomrule
+{\small
+  \begin{tabular}{crrrr}
+    \toprule
+    Body & Initial error [m] & Final error [m] & Final RSS $1\sigma$
+    [m] & Final velocity error / $1\sigma$ [mm/s] \\
+    \midrule
+    1 & $1.55\times10^{5}$ & 6.08 & 4.63 & 67.3 / 31.0 \\
+    2 & $1.55\times10^{5}$ & 4.41 & 4.63 & 48.1 / 31.0 \\
+    3 & $6.19\times10^{4}$ & 4.88 & 5.60 & 31.9 / 41.4 \\
+    \bottomrule
 \end{tabular}}
 
 \medskip
@@ -248,54 +265,64 @@ double-integrator value $\sqrt{P_{11}} = (\sqrt2 q^{1/4}R^{3/4})^{1/2}$
 of \eqlabel{eq:kb-double-integrator}.
 
 \begin{figure}[ht]
-\centering
-\includegraphics[width=0.72\linewidth]{transient_sigma}
-\caption{Position uncertainty through the transient. The information-form
-reference (solid) and covariance-form check (dashed) coincide; until
-about 5\,s both follow the measurement-only $\sqrt{3R/t}$ (three axes),
-after which process noise and dynamics take over. Bodies 1 and 2
-(tethered) overlap.}
-\label{fig:sigma}
+  \centering
+  \includegraphics[width=0.72\linewidth]{transient_sigma}
+  \caption{Position uncertainty through the transient. The information-form
+    reference (solid) and covariance-form check (dashed) coincide; until
+    about 5\,s both follow the measurement-only $\sqrt{3R/t}$ (three axes),
+    after which process noise and dynamics take over. Bodies 1 and 2
+  (tethered) overlap.}
+  \label{fig:sigma}
 \end{figure}
 
 \section{Transient arc: 0--60\,s from the prior}
 \label{sec:transient}
 \begin{figure}[ht]
-\centering
-\includegraphics[width=\linewidth]{transient_work_precision}
-\caption{Work-precision through the transient. Left: dynamics
-evaluations; right: wall time; horizontal: largest position difference
-from the reference in units of $\sigma$. Squares and dashed lines:
-\texttt{ode15s}; circles and solid lines: \texttt{ode45}. The ODE runs
-switch to covariance/\texttt{ode45} at 1\,s, so most of their count is
-the steady 59\,s.}
-\label{fig:transient}
+  \centering
+  \includegraphics[width=\linewidth]{transient_work_precision}
+  \caption{Work-precision through the transient. Left: dynamics
+    evaluations; right: wall time; horizontal: largest position difference
+    from the reference in units of $\sigma$. Squares and dashed lines:
+    \texttt{ode15s}; circles and solid lines: \texttt{ode45}. The ODE runs
+    switch to covariance/\texttt{ode45} at 1\,s, so most of their count is
+  the steady 59\,s.}
+  \label{fig:transient}
 \end{figure}
 
 {\small
-\begin{longtable}{>{\raggedright}p{0.22\linewidth}>{\raggedright}p{0.07\linewidth}rrr>{\raggedright\arraybackslash}p{0.2\linewidth}}
-\toprule
-Form / solver (transient) & RelTol & Transient evals & Total evals & Wall [s] & Position diff [$\sigma$] \\
-\midrule
-information / \texttt{ode45} & $10^{-6}$ & 86 & 919 & 1.2 & $3.5\times10^{-3}$ \\
- & $10^{-8}$ & 92 & 1267 & 1.5 & $2.0\times10^{-5}$ \\
- & $10^{-10}$ & 92 & 2443 & 2.5 & $1.8\times10^{-7}$ \\
- & $10^{-12}$ & 104 & 8785 & 7.8 & $1.6\times10^{-7}$ \\
-information / \texttt{ode15s} & $10^{-10}$ & 1325 & 3682 & 3.3 & $2.3\times10^{-6}$ \\
-covariance / \texttt{ode45} & $10^{-10}$ & 5348 & 7711 & 7.6 & $1.2\times10^{-4}$ \\
-covariance / \texttt{ode15s} & $10^{-10}$ & 5742 & 8093 & 9.1 & $1.2\times10^{-4}$ \\
- & $10^{-12}$ & 92\,884 & 101\,841 & 99.3 & $1.2\times10^{-4}$ \\
-square root / \texttt{ode45} & $10^{-10}$ & 3242 & 5605 & 5.5 & $1.2\times10^{-4}$ \\
-square root / \texttt{ode15s} & $10^{-6}$ & 3275 & 4108 & 4.6 & 0.41 \\
- & $10^{-10}$ & 4649 & 6982 & 8.1 & $1.5\times10^{-4}$ \\
-linear-fractional / \texttt{ode45} & $10^{-8}$ & 152 & 1327 & 1.4 & $1.2\times10^{-4}$ \\
-linear-fractional / \texttt{ode15s} & $10^{-6}$ & 1690 & 2523 & 3.0 & 4.9 \\
- & $10^{-8}$ & 1705 & 2874 & 3.1 & $2.7\times10^{3}$ \\
- & $10^{-10}$ & 3402 & 5771 & 6.6 & 9.0 \\
- & $10^{-12}$ & 10\,780 & 19\,635 & 35.1 & 0.050 \\
-split step, $h=1$, 0.5, 0.25, 0.125\,s & --- & --- & 5041--30\,265 & 3.8--17.4 & $6.4\times10^{-3}$, $1.6\times10^{-3}$, $4.0\times10^{-4}$, $1.2\times10^{-4}$ \\
-Euler--Maruyama, $h=1/16$\,s & --- & --- & --- & --- & diverged at $1.7\times10^{-7}$\,s \\
-\bottomrule
+  \begin{longtable}{>{\raggedright}p{0.22\linewidth}>{\raggedright}p{0.07\linewidth}rrr>{\raggedright\arraybackslash}p{0.2\linewidth}}
+    \toprule
+    Form / solver (transient) & RelTol & Transient evals & Total
+    evals & Wall [s] & Position diff [$\sigma$] \\
+    \midrule
+    information / \texttt{ode45} & $10^{-6}$ & 86 & 919 & 1.2 &
+    $3.5\times10^{-3}$ \\
+    & $10^{-8}$ & 92 & 1267 & 1.5 & $2.0\times10^{-5}$ \\
+    & $10^{-10}$ & 92 & 2443 & 2.5 & $1.8\times10^{-7}$ \\
+    & $10^{-12}$ & 104 & 8785 & 7.8 & $1.6\times10^{-7}$ \\
+    information / \texttt{ode15s} & $10^{-10}$ & 1325 & 3682 & 3.3 &
+    $2.3\times10^{-6}$ \\
+    covariance / \texttt{ode45} & $10^{-10}$ & 5348 & 7711 & 7.6 &
+    $1.2\times10^{-4}$ \\
+    covariance / \texttt{ode15s} & $10^{-10}$ & 5742 & 8093 & 9.1 &
+    $1.2\times10^{-4}$ \\
+    & $10^{-12}$ & 92\,884 & 101\,841 & 99.3 & $1.2\times10^{-4}$ \\
+    square root / \texttt{ode45} & $10^{-10}$ & 3242 & 5605 & 5.5 &
+    $1.2\times10^{-4}$ \\
+    square root / \texttt{ode15s} & $10^{-6}$ & 3275 & 4108 & 4.6 & 0.41 \\
+    & $10^{-10}$ & 4649 & 6982 & 8.1 & $1.5\times10^{-4}$ \\
+    linear-fractional / \texttt{ode45} & $10^{-8}$ & 152 & 1327 & 1.4
+    & $1.2\times10^{-4}$ \\
+    linear-fractional / \texttt{ode15s} & $10^{-6}$ & 1690 & 2523 & 3.0 & 4.9 \\
+    & $10^{-8}$ & 1705 & 2874 & 3.1 & $2.7\times10^{3}$ \\
+    & $10^{-10}$ & 3402 & 5771 & 6.6 & 9.0 \\
+    & $10^{-12}$ & 10\,780 & 19\,635 & 35.1 & 0.050 \\
+    split step, $h=1$, 0.5, 0.25, 0.125\,s & --- & --- &
+    5041--30\,265 & 3.8--17.4 & $6.4\times10^{-3}$,
+    $1.6\times10^{-3}$, $4.0\times10^{-4}$, $1.2\times10^{-4}$ \\
+    Euler--Maruyama, $h=1/16$\,s & --- & --- & --- & --- & diverged
+    at $1.7\times10^{-7}$\,s \\
+    \bottomrule
 \end{longtable}}
 \noindent The full table (all 37 runs, with end differences, $\Pm$
 differences and eigenvalue ratios) is in the run's \texttt{report.md}.
@@ -354,30 +381,42 @@ metres, $\epsilon=10^{-3}$ is already hundreds of $\sigma$.
 \section{Steady arc: 60--660\,s}
 \label{sec:steady}
 \begin{figure}[ht]
-\centering
-\includegraphics[width=\linewidth]{steady_work_precision}
-\caption{Work-precision in steady state (600\,s from the reference
-estimate at 60\,s). Same conventions as Figure~\ref{fig:transient};
-crosses: Euler--Maruyama.}
-\label{fig:steady}
+  \centering
+  \includegraphics[width=\linewidth]{steady_work_precision}
+  \caption{Work-precision in steady state (600\,s from the reference
+    estimate at 60\,s). Same conventions as Figure~\ref{fig:transient};
+  crosses: Euler--Maruyama.}
+  \label{fig:steady}
 \end{figure}
 
 {\small
-\begin{longtable}{>{\raggedright}p{0.2\linewidth}>{\raggedright}p{0.16\linewidth}>{\raggedright}p{0.12\linewidth}>{\raggedright}p{0.09\linewidth}>{\raggedright\arraybackslash}p{0.29\linewidth}}
-\toprule
-Method & Setting & Evals & Wall [s] & Position diff [$\sigma$] \\
-\midrule
-covariance / \texttt{ode45} & $10^{-6}$ to $10^{-12}$ & 5334--23\,718 & 6.4--21.5 & $4$--$11\times10^{-7}$ \\
-information / \texttt{ode45} & $10^{-6}$ to $10^{-12}$ & 5532--13\,356 & 6.1--13.0 & $6$--$10\times10^{-7}$ \\
-square root / \texttt{ode45} & $10^{-6}$ to $10^{-12}$ & 7914--15\,216 & 8.6--15.1 & $4$--$5\times10^{-7}$ \\
-linear-fractional / \texttt{ode45} & $10^{-6}$ to $10^{-12}$ & 30\,498--51\,396 & 31--51 & $4$--$6\times10^{-7}$ \\
-covariance / \texttt{ode15s} & $10^{-6}$ / $10^{-8}$ / $10^{-10}$ / $10^{-12}$ & 244k--458k & 230--507 & 1.29 / 0.017 / $6.9\times10^{-5}$ / $4.2\times10^{-6}$ \\
-information / \texttt{ode15s} & same & 234k--248k & 217--256 & 1.15 / 0.012 / $1.7\times10^{-4}$ / $3.6\times10^{-6}$ \\
-square root / \texttt{ode15s} & same & 246k--310k & 241--293 & 5.57 / 0.055 / $6.2\times10^{-4}$ / $4.7\times10^{-6}$ \\
-linear-fractional / \texttt{ode15s} & same & 518k--563k & 553--735 & $1.3\times10^{-3}$ / $1.9\times10^{-4}$ / $3.7\times10^{-5}$ / $1.8\times10^{-6}$ \\
-split step & $h=1$ / 0.5 / 0.25\,s & 37k / 74k / 147k & 22 / 42 / 84 & 0.014 / 0.0036 / 0.00089 \\
-Euler--Maruyama & $h=1$ / 0.5 / 0.25 / 0.125\,s & 600--4800 & 0.6--3.8 & 82 / 41 / 20 / 10 \\
-\bottomrule
+  \begin{longtable}{>{\raggedright}p{0.2\linewidth}>{\raggedright}p{0.16\linewidth}>{\raggedright}p{0.12\linewidth}>{\raggedright}p{0.09\linewidth}>{\raggedright\arraybackslash}p{0.29\linewidth}}
+    \toprule
+    Method & Setting & Evals & Wall [s] & Position diff [$\sigma$] \\
+    \midrule
+    covariance / \texttt{ode45} & $10^{-6}$ to $10^{-12}$ &
+    5334--23\,718 & 6.4--21.5 & $4$--$11\times10^{-7}$ \\
+    information / \texttt{ode45} & $10^{-6}$ to $10^{-12}$ &
+    5532--13\,356 & 6.1--13.0 & $6$--$10\times10^{-7}$ \\
+    square root / \texttt{ode45} & $10^{-6}$ to $10^{-12}$ &
+    7914--15\,216 & 8.6--15.1 & $4$--$5\times10^{-7}$ \\
+    linear-fractional / \texttt{ode45} & $10^{-6}$ to $10^{-12}$ &
+    30\,498--51\,396 & 31--51 & $4$--$6\times10^{-7}$ \\
+    covariance / \texttt{ode15s} & $10^{-6}$ / $10^{-8}$ / $10^{-10}$
+    / $10^{-12}$ & 244k--458k & 230--507 & 1.29 / 0.017 /
+    $6.9\times10^{-5}$ / $4.2\times10^{-6}$ \\
+    information / \texttt{ode15s} & same & 234k--248k & 217--256 &
+    1.15 / 0.012 / $1.7\times10^{-4}$ / $3.6\times10^{-6}$ \\
+    square root / \texttt{ode15s} & same & 246k--310k & 241--293 &
+    5.57 / 0.055 / $6.2\times10^{-4}$ / $4.7\times10^{-6}$ \\
+    linear-fractional / \texttt{ode15s} & same & 518k--563k &
+    553--735 & $1.3\times10^{-3}$ / $1.9\times10^{-4}$ /
+    $3.7\times10^{-5}$ / $1.8\times10^{-6}$ \\
+    split step & $h=1$ / 0.5 / 0.25\,s & 37k / 74k / 147k & 22 / 42 /
+    84 & 0.014 / 0.0036 / 0.00089 \\
+    Euler--Maruyama & $h=1$ / 0.5 / 0.25 / 0.125\,s & 600--4800 &
+    0.6--3.8 & 82 / 41 / 20 / 10 \\
+    \bottomrule
 \end{longtable}}
 
 \paragraph{Explicit beats implicit by 20--70 times.} Nothing in the steady
@@ -432,24 +471,24 @@ term.
 \section{Monte Carlo consistency}
 \label{sec:montecarlo}
 \begin{figure}[ht]
-\centering
-\includegraphics[width=0.85\linewidth]{anees}
-\caption{ANEES per degree of freedom over 100 runs: full state (top) and
-each body's position (bottom), with two-sided 95\% bounds (dashed).
-Neighbouring times are strongly correlated, so excursions come in runs.}
-\label{fig:anees}
+  \centering
+  \includegraphics[width=0.85\linewidth]{anees}
+  \caption{ANEES per degree of freedom over 100 runs: full state (top) and
+    each body's position (bottom), with two-sided 95\% bounds (dashed).
+  Neighbouring times are strongly correlated, so excursions come in runs.}
+  \label{fig:anees}
 \end{figure}
 
 100 runs with independent initial estimates, truths and records; none
 failed. Each switched at 1.00\,s and took 35.6\,s of filtering on average.
 After 120\,s:
 \begin{itemize}
-\item full-state ANEES 17.66 for 18 degrees of freedom, inside
-  $[16.84, 19.19]$ at 94.7\% of times (95\% expected);
-\item position ANEES 3.015, 2.966 and 2.984 for bodies 1--3, inside
-  $[2.54, 3.50]$ at 99.3\%, 96.0\% and 95.7\% of times;
-\item 1\,512\,000 innovation increments with mean $-0.0004$ and variance
-  1.0017.
+  \item full-state ANEES 17.66 for 18 degrees of freedom, inside
+    $[16.84, 19.19]$ at 94.7\% of times (95\% expected);
+  \item position ANEES 3.015, 2.966 and 2.984 for bodies 1--3, inside
+    $[2.54, 3.50]$ at 99.3\%, 96.0\% and 95.7\% of times;
+  \item 1\,512\,000 innovation increments with mean $-0.0004$ and variance
+    1.0017.
 \end{itemize}
 The filter's reported uncertainty is honest for every body, including the
 free payload (body~3), which the earlier single-run statistic had left in
@@ -473,16 +512,18 @@ the filter.
 \paragraph{Cases.} The ends of two of the companion study's ranges
 (its Table~7):
 \begin{center}
-\begin{tabular}{lrrl}
-\toprule
-Case & along [m] & across [m] & Signals \\
-\midrule
-GPS only, best & 3000 & 90 & GPS sidelobes usable to 60--90$^\circ$ off boresight \\
-GPS only, worst & 7000 & 170 & same \\
-GPS + lunar, best & 3 & 50 & lunar time tied to GPS time, one receiver clock \\
-GPS + lunar, worst & 35 & 650 & same \\
-\bottomrule
-\end{tabular}
+  \begin{tabular}{lrrl}
+    \toprule
+    Case & along [m] & across [m] & Signals \\
+    \midrule
+    GPS only, best & 3000 & 90 & GPS sidelobes usable to
+    60--90$^\circ$ off boresight \\
+    GPS only, worst & 7000 & 170 & same \\
+    GPS + lunar, best & 3 & 50 & lunar time tied to GPS time, one
+    receiver clock \\
+    GPS + lunar, worst & 35 & 650 & same \\
+    \bottomrule
+  \end{tabular}
 \end{center}
 The study's lunar-only cases are left out: with the published lunar beam
 widths there is no fix at all at $L_1$, and with estimated clock the
@@ -533,16 +574,17 @@ steady position sigma relative to a single fix is
 helps most where the fixes are worst, but only after a time of order
 $1/\omega_n$:
 \begin{center}
-\begin{tabular}{lrrrr}
-\toprule
-Case & $\sigma_{\infty,\parallel}$ [m] & $1/\omega_{n,\parallel}$ [s] & $\sigma_{\infty,\perp}$ [m] & $1/\omega_{n,\perp}$ [s] \\
-\midrule
-GPS only, best & 233 & 2343 & 16.8 & 406 \\
-GPS only, worst & 440 & 3579 & 27.1 & 558 \\
-GPS + lunar, best & 1.31 & 74 & 10.8 & 302 \\
-GPS + lunar, worst & 8.27 & 253 & 74.0 & 1091 \\
-\bottomrule
-\end{tabular}
+  \begin{tabular}{lrrrr}
+    \toprule
+    Case & $\sigma_{\infty,\parallel}$ [m] & $1/\omega_{n,\parallel}$
+    [s] & $\sigma_{\infty,\perp}$ [m] & $1/\omega_{n,\perp}$ [s] \\
+    \midrule
+    GPS only, best & 233 & 2343 & 16.8 & 406 \\
+    GPS only, worst & 440 & 3579 & 27.1 & 558 \\
+    GPS + lunar, best & 1.31 & 74 & 10.8 & 302 \\
+    GPS + lunar, worst & 8.27 & 253 & 74.0 & 1091 \\
+    \bottomrule
+  \end{tabular}
 \end{center}
 Along the Earth--Moon line with GPS alone the time scale exceeds the
 30\,min run, so the run ends before steady state on that axis.
@@ -552,16 +594,30 @@ Along the Earth--Moon line with GPS alone the time scale exceeds the
 \section{Pros and cons}
 \label{sec:proscons}
 \begin{longtable}{>{\raggedright}p{0.14\linewidth}>{\raggedright}p{0.24\linewidth}>{\raggedright}p{0.24\linewidth}>{\raggedright\arraybackslash}p{0.26\linewidth}}
-\toprule
-Method & Strengths & Weaknesses & Use \\
-\midrule
-Covariance & simplest; $\Pm$ directly; accurate and cheap with \texttt{ode45} in steady state & stiff through a large-prior collapse; symmetry and positivity only up to round-off & steady phase (default) \\
-Information & not stiff in the transient; 15 steps for the collapse; constant $\Hm^\top\Rm^{-1}\Hm$ & needs $\bm{\mathcal I}^{-1}$ for $\xh$; process noise enters quadratically, fine here; small floor vs.\ the other forms (open) & transient (default) \\
-Square root & $\Pm\succeq0$ by construction & as stiff as the covariance form; loose at loose RelTol with \texttt{ode15s}; $\bm S^{-\top}$ needed for process noise & when positivity is in doubt (long arcs, poor conditioning) \\
-Linear-fractional & linear, not stiff; exact $\Pm$ & 666 states; $\bm X$ growth needs restarts; \textbf{wrong estimate with implicit solvers} & only with \texttt{ode45}; no advantage here \\
-Split step & always stable; exact measurement step; Joseph form; second order & fixed step; 6--10$\times$ the cost of \texttt{ode45} at equal accuracy & cross-check; discrete-time intuition \\
-Euler--Maruyama & trivial to implement & unstable in the transient; $O(h)$ half-step lead & teaching only \\
-\bottomrule
+  \toprule
+  Method & Strengths & Weaknesses & Use \\
+  \midrule
+  Covariance & simplest; $\Pm$ directly; accurate and cheap with
+  \texttt{ode45} in steady state & stiff through a large-prior
+  collapse; symmetry and positivity only up to round-off & steady
+  phase (default) \\
+  Information & not stiff in the transient; 15 steps for the
+  collapse; constant $\Hm^\top\Rm^{-1}\Hm$ & needs $\bm{\mathcal
+  I}^{-1}$ for $\xh$; process noise enters quadratically, fine here;
+  small floor vs.\ the other forms (open) & transient (default) \\
+  Square root & $\Pm\succeq0$ by construction & as stiff as the
+  covariance form; loose at loose RelTol with \texttt{ode15s}; $\bm
+  S^{-\top}$ needed for process noise & when positivity is in doubt
+  (long arcs, poor conditioning) \\
+  Linear-fractional & linear, not stiff; exact $\Pm$ & 666 states;
+  $\bm X$ growth needs restarts; \textbf{wrong estimate with implicit
+  solvers} & only with \texttt{ode45}; no advantage here \\
+  Split step & always stable; exact measurement step; Joseph form;
+  second order & fixed step; 6--10$\times$ the cost of \texttt{ode45}
+  at equal accuracy & cross-check; discrete-time intuition \\
+  Euler--Maruyama & trivial to implement & unstable in the transient;
+  $O(h)$ half-step lead & teaching only \\
+  \bottomrule
 \end{longtable}
 
 Implementation effort, from the toolbox: the covariance and information
@@ -583,21 +639,21 @@ measured.
 
 \paragraph{Recommendations.}
 \begin{enumerate}
-\item Do not pair the linear-fractional form with an implicit solver in a
-  transient. Whether the filter should warn or refuse that combination is
-  open.
-\item Keep a record-sample MaxStep and breakpoints; tolerance below
-  $10^{-8}$ buys nothing in steady state.
-\item Use Euler--Maruyama only with a midpoint measurement evaluation, if
-  at all.
+  \item Do not pair the linear-fractional form with an implicit solver in a
+    transient. Whether the filter should warn or refuse that combination is
+    open.
+  \item Keep a record-sample MaxStep and breakpoints; tolerance below
+    $10^{-8}$ buys nothing in steady state.
+  \item Use Euler--Maruyama only with a midpoint measurement evaluation, if
+    at all.
 \end{enumerate}
 
 \paragraph{Open items.}
 \begin{itemize}
-\item Which side of the $1.18\times10^{-4}\sigma$ transient floor is exact.
-\item Realistic position-fix noise for an $L_1$ user (anisotropic,
-  kilometre-level along the Earth--Moon line for GPS-only fixes): runs in
-  progress (\texttt{kalmanBucyGpsCases.m}).
+  \item Which side of the $1.18\times10^{-4}\sigma$ transient floor is exact.
+  \item Realistic position-fix noise for an $L_1$ user (anisotropic,
+    kilometre-level along the Earth--Moon line for GPS-only fixes): runs in
+    progress (\texttt{kalmanBucyGpsCases.m}).
 \end{itemize}
 
 \section{Reproducing the results}
