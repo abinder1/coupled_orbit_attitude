@@ -54,8 +54,32 @@ function result = homotopySegmentDemo(config_path)
         trajectories(:, :, k) = deval(solution, samples);
     end
 
-    % Independent central differences, one column per partial: six STM
-    % columns, then epsilon, duration and start epoch.
+    numerical = finiteDifferencePartials(start_time, duration, state_0, ...
+                                         parameters, ode_options);
+
+    computed = [segment.stm, segment.d_depsilon, ...
+                segment.d_dduration, segment.d_dstart];
+    errors = vecnorm(computed - numerical, 2, 1);
+
+    fprintf('DE440 1.4-day epsilon = 1 segment: %.3f s\n', elapsed);
+    fprintf('Partial errors (2-norm): STM max %.3e, epsilon %.3e, ', ...
+            max(errors(1:6)), errors(7));
+    fprintf('duration %.3e, start epoch %.3e\n', errors(8), errors(9));
+    plotComparison(trajectories, computed, numerical, errors);
+
+    result = struct('segment', segment, 'state_0', state_0, ...
+                    'start_time', start_time, 'duration', duration, ...
+                    'sample_times', samples, 'epsilons', epsilons, ...
+                    'trajectories', trajectories, 'computed_partials', computed, ...
+                    'numerical_partials', numerical, 'partial_errors', errors, ...
+                    'elapsed_seconds', elapsed);
+end
+
+function numerical = finiteDifferencePartials(start_time, duration, state_0, ...
+                                              parameters, ode_options)
+    % FINITEDIFFERENCEPARTIALS Independent central differences of the final state.
+    % numerical is [6 x 9], one column per partial: six STM columns, then
+    % epsilon, duration and start epoch, all at epsilon = 1.
     step = 1e-5;
     numerical = zeros(6, 9);
     for k = 1:6
@@ -83,23 +107,6 @@ function result = homotopySegmentDemo(config_path)
     minus = finalState(start_time - epoch_step, duration, state_0, 1, ...
                        parameters, ode_options);
     numerical(:, 9) = (plus - minus) / (2 * epoch_step);
-
-    computed = [segment.stm, segment.d_depsilon, ...
-                segment.d_dduration, segment.d_dstart];
-    errors = vecnorm(computed - numerical, 2, 1);
-
-    fprintf('DE440 1.4-day epsilon = 1 segment: %.3f s\n', elapsed);
-    fprintf('Partial errors (2-norm): STM max %.3e, epsilon %.3e, ', ...
-            max(errors(1:6)), errors(7));
-    fprintf('duration %.3e, start epoch %.3e\n', errors(8), errors(9));
-    plotComparison(trajectories, computed, numerical, errors);
-
-    result = struct('segment', segment, 'state_0', state_0, ...
-                    'start_time', start_time, 'duration', duration, ...
-                    'sample_times', samples, 'epsilons', epsilons, ...
-                    'trajectories', trajectories, 'computed_partials', computed, ...
-                    'numerical_partials', numerical, 'partial_errors', errors, ...
-                    'elapsed_seconds', elapsed);
 end
 
 function final = finalState(start_time, duration, state, epsilon, parameters, options)
