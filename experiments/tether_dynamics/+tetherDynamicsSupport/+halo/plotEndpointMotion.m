@@ -8,22 +8,51 @@ function fig = plotEndpointMotion(tether, span_days)
     %   far smaller than the path, so the left panel shows the whole arc
     %   and the right panel zooms in on the highlighted window, where the
     %   spin of the two masses about their center of mass becomes visible.
-    scale = 1e3;               % Left panel in thousands of km
     zoom_hours = 2;            % Width of the zoomed time window
-    n_snapshots = 7;
-    cmap = jet(256);
+    % Accent color shared by the highlight box, the zoom panel's frame and the
+    % connectors, so the two panels read as linked.
+    accent = [0.000, 0.350, 0.150];  % Dark green
 
-    % tether is one element of cases; keep the first span_days.
+    % tether is one element of cases; keep the first span_days. Times t are in
+    % days, endpoint paths cw and cm are 3 x n [km], and in_zoom flags the
+    % samples inside the zoom window.
     keep = tether.t_days <= span_days;
     t = tether.t_days(keep);
-    cw = tether.cw(:, keep);
-    cm = tether.cm(:, keep);
-    in_zoom = t <= zoom_hours / 24;
+    paths = struct('t', t, 'cw', tether.cw(:, keep), 'cm', tether.cm(:, keep), ...
+                   'in_zoom', t <= zoom_hours / 24);
 
     fig = figure('Units', 'inches', 'Position', [1, 1, 7.0, 3.5], 'Color', 'w');
     tl = tiledlayout(fig, 1, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
 
-    % Full-arc view
+    [ax1, zoom_box] = plotFullArc(tl, paths, span_days, accent);
+    ax2 = plotZoom(tl, paths, zoom_hours, accent);
+
+    title(tl, 'Tether Endpoints in the CR3BP Rotating Frame', ...
+          'Interpreter', 'latex');
+
+    % Connector lines from the highlighted box to the zoom panel's corners. They
+    % are placed in figure coordinates, so they track the layout at the size the
+    % figure is drawn (re-run if the window is resized).
+    drawnow;
+    p1 = dataToFigure(ax1, zoom_box.x(2:3), zoom_box.y(2:3));
+    p2 = dataToFigure(ax2, [1, 1] * min(xlim(ax2)), ylim(ax2));
+    for k = 1:2
+        annotation(fig, 'line', [p1(1, k), p2(1, k)], [p1(2, k), p2(2, k)], ...
+                   'Color', accent, 'LineWidth', 1.2);
+    end
+end
+
+function [ax1, zoom_box] = plotFullArc(tl, paths, span_days, accent)
+    % PLOTFULLARC Left panel: both endpoint paths over the whole arc.
+    %   [ax1, zoom_box] = plotFullArc(tl, paths, span_days, accent) draws
+    %   paths.cw and paths.cm in thousands of km and a translucent box over the
+    %   samples flagged paths.in_zoom. zoom_box.x and zoom_box.y are the box's
+    %   corners in the panel's data units.
+    scale = 1e3;               % Left panel in thousands of km
+    cw = paths.cw;
+    cm = paths.cm;
+    in_zoom = paths.in_zoom;
+
     ax1 = nexttile(tl);
     hold(ax1, 'on');
     h_cw = plot(ax1, cw(1, :) / scale, cw(2, :) / scale, '-', ...
@@ -38,15 +67,14 @@ function fig = plotEndpointMotion(tether, span_days)
     % Translucent highlight marking the zoomed region; the zoom panel's frame
     % uses the same accent color so the two read as linked. The box bounds
     % both endpoints over the zoom window, padded by 25%.
-    accent = [0.000, 0.350, 0.150];  % Dark green
     both = [cw(1:2, in_zoom), cm(1:2, in_zoom)] / scale;
     lo = min(both, [], 2);
     hi = max(both, [], 2);
     pad = 0.25 * max(hi - lo);
     box_x = [lo(1) - pad, hi(1) + pad, hi(1) + pad, lo(1) - pad];
     box_y = [lo(2) - pad, lo(2) - pad, hi(2) + pad, hi(2) + pad];
-    h_box = patch(ax1, box_x, box_y, accent, 'FaceAlpha', 0.25, ...
-                  'EdgeColor', accent, 'LineWidth', 1.8);
+    patch(ax1, box_x, box_y, accent, 'FaceAlpha', 0.25, ...
+          'EdgeColor', accent, 'LineWidth', 1.8);
     axis(ax1, 'equal');
     styleAxes(ax1);
     xlabel(ax1, '$x$ [$10^3$ km]', 'Interpreter', 'latex');
@@ -55,8 +83,21 @@ function fig = plotEndpointMotion(tether, span_days)
     legend(ax1, [h_cw, h_cm, h_0, h_f], ...
            {'CW', 'CM', '$t = 0$', sprintf('$t = %g$ d', span_days)}, ...
            'Interpreter', 'latex', 'Location', 'northwest', 'Box', 'off');
+    zoom_box = struct('x', box_x, 'y', box_y);
+end
 
-    % Zoomed view with endpoint positions sampled and colored by time
+function ax2 = plotZoom(tl, paths, zoom_hours, accent)
+    % PLOTZOOM Right panel: the first zoom_hours, sampled and colored by time.
+    %   ax2 = plotZoom(tl, paths, zoom_hours, accent) draws paths.cw and
+    %   paths.cm over the samples flagged paths.in_zoom, relative to the
+    %   counterweight's start [km], with the frame in the accent color.
+    n_snapshots = 7;
+    cmap = jet(256);
+    t = paths.t;
+    cw = paths.cw;
+    cm = paths.cm;
+    in_zoom = paths.in_zoom;
+
     ax2 = nexttile(tl);
     hold(ax2, 'on');
     idx_zoom = find(in_zoom);
@@ -100,20 +141,6 @@ function fig = plotEndpointMotion(tether, span_days)
     cb.Label.String = 'Elapsed time [hours]';
     cb.Label.Interpreter = 'latex';
     cb.TickLabelInterpreter = 'latex';
-
-    title(tl, 'Tether Endpoints in the CR3BP Rotating Frame', ...
-          'Interpreter', 'latex');
-
-    % Connector lines from the highlighted box to the zoom panel's corners. They
-    % are placed in figure coordinates, so they track the layout at the size the
-    % figure is drawn (re-run if the window is resized).
-    drawnow;
-    p1 = dataToFigure(ax1, [box_x(2), box_x(3)], [box_y(2), box_y(3)]);
-    p2 = dataToFigure(ax2, [1, 1] * min(xlim(ax2)), ylim(ax2));
-    for k = 1:2
-        annotation(fig, 'line', [p1(1, k), p2(1, k)], [p1(2, k), p2(2, k)], ...
-                   'Color', accent, 'LineWidth', 1.2);
-    end
 end
 
 function pts = dataToFigure(ax, x, y)
