@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- `tetherSpringDamperAccelDemo`'s configuration, integration, printed table and
+  plots move to
+  `experiments/tether_dynamics/+tetherDynamicsSupport/+springDamper`; the script
+  only runs them. Settings are now edited in that package's `demoConfig.m`.
+  Results and figures are unchanged.
 - `tetherHaloDemo`'s plot functions move to
   `experiments/tether_dynamics/+tetherDynamicsSupport/+halo`; the script keeps
   the setup, the propagation and the figure export. Figures are unchanged.
