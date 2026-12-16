@@ -18,7 +18,11 @@ import subprocess
 import sys
 import time
 import webbrowser
-import xml.etree.ElementTree as ET
+
+# The XML read here is written by this machine's own buildtool run, never by an
+# outside source, so the standard-library parser is safe and the report keeps
+# needing no third-party packages (hence the S405 and S314 exemptions).
+import xml.etree.ElementTree as ET  # noqa: S405
 from datetime import datetime
 from pathlib import Path
 
@@ -29,7 +33,7 @@ ROOT = HERE.parent
 def parse_tests(path):
     """Return suites with per-test status, time, and failure details."""
     suites = []
-    for suite in ET.parse(path).getroot().iter("testsuite"):
+    for suite in ET.parse(path).getroot().iter("testsuite"):  # noqa: S314
         cases = []
         for case in suite.findall("testcase"):
             status, detail = "passed", ""
@@ -60,7 +64,7 @@ def read_source(path):
 
 def parse_coverage(path):
     """Return per-file line coverage and the source text for each file."""
-    root = ET.parse(path).getroot()
+    root = ET.parse(path).getroot()  # noqa: S314
     source_dirs = [Path(s.text.strip()) for s in root.iter("source") if s.text and s.text.strip()]
     files = []
     for package in root.iter("package"):
