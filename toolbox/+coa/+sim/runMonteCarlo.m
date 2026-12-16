@@ -1,85 +1,47 @@
 % Copyright (c) 2026 Andrew Binder
 
-function monte_carlo = runMonteCarlo(scenario, initial_state, ...
-                                     initial_covariance, ...
-                                     initial_factor, filter_run, config, ephemeris, ...
-                                     options)
+function monte_carlo = runMonteCarlo(scenario, initial, filter_run, config, ...
+                                     ephemeris, options)
     % RUNMONTECARLO Run the full EKF repeatedly against the shared truth.
     % Repeat the full EKF against the fixed truth, with a fresh initial estimate
     % sample and measurement noise per run. Every run integrates its
     % own covariance and computes its own gains, so ANEES tests the
     % filter as implemented.
-    % monte_carlo = coa.sim.runMonteCarlo(scenario, initial_state,
-    %     initial_covariance, initial_factor, filter_run, config, ephemeris,
-    %     'run_count', n, 'nees_confidence', p) runs n trials (default 100) and
-    % sets the two-sided ANEES bounds at confidence p (default 0.95).
+    % monte_carlo = coa.sim.runMonteCarlo(scenario, initial, filter_run,
+    %     config, ephemeris, 'run_count', n, 'nees_confidence', p) runs n
+    % trials (default 100) and sets the two-sided ANEES bounds at confidence
+    % p (default 0.95). initial holds the state, covariance and factor
+    % returned by coa.sim.makeInitialEstimate.
     % filter_run is the coa.sim.runFilter reference run; its updates fix the
     % measurement size and supply the plotted reference covariances.
     % Measurement noise and initial errors use the global random stream.
     arguments
         scenario (1, 1) struct
-        initial_state (18, 1) double
-        initial_covariance (18, 18) double
-        initial_factor (18, 18) double
+        initial (1, 1) struct
         filter_run (1, 1) struct
         config (1, 1) coa.sim.ScenarioConfig
         ephemeris (1, 1) struct
         options.run_count (1, 1) double {mustBeInteger, mustBePositive} = 100
         options.nees_confidence (1, 1) double {mustBeProbability} = 0.95
     end
-    import coa.sim.internal.estimate.filterPass
     import coa.sim.internal.report.makeEndpoint
 
     blocks = coa.sim.internal.report.neesBlocks();
     updates = filter_run.updates;
     run_count = options.run_count;
-    step_count = numel(config.measurement_times);
-    errors = zeros(run_count, step_count, 18);
-    measurement_count = numel(updates(1).innovation);
-    innovations = zeros(run_count, step_count, measurement_count);
-    residuals = zeros(size(innovations));
-    run_covariances = zeros(18, 18, step_count, run_count);
-    final_errors = zeros(run_count, 18);
-
-    % Every run starts from its own sample but shares the truth trajectory.
-    timer = tic;
-    for run = 1:run_count
-        sampled_state = coa.sim.perturbInitialState(initial_state, initial_factor);
-        pass = filterPass(scenario, sampled_state, initial_covariance, config, ...
-                          ephemeris);
-        for k = 1:step_count
-            reported = pass.reported(k);
-            errors(run, k, :) = reported.truth_state - reported.posterior_state;
-            innovations(run, k, :) = pass.updates(k).innovation;
-            residuals(run, k, :) = pass.updates(k).residual;
-            run_covariances(:, :, k, run) = reported.posterior_covariance;
-        end
-
-        % Prediction-only error at the end, in fixed-scale rotating units.
-        J = coa.sim.internal.report.reportingJacobian(config.duration, ephemeris);
-        final_errors(run, :) = J * (scenario.truth_solution.y(:, end) - ...
-                                    pass.final_packed(1:18));
-
-        % Report progress at each further 10% of the runs.
-        if run == run_count || floor(10 * run / run_count) > ...
-                floor(10 * (run - 1) / run_count)
-            elapsed = toc(timer);
-            fprintf(['  Monte Carlo: %d/%d runs (%3.0f%%), %.0f s elapsed, ' ...
-                     '~%.0f s remaining\n'], run, run_count, ...
-                    100 * run / run_count, elapsed, ...
-                    elapsed * (run_count - run) / run);
-        end
-    end
+    trials = runTrials(scenario, initial, config, ephemeris, run_count, ...
+                       numel(updates(1).innovation));
+    errors = trials.errors;
 
     % Every analysis derives from these stored arrays and reference-run
     % covariances, so new metrics and plots never need further propagation.
-    monte_carlo.errors = errors;           % [run, update, state]: truth - est.
-    monte_carlo.innovations = innovations; % [run, update, measurement row]
-    monte_carlo.residuals = residuals;            % post-fit, same shape
+    monte_carlo.errors = errors;                  % [run, update, state]: truth - est.
+    monte_carlo.innovations = trials.innovations; % [run, update, measurement row]
+    monte_carlo.residuals = trials.residuals;     % post-fit, same shape
     monte_carlo.reference_updates = updates;      % reference run shown in plots
     monte_carlo.covariances = cat(3, updates.posterior_covariance);
     monte_carlo.blocks = blocks;
-    monte_carlo.nees = coa.filter.computeNees(errors, run_covariances, blocks);
+    monte_carlo.nees = coa.filter.computeNees(errors, trials.covariances, blocks);
     monte_carlo.anees = squeeze(mean(monte_carlo.nees, 1));
     monte_carlo.time_minutes = ...
         config.measurement_times * config.time_scale / 60;
@@ -96,7 +58,7 @@ function monte_carlo = runMonteCarlo(scenario, initial_state, ...
                      updates(end).posterior_state);
     predicted_endpoint = ...
         makeEndpoint('prediction only', ...
-                     config.duration * to_minutes, final_errors, ...
+                     config.duration * to_minutes, trials.final_errors, ...
                      filter_run.final_covariance, ...
                      filter_run.final_state);
     monte_carlo.endpoints = [update_endpoint, predicted_endpoint];
@@ -105,6 +67,53 @@ function monte_carlo = runMonteCarlo(scenario, initial_state, ...
     [monte_carlo.bounds.lower, monte_carlo.bounds.upper] = ...
         coa.filter.meanChiSquareBounds(run_count, [blocks.dof], ...
                                        options.nees_confidence);
+end
+
+function trials = runTrials(scenario, initial, config, ephemeris, run_count, ...
+                            measurement_count)
+    % RUNTRIALS Run the filter run_count times from fresh initial samples.
+    %   trials holds errors [run, update, state] (truth - estimate),
+    %   innovations and residuals [run, update, measurement row],
+    %   covariances [state, state, update, run] and final_errors
+    %   [run, state], the prediction-only error at the end in fixed-scale
+    %   rotating units. Progress is printed at each further 10% of the runs.
+    import coa.sim.internal.estimate.filterPass
+    step_count = numel(config.measurement_times);
+    trials.errors = zeros(run_count, step_count, 18);
+    trials.innovations = zeros(run_count, step_count, measurement_count);
+    trials.residuals = zeros(size(trials.innovations));
+    trials.covariances = zeros(18, 18, step_count, run_count);
+    trials.final_errors = zeros(run_count, 18);
+
+    % Every run starts from its own sample but shares the truth trajectory.
+    timer = tic;
+    for run = 1:run_count
+        sampled_state = coa.sim.perturbInitialState(initial.state, initial.factor);
+        pass = filterPass(scenario, sampled_state, initial.covariance, config, ...
+                          ephemeris);
+        for k = 1:step_count
+            reported = pass.reported(k);
+            trials.errors(run, k, :) = reported.truth_state - reported.posterior_state;
+            trials.innovations(run, k, :) = pass.updates(k).innovation;
+            trials.residuals(run, k, :) = pass.updates(k).residual;
+            trials.covariances(:, :, k, run) = reported.posterior_covariance;
+        end
+
+        % Prediction-only error at the end, in fixed-scale rotating units.
+        J = coa.sim.internal.report.reportingJacobian(config.duration, ephemeris);
+        trials.final_errors(run, :) = J * (scenario.truth_solution.y(:, end) - ...
+                                           pass.final_packed(1:18));
+
+        % Report progress at each further 10% of the runs.
+        if run == run_count || floor(10 * run / run_count) > ...
+                floor(10 * (run - 1) / run_count)
+            elapsed = toc(timer);
+            fprintf(['  Monte Carlo: %d/%d runs (%3.0f%%), %.0f s elapsed, ' ...
+                     '~%.0f s remaining\n'], run, run_count, ...
+                    100 * run / run_count, elapsed, ...
+                    elapsed * (run_count - run) / run);
+        end
+    end
 end
 
 function mustBeProbability(value)

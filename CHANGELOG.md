@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- `coa.sim.runMonteCarlo` takes the initial estimate as one struct with fields
+  `state`, `covariance` and `factor` (the outputs of
+  `coa.sim.makeInitialEstimate`) instead of three arguments. Results are
+  unchanged.
 - `coa.shooting.pseudoArclength`'s step loop is split into
   `coa.shooting.internal` helpers (`checkedResidual`, `predictStep`,
   `polishLanding`, `judgeStep`) and local functions. Its fixed and adaptive fold
