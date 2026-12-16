@@ -14,14 +14,47 @@ function plotTetherMotion(halo, result, options)
     end
 
     colors = tetherQuasiHaloSupport.palette();
-    config = result.config;
-    moon = [1 - halo.mu; 0; 0];
 
     fig = tetherQuasiHaloSupport.newFigure(options, 'tether', [7.0, 5.6]);
     layout = tiledlayout(fig, 2, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
 
-    % (a) Center-of-mass path in pulsating coordinates.
+    plotCenterPath(nexttile(layout), halo, result, colors);
+    plotOneSpin(nexttile(layout), result, options, colors);
+
+    % (c) Length change from the start.
+    length_km = vecnorm(result.tether(1:3, :));
     ax = nexttile(layout);
+    % 1 km = 1e6 mm; the spring-damper holds the length to millimeters.
+    plot(ax, result.days, (length_km - length_km(1)) * 1e6, '-', ...
+         'Color', colors.series(1, :), 'LineWidth', 1.1);
+    xlabel(ax, 'Time [days]');
+    ylabel(ax, 'Length change [mm]');
+    title(ax, sprintf('(c) Tether stretch from %.0f km', length_km(1)), ...
+          'FontWeight', 'normal');
+
+    % (d) Tilt out of the x-y plane.
+    ax = nexttile(layout);
+    % The tilt oscillates once per spin; plot its per-spin envelope.
+    tilt = abs(asind(result.tether(3, :) ./ length_km));
+    plot(ax, result.days, movmax(tilt, [options.samples_per_spin, 0]), '-', ...
+         'Color', colors.series(1, :), 'LineWidth', 1.1);
+    xlabel(ax, 'Time [days]');
+    ylabel(ax, ['Tilt amplitude [', char(176), ']']);
+    title(ax, '(d) Tether tilt from the x-y plane', 'FontWeight', 'normal');
+
+    % Left-aligned panel titles. The last two children are (d) and (c), whose
+    % time axes end with the run.
+    set(findall(fig, 'Type', 'axes'), 'TitleHorizontalAlignment', 'left');
+    set(layout.Children(1:2), 'XLim', [0, result.days(end)]);
+
+    tetherQuasiHaloSupport.finishFigure(fig, options, 'tether');
+end
+
+function plotCenterPath(ax, halo, result, colors)
+    % PLOTCENTERPATH Panel (a): center-of-mass path in pulsating coordinates [d_EM].
+    % Drawn over the whole saved quasi-halo, with the run's start and the
+    % Moon.
+    moon = [1 - halo.mu; 0; 0];
     hold(ax, 'on');
     % The whole saved quasi-halo gives context; a short run is a small arc.
     for k = 1:size(halo.segment_sample_pulsating, 3)
@@ -53,56 +86,31 @@ function plotTetherMotion(halo, result, options)
                  {'Quasi-halo', 'Tether center of mass', 'Tether start', 'Moon'}, ...
                  'Orientation', 'horizontal');
     key.Layout.Tile = 'south';
+end
 
-    % One spin period, in minutes: the color gradient shows the spin sense.
-    ax = nexttile(layout);
+function plotOneSpin(ax, result, options, colors)
+    % PLOTONESPIN Panel (b): body 1 relative to body 2 over the first spin [km].
+    % Rotating x-y, colored by time in minutes: the color gradient shows the
+    % spin sense.
     hold(ax, 'on');
-    spin_period_days = 2 * pi / config.spin_rate / 86400;
+    spin_period_days = 2 * pi / result.config.spin_rate / 86400;
     shown = result.days <= spin_period_days;
-    minutes = result.days(shown) * 1440;
+    spin_minutes = result.days(shown) * 1440;
     tether = result.tether(1:3, shown);
 
     % Body 1 relative to body 2 in rotating x-y, colored by minutes.
-    patch(ax, [tether(1, :), NaN], [tether(2, :), NaN], [minutes, NaN], ...
+    patch(ax, [tether(1, :), NaN], [tether(2, :), NaN], [spin_minutes, NaN], ...
           'EdgeColor', 'interp', 'FaceColor', 'none', 'LineWidth', 1.1);
     plot(ax, tether(1, 1), tether(2, 1), 'd', 'MarkerSize', 7, ...
          'MarkerFaceColor', colors.series(2, :), 'MarkerEdgeColor', 'w');
     plot(ax, 0, 0, '+', 'Color', colors.secondary, 'MarkerSize', 6);
 
     colormap(ax, colors.sequential);
-    bar = colorbar(ax);
-    bar.Label.String = 'Time [min]';
+    color_bar = colorbar(ax);
+    color_bar.Label.String = 'Time [min]';
     axis(ax, 'equal');
     xlabel(ax, 'x_1 - x_2 [km]');
     ylabel(ax, 'y_1 - y_2 [km]');
     title(ax, sprintf('(b) One spin from phase %g%s', ...
                       options.spin_phase_deg, char(176)), 'FontWeight', 'normal');
-
-    % (c) Length change from the start.
-    length_km = vecnorm(result.tether(1:3, :));
-    ax = nexttile(layout);
-    % 1 km = 1e6 mm; the spring-damper holds the length to millimeters.
-    plot(ax, result.days, (length_km - length_km(1)) * 1e6, '-', ...
-         'Color', colors.series(1, :), 'LineWidth', 1.1);
-    xlabel(ax, 'Time [days]');
-    ylabel(ax, 'Length change [mm]');
-    title(ax, sprintf('(c) Tether stretch from %.0f km', length_km(1)), ...
-          'FontWeight', 'normal');
-
-    % (d) Tilt out of the x-y plane.
-    ax = nexttile(layout);
-    % The tilt oscillates once per spin; plot its per-spin envelope.
-    tilt = abs(asind(result.tether(3, :) ./ length_km));
-    plot(ax, result.days, movmax(tilt, [options.samples_per_spin, 0]), '-', ...
-         'Color', colors.series(1, :), 'LineWidth', 1.1);
-    xlabel(ax, 'Time [days]');
-    ylabel(ax, ['Tilt amplitude [', char(176), ']']);
-    title(ax, '(d) Tether tilt from the x-y plane', 'FontWeight', 'normal');
-
-    % Left-aligned panel titles. The last two children are (d) and (c), whose
-    % time axes end with the run.
-    set(findall(fig, 'Type', 'axes'), 'TitleHorizontalAlignment', 'left');
-    set(layout.Children(1:2), 'XLim', [0, result.days(end)]);
-
-    tetherQuasiHaloSupport.finishFigure(fig, options, 'tether');
 end
