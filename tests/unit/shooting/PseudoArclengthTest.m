@@ -213,6 +213,42 @@ classdef PseudoArclengthTest < matlab.unittest.TestCase
             end
         end
 
+        function foldRunAttemptCountsArePinned(tc)
+            % The fold run's attempt, iteration and evaluation counts in both step
+            % controls, pinned before pseudoArclength is split.
+            options = struct('target', -1, 'step_control', 'fixed');
+            [path, log, info] = continueWith(@foldToy, 0, 0, options);
+            tc.verifyEqual(info.reason, 'target reached');
+            tc.verifyEqual([numel(path), height(log), sum(log.accepted)], [169, 168, 168]);
+            tc.verifyEqual(sum(log.iterations), 336);
+            tc.verifyEqual(sum(log.residual_evaluations), 507);
+            tc.verifyEqual(sum([path.step]), 3.3441011484096945, 'AbsTol', 1e-12);
+
+            options.step_control = 'adaptive';
+            [path, log, info] = continueWith(@foldToy, 0, 0, options);
+            tc.verifyEqual(info.reason, 'target reached');
+            tc.verifyEqual([numel(path), height(log), sum(log.accepted)], [43, 43, 42]);
+            tc.verifyEqual(sum(log.iterations), 108);
+            tc.verifyEqual(sum(log.residual_evaluations), 155);
+            tc.verifyEqual(unique(log.reason(~log.accepted)), ...
+                           "adaptive step factor reached rejection limit");
+            tc.verifyEqual(sum([path.step]), 3.3429537420760047, 'AbsTol', 1e-12);
+        end
+
+        function failedLandingPolishIsLoggedAndStops(tc)
+            % A landing whose fixed-epsilon Newton polish fails is logged with a
+            % "landing: " reason and stops fixed-step continuation.
+            options = struct('target', 0.5, 'step_control', 'fixed');
+            [path, log, info] = continueWith(@singularAtHalfToy, 0, 0, options);
+            reason = 'landing: singular or ill-conditioned Newton Jacobian';
+            tc.verifyFalse(info.converged);
+            tc.verifyEqual(info.reason, reason);
+            tc.verifyEqual(numel(path), 27);
+            tc.verifyTrue(log.landing(end));
+            tc.verifyFalse(log.accepted(end));
+            tc.verifyEqual(log.reason(end), string(reason));
+        end
+
         function failedCorrectorIsLoggedAndStops(tc)
             % In fixed mode a corrector failure is logged and stops the continuation.
             options = struct('target', -1, 'initial_step', 0.3, ...
@@ -312,6 +348,15 @@ function [residual, jacobian, partial] = foldToy(z, epsilon)
     residual = epsilon - 4 * z * (1 - z);
     jacobian = sparse(-4 + 8 * z);
     partial = 1;
+end
+
+function [residual, jacobian, partial] = singularAtHalfToy(z, epsilon)
+    % foldToy, but with a zero Jacobian at exactly epsilon = 0.5, which only the
+    % landing polish evaluates.
+    [residual, jacobian, partial] = foldToy(z, epsilon);
+    if epsilon == 0.5
+        jacobian = sparse(0);
+    end
 end
 
 function [residual, jacobian, partial] = linearToy(z, epsilon)
