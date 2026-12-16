@@ -15,7 +15,7 @@ repos:
         exclude: (^|/)\.(vscode|devcontainer)/
 
   - repo: https://github.com/abinder1/coding-standards
-    rev: de5282ff9cc45cba0f17016d581967ed88d0a16f  # v1.14.0
+    rev: 964ed2b2ce68811b9e8f3e5f84bf6401d8640003  # v1.15.2
     hooks:
       - id: coding-standards
       - id: commit-message
