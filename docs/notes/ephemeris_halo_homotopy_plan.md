@@ -304,7 +304,7 @@ patches = coa.shooting.unpackVariables(variables, template)
 ### 5.8 `coa.shooting.continuityConstraints`
 
 ```text
-[constraints, constraint_jacobian, d_depsilon] = coa.shooting.continuityConstraints(variables, epsilon, template, parameters, options)
+[constraints, constraint_jacobian, d_depsilon] = coa.shooting.continuityConstraints(variables, epsilon, problem)
 ```
 
 - Calls `propagateSegment` for each segment. Use a `for` loop; a `parfor` swap
@@ -418,8 +418,8 @@ result = coa.shooting.continueHomotopy(patches, parameters, Name=Value)
   (`epoch_weight` w_τ = 1e-3), tolerances, the pseudo-arclength options and the
   segment options. Options are `arguments`-block name-value pairs;
   `continuation` and `segment` are structs of the pseudoArclength and
-  propagateSegment name-value options, and `continuityConstraints` takes the
-  segment struct.
+  propagateSegment name-value options, and `continuityConstraints` reads the
+  segment struct from `problem.options`.
 - **Test** `tests/unit/shooting/ContinueHomotopyTest.m`:
   - On the circular fixture (f_P = f_C), the patches stay at the reference for
     every ε (max deviation ≤ 1e-9) and ε = 1 is reached in ≤ 10 steps using a

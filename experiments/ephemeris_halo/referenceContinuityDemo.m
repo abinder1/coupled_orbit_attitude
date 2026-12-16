@@ -42,7 +42,9 @@ function result = referenceContinuityDemo(config_path)
                                                start_time, parameters);
     variables = coa.shooting.packVariables(patches);
     [constraints, jacobian, epsilon_partial] = ...
-        coa.shooting.continuityConstraints(variables, 0, patches, parameters);
+        coa.shooting.continuityConstraints(variables, 0, ...
+                                           struct('template', patches, ...
+                                                  'parameters', parameters));
 
     % Directional check: Dc * d + dc/d_epsilon * d_epsilon against a central
     % difference of independent state-only constraints along the same direction.

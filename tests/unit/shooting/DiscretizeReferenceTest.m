@@ -40,8 +40,8 @@ classdef DiscretizeReferenceTest < matlab.unittest.TestCase
             expected = deval(solution, patches.kepler_times);
             tc.verifyLessThan(max(abs(patches.states - expected), [], 'all'), 1e-10);
             variables = coa.shooting.packVariables(patches);
-            constraints = coa.shooting.continuityConstraints(variables, 0, ...
-                                                             patches, parameters);
+            problem = struct('template', patches, 'parameters', parameters);
+            constraints = coa.shooting.continuityConstraints(variables, 0, problem);
             tc.verifyLessThan(norm(constraints, Inf), 1e-10);
         end
 
@@ -57,8 +57,8 @@ classdef DiscretizeReferenceTest < matlab.unittest.TestCase
                            'AbsTol', 1e-14);
             tc.verifyEqual(patches.kepler_times(end), 0.08, 'AbsTol', 1e-10);
             variables = coa.shooting.packVariables(patches);
-            constraints = coa.shooting.continuityConstraints(variables, 0, ...
-                                                             patches, parameters);
+            problem = struct('template', patches, 'parameters', parameters);
+            constraints = coa.shooting.continuityConstraints(variables, 0, problem);
             tc.verifyLessThan(norm(constraints, Inf), 1e-10);
         end
 

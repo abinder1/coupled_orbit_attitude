@@ -35,7 +35,7 @@ classdef KktResidualTest < matlab.unittest.TestCase
             [residual, jacobian, partial, info] = ...
                 coa.shooting.kktResidual(unknowns, 0, problem);
             [constraints, dc, dc_depsilon] = ...
-                coa.shooting.continuityConstraints(reference, 0, patches, parameters);
+                coa.shooting.continuityConstraints(reference, 0, problem);
             tc.verifyLessThan(norm(residual, Inf), 1e-10);
             tc.verifyTrue(issparse(jacobian));
             tc.verifySize(jacobian, [count + 21, count + 21]);
@@ -128,15 +128,14 @@ function problem = linearProblem(matrix, slope, target, reference, diagonal)
     % KKT problem with the linear constraint (A + epsilon B) x = target.
     count = numel(diagonal);
     problem = struct('reference', reference, ...
-                     'weights', spdiags(diagonal, 0, count, count), ...
-                     'template', struct(), 'parameters', struct(), 'options', struct());
-    problem.constraint_fn = @(x, epsilon, template, parameters, options) ...
+                     'weights', spdiags(diagonal, 0, count, count));
+    problem.constraint_fn = @(x, epsilon, ~) ...
         linearConstraint(x, epsilon, matrix, slope, target);
 end
 
 function [constraints, jacobian, partial] = linearConstraint(x, epsilon, matrix, ...
                                                              slope, target)
-    % constraint_fn for linearProblem, with the continuityConstraints signature.
+    % constraint_fn for linearProblem, with the continuityConstraints outputs.
     jacobian = matrix + epsilon * slope;
     constraints = jacobian * x - target;
     partial = slope * x;

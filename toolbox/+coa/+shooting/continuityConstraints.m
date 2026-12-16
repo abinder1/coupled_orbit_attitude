@@ -1,28 +1,32 @@
 % Copyright (c) 2026 Andrew Binder
 
 function [constraints, constraint_jacobian, d_depsilon] = ...
-        continuityConstraints(variables, epsilon, template, parameters, options)
+        continuityConstraints(variables, epsilon, problem)
     % CONTINUITYCONSTRAINTS Evaluate multiple-shooting continuity constraints.
     %   [c, Dc, dc_depsilon] = coa.shooting.continuityConstraints(variables,
-    %   epsilon, template, parameters, options) propagates each of the n-1
-    %   segments of the packed variables (see coa.shooting.packVariables) and
-    %   returns the 7(n-1)-by-1 residual c, its sparse 7(n-1)-by-(8n-2)
-    %   Jacobian Dc and its epsilon partial. For segment k, rows 7k-6:7k-1
-    %   hold the state defect x_k(t_k + T_k) - x_{k+1} and row 7k the epoch
-    %   defect t_k + T_k - t_{k+1}. template supplies the fixed start time and
-    %   parameters the prepared emframe dynamics. options is a struct of
-    %   coa.shooting.propagateSegment name-value options (ode, progress_fn).
+    %   epsilon, problem) propagates each of the n-1 segments of the packed
+    %   variables (see coa.shooting.packVariables) and returns the
+    %   7(n-1)-by-1 residual c, its sparse 7(n-1)-by-(8n-2) Jacobian Dc and
+    %   its epsilon partial. For segment k, rows 7k-6:7k-1 hold the state
+    %   defect x_k(t_k + T_k) - x_{k+1} and row 7k the epoch defect
+    %   t_k + T_k - t_{k+1}. problem.template supplies the fixed start time
+    %   and problem.parameters the prepared emframe dynamics. The optional
+    %   problem.options is a struct of coa.shooting.propagateSegment
+    %   name-value options (ode, progress_fn). Other fields are ignored, so
+    %   a coa.shooting.kktResidual problem can be passed as is.
     %   Implements eq:hh-constraints, eq:hh-constraint-jacobian
     %   (docs/derivations/ephemeris_halo_homotopy.tex).
     arguments
         variables (:, 1) double {mustBeReal, mustBeFinite}
         epsilon (1, 1) double {mustBeReal, mustBeFinite}
-        template (1, 1) struct
-        parameters (1, 1) struct
-        options (1, 1) struct = struct()
+        problem (1, 1) struct
     end
 
-    patches = coa.shooting.unpackVariables(variables, template);
+    options = struct();
+    if isfield(problem, 'options')
+        options = problem.options;
+    end
+    patches = coa.shooting.unpackVariables(variables, problem.template);
     count = size(patches.states, 2);
     constraints = zeros(7 * (count - 1), 1);
     if nargout > 1
@@ -35,7 +39,7 @@ function [constraints, constraint_jacobian, d_depsilon] = ...
     segment_options = namedargs2cell(options);
     for k = 1:count - 1
         segment = propagate(patches.epochs(k), patches.durations(k), ...
-                            patches.states(:, k), epsilon, parameters, ...
+                            patches.states(:, k), epsilon, problem.parameters, ...
                             segment_options{:});
 
         % Column blocks follow the packed layout: states, durations, then the

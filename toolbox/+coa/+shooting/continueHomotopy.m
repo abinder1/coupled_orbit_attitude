@@ -69,8 +69,8 @@ function result = continueHomotopy(patches, parameters, options)
                      'options', settings.segment);
     if ~isempty(settings.fixed_epoch_index)
         index = settings.fixed_epoch_index;
-        problem.constraint_fn = @(variables, epsilon, template, params, segment) ...
-            fixedEpochConstraints(variables, epsilon, template, params, segment, index);
+        problem.constraint_fn = @(variables, epsilon, problem) ...
+            fixedEpochConstraints(variables, epsilon, problem, index);
     end
     residual_fn = @(z, epsilon) coa.shooting.kktResidual(z, epsilon, problem);
 
@@ -102,14 +102,13 @@ function result = continueHomotopy(patches, parameters, options)
 end
 
 function [constraints, jacobian, partial] = ...
-        fixedEpochConstraints(variables, epsilon, template, parameters, options, index)
+        fixedEpochConstraints(variables, epsilon, problem, index)
     % Continuity constraints plus the epoch anchor of eq:hh-epoch-anchor.
     [constraints, jacobian, partial] = ...
-        coa.shooting.continuityConstraints(variables, epsilon, template, ...
-                                           parameters, options);
-    count = size(template.states, 2);
+        coa.shooting.continuityConstraints(variables, epsilon, problem);
+    count = size(problem.template.states, 2);
     column = 7 * count + index - 2;
-    constraints(end + 1, 1) = variables(column) - template.epochs(index);
+    constraints(end + 1, 1) = variables(column) - problem.template.epochs(index);
     jacobian(end + 1, column) = 1;
     partial(end + 1, 1) = 0;
 end

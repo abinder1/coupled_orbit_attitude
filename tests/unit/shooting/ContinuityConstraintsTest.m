@@ -34,9 +34,9 @@ classdef ContinuityConstraintsTest < matlab.unittest.TestCase
                              'start_time', 0.12);
             variables = coa.shooting.packVariables(patches);
             epsilon = 0.5;
+            problem = struct('template', patches, 'parameters', parameters);
             [constraints, jacobian, partial] = ...
-                coa.shooting.continuityConstraints(variables, epsilon, patches, ...
-                                                   parameters);
+                coa.shooting.continuityConstraints(variables, epsilon, problem);
             tc.verifyTrue(issparse(jacobian));
             tc.verifySize(jacobian, [21, 30]);
             tc.verifyEqual(constraints, stateOnlyConstraints(variables, epsilon, ...

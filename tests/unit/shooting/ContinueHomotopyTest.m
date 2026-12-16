@@ -112,8 +112,9 @@ classdef ContinueHomotopyTest < matlab.unittest.TestCase
             final_variables = coa.shooting.packVariables(result.patches);
             tc.verifyEqual(final_variables, unknowns(1:numel(reference), end));
             tc.verifyEqual(result.multipliers, unknowns(numel(reference) + 1:end, end));
+            problem = struct('template', patches, 'parameters', parameters);
             constraints = coa.shooting.continuityConstraints(final_variables, 1, ...
-                                                             patches, parameters);
+                                                             problem);
             tc.verifyLessThan(norm(constraints, Inf), 1e-10);
 
             fprintf('Comparing adaptive control on the same halo reference...\n');
@@ -130,7 +131,7 @@ classdef ContinueHomotopyTest < matlab.unittest.TestCase
                                       reference), [], 'all'), 1e-9);
             adaptive_final = coa.shooting.packVariables(adaptive.patches);
             constraints = coa.shooting.continuityConstraints(adaptive_final, 1, ...
-                                                             patches, parameters);
+                                                             problem);
             tc.verifyLessThan(norm(constraints, Inf), 1e-10);
             fprintf(['Full halo fixture: fixed %d accepted / %d evaluations; ', ...
                      'adaptive %d accepted / %d evaluations\n'], ...

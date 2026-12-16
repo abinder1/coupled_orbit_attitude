@@ -194,8 +194,8 @@ classdef EphemerisHaloSupportTest < matlab.unittest.TestCase
             tc.verifyEqual(patches.states(:, 2:2:end), repmat(midpoint, 1, 12), ...
                            'AbsTol', 1e-8);
             variables = coa.shooting.packVariables(patches);
-            constraints = coa.shooting.continuityConstraints(variables, 0, ...
-                                                             patches, parameters);
+            problem = struct('template', patches, 'parameters', parameters);
+            constraints = coa.shooting.continuityConstraints(variables, 0, problem);
             tc.verifyLessThan(norm(constraints, Inf), 1e-8);
         end
 
