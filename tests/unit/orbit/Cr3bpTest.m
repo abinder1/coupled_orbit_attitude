@@ -20,6 +20,18 @@ classdef Cr3bpTest < matlab.unittest.TestCase
         bad_mu = {[0.1; 0.2], [0.1, 0.2], [], struct("mu", 0.1), {0.1}}
     end
 
+    methods (TestMethodSetup)
+
+        function addPaths(tc)
+            % Put the code under test and the shared test helpers on the path.
+            root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
+            original_path = path;
+            addpath(fullfile(root, 'toolbox'), fullfile(root, 'tests', 'support'));
+            tc.addTeardown(@path, original_path);
+        end
+
+    end
+
     methods (Test)
 
         % (1) Input validation
@@ -116,19 +128,6 @@ classdef Cr3bpTest < matlab.unittest.TestCase
     end
 end
 
-function jacobian_fd = centralDifferenceJacobian(f, x)
-    % Central-difference Jacobian of f at x, with steps of 1e-6 * max(1, |x_k|).
-    n = numel(x);
-    f0 = f(x);
-    jacobian_fd = zeros(numel(f0), n);
-
-    for k = 1:n
-        h = 1e-6 * max(1, abs(x(k)));
-        e = zeros(n, 1);
-        e(k) = h;
-        jacobian_fd(:, k) = (f(x + e) - f(x - e)) / (2 * h);
-    end
-end
 
 function requestFour()
     % Request one more output than coa.orbit.cr3bp has.

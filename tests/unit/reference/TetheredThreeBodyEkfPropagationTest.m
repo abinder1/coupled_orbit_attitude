@@ -22,6 +22,7 @@ classdef TetheredThreeBodyEkfPropagationTest < matlab.unittest.TestCase
             original_path = path;
             addpath(fullfile(root, 'toolbox'));
             addpath(fullfile(root, 'tests', 'reference'));
+            addpath(fullfile(root, 'tests', 'support'));
             tc.addTeardown(@path, original_path);
         end
 
@@ -463,17 +464,4 @@ function noise_covariance = noiseTerm(packed, fn, noise)
     % Covariance rate from noise alone, read from the packed derivative.
     d = ekf(0, packed, 0.3, 0.1, fn, noise);
     noise_covariance = reshape(d(19:end), [18, 18]);
-end
-
-function jacobian_fd = centralDifferenceJacobian(f, x)
-    % Central-difference Jacobian of f at x, with steps of 1e-6 * max(1, |x_k|).
-    n = numel(x);
-    jacobian_fd = zeros(numel(f(x)), n);
-
-    for k = 1:n
-        h = 1e-6 * max(1, abs(x(k)));
-        e = zeros(n, 1);
-        e(k) = h;
-        jacobian_fd(:, k) = (f(x + e) - f(x - e)) / (2 * h);
-    end
 end

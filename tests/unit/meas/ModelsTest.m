@@ -12,6 +12,18 @@ classdef ModelsTest < matlab.unittest.TestCase
                 }
     end
 
+    methods (TestMethodSetup)
+
+        function addPaths(tc)
+            % Put the code under test and the shared test helpers on the path.
+            root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
+            original_path = path;
+            addpath(fullfile(root, 'toolbox'), fullfile(root, 'tests', 'support'));
+            tc.addTeardown(@path, original_path);
+        end
+
+    end
+
     methods (Test)
 
         function primitiveJacobiansMatchFiniteDifferences(tc)
@@ -266,19 +278,6 @@ classdef ModelsTest < matlab.unittest.TestCase
     end
 end
 
-function jacobian = centralDifferenceJacobian(f, x)
-    % Central-difference Jacobian of f at x, with steps of 1e-6 * max(1, |x_k|).
-    output = f(x);
-    jacobian = zeros(numel(output), numel(x));
-
-    for k = 1:numel(x)
-        step = 1e-6 * max(1, abs(x(k)));
-        perturbation = zeros(size(x));
-        perturbation(k) = step;
-        jacobian(:, k) = (f(x + perturbation) - f(x - perturbation)) / ...
-                         (2 * step);
-    end
-end
 
 function requestRangeJacobianAtOrigin()
     % Request the range Jacobian where it is singular.
