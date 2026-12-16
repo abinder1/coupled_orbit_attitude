@@ -76,12 +76,11 @@ classdef EphemerisHaloSupportTest < matlab.unittest.TestCase
             [parameters, options, patches] = paddedFixture(tc);
             snapshot = patches;
             snapshot.states(4:6, :) = repmat([0.01; 0.02; 0.03], 1, 9);
-            ephemerisHaloSupport.plotContinuationStep(snapshot, snapshot, 0, 0, ...
-                                                      options, parameters);
+            plot_step = @ephemerisHaloSupport.output.plotContinuationStep;
+            plot_step(snapshot, snapshot, 0, 0, options, parameters);
             modified = snapshot;
             modified.states(1, 2) = modified.states(1, 2) + 1e-4;
-            ephemerisHaloSupport.plotContinuationStep(modified, snapshot, 0.5, 2, ...
-                                                      options, parameters);
+            plot_step(modified, snapshot, 0.5, 2, options, parameters);
             frame_folder = fullfile(options.output_folder, 'continuation-frames');
             tc.verifyTrue(isfile(fullfile(frame_folder, 'attempt-0000.png')));
             tc.verifyTrue(isfile(fullfile(frame_folder, 'attempt-0002.png')));
@@ -111,19 +110,19 @@ classdef EphemerisHaloSupportTest < matlab.unittest.TestCase
             validation = validate(result, parameters, options);
             validation.cost = ephemerisHaloSupport.validateCost(result, patches, ...
                                                                 options.cost_limit);
-            ephemerisHaloSupport.plotHomotopy(result, patches, validation, options, ...
-                                              parameters);
+            ephemerisHaloSupport.output.plotHomotopy(result, patches, validation, ...
+                                                     options, parameters);
             metadata = runMetadata();
-            ephemerisHaloSupport.writeReport(result, patches, validation, ...
-                                             metadata, options);
+            ephemerisHaloSupport.output.writeReport(result, patches, validation, ...
+                                                    metadata, options);
             report = fileread(fullfile(options.output_folder, 'report.md'));
             tc.verifySubstring(report, 'patches, dense trajectories');
             tc.verifySubstring(report, '| Segment | End patch | State infinity norm');
 
             options.enforce_cost_limit = false;
             validation.cost.passed = false;
-            ephemerisHaloSupport.writeReport(result, patches, validation, ...
-                                             metadata, options);
+            ephemerisHaloSupport.output.writeReport(result, patches, validation, ...
+                                                    metadata, options);
             report = fileread(fullfile(options.output_folder, 'report.md'));
             tc.verifySubstring(report, 'cost is a benchmark, not a gate');
             tc.verifySubstring(report, 'Overall validation: **true**');
@@ -145,7 +144,7 @@ classdef EphemerisHaloSupportTest < matlab.unittest.TestCase
             save(fullfile(options.output_folder, 'continuation.mat'), ...
                  'result', 'metadata');
             problem = MException('test:Stall', 'Synthetic continuation stopped.');
-            ephemerisHaloSupport.writeFailureReport(problem, options);
+            ephemerisHaloSupport.output.writeFailureReport(problem, options);
             report = fileread(fullfile(options.output_folder, 'report.md'));
             tc.verifySubstring(report, 'Step 10 did not pass');
             tc.verifySubstring(report, 'synthetic stall');

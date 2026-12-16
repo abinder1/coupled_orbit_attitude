@@ -5,6 +5,10 @@ function runPerigee(options)
     %   ephemerisHaloSupport.runPerigee(options) loads DE440, builds a padded
     %   reference with its retained start at perigee, continues, validates,
     %   and writes the result, plots and report to options.output_folder.
+    import ephemerisHaloSupport.output.plotContinuationStep
+    import ephemerisHaloSupport.output.plotHomotopy
+    import ephemerisHaloSupport.output.writeReport
+
     started = tic;
     fprintf('Loading DE440 data...\n');
     data = emframe.de440.load(string(options.config_path));
@@ -48,8 +52,7 @@ function runPerigee(options)
     save(fullfile(options.output_folder, 'reference.mat'), 'reference', ...
          'metadata', 'options', '-v7.3');
     if options.save_continuation_frames
-        ephemerisHaloSupport.plotContinuationStep(reference, reference, 0, 0, ...
-                                                  options, parameters);
+        plotContinuationStep(reference, reference, 0, 0, options, parameters);
     end
     fprintf(['Continuing %d segments; progress is printed during segment ', ...
              'propagations and after each continuation attempt.\n'], ...
@@ -94,9 +97,8 @@ function runPerigee(options)
     metadata.elapsed_seconds = toc(started);
     save(fullfile(options.output_folder, 'perigee.mat'), 'result', 'reference', ...
          'validation', 'data_product', 'metadata', 'options', '-v7.3');
-    ephemerisHaloSupport.plotHomotopy(result, reference, validation, options, ...
-                                      parameters);
-    ephemerisHaloSupport.writeReport(result, reference, validation, metadata, options);
+    plotHomotopy(result, reference, validation, options, parameters);
+    writeReport(result, reference, validation, metadata, options);
     fprintf(['Validation %d: segment %.3e, epoch %.3e, frame %.3e, ', ...
              'maximum cost %.3e, ballistic position %.6g km, velocity %.6g m/s.\n'], ...
             validation.passed, validation.max_segment_error, ...
@@ -182,8 +184,9 @@ function reportAttempt(event, started, reference, parameters, options)
     if event.accepted && options.save_continuation_frames
         count = numel(coa.shooting.packVariables(reference));
         patches = coa.shooting.unpackVariables(event.unknowns(1:count), reference);
-        ephemerisHaloSupport.plotContinuationStep(patches, reference, event.epsilon, ...
-                                                  event.attempt, options, parameters);
+        plot_step = @ephemerisHaloSupport.output.plotContinuationStep;
+        plot_step(patches, reference, event.epsilon, event.attempt, options, ...
+                  parameters);
     end
 end
 

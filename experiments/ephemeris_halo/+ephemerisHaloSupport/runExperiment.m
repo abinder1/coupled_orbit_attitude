@@ -25,7 +25,7 @@ function runExperiment(options)
             fclose(file);
         end
         if ~isfile(fullfile(options.output_folder, 'report.md'))
-            ephemerisHaloSupport.writeFailureReport(problem, options);
+            ephemerisHaloSupport.output.writeFailureReport(problem, options);
         end
         fprintf(2, 'Run failed; partial outputs are in %s.\n', options.output_folder);
         diary off;

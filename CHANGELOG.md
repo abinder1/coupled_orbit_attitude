@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- `ephemerisHaloSupport`'s plot and report writers (`plotContinuationStep`,
+  `plotHomotopy`, `writeReport`, `writeFailureReport`) move to
+  `ephemerisHaloSupport.output`. Behavior and error IDs are unchanged.
 - `tetherFilterDemoSupport`'s plots move to `tetherFilterDemoSupport.plots`
   (with `drawCornerPlot` in its `private/`) and its printed reports to
   `tetherFilterDemoSupport.reports`. Behavior is unchanged.

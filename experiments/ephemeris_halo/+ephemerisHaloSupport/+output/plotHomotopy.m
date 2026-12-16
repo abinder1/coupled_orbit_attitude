@@ -2,7 +2,7 @@
 
 function plotHomotopy(result, reference, validation, options, parameters)
     % PLOTHOMOTOPY Plot continuation, retained geometry and validation.
-    %   ephemerisHaloSupport.plotHomotopy(result, reference, validation,
+    %   ephemerisHaloSupport.output.plotHomotopy(result, reference, validation,
     %   options, parameters) follows options.plot_modes: 'save', 'show' or 'off'.
     variables = coa.shooting.packVariables(reference);
     unknowns = [result.path.unknowns];
