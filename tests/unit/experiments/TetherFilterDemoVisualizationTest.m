@@ -18,6 +18,7 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
         function plotsComponentMagnitudesAndBounds(tc)
             % Check that it plots component magnitudes and bounds.
             import tetherFilterDemoSupport.*
+            import tetherFilterDemoSupport.plots.*
 
             history.time = [0, 1, 1, 2];
             history.position_error = (1:9)' * [-1e4, -1, 0, 1e-5];
@@ -89,6 +90,7 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
         function disabledHistoryDoesNotCreateFigures(tc)
             % Check that disabled history does not create figures.
             import tetherFilterDemoSupport.*
+            import tetherFilterDemoSupport.plots.*
 
             existing = findall(groot, 'Type', 'figure');
             options.plot_modes.prediction_history = "off";
@@ -100,6 +102,7 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
         function savesAndClosesHistoryFigures(tc)
             % Check that it saves and closes history figures.
             import tetherFilterDemoSupport.*
+            import tetherFilterDemoSupport.plots.*
 
             folder = tc.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
             history.time = [0, 1];
@@ -129,6 +132,7 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
         function marksMeasurementTimesOnRangePlot(tc)
             % Check that it marks measurement times on range plot.
             import tetherFilterDemoSupport.*
+            import tetherFilterDemoSupport.plots.*
 
             root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
             addpath(fullfile(root, 'toolbox'));
@@ -165,6 +169,7 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
             % Check that pulsating trajectory plot uses rotating positions and
             % velocities.
             import tetherFilterDemoSupport.*
+            import tetherFilterDemoSupport.plots.*
 
             root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
             addpath(fullfile(root, 'toolbox'));
@@ -204,6 +209,7 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
         function rmseUsesLogarithmicYAxes(tc)
             % Check that RMSE uses logarithmic y axes.
             import tetherFilterDemoSupport.*
+            import tetherFilterDemoSupport.plots.*
 
             monte_carlo.errors = reshape(1:108, [2, 3, 18]) / 100;
             monte_carlo.covariances = repmat(eye(18), 1, 1, 3);
@@ -216,7 +222,7 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
             existing = findall(groot, 'Type', 'figure');
             tc.addTeardown(@closeNewFigures, existing);
 
-            tetherFilterDemoSupport.plotRmse(monte_carlo, config, options);
+            tetherFilterDemoSupport.plots.plotRmse(monte_carlo, config, options);
             fig = setdiff(findall(groot, 'Type', 'figure'), existing);
 
             tc.assertNumElements(fig, 1);
@@ -256,6 +262,7 @@ classdef TetherFilterDemoVisualizationTest < matlab.unittest.TestCase
         function relativeCornerUsesMetersPerSecond(tc)
             % Check that relative corner uses meters per second.
             import tetherFilterDemoSupport.*
+            import tetherFilterDemoSupport.plots.*
 
             state = zeros(18, 1);
             state(4) = 1;

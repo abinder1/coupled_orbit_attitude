@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- `tetherFilterDemoSupport`'s plots move to `tetherFilterDemoSupport.plots`
+  (with `drawCornerPlot` in its `private/`) and its printed reports to
+  `tetherFilterDemoSupport.reports`. Behavior is unchanged.
 - `coa.sim.internal` is split by role into `+truth` (truth and single-body
   dynamics, rendezvous), `+estimate` (filter dynamics, filter pass, measurement
   update, process noise), `+initial` (initial states, covariance, tether

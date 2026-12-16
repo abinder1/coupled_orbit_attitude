@@ -40,6 +40,8 @@ addpath(experiment_folder);
 addpath(fullfile(root_folder, 'toolbox'));
 addpath(fullfile(root_folder, 'external', 'ephem_integrator', 'toolbox'));
 import tetherFilterDemoSupport.*
+import tetherFilterDemoSupport.plots.*
+import tetherFilterDemoSupport.reports.*
 
 % A fixed seed makes the sampled estimates and noise repeatable.
 rng(1, 'twister');

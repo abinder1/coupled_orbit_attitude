@@ -4,6 +4,7 @@ function plotRelativeCorner(monte_carlo, config, options)
     % PLOTRELATIVECORNER Corner plot of the tether-frame relative state.
     % One 6-D plot per endpoint.
     import tetherFilterDemoSupport.*
+    import tetherFilterDemoSupport.plots.*
     if string(options.plot_modes.relative_corner) == "off"
         return
     end

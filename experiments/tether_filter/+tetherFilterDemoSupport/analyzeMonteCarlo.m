@@ -8,6 +8,8 @@ function analyzeMonteCarlo(monte_carlo, config, options)
     % by sqrt(diag(R - H P+ H')), floored at options.residual_sigma_floor
     % times the sensor sigma.
     import tetherFilterDemoSupport.*
+    import tetherFilterDemoSupport.plots.*
+    import tetherFilterDemoSupport.reports.*
     reportAnees(monte_carlo, options);
     plotAnees(monte_carlo, options);
     plotCorner(monte_carlo, options);

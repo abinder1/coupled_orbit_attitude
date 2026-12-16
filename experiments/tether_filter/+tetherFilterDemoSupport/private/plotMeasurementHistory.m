@@ -9,7 +9,7 @@ function plotMeasurementHistory(monte_carlo, config, options, value_field, ...
     % same thing everywhere. Gray dots are all Monte Carlo runs (reused from
     % the consistency check); colored lines are the single reference filter run.
     % The plot key is the plural of value_field ('innovations' or 'residuals').
-    import tetherFilterDemoSupport.*
+    import tetherFilterDemoSupport.plots.*
     key = plural(value_field);
     if string(options.plot_modes.(key)) == "off"
         return

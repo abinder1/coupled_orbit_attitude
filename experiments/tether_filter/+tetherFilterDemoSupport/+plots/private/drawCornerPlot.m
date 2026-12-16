@@ -12,7 +12,7 @@ function drawCornerPlot(options, key, name, errors, covariance, labels, ...
     %   Diagonal: marginal histogram vs. the predicted N(0,1).
     %   Lower:    samples with the predicted covariance ellipse.
     %   Upper:    sample minus predicted correlation (blue/red = under/over).
-    import tetherFilterDemoSupport.*
+    import tetherFilterDemoSupport.plots.*
 
     % Standardize by the predicted sigmas.
     radius = options.corner_ellipse_sigma;
