@@ -129,14 +129,15 @@ function problem = linearProblem(matrix, slope, target, reference, diagonal)
     count = numel(diagonal);
     problem = struct('reference', reference, ...
                      'weights', spdiags(diagonal, 0, count, count));
-    problem.constraint_fn = @(x, epsilon, ~) ...
-        linearConstraint(x, epsilon, matrix, slope, target);
+    system = struct('matrix', matrix, 'slope', slope, 'target', target);
+    problem.constraint_fn = @(x, epsilon, ~) linearConstraint(x, epsilon, system);
 end
 
-function [constraints, jacobian, partial] = linearConstraint(x, epsilon, matrix, ...
-                                                             slope, target)
-    % constraint_fn for linearProblem, with the continuityConstraints outputs.
-    jacobian = matrix + epsilon * slope;
-    constraints = jacobian * x - target;
-    partial = slope * x;
+function [constraints, jacobian, partial] = linearConstraint(x, epsilon, system)
+    % constraint_fn for linearProblem, with the continuityConstraints outputs:
+    % (system.matrix + epsilon system.slope) x - system.target, its Jacobian in
+    % x and its partial in epsilon.
+    jacobian = system.matrix + epsilon * system.slope;
+    constraints = jacobian * x - system.target;
+    partial = system.slope * x;
 end
