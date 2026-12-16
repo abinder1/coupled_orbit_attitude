@@ -31,6 +31,8 @@ function [desired_accel, length, length_rate, pulsating_length, direction, ...
         stiffness (1, 1) double {mustBeReal, mustBeFinite, mustBeNonnegative}
         damping (1, 1) double {mustBeReal, mustBeFinite, mustBeNonnegative}
     end
+    % Scalar law inputs; outputs are the target plus the geometry it used.
+    %| pragma Justify(metric, "parameters", "scalar radial law");
 
     d = relative(1:3);
     w = relative(4:6);
