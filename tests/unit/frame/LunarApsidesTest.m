@@ -92,6 +92,48 @@ classdef LunarApsidesTest < matlab.unittest.TestCase
                            'MATLAB:lunarApsides:expectedFinite');
         end
 
+        function rejectsInvalidEphemeris(tc)
+            % A missing, non-handle or column-short Moon ephemeris raises an error.
+            window = [0, 2];
+            no_ephemeris = struct();
+            tc.verifyError(@() coa.frame.lunarApsides(no_ephemeris, window), ...
+                           'coa:frame:lunarApsides:InvalidEphemeris');
+
+            not_handle.ephemeris = struct('moon', 1);
+            tc.verifyError(@() coa.frame.lunarApsides(not_handle, window), ...
+                           'coa:frame:lunarApsides:InvalidEphemeris');
+
+            two_columns.ephemeris = struct('moon', @(~) ones(3, 2));
+            tc.verifyError(@() coa.frame.lunarApsides(two_columns, window), ...
+                           'coa:frame:lunarApsides:InvalidEphemeris');
+        end
+
+        function rejectsInvalidScales(tc)
+            % Scales without a positive time field raise errors.
+            window = [0, 2];
+            parameters.ephemeris = struct('moon', @quadraticMoon, 'scales', 1);
+            tc.verifyError(@() coa.frame.lunarApsides(parameters, window), ...
+                           'coa:frame:lunarApsides:InvalidScales');
+
+            parameters.ephemeris.scales = struct('length', 1);
+            tc.verifyError(@() coa.frame.lunarApsides(parameters, window), ...
+                           'coa:frame:lunarApsides:InvalidScales');
+
+            parameters.ephemeris.scales = struct('time', -1);
+            tc.verifyError(@() coa.frame.lunarApsides(parameters, window), ...
+                           'MATLAB:lunarApsides:expectedPositive');
+        end
+
+        function rejectsUnrepresentableGrid(tc)
+            % A half-day step below the window's float spacing raises an error.
+            huge_time_scale = 1e300;
+            parameters.ephemeris = struct('moon', @quadraticMoon, ...
+                                          'scales', struct('time', huge_time_scale));
+            % The window starts away from 0 so that start + step rounds to start.
+            tc.verifyError(@() coa.frame.lunarApsides(parameters, [1, 3]), ...
+                           'coa:frame:lunarApsides:UnrepresentableGrid');
+        end
+
     end
 end
 
