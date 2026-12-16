@@ -15,10 +15,14 @@ py -m pip install --user pre-commit
 py -m pre_commit run --all-files
 ```
 
-The MATLAB pre-commit pipeline is defined in `.pre-commit-config.yaml` and uses:
+The MATLAB pre-commit pipeline is defined in `.pre-commit-config.yaml` (the
+coding-standards hook) and uses:
 
 - `mh_style --fix` (auto-format/style fixes)
 - `mh_lint` (lint/static analysis)
+- `mh_metric` (size and complexity limits)
+
+[`HOOKS.md`](HOOKS.md) lists every hook and what else each one checks.
 
 Project defaults for MISS_HIT are in `miss_hit.cfg`.
 
@@ -32,11 +36,14 @@ The test/coverage report (`scripts/test_report.py`) needs Python 3 on `PATH`
 pwsh -Command "matlab -batch \"buildtool('check')\""
 ```
 
-4. Run full tests (same as pre-push):
+4. Run full tests:
 
 ```powershell
 pwsh -Command "matlab -batch \"buildtool('test')\""
 ```
+
+The pre-push hook runs `./check.sh` instead: every commit hook on every file,
+then `buildtool clean test`.
 
 5. See repository developer docs and checklist:
 
@@ -61,9 +68,9 @@ recipe explicitly.
 
 ## CI strategy (local-only)
 
-This repository uses local hooks (`.githooks/pre-commit` and
-`.githooks/pre-push`) for automated checks on your machine. This avoids hosted
-runner costs and MATLAB licensing issues.
+This repository uses local hooks (`.githooks/pre-commit`, `.githooks/commit-msg`
+and `.githooks/pre-push`) for automated checks on your machine. This avoids
+hosted runner costs and MATLAB licensing issues.
 
 If in future you want remote PR gating or cross-release testing, use a
 self-hosted runner with an activated MATLAB license or re-add a workflow and
