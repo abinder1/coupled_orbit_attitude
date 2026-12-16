@@ -23,7 +23,7 @@ before changing public behavior.
 | `experiments/tether_quasi_halo/` | `tetherQuasiHaloDemo.m`: the tether started on the saved quasi-halo at a chosen epoch and spin phase, with publication figures; helpers in `+tetherQuasiHaloSupport/`.                                                                                                                                               |
 | `experiments/kalman_bucy/`       | `kalmanBucyDemo.m`: extended Kalman-Bucy filter (robust form, `coa.filter.kalmanBucyFilter`) with continuous position measurements in the classical CR3BP, transient method comparison and Monte Carlo; `kalmanBucyGpsCases.m`: the same with L1 GPS/lunar-PNT position-fix noise; helpers in `+kalmanBucySupport/`. |
 | `data/ephemeris_halo/`           | Saved DE440 halo baseline (`.mat`) and its field and unit notes.                                                                                                                                                                                                                                                     |
-| `scripts/`                       | Git-hook installers and `test_report.py` (HTML test report). `test_report.py` and `miss_hit.cfg` are shared with emframe; `SharedToolingTest` keeps them identical.                                                                                                                                                  |
+| `scripts/`                       | Git-hook installers, and `test_report.py` with its page `test_report_page.html` (HTML test report). `miss_hit.cfg` is shared with emframe; `SharedToolingTest` keeps the two copies identical.                                                                                                                       |
 | `test_results/`                  | Generated XML/HTML test outputs (git-ignored).                                                                                                                                                                                                                                                                       |
 | `CHANGELOG.md`                   | Changelog (`[Unreleased]`).                                                                                                                                                                                                                                                                                          |
 
@@ -54,12 +54,31 @@ runtests('tests/unit/sim/QuasiHaloReferenceTest.m')  % one test class directly
 
 - `pre-commit` (via `.githooks/`, installed with
   `scripts/install_git_hooks.{sh,ps1}`): end-of-file / trailing-whitespace /
-  YAML checks, then MISS_HIT `mh_style --fix` and `mh_lint` on staged `.m`
-  files. `mh_style --fix` rewrites files, so re-stage after it runs.
-- `pre-push`: `buildtool('test')`.
+  YAML checks, then the coding-standards hooks, MISS_HIT `mh_style --fix`,
+  `mh_lint` and `mh_metric` included. `mh_style --fix` rewrites files, so
+  re-stage after it runs.
+- `pre-push`: `./check.sh` (every hook on every file, then
+  `buildtool clean test` where MATLAB is installed).
 - No hosted CI (MATLAB licensing); hooks are the only automated gate.
 - Run MISS_HIT locally: `pip install miss_hit==0.9.44`, then
   `mh_style --fix <files>` and `mh_lint <files>`.
+
+## Knowledge graph
+
+`graphify-out/graph.json` (git-ignored) maps this repo's MATLAB functions and
+classes and the calls between them, written by
+[mgraph](https://github.com/abinder1/mgraph) in graphify's format. Ask it before
+searching files: `graphify query "..."`, `graphify explain X`,
+`graphify callers X`, `graphify path A B`.
+
+- The git hooks rebuild it in the background after each commit, merge, checkout
+  and rewrite (`mgraph update --background .`, output in
+  `graphify-out/mgraph.log`). Those hook types need a one-time
+  `pre-commit install --hook-type post-commit --hook-type post-merge --hook-type post-checkout --hook-type post-rewrite`.
+  By hand: `mgraph update .`, or `buildtool graph` in MATLAB.
+- Never run `graphify update`, `watch`, `hook install` or `claude install` here.
+  graphify has no MATLAB extractor, so they wipe the graph's MATLAB; the
+  `mgraph guard` Claude Code hook blocks them.
 
 ## Code conventions
 
@@ -112,8 +131,9 @@ runtests('tests/unit/sim/QuasiHaloReferenceTest.m')  % one test class directly
   every Claude Edit or Write and at every commit: `coding-standards` on code
   (ruff with the full coding-standards rules, mypy, MISS_HIT, codespell and
   lessons_check; findings on changed lines block, older ones don't), mdformat
-  and rumdl on Markdown, and tex-fmt on LaTeX (80 columns, whole files; a
-  formatter that rewrote a file means re-read and re-stage it). Its
-  `commit-message` hook runs gitlint on every message (Chris Beams' seven rules,
-  `.gitlint`). Change the checks in coding-standards, never here; upgrade with
-  `pre-commit autoupdate --repo https://github.com/abinder1/coding-standards`.
+  and rumdl on Markdown, check-json and pretty-format-json on JSON, and tex-fmt
+  on LaTeX (80 columns, whole files; a formatter that rewrote a file means
+  re-read and re-stage it). Its `commit-message` hook runs gitlint on every
+  message (Chris Beams' seven rules), with the rules the hook carries. Change
+  the checks in coding-standards, never here; its `pin-check` hook moves the pin
+  to each new release.

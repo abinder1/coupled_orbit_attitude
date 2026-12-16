@@ -3,7 +3,7 @@
 function [parameters, config, state] = syntheticEphemerisInputs()
     % SYNTHETICEPHEMERISINPUTS Scaled synthetic ephemeris, config and state.
     % Requires ephem_integrator/tests/support on the path for the fixture.
-    fixture = refinementPointwiseInputs();
+    fixture = peerFixtureInputs();
     force = emframe.makeForceModel(fixture.constants, [10, 399, 301], true);
     scales = struct('length', 384400, 'time', 375190.258892627);
     parameters = emframe.prepareScaledDynamics(fixture.ephemeris, ...

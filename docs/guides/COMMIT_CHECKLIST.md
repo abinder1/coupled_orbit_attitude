@@ -4,8 +4,12 @@ Use this as a quick pre-flight list before committing.
 
 ## Automated (when hooks are installed)
 
-- `pre-commit`: `mh_style --fix` and `mh_lint` on staged `.m` files
-- `pre-push`: `buildtool('test')`
+- `pre-commit`: the coding-standards hooks on staged files
+- `commit-msg`: gitlint on the commit message
+- `pre-push`: `./check.sh` (every commit hook on every file, then
+  `buildtool clean test`)
+
+[`HOOKS.md`](HOOKS.md) lists what each hook checks.
 
 ## Manual checks
 

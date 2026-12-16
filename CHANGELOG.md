@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- `scripts/test_report.py` reads its page from the new
+  `scripts/test_report_page.html` instead of holding it as a string. The report
+  it writes is unchanged.
 - Added the extended Kalman-Bucy filter for continuous measurements:
   `coa.filter.kalmanBucyFilter` integrates the robust (Clark 1978) form with
   MATLAB ODE solvers, a transient phase (default information form with ode45)

@@ -40,3 +40,8 @@ experiments/tether_filter/ephemeris-truth-config.json
 *.synctex(busy)
 *.synctex.gz(busy)
 *.xdv
+.coverage
+coverage.xml
+
+# Knowledge graph that mgraph writes and the git hooks rebuild
+graphify-out/

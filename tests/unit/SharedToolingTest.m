@@ -1,10 +1,10 @@
 % Copyright (c) 2026 Andrew Binder
 
 classdef SharedToolingTest < matlab.unittest.TestCase
-    % The test report script and MISS_HIT settings are shared with the
-    % emframe submodule (external/ephem_integrator); edit both copies together.
+    % The MISS_HIT settings are shared with the emframe submodule
+    % (external/ephem_integrator); edit both copies together.
     properties (Constant)
-        shared_files = {fullfile('scripts', 'test_report.py'), 'miss_hit.cfg'}
+        shared_files = {'miss_hit.cfg'}
     end
 
     methods (Test)
