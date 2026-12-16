@@ -1,0 +1,146 @@
+% Copyright (c) 2026 Andrew Binder
+
+function fig = plotEndpointMotion(tether, span_days)
+    % PLOTENDPOINTMOTION Endpoint paths of one tether, with a zoom.
+    %   fig = tetherDynamicsSupport.halo.plotEndpointMotion(tether,
+    %   span_days) draws both endpoints of one case in the rotating x-y
+    %   plane over the first span_days. At full scale the 200 km tether is
+    %   far smaller than the path, so the left panel shows the whole arc
+    %   and the right panel zooms in on the highlighted window, where the
+    %   spin of the two masses about their center of mass becomes visible.
+    scale = 1e3;               % Left panel in thousands of km
+    zoom_hours = 2;            % Width of the zoomed time window
+    n_snapshots = 7;
+    cmap = jet(256);
+
+    % tether is one element of cases; keep the first span_days.
+    keep = tether.t_days <= span_days;
+    t = tether.t_days(keep);
+    cw = tether.cw(:, keep);
+    cm = tether.cm(:, keep);
+    in_zoom = t <= zoom_hours / 24;
+
+    fig = figure('Units', 'inches', 'Position', [1, 1, 7.0, 3.5], 'Color', 'w');
+    tl = tiledlayout(fig, 1, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
+
+    % Full-arc view
+    ax1 = nexttile(tl);
+    hold(ax1, 'on');
+    h_cw = plot(ax1, cw(1, :) / scale, cw(2, :) / scale, '-', ...
+                'Color', [0.835, 0.369, 0.000], 'LineWidth', 1.6);
+    h_cm = plot(ax1, cm(1, :) / scale, cm(2, :) / scale, '--', ...
+                'Color', [0.000, 0.447, 0.698], 'LineWidth', 1.6);
+    h_0 = plot(ax1, cw(1, 1) / scale, cw(2, 1) / scale, 'o', 'MarkerSize', 5, ...
+               'MarkerFaceColor', 'k', 'MarkerEdgeColor', 'k');
+    h_f = plot(ax1, cw(1, end) / scale, cw(2, end) / scale, 's', ...
+               'MarkerSize', 5, 'MarkerFaceColor', 'w', 'MarkerEdgeColor', 'k');
+
+    % Translucent highlight marking the zoomed region; the zoom panel's frame
+    % uses the same accent color so the two read as linked. The box bounds
+    % both endpoints over the zoom window, padded by 25%.
+    accent = [0.000, 0.350, 0.150];  % Dark green
+    both = [cw(1:2, in_zoom), cm(1:2, in_zoom)] / scale;
+    lo = min(both, [], 2);
+    hi = max(both, [], 2);
+    pad = 0.25 * max(hi - lo);
+    box_x = [lo(1) - pad, hi(1) + pad, hi(1) + pad, lo(1) - pad];
+    box_y = [lo(2) - pad, lo(2) - pad, hi(2) + pad, hi(2) + pad];
+    h_box = patch(ax1, box_x, box_y, accent, 'FaceAlpha', 0.25, ...
+                  'EdgeColor', accent, 'LineWidth', 1.8);
+    axis(ax1, 'equal');
+    styleAxes(ax1);
+    xlabel(ax1, '$x$ [$10^3$ km]', 'Interpreter', 'latex');
+    ylabel(ax1, '$y$ [$10^3$ km]', 'Interpreter', 'latex');
+    title(ax1, sprintf('Full %g-Day Arc', span_days), 'Interpreter', 'latex');
+    legend(ax1, [h_cw, h_cm, h_0, h_f], ...
+           {'CW', 'CM', '$t = 0$', sprintf('$t = %g$ d', span_days)}, ...
+           'Interpreter', 'latex', 'Location', 'northwest', 'Box', 'off');
+
+    % Zoomed view with endpoint positions sampled and colored by time
+    ax2 = nexttile(tl);
+    hold(ax2, 'on');
+    idx_zoom = find(in_zoom);
+    origin = cw(1:2, 1);  % Offsets keep the tick labels short
+    cw_z = cw(1:2, :) - origin;
+    cm_z = cm(1:2, :) - origin;
+    idx_samples = idx_zoom(round(linspace(1, numel(idx_zoom), n_snapshots)));
+    plot(ax2, cw_z(1, in_zoom), cw_z(2, in_zoom), '-', ...
+         'Color', [0.835, 0.369, 0.000], 'LineWidth', 1.6);
+    plot(ax2, cm_z(1, in_zoom), cm_z(2, in_zoom), '-', ...
+         'Color', [0.000, 0.447, 0.698], 'LineWidth', 1.6);
+    scatter(ax2, cw_z(1, idx_samples), cw_z(2, idx_samples), 28, ...
+            t(idx_samples) * 24, 'o', 'filled');
+    scatter(ax2, cm_z(1, idx_samples), cm_z(2, idx_samples), 28, ...
+            t(idx_samples) * 24, 's', 'filled');
+    plot(ax2, 0, 0, 'o', 'MarkerSize', 5, ...
+         'MarkerFaceColor', 'k', 'MarkerEdgeColor', 'k');
+    axis(ax2, 'equal');
+    % Explicit limits leave a small margin of whitespace around the motion
+    zoom_pts = [cw_z(:, in_zoom), cm_z(:, in_zoom)];
+    zoom_lo = min(zoom_pts, [], 2);
+    zoom_hi = max(zoom_pts, [], 2);
+    margin = 0.08 * max(zoom_hi - zoom_lo);
+    xlim(ax2, [zoom_lo(1) - margin, zoom_hi(1) + margin]);
+    ylim(ax2, [zoom_lo(2) - margin, zoom_hi(2) + margin]);
+    colormap(ax2, cmap);
+    clim(ax2, [0, zoom_hours]);
+    styleAxes(ax2);
+    % The window is tall and narrow, so thin the x ticks to keep labels legible
+    x_step = 200;
+    x_lim = xlim(ax2);
+    xticks(ax2, x_step * (ceil(x_lim(1) / x_step):floor(x_lim(2) / x_step)));
+    ax2.XMinorTick = 'off';
+    xtickangle(ax2, 0);
+    set(ax2, 'XColor', accent, 'YColor', accent, 'LineWidth', 1.8);
+    xlabel(ax2, '$x - x_0$ [km]', 'Interpreter', 'latex');
+    ylabel(ax2, '$y - y_0$ [km]', 'Interpreter', 'latex');
+    title(ax2, sprintf('Zoom: First %g Hours', zoom_hours), ...
+          'Interpreter', 'latex');
+    cb = colorbar(ax2);
+    cb.Label.String = 'Elapsed time [hours]';
+    cb.Label.Interpreter = 'latex';
+    cb.TickLabelInterpreter = 'latex';
+
+    title(tl, 'Tether Endpoints in the CR3BP Rotating Frame', ...
+          'Interpreter', 'latex');
+
+    % Connector lines from the highlighted box to the zoom panel's corners. They
+    % are placed in figure coordinates, so they track the layout at the size the
+    % figure is drawn (re-run if the window is resized).
+    drawnow;
+    p1 = dataToFigure(ax1, [box_x(2), box_x(3)], [box_y(2), box_y(3)]);
+    p2 = dataToFigure(ax2, [1, 1] * min(xlim(ax2)), ylim(ax2));
+    for k = 1:2
+        annotation(fig, 'line', [p1(1, k), p2(1, k)], [p1(2, k), p2(2, k)], ...
+                   'Color', accent, 'LineWidth', 1.2);
+    end
+end
+
+function pts = dataToFigure(ax, x, y)
+    % Map data points to normalized figure coordinates, accounting for the
+    % smaller plot box that "axis equal" leaves inside the axes position.
+    fig = ancestor(ax, 'figure');
+    old_units = fig.Units;
+    fig.Units = 'pixels';
+    fig_size = fig.Position(3:4);
+    fig.Units = old_units;
+
+    % Shrink the inner position to the plot box along whichever side has
+    % spare room, keeping it centered.
+    inner = ax.InnerPosition .* [fig_size, fig_size];
+    x_lim = xlim(ax);
+    y_lim = ylim(ax);
+    data_aspect = diff(y_lim) / diff(x_lim);
+    if inner(4) / inner(3) > data_aspect
+        box_w = inner(3);
+        box_h = box_w * data_aspect;
+    else
+        box_h = inner(4);
+        box_w = box_h / data_aspect;
+    end
+    box_x0 = inner(1) + (inner(3) - box_w) / 2;
+    box_y0 = inner(2) + (inner(4) - box_h) / 2;
+
+    pts = [(box_x0 + (x - x_lim(1)) / diff(x_lim) * box_w) / fig_size(1); ...
+           (box_y0 + (y - y_lim(1)) / diff(y_lim) * box_h) / fig_size(2)];
+end

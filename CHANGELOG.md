@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- `tetherHaloDemo`'s plot functions move to
+  `experiments/tether_dynamics/+tetherDynamicsSupport/+halo`; the script keeps
+  the setup, the propagation and the figure export. Figures are unchanged.
 - The ephemeris-halo run metadata now records bare commit hashes when MATLAB on
   Windows runs a checkout in WSL. `ephemerisHaloSupport.repositoryState` (moved
   out of `runPerigee`) drops cmd.exe's UNC-folder warning, which used to land in
