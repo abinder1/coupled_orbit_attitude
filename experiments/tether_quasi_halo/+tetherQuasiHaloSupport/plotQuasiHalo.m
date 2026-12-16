@@ -36,26 +36,7 @@ function plotQuasiHalo(halo, result, options)
     for tile = 1:4
         ax = nexttile(layout);
         hold(ax, 'on');
-
-        % Retained revolutions colored by time; padding revolutions dashed gray.
-        for k = 1:size(position, 3)
-            p = position(:, :, k);
-            if ismember(k, retained)
-                % A patch with interpolated edge color draws a time-colored line.
-                patch(ax, [p(1, :), NaN], [p(2, :), NaN], [p(3, :), NaN], ...
-                      [days(:, k).', NaN], 'EdgeColor', 'interp', ...
-                      'FaceColor', 'none', 'LineWidth', 1.1);
-            else
-                plot3(ax, p(1, :), p(2, :), p(3, :), '--', ...
-                      'Color', colors.context, 'LineWidth', 0.7);
-            end
-        end
-
-        % Patch points are each segment's first sample.
-        patches = squeeze(position(:, 1, :));
-        plot3(ax, patches(1, :), patches(2, :), patches(3, :), 'o', ...
-              'MarkerSize', 3, 'MarkerFaceColor', colors.ink, ...
-              'MarkerEdgeColor', 'none');
+        drawSegments(ax, position, days, retained, colors);
         plot3(ax, moon(1), moon(2), moon(3), 'o', 'MarkerSize', 7, ...
               'MarkerFaceColor', colors.secondary, 'MarkerEdgeColor', 'w');
         plot3(ax, start(1), start(2), start(3), 'd', 'MarkerSize', 7, ...
@@ -74,11 +55,43 @@ function plotQuasiHalo(halo, result, options)
     end
 
     % One colorbar and one legend serve all four tiles.
-    bar = colorbar(ax);
-    bar.Layout.Tile = 'east';
-    bar.Label.String = 'Days from retained perigee';
+    color_bar = colorbar(ax);
+    color_bar.Layout.Tile = 'east';
+    color_bar.Label.String = 'Days from retained perigee';
+    addLegend(ax, colors);
 
-    % Invisible NaN lines stand in for each element in the legend.
+    tetherQuasiHaloSupport.finishFigure(fig, options, 'quasi_halo');
+end
+
+function drawSegments(ax, position, days_from_perigee, retained, colors)
+    % DRAWSEGMENTS Draw every saved segment and its patch point.
+    % position is [3 x samples x segments] pulsating [d_EM];
+    % days_from_perigee is [samples x segments]; retained lists the retained
+    % segment indices. Retained revolutions are colored by time;
+    % padding revolutions are dashed gray.
+    for k = 1:size(position, 3)
+        p = position(:, :, k);
+        if ismember(k, retained)
+            % A patch with interpolated edge color draws a time-colored line.
+            patch(ax, [p(1, :), NaN], [p(2, :), NaN], [p(3, :), NaN], ...
+                  [days_from_perigee(:, k).', NaN], 'EdgeColor', 'interp', ...
+                  'FaceColor', 'none', 'LineWidth', 1.1);
+        else
+            plot3(ax, p(1, :), p(2, :), p(3, :), '--', ...
+                  'Color', colors.context, 'LineWidth', 0.7);
+        end
+    end
+
+    % Patch points are each segment's first sample.
+    patches = squeeze(position(:, 1, :));
+    plot3(ax, patches(1, :), patches(2, :), patches(3, :), 'o', ...
+          'MarkerSize', 3, 'MarkerFaceColor', colors.ink, ...
+          'MarkerEdgeColor', 'none');
+end
+
+function addLegend(ax, colors)
+    % ADDLEGEND Legend for all four tiles, below them.
+    % Invisible NaN lines drawn in ax stand in for each element.
     blue = colors.series(1, :);
     proxies = [plot(ax, NaN, NaN, '-', 'Color', blue, 'LineWidth', 1.1), ...
                plot(ax, NaN, NaN, '--', 'Color', colors.context, 'LineWidth', 0.7), ...
@@ -93,6 +106,4 @@ function plotQuasiHalo(halo, result, options)
                                'Patch points', 'Moon', 'Tether start'}, ...
                  'Orientation', 'horizontal', 'NumColumns', 5);
     key.Layout.Tile = 'south';
-
-    tetherQuasiHaloSupport.finishFigure(fig, options, 'quasi_halo');
 end
