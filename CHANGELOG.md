@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- `scripts/test_report.py` reads its page from the new
+  `scripts/test_report_page.html` instead of holding it as a string. The report
+  it writes is unchanged.
 - Added `experiments/tether_quasi_halo/`: the tether's center of mass starts on
   the saved DE440 quasi-halo at a chosen ET (default the retained perigee), with
   a chosen spin phase about +z (default along rotating +x). The demo propagates
