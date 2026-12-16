@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- `coa.shooting.pseudoArclength`'s step loop is split into
+  `coa.shooting.internal` helpers (`checkedResidual`, `predictStep`,
+  `polishLanding`, `judgeStep`) and local functions. Its fixed and adaptive fold
+  runs are bit-identical.
 - `coa.shooting.pseudoArclength` no longer has the "nonfinite tangent angle
   metric" rejection: valid input cannot reach it, since both tangents are finite
   and unit in the same metric.
