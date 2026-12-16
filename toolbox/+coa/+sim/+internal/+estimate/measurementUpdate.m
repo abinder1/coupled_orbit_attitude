@@ -1,17 +1,16 @@
 % Copyright (c) 2026 Andrew Binder
 
-function update = measurementUpdate(prior_state, prior_covariance, ...
-                                    truth_state, ...
+function update = measurementUpdate(packed_prior, truth_state, ...
                                     measurement_covariances, config, ...
                                     ephemeris, time)
     % MEASUREMENTUPDATE Simulate one noisy observation and apply the EKF update.
-    % States are pulsating at nondimensional time. update is the ekfUpdate
+    % States are pulsating at nondimensional time. packed_prior is the prior
+    % [x; P(:)] from coa.filter.packStateCovariance. update is the ekfUpdate
     % info struct plus the truth, prior and posterior states, the posterior
     % covariance and the noise Cholesky factor.
     %   Implements eq:pf-simulated-measurement (docs/derivations/pulsating_filter.tex).
     arguments
-        prior_state (18, 1) double
-        prior_covariance (18, 18) double
+        packed_prior (342, 1) double
         truth_state (18, 1) double
         measurement_covariances (1, 1) struct
         config (1, 1) coa.sim.ScenarioConfig
@@ -19,6 +18,7 @@ function update = measurementUpdate(prior_state, prior_covariance, ...
         time (1, 1) double
     end
     import coa.sim.internal.report.reportingJacobian
+    [prior_state, prior_covariance] = coa.filter.unpackStateCovariance(packed_prior);
 
     % The sensors see fixed-scale rotating coordinates, through J.
     sensors = config.measurement_sensors;

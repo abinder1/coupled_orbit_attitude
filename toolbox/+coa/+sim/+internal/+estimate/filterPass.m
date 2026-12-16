@@ -23,7 +23,6 @@ function pass = filterPass(scenario, initial_state, initial_covariance, config, 
         ephemeris (1, 1) struct
     end
     import coa.filter.packStateCovariance
-    import coa.filter.unpackStateCovariance
     import coa.sim.internal.estimate.measurementUpdate
     import coa.sim.internal.estimate.propagateFilter
     import coa.sim.internal.report.reportingUpdate
@@ -52,8 +51,7 @@ function pass = filterPass(scenario, initial_state, initial_covariance, config, 
         % Simulate the measurement from truth, update, and restart from the
         % posterior.
         truth_state = deval(scenario.truth_solution, time);
-        [prior_state, prior_covariance] = unpackStateCovariance(solution.y(:, end));
-        update = measurementUpdate(prior_state, prior_covariance, truth_state, ...
+        update = measurementUpdate(solution.y(:, end), truth_state, ...
                                    measurement_covariances, config, ephemeris, ...
                                    time);
         pass.segments{k} = solution;
