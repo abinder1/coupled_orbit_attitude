@@ -107,10 +107,11 @@ function [path, log, info] = pseudoArclength(residual_fn, unknowns, epsilon, opt
             predicted = previous + step * tangent;
         end
 
+        prediction = struct('previous', previous, 'old_tangent', tangent, ...
+                            'step', step, 'predicted', predicted);
         [corrected, new_tangent, iterations, residual_norm, ...
-         correction_reason, stats] = ...
-            correct(evaluate_fn, previous, tangent, metric, step, predicted, ...
-                    settings);
+         correction_reason, stats] = unpack(correct(evaluate_fn, prediction, ...
+                                                    metric, settings));
         if isempty(correction_reason) && ~landing && ...
                 (epsilon - settings.target) * (corrected(end) - settings.target) <= 0
             % Curvature can move the corrected point across an un-crossed predictor.
@@ -126,10 +127,11 @@ function [path, log, info] = pseudoArclength(residual_fn, unknowns, epsilon, opt
             fraction = (settings.target - epsilon) / (corrected(end) - epsilon);
             step = step * fraction;
             predicted = previous + step * tangent;
+            prediction.step = step;
+            prediction.predicted = predicted;
             [corrected, new_tangent, iterations, residual_norm, ...
-             correction_reason, stats] = ...
-                correct(evaluate_fn, previous, tangent, metric, step, predicted, ...
-                        settings);
+             correction_reason, stats] = unpack(correct(evaluate_fn, prediction, ...
+                                                        metric, settings));
             landing = true;
         end
 
@@ -234,6 +236,17 @@ function [path, log, info] = pseudoArclength(residual_fn, unknowns, epsilon, opt
         [varargout{1:nargout}] = original_residual_fn(varargin{:});
     end
 
+end
+
+function [corrected, tangent, iterations, residual_norm, reason, stats] = ...
+        unpack(result)
+    % Split a correctBordered result into the loop's variables.
+    corrected = result.corrected;
+    tangent = result.tangent;
+    iterations = result.iterations;
+    residual_norm = result.residual_norm;
+    reason = result.reason;
+    stats = result.stats;
 end
 
 function checkSettings(settings, count)
