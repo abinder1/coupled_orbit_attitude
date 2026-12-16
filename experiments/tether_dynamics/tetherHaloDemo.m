@@ -61,7 +61,7 @@ n_samples = 3000;
 %% Case definitions
 
 % Colorblind-safe palette (Okabe-Ito)
-colors = [0.835, 0.369, 0.000; ...  % vermillion: reeling in
+colors = [0.835, 0.369, 0.000; ...  % vermilion: reeling in
           0.000, 0.447, 0.698; ...  % blue: fixed length
           0.000, 0.619, 0.451];     % green: reeling out
 labels = ["Reel in, $\dot{L} = -0.5$ m/s", ...

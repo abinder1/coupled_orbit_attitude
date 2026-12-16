@@ -24,7 +24,7 @@ classdef EphemerisSetupTest < matlab.unittest.TestCase
             import coa.sim.ScenarioConfig
             import coa.sim.prepareEphemeris
 
-            fixture = refinementPointwiseInputs();
+            fixture = peerFixtureInputs();
             data = addDeConstants(fixture);
             config = ScenarioConfig('ephemeris_start_et', 0, 'duration_s', 86400, ...
                                     'length_scale', 384400, ...
@@ -57,7 +57,7 @@ classdef EphemerisSetupTest < matlab.unittest.TestCase
             import coa.sim.ScenarioConfig
             import coa.sim.prepareEphemeris
 
-            data = addDeConstants(refinementPointwiseInputs());
+            data = addDeConstants(peerFixtureInputs());
             config = ScenarioConfig('ephemeris_start_et', 43200.1, ...
                                     'duration_s', 3600.1, ...
                                     'length_scale', 384400, ...
@@ -80,7 +80,7 @@ classdef EphemerisSetupTest < matlab.unittest.TestCase
 
             clearDe440Environment(tc);
             folder = tc.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
-            data = addDeConstants(refinementPointwiseInputs());
+            data = addDeConstants(peerFixtureInputs());
             header = fullfile(folder.Folder, 'header.440');
             ascii = fullfile(folder.Folder, 'records.440');
             save(fullfile(folder.Folder, 'de440.mat'), 'data', 'header', 'ascii');

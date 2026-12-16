@@ -23,9 +23,20 @@ pre-commit run --all-files
 ## Hook behavior
 
 - `pre-commit`: runs `.pre-commit-config.yaml` hooks
-  - `mh_style --fix` on staged `.m` files
-  - `mh_lint` on staged `.m` files
-- `pre-push`: runs `buildtool('test')`
+  - the coding-standards hooks (abinder1/coding-standards) on the changed lines
+    of staged code files: MISS_HIT `mh_style --fix`, `mh_lint` and `mh_metric`
+    on `.m`, ruff and mypy on `.py`, codespell and lessons_check on both
+  - Markdown, LaTeX and the basic file checks, on whole files
+- `commit-msg`: checks the message with gitlint (Chris Beams' seven rules)
+  through the coding-standards `commit-message` hook
+- `pre-push`: runs `./check.sh`, the check script every repo of Andrew's shares:
+  every commit hook on every file, then a fresh MATLAB `buildtool clean test`
+  where MATLAB is installed (it says so where it isn't)
+- `post-commit`, `post-merge`, `post-checkout`, `post-rewrite`: rebuild the
+  mgraph knowledge graph in the background (`mgraph update --background .`).
+  These are not in `.githooks/`: install them once per clone with
+  `pre-commit install --hook-type post-commit --hook-type post-merge --hook-type post-checkout --hook-type post-rewrite`
+  (a Claude Code session does it at its start)
 
 ## Notes
 

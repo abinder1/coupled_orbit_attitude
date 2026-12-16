@@ -7,33 +7,39 @@ repos:
       - id: end-of-file-fixer
       - id: trailing-whitespace
       - id: check-yaml
+      - id: check-added-large-files
+      - id: check-json
+        exclude: (^|/)\.(vscode|devcontainer)/
+      - id: pretty-format-json
+        args: [--autofix, --indent, "2", --no-sort-keys, --no-ensure-ascii]
+        exclude: (^|/)\.(vscode|devcontainer)/
 
-  - repo: local
-    hooks:
-      - id: matlab-style-format
-        name: MATLAB style formatter (MISS_HIT)
-        language: python
-        additional_dependencies:
-          - miss_hit==0.9.44
-        entry: mh_style --fix
-        files: \.m$
-
-      - id: matlab-lint
-        name: MATLAB linter (MISS_HIT)
-        language: python
-        additional_dependencies:
-          - miss_hit==0.9.44
-        entry: mh_lint
-        files: \.m$
   - repo: https://github.com/abinder1/coding-standards
-    rev: edb6ace35cc8eef069219586a25e43eccb6ac7f4  # v1.3.0
+    rev: 964ed2b2ce68811b9e8f3e5f84bf6401d8640003  # v1.15.2
     hooks:
       - id: coding-standards
       - id: commit-message
       - id: markdown-format
       - id: markdown-lint
       - id: pin-check
+      - id: skill-check
   - repo: https://github.com/WGUNDERWOOD/tex-fmt
     rev: v0.5.8
     hooks:
       - id: tex-fmt
+  - repo: local
+    hooks:
+      - id: check-before-push
+        name: check.sh (every check and the tests, before each push)
+        entry: ./check.sh
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+      - id: mgraph-update
+        name: mgraph update (rebuilds the knowledge graph in the background)
+        entry: mgraph update --background .
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [post-commit, post-merge, post-checkout, post-rewrite]
