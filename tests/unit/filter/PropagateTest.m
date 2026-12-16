@@ -122,7 +122,9 @@ classdef PropagateTest < matlab.unittest.TestCase
             P = 1e-5 * eye(18);
             old_fn = @tetheredThreeBodyEkfPropagation;
             old_rhs = @(t, x) old_fn(t, x, eta, reference.rate, free, spring, noise);
-            new_rhs = @(t, x) matchedRhs(t, x, eta, frame, reference, free, noise);
+            model = struct('eta', eta, 'frame', frame, 'reference', reference, ...
+                           'free', free, 'noise', noise);
+            new_rhs = @(t, x) matchedRhs(t, x, model);
             old = ode113(old_rhs, [0, time], [state; P(:)], ...
                          odeset('RelTol', 1e-10, 'AbsTol', 1e-12));
             new = ode113(new_rhs, [0, time], [state; P(:)], ...
@@ -178,12 +180,14 @@ function [state, eta, frame, reference, free, noise] = inputs()
                    'common_acceleration_psd', 2e-7);
 end
 
-function derivative = matchedRhs(time, packed, eta, frame, reference, free, noise)
+function derivative = matchedRhs(time, packed, model)
     % coa.filter.propagate with the reference length advanced in time, matching the
-    % truth model.
+    % truth model. model holds propagate's eta, frame, reference, free and noise.
+    reference = model.reference;
     reference.length = reference.length + time * reference.rate;
     rhs = @coa.filter.propagate;
-    derivative = rhs(time, packed, eta, frame, reference, free, noise);
+    derivative = rhs(time, packed, model.eta, model.frame, reference, model.free, ...
+                     model.noise);
 end
 
 function [measurement, jacobian, covariance] = identityMeasurement(state)
