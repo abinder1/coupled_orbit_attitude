@@ -45,3 +45,7 @@ coverage.xml
 
 # Knowledge graph that mgraph writes and the git hooks rebuild
 graphify-out/
+
+# Python bytecode and pytest's cache (tests/scripts/)
+__pycache__/
+.pytest_cache/
