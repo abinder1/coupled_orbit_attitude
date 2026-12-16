@@ -33,20 +33,21 @@ def parse_tests(path):
         cases = []
         for case in suite.findall("testcase"):
             status, detail = "passed", ""
-            for kind, label in (("failure", "failed"), ("error", "error"),
-                                ("skipped", "skipped")):
+            for kind, label in (("failure", "failed"), ("error", "error"), ("skipped", "skipped")):
                 node = case.find(kind)
                 if node is not None:
                     status = label
-                    detail = (node.get("message") or "") + "\n" + \
-                        (node.text or "")
+                    detail = (node.get("message") or "") + "\n" + (node.text or "")
                     break
-            cases.append({"name": case.get("name", ""), "status": status,
-                          "time": float(case.get("time") or 0),
-                          "detail": detail.strip()})
-        suites.append({"name": suite.get("name", ""),
-                       "time": float(suite.get("time") or 0),
-                       "cases": cases})
+            cases.append(
+                {
+                    "name": case.get("name", ""),
+                    "status": status,
+                    "time": float(case.get("time") or 0),
+                    "detail": detail.strip(),
+                }
+            )
+        suites.append({"name": suite.get("name", ""), "time": float(suite.get("time") or 0), "cases": cases})
     return suites
 
 
@@ -60,34 +61,36 @@ def read_source(path):
 def parse_coverage(path):
     """Return per-file line coverage and the source text for each file."""
     root = ET.parse(path).getroot()
-    source_dirs = [Path(s.text.strip()) for s in root.iter("source")
-                   if s.text and s.text.strip()]
+    source_dirs = [Path(s.text.strip()) for s in root.iter("source") if s.text and s.text.strip()]
     files = []
     for package in root.iter("package"):
         for cls in package.iter("class"):
             relative = cls.get("filename", "")
-            hits = {int(line.get("number")): int(line.get("hits"))
-                    for line in cls.iter("line")}
+            hits = {int(line.get("number")): int(line.get("hits")) for line in cls.iter("line")}
             source = None
             for directory in source_dirs:
                 source = read_source(directory / relative)
                 if source is not None:
                     break
-            files.append({"name": cls.get("name", relative),
-                          "path": relative, "package": package.get("name", ""),
-                          "hits": hits, "source": source})
+            files.append(
+                {
+                    "name": cls.get("name", relative),
+                    "path": relative,
+                    "package": package.get("name", ""),
+                    "hits": hits,
+                    "source": source,
+                }
+            )
     return files
 
 
 def build_data(results_dir):
     tests_path = results_dir / "test-results.xml"
     coverage_path = results_dir / "coverage.xml"
-    data = {"generated": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-            "tests": None, "coverage": None}
+    data = {"generated": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "tests": None, "coverage": None}
     if tests_path.exists():
         data["tests"] = parse_tests(tests_path)
-        data["tests_timestamp"] = datetime.fromtimestamp(
-            tests_path.stat().st_mtime).strftime("%Y-%m-%d %H:%M:%S")
+        data["tests_timestamp"] = datetime.fromtimestamp(tests_path.stat().st_mtime).strftime("%Y-%m-%d %H:%M:%S")
     if coverage_path.exists():
         data["coverage"] = parse_coverage(coverage_path)
     return data
@@ -375,16 +378,14 @@ def write_report(results_dir, output, watch=False):
     page = PAGE.replace("__WATCH__", "true" if watch else "false")
     output.write_text(page.replace("__DATA__", payload), encoding="utf-8")
     # The open page reloads this file to pick up new results in watch mode.
-    output.with_name("report_data.js").write_text(
-        "window.REPORT_DATA = " + payload + ";", encoding="utf-8")
+    output.with_name("report_data.js").write_text("window.REPORT_DATA = " + payload + ";", encoding="utf-8")
     return data
 
 
 def summarize(data, output):
     tests = [c for s in data["tests"] or [] for c in s["cases"]]
     failed = sum(c["status"] in ("failed", "error") for c in tests)
-    print(f"{datetime.now():%H:%M:%S} Wrote {output} "
-          f"({len(tests)} tests, {failed} failing)", flush=True)
+    print(f"{datetime.now():%H:%M:%S} Wrote {output} ({len(tests)} tests, {failed} failing)", flush=True)
 
 
 def watch_results(results_dir, output, interval=1.0):
@@ -407,22 +408,21 @@ def watch_results(results_dir, output, interval=1.0):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--results", type=Path, default=ROOT / "test_results",
-                        help="folder with test-results.xml and coverage.xml")
-    parser.add_argument("--output", type=Path,
-                        help="HTML file to write (default: <results>/report.html)")
-    parser.add_argument("--run", action="store_true",
-                        help="run 'buildtool test' in MATLAB first")
-    parser.add_argument("--open", action="store_true",
-                        help="open the report in the default browser")
-    parser.add_argument("--watch", action="store_true",
-                        help="keep running; the open page updates itself "
-                             "whenever new results are written")
+    parser.add_argument(
+        "--results", type=Path, default=ROOT / "test_results", help="folder with test-results.xml and coverage.xml"
+    )
+    parser.add_argument("--output", type=Path, help="HTML file to write (default: <results>/report.html)")
+    parser.add_argument("--run", action="store_true", help="run 'buildtool test' in MATLAB first")
+    parser.add_argument("--open", action="store_true", help="open the report in the default browser")
+    parser.add_argument(
+        "--watch",
+        action="store_true",
+        help="keep running; the open page updates itself whenever new results are written",
+    )
     args = parser.parse_args()
 
     if args.run:
-        completed = subprocess.run(["matlab", "-batch", "buildtool test"],
-                                   cwd=ROOT)
+        completed = subprocess.run(["matlab", "-batch", "buildtool test"], cwd=ROOT)
         if completed.returncode != 0:
             print("buildtool reported failures; building report anyway.")
 
@@ -436,8 +436,7 @@ def main():
         return
 
     if not any((args.results / name).exists() for name in RESULT_FILES):
-        sys.exit(f"No results found in {args.results}. Run buildtool test "
-                 "or use --run.")
+        sys.exit(f"No results found in {args.results}. Run buildtool test or use --run.")
     summarize(write_report(args.results, output), output)
     if args.open:
         webbrowser.open(output.resolve().as_uri())
