@@ -236,8 +236,8 @@ unless stated. Each function's help ends with
 ```
 
 - `frame = coa.frame.scales(time, parameters)` supplies n̄, n̄_τ and μ, exactly
-  as in `coa.sim.internal.filterDerivative`. f_C = \[v; pulsatingCr3bp(state,
-  mu, frame.rate, frame.rate_dot)\], and f_P =
+  as in `coa.sim.internal.estimate.filterDerivative`. f_C = \[v;
+  pulsatingCr3bp(state, mu, frame.rate, frame.rate_dot)\], and f_P =
   `emframe.dynamics.pulsatingRotating(time, state, parameters)`.
 - `jacobian` (6×6) is computed when `nargout > 1`; `d_depsilon` = f_P − f_C is
   returned when `nargout > 2`.

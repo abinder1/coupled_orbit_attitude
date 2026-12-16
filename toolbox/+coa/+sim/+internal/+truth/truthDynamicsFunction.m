@@ -7,5 +7,5 @@ function rhs = truthDynamicsFunction(config, ephemeris)
         ephemeris (1, 1) struct
     end
     rhs = @(time, state) ...
-        coa.sim.internal.truthDerivative(time, state, config, ephemeris);
+        coa.sim.internal.truth.truthDerivative(time, state, config, ephemeris);
 end

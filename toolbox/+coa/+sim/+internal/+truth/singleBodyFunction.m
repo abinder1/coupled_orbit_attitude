@@ -6,5 +6,5 @@ function rhs = singleBodyFunction(ephemeris)
         ephemeris (1, 1) struct
     end
     rhs = @(time, state) ...
-        coa.sim.internal.singleBodyDerivative(time, state, ephemeris);
+        coa.sim.internal.truth.singleBodyDerivative(time, state, ephemeris);
 end

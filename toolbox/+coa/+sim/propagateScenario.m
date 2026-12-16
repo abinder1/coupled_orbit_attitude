@@ -11,8 +11,8 @@ function scenario = propagateScenario(initial_state, config, ephemeris)
         config (1, 1) coa.sim.ScenarioConfig
         ephemeris (1, 1) struct
     end
-    import coa.sim.internal.propagateTruth
-    import coa.sim.internal.truthDynamicsFunction
+    import coa.sim.internal.truth.propagateTruth
+    import coa.sim.internal.truth.truthDynamicsFunction
 
     rhs = truthDynamicsFunction(config, ephemeris);
     scenario.truth_solution = propagateTruth(initial_state, ...

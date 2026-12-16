@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- `coa.sim.internal` is split by role into `+truth` (truth and single-body
+  dynamics, rendezvous), `+estimate` (filter dynamics, filter pass, measurement
+  update, process noise), `+initial` (initial states, covariance, tether
+  reference) and `+report` (history, endpoints, NEES blocks, reporting frame).
+  Error IDs and behavior are unchanged.
 - Python tests for `scripts/test_report.py` in `tests/scripts/` (100% branch
   coverage), run by `./check.sh`; they also check that the page keeps its two
   placeholders. `pytest.ini` keeps pytest to `tests/`.

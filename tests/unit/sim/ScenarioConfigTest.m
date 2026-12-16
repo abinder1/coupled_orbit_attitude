@@ -36,7 +36,7 @@ classdef ScenarioConfigTest < matlab.unittest.TestCase
 
             tc.verifyEqual(config.duration, config.duration_s / config.time_scale);
             tc.verifyEqual(config.process_noise, ...
-                           coa.sim.internal.calibratedProcessNoise(config));
+                           coa.sim.internal.estimate.calibratedProcessNoise(config));
         end
 
         function overridesPersistAfterBaseChanges(tc)
@@ -85,8 +85,8 @@ classdef ScenarioConfigTest < matlab.unittest.TestCase
             % Check that sim functions require scenario config.
             config = struct('length_scale', 1, 'time_scale', 1);
 
-            tc.verifyError(@() coa.sim.internal.calibratedProcessNoise(config), ...
-                           ?MException);
+            noise_fn = @() coa.sim.internal.estimate.calibratedProcessNoise(config);
+            tc.verifyError(noise_fn, ?MException);
         end
 
     end

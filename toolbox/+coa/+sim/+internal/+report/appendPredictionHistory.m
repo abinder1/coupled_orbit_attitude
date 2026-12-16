@@ -3,7 +3,7 @@
 function history = appendPredictionHistory(history, time, packed, truth, config, ...
                                            ephemeris)
     % APPENDPREDICTIONHISTORY Append reported errors and 1-sigma bounds.
-    %   history = coa.sim.internal.appendPredictionHistory(history, time, ...
+    %   history = coa.sim.internal.report.appendPredictionHistory(history, time, ...
     %       packed, truth, config, ephemeris)
     % packed is 342xN [x; P(:)] pulsating and truth is 18xN pulsating, at the
     % 1xN nondimensional times. Errors (estimate - truth) are signed
@@ -18,7 +18,7 @@ function history = appendPredictionHistory(history, time, packed, truth, config,
         config (1, 1) coa.sim.ScenarioConfig
         ephemeris (1, 1) struct
     end
-    import coa.sim.internal.reportingJacobian
+    import coa.sim.internal.report.reportingJacobian
 
     state_error = packed(1:18, :) - truth;
     variance = zeros(18, numel(time));

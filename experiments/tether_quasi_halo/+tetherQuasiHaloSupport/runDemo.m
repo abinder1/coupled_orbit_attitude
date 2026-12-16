@@ -52,9 +52,9 @@ function result = runDemo(options)
                                                           frame.separation_rate);
 
     % The truth dynamics carry a payload as body 3; park it on body 2, as
-    % coa.sim.internal.rendezvousState does before the payload is placed.
-    rotating = coa.sim.internal.initialTetherState(config, parameters);
-    tether = coa.sim.internal.pulsatingTetherState(rotating, parameters);
+    % coa.sim.internal.truth.rendezvousState does before the payload is placed.
+    rotating = coa.sim.internal.initial.initialTetherState(config, parameters);
+    tether = coa.sim.internal.initial.pulsatingTetherState(rotating, parameters);
     [positions, velocities] = coa.util.splitState(tether);
     initial = coa.util.joinState([positions, positions(:, 2)], ...
                                  [velocities, velocities(:, 2)]);

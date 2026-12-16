@@ -18,7 +18,7 @@ function update = measurementUpdate(prior_state, prior_covariance, ...
         ephemeris (1, 1) struct
         time (1, 1) double
     end
-    import coa.sim.internal.reportingJacobian
+    import coa.sim.internal.report.reportingJacobian
 
     % The sensors see fixed-scale rotating coordinates, through J.
     sensors = config.measurement_sensors;

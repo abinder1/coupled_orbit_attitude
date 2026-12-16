@@ -2,7 +2,7 @@
 
 function noise = calibratedProcessNoise(config)
     % CALIBRATEDPROCESSNOISE Process-noise PSDs calibrated to the four-hour case.
-    %   noise = coa.sim.internal.calibratedProcessNoise(config)
+    %   noise = coa.sim.internal.estimate.calibratedProcessNoise(config)
     % Physical units are m^2/s^3; convert to fixed-scaled solver units.
     % The constants come from the model-mismatch calibration in the cited
     % equations; recalibrate them if the scenario changes.

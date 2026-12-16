@@ -66,10 +66,10 @@ classdef TruthPropagationTest < matlab.unittest.TestCase
         function pulsatingTruthMatchesRotatingTrajectoryAndRendezvous(tc)
             % Check that pulsating truth matches rotating trajectory and rendezvous.
             import coa.sim.propagateScenario
-            import coa.sim.internal.initialTetherState
-            import coa.sim.internal.makeInitialState
-            import coa.sim.internal.propagateTruth
-            import coa.sim.internal.rendezvousState
+            import coa.sim.internal.initial.initialTetherState
+            import coa.sim.internal.initial.makeInitialState
+            import coa.sim.internal.truth.propagateTruth
+            import coa.sim.internal.truth.rendezvousState
 
             [parameters, config] = syntheticScenarioInputs();
 
@@ -110,7 +110,7 @@ classdef TruthPropagationTest < matlab.unittest.TestCase
 
         function pulsatingInitializationPreservesPhysicalSpinAndRate(tc)
             % Check that pulsating initialization preserves physical spin and rate.
-            import coa.sim.internal.makeInitialState
+            import coa.sim.internal.initial.makeInitialState
 
             [parameters, config] = syntheticScenarioInputs();
             config.tether_length_rate = -0.001;
@@ -137,9 +137,9 @@ classdef TruthPropagationTest < matlab.unittest.TestCase
 
         function pulsatingTruthUsesTimeAndKeepsPayloadIndependent(tc)
             % Check that pulsating truth uses time and keeps payload independent.
-            import coa.sim.internal.makeInitialState
-            import coa.sim.internal.singleBodyFunction
-            import coa.sim.internal.truthDynamicsFunction
+            import coa.sim.internal.initial.makeInitialState
+            import coa.sim.internal.truth.singleBodyFunction
+            import coa.sim.internal.truth.truthDynamicsFunction
 
             [parameters, config] = syntheticScenarioInputs();
             initial = makeInitialState(config, parameters);
@@ -168,7 +168,7 @@ classdef TruthPropagationTest < matlab.unittest.TestCase
 
         function initialTetherSpinUsesActualFrameRate(tc)
             % Check that initial tether spin uses actual frame rate.
-            import coa.sim.internal.initialTetherState
+            import coa.sim.internal.initial.initialTetherState
 
             [parameters, config, ~] = syntheticEphemerisInputs();
             config.length_scale = 384400;
@@ -200,9 +200,9 @@ classdef TruthPropagationTest < matlab.unittest.TestCase
 
         function rejectsIncompleteRendezvousAndTruthPropagation(tc)
             % Check that it rejects incomplete rendezvous and truth propagation.
-            import coa.sim.internal.propagateFilter
-            import coa.sim.internal.propagateTruth
-            import coa.sim.internal.rendezvousState
+            import coa.sim.internal.estimate.propagateFilter
+            import coa.sim.internal.truth.propagateTruth
+            import coa.sim.internal.truth.rendezvousState
 
             warning_id = 'MATLAB:ode113:IntegrationTolNotMet';
             fixture = matlab.unittest.fixtures.SuppressedWarningsFixture(warning_id);

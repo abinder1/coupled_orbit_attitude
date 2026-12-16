@@ -12,7 +12,7 @@ function rotating = reportingStates(time, states, ephemeris)
         states (18, :) double {mustBeReal, mustBeFinite}
         ephemeris (1, 1) struct
     end
-    import coa.sim.internal.reportingJacobian
+    import coa.sim.internal.report.reportingJacobian
 
     if size(states, 2) ~= numel(time)
         error('coa:sim:reportingStates:SampleCount', ...

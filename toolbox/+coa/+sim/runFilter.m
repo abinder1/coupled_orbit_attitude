@@ -8,7 +8,7 @@ function filter_run = runFilter(scenario, initial_state, ...
     % history at n evenly spaced times per update interval (default 31),
     % endpoints included. ephemeris is coa.sim.loadEphemeris output.
     % filter_run has fields history (errors and 1-sigma bounds in km and m/s,
-    % see coa.sim.internal.appendPredictionHistory), updates (per-update
+    % see coa.sim.internal.report.appendPredictionHistory), updates (per-update
     % results in fixed-scale rotating coordinates), and final_state and
     % final_covariance at the end of the scenario, also rotating.
     arguments
@@ -19,15 +19,15 @@ function filter_run = runFilter(scenario, initial_state, ...
         ephemeris (1, 1) struct
         options.samples_per_interval (1, 1) double {mustBeIntegerAtLeastTwo} = 31
     end
-    import coa.sim.internal.appendPredictionHistory
+    import coa.sim.internal.report.appendPredictionHistory
 
-    pass = coa.sim.internal.filterPass(scenario, initial_state, ...
-                                       initial_covariance, config, ephemeris);
+    pass = coa.sim.internal.estimate.filterPass(scenario, initial_state, ...
+                                                initial_covariance, config, ephemeris);
     samples_per_interval = options.samples_per_interval;
 
     % Prediction history: samples of each propagation segment, then the
     % posterior at its measurement time.
-    filter_run.history = coa.sim.internal.emptyHistory();
+    filter_run.history = coa.sim.internal.report.emptyHistory();
     times = config.measurement_times;
     previous_time = 0;
     for k = 1:numel(times)
@@ -66,7 +66,7 @@ function filter_run = runFilter(scenario, initial_state, ...
     end
 
     % Report the end-of-scenario estimate in fixed-scale rotating coordinates.
-    J = coa.sim.internal.reportingJacobian(config.duration, ephemeris);
+    J = coa.sim.internal.report.reportingJacobian(config.duration, ephemeris);
     [final_state, final_covariance] = ...
         coa.filter.unpackStateCovariance(pass.final_packed);
     filter_run.final_state = J * final_state;

@@ -13,8 +13,8 @@ function [state, covariance, factor] = makeInitialEstimate(config, ephemeris)
         config (1, 1) coa.sim.ScenarioConfig
         ephemeris (1, 1) struct
     end
-    import coa.sim.internal.initialCovariance
-    import coa.sim.internal.makeInitialState
+    import coa.sim.internal.initial.initialCovariance
+    import coa.sim.internal.initial.makeInitialState
 
     state = makeInitialState(config, ephemeris);
     [rotating_covariance, rotating_factor] = initialCovariance(config);

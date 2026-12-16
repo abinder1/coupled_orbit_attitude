@@ -6,7 +6,7 @@ function derivative = truthDerivative(time, state, config, ephemeris)
     % ephemeris gravity instead of the CR3BP.
 
     frame = coa.frame.scales(time, ephemeris);
-    reference = coa.sim.internal.tetherReference(time, config);
+    reference = coa.sim.internal.initial.tetherReference(time, config);
     free = @(t, x) coa.orbit.ephemerisPulsatingAcceleration(t, x, ephemeris);
     propagate = @coa.tether.threeBodyRhs;
     derivative = propagate(time, state, config.mass_2_fraction, frame, ...

@@ -23,9 +23,9 @@ classdef FilterRunTest < matlab.unittest.TestCase
         function pulsatingEstimateAndFilterUseScaledFrame(tc)
             % Check that pulsating estimate and filter use scaled frame.
             import coa.sim.makeInitialEstimate
-            import coa.sim.internal.calibratedProcessNoise
-            import coa.sim.internal.filterDynamicsFunction
-            import coa.sim.internal.initialCovariance
+            import coa.sim.internal.estimate.calibratedProcessNoise
+            import coa.sim.internal.estimate.filterDynamicsFunction
+            import coa.sim.internal.initial.initialCovariance
 
             % The pulsating covariance maps back to the rotating one through J,
             % with position-velocity cross terms from the separation rate.
@@ -59,9 +59,9 @@ classdef FilterRunTest < matlab.unittest.TestCase
         function pulsatingMeasurementUpdateAndStatisticsAreFrameInvariant(tc)
             % Check that pulsating measurement update and statistics are frame
             % invariant.
-            import coa.sim.internal.measurementUpdate
-            import coa.sim.internal.reportingJacobian
-            import coa.sim.internal.reportingUpdate
+            import coa.sim.internal.estimate.measurementUpdate
+            import coa.sim.internal.report.reportingJacobian
+            import coa.sim.internal.report.reportingUpdate
 
             % A rotating prior and covariance, expressed in pulsating terms.
             [parameters, config, rotating_truth] = syntheticEphemerisInputs();
@@ -119,9 +119,9 @@ classdef FilterRunTest < matlab.unittest.TestCase
         function reportingUsesCompleteTimeDependentCovariance(tc)
             % Check that reporting uses complete time dependent covariance.
             import coa.sim.reportingStates
-            import coa.sim.internal.appendPredictionHistory
-            import coa.sim.internal.emptyHistory
-            import coa.sim.internal.reportingJacobian
+            import coa.sim.internal.report.appendPredictionHistory
+            import coa.sim.internal.report.emptyHistory
+            import coa.sim.internal.report.reportingJacobian
 
             % A fully correlated covariance, so dropping cross terms would show.
             [parameters, config, state] = syntheticEphemerisInputs();
@@ -171,7 +171,7 @@ classdef FilterRunTest < matlab.unittest.TestCase
             import coa.sim.propagateScenario
             import coa.sim.runFilter
             import coa.sim.runMonteCarlo
-            import coa.sim.internal.reportingJacobian
+            import coa.sim.internal.report.reportingJacobian
 
             [parameters, config] = syntheticScenarioInputs();
             config.measurement_sensors = ["dsn_range_rate", "gnss_position"];
