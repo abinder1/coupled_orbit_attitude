@@ -23,6 +23,8 @@ function derivative = ...
         accel_fn (1, 1) function_handle
         process_noise (1, 1) struct
     end
+    % An ODE right-hand side: (time, packed) plus the model it is bound to.
+    %| pragma Justify(metric, "parameters", "ODE right-hand side");
 
     % Unlike coa.filter.processNoise, the common PSD is required here.
     validateattributes(process_noise.common_acceleration_psd, {'double'}, ...
