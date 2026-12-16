@@ -13,6 +13,7 @@ before changing public behavior.
 | `toolbox/+coa/`                  | Production code. Namespaces `coa.frame`, `coa.orbit` (free-body accelerations), `coa.tether` (tether models), `coa.meas`, `coa.filter` (propagation and updates), `coa.sim`, `coa.util`.                                                                                          |
 | `tests/unit/<package>/`          | `matlab.unittest` class tests mirroring the toolbox packages (plus `experiments/`).                                                                                                                                                                                               |
 | `tests/support/`                 | Shared test fixtures (e.g. `syntheticScenarioInputs`); tests add it to the path.                                                                                                                                                                                                  |
+| `tests/scripts/`                 | Python tests of `scripts/test_report.py` (pytest; `pytest.ini` keeps pytest to `tests/`).                                                                                                                                                                                         |
 | `tests/reference/`               | Independent reference implementations that tests compare against (e.g. the fixed-scale `tetheredThreeBodyEkfPropagation`); not used by production code.                                                                                                                           |
 | `docs/derivations/`              | LaTeX derivations (`main.tex` + topic files, `.bib`s). `nomenclature.tex` is the symbol ↔ code-name ↔ units source of truth.                                                                                                                                                      |
 | `docs/guides/`                   | Markdown guides: `toolbox.md`, `ephemeris_setup.md`, `pulsating_filter_math.md` and `ephemeris_halo_homotopy.md` (equation-to-code maps for `pulsating_filter.tex` and `ephemeris_halo_homotopy.tex`), `test_report.md`, `developer_setup.md`, `HOOKS.md`, `COMMIT_CHECKLIST.md`. |
@@ -46,6 +47,8 @@ runtests('tests/unit/sim/QuasiHaloReferenceTest.m')  % one test class directly
   measured on `toolbox/` only). HTML report:
   `python scripts/test_report.py --open` (`--watch` for live updates, `--run` to
   run MATLAB first).
+- Python tests: `python -m pytest` (needs `pytest`; `./check.sh` also needs
+  `pytest-cov` and `diff-cover`).
 - MATLAB may not be available in every environment (e.g. cloud sessions). If you
   cannot run tests, say so explicitly rather than implying they passed.
 

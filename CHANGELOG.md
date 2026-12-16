@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Python tests for `scripts/test_report.py` in `tests/scripts/` (100% branch
+  coverage), run by `./check.sh`; they also check that the page keeps its two
+  placeholders. `pytest.ini` keeps pytest to `tests/`.
 - `scripts/test_report.py` reads its page from the new
   `scripts/test_report_page.html` instead of holding it as a string. The report
   it writes is unchanged.

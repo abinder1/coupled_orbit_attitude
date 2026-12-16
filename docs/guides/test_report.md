@@ -68,7 +68,8 @@ only code under `toolbox/` is measured.
 ## Files
 
 The script lives in `scripts/`, beside `test_report_page.html`, the page it
-fills in; emframe keeps no copy. Everything in `test_results/` (`report.html`,
-`report_data.js` and the XML results) is regenerated and git-ignored.
-`buildtool clean` deletes only the two XML result files; the report files remain
-until the next run of the script overwrites them.
+fills in; emframe keeps no copy. Its Python tests are in `tests/scripts/` and
+run with `python -m pytest` (and in `./check.sh`). Everything in `test_results/`
+(`report.html`, `report_data.js` and the XML results) is regenerated and
+git-ignored. `buildtool clean` deletes only the two XML result files; the report
+files remain until the next run of the script overwrites them.

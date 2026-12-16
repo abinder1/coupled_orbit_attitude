@@ -11,9 +11,12 @@ pwsh scripts/install_git_hooks.ps1
 2. Install `pre-commit` for formatter + linter hooks:
 
 ```powershell
-py -m pip install --user pre-commit
+py -m pip install --user pre-commit pytest pytest-cov diff-cover
 py -m pre_commit run --all-files
 ```
+
+`pytest`, `pytest-cov` and `diff-cover` run the Python tests in
+`tests/scripts/`, which `./check.sh` (the pre-push hook) needs.
 
 The MATLAB pre-commit pipeline is defined in `.pre-commit-config.yaml` (the
 coding-standards hook) and uses:
