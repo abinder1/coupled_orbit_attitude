@@ -393,7 +393,8 @@ patches = coa.shooting.unpackVariables(variables, template)
   and retry behavior in §8.4–8.5; keep `"fixed"` mode and the progress callback.
   Adaptive mode becomes the default only in that step, after the Step 8
   fixed-step gate.
-- **Test** `tests/unit/shooting/PseudoArclengthTest.m`:
+- **Test** `tests/unit/shooting/PseudoArclengthTest.m` (since split into
+  `PseudoArclengthPathTest.m` and `PseudoArclengthStepControlTest.m`):
   - The scalar fold toy 𝒢(z, ε) = ε − 4z(1−z), started at (0, 0) with target −1,
     is traversed. With the specified positive-ε initial tangent, the path passes
     the fold at z = ½, continues when ψ_ε changes sign, and lands on ε = −1.
@@ -708,7 +709,7 @@ attempt, including landing and rejected attempts.
   preserve progress reporting on accepted and rejected attempts. Keep the
   existing predictor and corrected-point crossing checks for landing.
 
-### 8.6 Tests (in `PseudoArclengthTest.m`)
+### 8.6 Tests (in `PseudoArclengthTest.m`, since split in two)
 
 - **Circular-style flat path** (a linear toy requiring zero or one correction):
   the step doubles each time up to `max_step`, and the path lands exactly on the
