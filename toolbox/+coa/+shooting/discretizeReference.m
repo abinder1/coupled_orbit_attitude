@@ -67,11 +67,20 @@ function patches = discretizeReference(halo_state, period, revolutions, ...
               'Reference integration did not reach the target Kepler time.');
     end
 
-    % Sample every patch epoch from whichever pass covers it.
+    % Patches are equally spaced in solver time, from the start to the event.
     epochs = linspace(start_time, solution.xe(end), count);
-    samples = zeros(7, count);
-    sampled = false(1, count);
-    for j = 1:k
+    samples = samplePatches(solutions(1:k), epochs);
+    patches = struct('states', samples(1:6, :), 'epochs', epochs, ...
+                     'durations', diff(epochs), 'kepler_times', samples(7, :), ...
+                     'start_time', start_time);
+end
+
+function samples = samplePatches(solutions, epochs)
+    % Sample every patch epoch from whichever integration pass covers it:
+    % the 7-by-n augmented states (pulsating state, then Kepler time).
+    samples = zeros(7, numel(epochs));
+    sampled = false(size(epochs));
+    for j = 1:numel(solutions)
         selected = epochs >= solutions{j}.x(1) & epochs <= solutions{j}.x(end);
         if any(selected)
             samples(:, selected) = deval(solutions{j}, epochs(selected));
@@ -82,10 +91,6 @@ function patches = discretizeReference(halo_state, period, revolutions, ...
         error('coa:shooting:discretizeReference:SamplingFailed', ...
               'The integration solutions did not cover all requested patch epochs.');
     end
-
-    patches = struct('states', samples(1:6, :), 'epochs', epochs, ...
-                     'durations', diff(epochs), 'kepler_times', samples(7, :), ...
-                     'start_time', start_time);
 end
 
 function derivative = referenceDerivative(time, augmented, parameters)
