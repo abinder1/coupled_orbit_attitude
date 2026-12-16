@@ -90,6 +90,15 @@ classdef EphemerisHaloSupportTest < matlab.unittest.TestCase
             tc.verifyGreaterThan(frame.position_m(1), 0);
         end
 
+        function repositoryStateReadsThisCheckout(tc)
+            % The revision is a bare commit hash, even when cmd.exe warns
+            % about a UNC current folder (MATLAB on Windows, repo in WSL).
+            root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
+            [revision, dirty] = ephemerisHaloSupport.repositoryState(root);
+            tc.verifyMatches(revision, '^[0-9a-f]{40}$');
+            tc.verifyClass(dirty, 'logical');
+        end
+
         function validateCostChecksEveryPathPoint(tc)
             % The weighted cost passes at the reference and fails past the limit.
             [~, options, patches] = paddedFixture(tc);

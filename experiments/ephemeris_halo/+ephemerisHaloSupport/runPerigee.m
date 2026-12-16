@@ -161,8 +161,9 @@ function metadata = makeMetadata(data, corrected_halo, perigee, options)
     % perigee holds the anchor's et (ET TDB, s) and tau (solver time).
     root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
     emframe_root = fullfile(root, 'external', 'ephem_integrator');
-    [coa_revision, coa_dirty] = repositoryState(root);
-    [emframe_revision, emframe_dirty] = repositoryState(emframe_root);
+    [coa_revision, coa_dirty] = ephemerisHaloSupport.repositoryState(root);
+    [emframe_revision, emframe_dirty] = ...
+        ephemerisHaloSupport.repositoryState(emframe_root);
     [~, header_name, header_ext] = fileparts(data.header_path);
     [~, record_name, record_ext] = fileparts(data.records_path);
     metadata = struct('coa_revision', coa_revision, 'coa_dirty', coa_dirty, ...
@@ -174,22 +175,6 @@ function metadata = makeMetadata(data, corrected_halo, perigee, options)
                       'halo_info', corrected_halo.info, ...
                       'perigee_et', perigee.et, 'perigee_tau', perigee.tau, ...
                       'search_start_et', options.search_start_et);
-end
-
-function [revision, dirty] = repositoryState(folder)
-    % HEAD revision of a Git checkout and whether it has uncommitted changes.
-    [status, revision] = system(sprintf('git -C "%s" rev-parse HEAD', folder));
-    if status ~= 0
-        error('ephemerisHaloSupport:runPerigee:GitFailed', ...
-              'Could not identify repository revision: %s', revision);
-    end
-    revision = strtrim(revision);
-    [status, changes] = system(sprintf('git -C "%s" status --porcelain', folder));
-    if status ~= 0
-        error('ephemerisHaloSupport:runPerigee:GitFailed', ...
-              'Could not inspect repository status: %s', changes);
-    end
-    dirty = ~isempty(strtrim(changes));
 end
 
 function product = makeDataProduct(result, validation, parameters, scales, options)

@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- The ephemeris-halo run metadata now records bare commit hashes when MATLAB on
+  Windows runs a checkout in WSL. `ephemerisHaloSupport.repositoryState` (moved
+  out of `runPerigee`) drops cmd.exe's UNC-folder warning, which used to land in
+  `coa_revision` and `emframe_revision` and mark both checkouts dirty, and lets
+  git read a checkout another user owns, which used to stop the run.
 - `coa.sim.runMonteCarlo` takes the initial estimate as one struct with fields
   `state`, `covariance` and `factor` (the outputs of
   `coa.sim.makeInitialEstimate`) instead of three arguments. Results are
