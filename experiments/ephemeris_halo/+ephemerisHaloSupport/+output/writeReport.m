@@ -10,7 +10,17 @@ function writeReport(result, reference, validation, metadata, options)
         error('ephemerisHaloSupport:writeReport:OpenFailed', '%s', message);
     end
     cleanup = onCleanup(@() fclose(file));
-    log = result.log;
+    writeOutcome(file, result, reference, validation, metadata, options);
+    writeChecks(file, validation);
+    writeAssessment(file, validation, options);
+    writeFigureLinks(file, options);
+    writeReproducibility(file, result, metadata, options);
+    clear cleanup;
+end
+
+function writeOutcome(file, result, reference, validation, metadata, options)
+    % WRITEOUTCOME Title and Outcome section: convergence, validation, cost, timing.
+    attempt_log = result.log;
     variables = coa.shooting.packVariables(reference);
     final = coa.shooting.packVariables(result.patches);
     delta = final - variables;
@@ -33,9 +43,9 @@ function writeReport(result, reference, validation, metadata, options)
     fprintf(file, '- Perigee ET/TDB: `%.9f` s past J2000; anchor error %.6g s.\n', ...
             metadata.perigee_et, anchor_error_s);
     fprintf(file, '- %d accepted steps, %d rejected/refined attempts, ', ...
-            numel(result.path) - 1, sum(~log.accepted));
+            numel(result.path) - 1, sum(~attempt_log.accepted));
     fprintf(file, '%d attempt residual evaluations; %.1f s elapsed.\n', ...
-            sum(log.residual_evaluations), metadata.elapsed_seconds);
+            sum(attempt_log.residual_evaluations), metadata.elapsed_seconds);
     fprintf(file, '- Final weighted cost: %.12g; maximum absolute shooting ', cost);
     fprintf(file, 'variable displacement: %.12g (mixed solver units).\n\n', ...
             norm(delta, Inf));
@@ -48,6 +58,10 @@ function writeReport(result, reference, validation, metadata, options)
                    '(%s %.12g; within: %d).\n\n'], ...
             validation.cost.maximum, cost_label, validation.cost.limit, ...
             validation.cost.passed);
+end
+
+function writeChecks(file, validation)
+    % WRITECHECKS Independent numerical checks and the per-patch continuity table.
     fprintf(file, '## Independent numerical checks\n\n');
     fprintf(file, '| Measure | Result |\n|---|---:|\n');
     fprintf(file, ['| Maximum segment state defect ', ...
@@ -81,6 +95,10 @@ function writeReport(result, reference, validation, metadata, options)
                 validation.segment_error(k), validation.segment_position_m(k));
     end
     fprintf(file, '\n');
+end
+
+function writeAssessment(file, validation, options)
+    % WRITEASSESSMENT Assessment and limitations section.
     fprintf(file, '## Assessment and limitations\n\n');
     if validation.passed
         fprintf(file, ['The corrected arcs meet the stated coarse continuity and ', ...
@@ -100,6 +118,10 @@ function writeReport(result, reference, validation, metadata, options)
                    'granule-edge sensitivity is not assessed until Step 11, ', ...
                    'and other starting epochs are deferred to Step 12.\n\n'], ...
             options.padding_before, padding_after, options.retained_revolutions);
+end
+
+function writeFigureLinks(file, options)
+    % WRITEFIGURELINKS Figures and data section: links to the run's files.
     fprintf(file, '## Figures and data\n\n');
     fprintf(file, '- [Continuation diagnostics](path.png)\n');
     fprintf(file, '  ([vector PDF](path.pdf))\n');
@@ -114,6 +136,10 @@ function writeReport(result, reference, validation, metadata, options)
         fprintf(file, '- [Accepted-step snapshots](continuation-frames/)\n');
     end
     fprintf(file, '- [Console transcript](console.log)\n\n');
+end
+
+function writeReproducibility(file, result, metadata, options)
+    % WRITEREPRODUCIBILITY Reproducibility section: revisions, data and settings.
     fprintf(file, '## Reproducibility\n\n');
     fprintf(file, '- COA revision: `%s` (dirty: %d).\n', ...
             metadata.coa_revision, metadata.coa_dirty);
@@ -139,5 +165,4 @@ function writeReport(result, reference, validation, metadata, options)
             options.continuation.initial_step);
     fprintf(file, ['- The MAT file contains weights, full continuation log, ', ...
                    'patches, dense trajectories, solver options and metadata.\n']);
-    clear cleanup;
 end
