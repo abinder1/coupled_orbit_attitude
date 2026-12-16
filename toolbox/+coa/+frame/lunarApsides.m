@@ -33,9 +33,27 @@ function [perigee_times, apogee_times] = lunarApsides(parameters, time_window)
               'parameters.ephemeris.moon must be a function handle.');
     end
 
+    moon_fn = parameters.ephemeris.moon;
+    times = scanGrid(time_window, ephemerisTimeScale(parameters.ephemeris));
+    radial = zeros(size(times));
+    for k = 1:numel(times)
+        radial(k) = radialRate(moon_fn, times(k));
+    end
+
+    % Apsides between grid points, then any grid point exactly on one.
+    [perigee_times, apogee_times] = refineCrossings(moon_fn, times, radial);
+    [grid_perigees, grid_apogees] = classifyGridRoots(moon_fn, times, radial);
+    perigee_times = sort([perigee_times, grid_perigees]);
+    apogee_times = sort([apogee_times, grid_apogees]);
+end
+
+function time_scale = ephemerisTimeScale(ephemeris)
+    % EPHEMERISTIMESCALE Seconds per solver time unit; 1 when unscaled (ET s).
+    %   ephemeris.scales, when present, must be a scalar struct whose time
+    %   field is a finite positive scalar.
     time_scale = 1;
-    if isfield(parameters.ephemeris, 'scales')
-        scales = parameters.ephemeris.scales;
+    if isfield(ephemeris, 'scales')
+        scales = ephemeris.scales;
         if ~isstruct(scales) || ~isscalar(scales) || ~isfield(scales, 'time')
             error('coa:frame:lunarApsides:InvalidScales', ...
                   'Ephemeris scales must contain a time scale in seconds.');
@@ -45,7 +63,12 @@ function [perigee_times, apogee_times] = lunarApsides(parameters, time_window)
                            mfilename, 'parameters.ephemeris.scales.time');
         time_scale = scales.time;
     end
+end
 
+function times = scanGrid(time_window, time_scale)
+    % SCANGRID Evenly spaced scan times at most half a day apart.
+    %   time_window is [start, stop] and time_scale is seconds per solver
+    %   unit; times is a strictly increasing row in solver time.
     % 43200 s is half a day, short against the ~27.5-day anomalistic month.
     spacing = 43200 / time_scale;
     span = time_window(2) - time_window(1);
@@ -60,21 +83,19 @@ function [perigee_times, apogee_times] = lunarApsides(parameters, time_window)
         error('coa:frame:lunarApsides:UnrepresentableGrid', ...
               'The half-day scan grid cannot be represented in solver time.');
     end
+end
 
-    radial = zeros(size(times));
-    for k = 1:numel(times)
-        radial(k) = radialRate(parameters.ephemeris.moon, times(k));
-    end
-
-    % Refine each strict sign change between grid points with fzero.
+function [perigee_times, apogee_times] = refineCrossings(moon_fn, times, radial)
+    % REFINECROSSINGS Refine each strict sign change of radial with fzero.
+    %   radial holds R'*V at times; a rise through zero is a perigee and a
+    %   fall an apogee. Outputs are 1-by-k rows in scan order.
     perigee_times = zeros(1, 0);
     apogee_times = zeros(1, 0);
     for k = 1:numel(times) - 1
         if (radial(k) < 0 && radial(k + 1) > 0) || ...
                 (radial(k) > 0 && radial(k + 1) < 0)
             [root, ~, exitflag] = ...
-                fzero(@(time) radialRate(parameters.ephemeris.moon, time), ...
-                      times(k:k + 1));
+                fzero(@(time) radialRate(moon_fn, time), times(k:k + 1));
             if exitflag <= 0 || ~isfinite(root)
                 error('coa:frame:lunarApsides:RootFailure', ...
                       'A lunar apsis root could not be refined.');
@@ -86,12 +107,17 @@ function [perigee_times, apogee_times] = lunarApsides(parameters, time_window)
             end
         end
     end
+end
 
-    % A grid point that lands exactly on a root: classify it by its
-    % neighbors, or by the analytic slope at a window endpoint.
+function [perigee_times, apogee_times] = classifyGridRoots(moon_fn, times, radial)
+    % CLASSIFYGRIDROOTS Classify grid points that land exactly on a root.
+    %   An interior point is classified by its neighbors' signs, a window
+    %   endpoint by the analytic slope of R'*V. Outputs are 1-by-k rows.
+    perigee_times = zeros(1, 0);
+    apogee_times = zeros(1, 0);
     for k = find(radial == 0)
         if k == 1 || k == numel(times)
-            [~, slope] = radialRate(parameters.ephemeris.moon, times(k));
+            [~, slope] = radialRate(moon_fn, times(k));
         elseif radial(k - 1) < 0 && radial(k + 1) > 0
             slope = 1;
         elseif radial(k - 1) > 0 && radial(k + 1) < 0
@@ -105,9 +131,6 @@ function [perigee_times, apogee_times] = lunarApsides(parameters, time_window)
             apogee_times(end + 1) = times(k);
         end
     end
-
-    perigee_times = sort(perigee_times);
-    apogee_times = sort(apogee_times);
 end
 
 function [value, derivative] = radialRate(moon_fn, time)
