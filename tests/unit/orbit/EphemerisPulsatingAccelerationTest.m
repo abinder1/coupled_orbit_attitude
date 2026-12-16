@@ -32,7 +32,7 @@ classdef EphemerisPulsatingAccelerationTest < matlab.unittest.TestCase
             pulsating = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
             to_rotating = @emframe.orbit.pulsatingToRotating;
             to_pulsating_accel = @emframe.orbit.rotatingToPulsatingAcceleration;
-            fixture = refinementPointwiseInputs();
+            fixture = peerFixtureInputs();
             physical_force = emframe.makeForceModel(fixture.constants, ...
                                                     [10, 399, 301], true);
             unit_scales = struct('length', 1, 'time', 1);

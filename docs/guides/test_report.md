@@ -67,8 +67,7 @@ only code under `toolbox/` is measured.
 
 ## Files
 
-The script lives in `scripts/` (an identical copy is in emframe's `scripts/`;
-`SharedToolingTest` fails if they differ). Everything in `test_results/`
-(`report.html`, `report_data.js` and the XML results) is regenerated and
-git-ignored. `buildtool clean` deletes only the two XML result files; the report
-files remain until the next run of the script overwrites them.
+The script lives in `scripts/`; emframe keeps no copy. Everything in
+`test_results/` (`report.html`, `report_data.js` and the XML results) is
+regenerated and git-ignored. `buildtool clean` deletes only the two XML result
+files; the report files remain until the next run of the script overwrites them.
