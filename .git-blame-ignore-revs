@@ -6,3 +6,6 @@ b74bfff11770fd0e8a14677613da8f9cb8a74212
 
 # Format test_report.py with ruff
 c8451288586494f5f30f436459f290d18f5db8ea
+
+# Format the Kalman-Bucy notes at 80 columns
+d5a28adb54fd0ee0dfeea561c63426e2d4165023
