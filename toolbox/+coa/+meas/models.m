@@ -52,18 +52,6 @@ function [h, dh_dstate, noise_cov] = models(state, sensors, meas_covs)
     %                             and r2 - r1 (2 rows)
     %       gnss_position         Lunar PN&T/GNSS position of r1, r2, r3
     %                             (9 rows)
-    %
-    %   Each group is a list of observations in sensorTable below. An
-    %   observation applies one primitive of this package (angles, range,
-    %   rangeRate, angularSize or pnt) to linear selections of the state,
-    %   input_k = S_k * state, so its Jacobian is sum_k dz/dinput_k * S_k; it
-    %   names the meas_covs field of its noise. To add a group, add its
-    %   observations to sensorTable, append its name to coa.meas.sensorNames,
-    %   and add its metadata to coa.meas.groups in the same order.
-    %
-    %   Sensor numbers in the group comments below are the rows of the sensor
-    %   table (tab:sensor_list) in docs/derivations/ekf_equations.tex, which lists
-    %   the groups in this order.
     %   Implements eq:pf-sensor-group-jacobians (docs/derivations/pulsating_filter.tex).
     arguments
         state (18, 1) double {mustBeFinite}
@@ -77,9 +65,16 @@ function [h, dh_dstate, noise_cov] = models(state, sensors, meas_covs)
     end
     compute_jacobian = nargout > 1;
 
-    table = sensorTable();
-    groups = coa.meas.groups(sensors);
+    [h, dh_dstate, noise_cov] = stackGroups(coa.meas.groups(sensors), state, ...
+                                            meas_covs, compute_jacobian);
+end
 
+function [h, dh_dstate, noise_cov] = stackGroups(groups, state, meas_covs, ...
+                                                 compute_jacobian)
+    % STACKGROUPS Stack the selected groups' measurements, Jacobian and noise.
+    %   groups comes from coa.meas.groups; meas_covs is empty when noise is
+    %   not requested, and dh_dstate rows are zero unless compute_jacobian.
+    table = sensorTable();
     h = zeros(0, 1);
     dh_dstate = zeros(0, 18);
     noise_cov = zeros(0, 0);
@@ -107,8 +102,14 @@ function [h, dh_dstate, noise_cov] = models(state, sensors, meas_covs)
 end
 
 %% Sensor table
-% Sensor numbers are the rows of tab:sensor_list in
-% docs/derivations/ekf_equations.tex.
+% Each group is a list of observations. An observation applies one primitive
+% of this package (angles, range, rangeRate, angularSize or pnt) to linear
+% selections of the state, input_k = S_k * state, so its Jacobian is
+% sum_k dz/dinput_k * S_k; it names the meas_covs field of its noise. To add
+% a group, add its observations to sensorTable, append its name to
+% coa.meas.sensorNames, and add its metadata to coa.meas.groups in the same
+% order. Sensor numbers in the comments are the rows of tab:sensor_list in
+% docs/derivations/ekf_equations.tex, which lists the groups in this order.
 
 function table = sensorTable()
     % Observations of each group, in coa.meas.sensorNames order.
