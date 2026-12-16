@@ -8,6 +8,14 @@
             "command": "cd \"$CLAUDE_PROJECT_DIR\" || exit 0; if command -v pre-commit >/dev/null; then pre-commit install --hook-type pre-commit --hook-type commit-msg --hook-type pre-push >/dev/null 2>&1; pre-commit install-hooks >/dev/null 2>&1; else echo 'note: pre-commit is not installed, so edits and commits are not checked (pip install pre-commit)'; fi; echo 'Coding standards (abinder1/coding-standards): load the coding-standards skill before writing code; its Lessons are binding. pre-commit checks every Edit, Write and commit: ruff, mypy, MISS_HIT, codespell and lessons_check on code (fix what they report on lines you changed), mdformat and rumdl on Markdown, tex-fmt on LaTeX (80 columns); a formatter that rewrote a file means re-read it. Offer Andrew #lesson tags after each finished piece of work and at the end of the session (TAGS.md).'"
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" || exit 0; command -v pre-commit >/dev/null || exit 0; pre-commit install --hook-type post-commit --hook-type post-merge --hook-type post-checkout --hook-type post-rewrite >/dev/null 2>&1  # mgraph: keep graphify-out/ current after commits, merges, checkouts, rebases"
+          }
+        ]
       }
     ],
     "PostToolUse": [
