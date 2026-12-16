@@ -75,7 +75,10 @@ classdef PropagateTest < matlab.unittest.TestCase
                             'stiffness', reference.stiffness, ...
                             'damping', reference.damping);
             old_fn = @tetheredThreeBodyEkfPropagation;
-            old = old_fn(0.3, [rotating; P(:)], eta, 0, free, spring, noise);
+            old_model = struct('mass_2_fraction', eta, 'tether_length_rate', 0, ...
+                               'accel_fn', free, 'spring_damper', spring, ...
+                               'process_noise', noise);
+            old = old_fn(0.3, [rotating; P(:)], old_model);
             fixed_noise = reshape(old(19:end), 18, 18);
             new_fn = @coa.filter.propagate;
             new = new_fn(0.3, [state; P(:)], eta, frame, reference, free, noise);
@@ -121,7 +124,11 @@ classdef PropagateTest < matlab.unittest.TestCase
                             'damping', reference.damping);
             P = 1e-5 * eye(18);
             old_fn = @tetheredThreeBodyEkfPropagation;
-            old_rhs = @(t, x) old_fn(t, x, eta, reference.rate, free, spring, noise);
+            old_model = struct('mass_2_fraction', eta, ...
+                               'tether_length_rate', reference.rate, ...
+                               'accel_fn', free, 'spring_damper', spring, ...
+                               'process_noise', noise);
+            old_rhs = @(t, x) old_fn(t, x, old_model);
             model = struct('eta', eta, 'frame', frame, 'reference', reference, ...
                            'free', free, 'noise', noise);
             new_rhs = @(t, x) matchedRhs(t, x, model);

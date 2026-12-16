@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- The test reference `tetheredThreeBodyEkfPropagation` takes
+  `(normalized_time, packed_state, model)`, with `mass_2_fraction`,
+  `tether_length_rate`, `accel_fn`, `spring_damper` and optional `process_noise`
+  as `model` fields, and is split into state and covariance local functions. Its
+  outputs are bit-identical.
 - `tetherSpringDamperAccelDemo`'s configuration, integration, printed table and
   plots move to
   `experiments/tether_dynamics/+tetherDynamicsSupport/+springDamper`; the script
