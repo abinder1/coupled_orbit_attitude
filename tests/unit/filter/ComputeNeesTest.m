@@ -43,6 +43,11 @@ classdef ComputeNeesTest < matlab.unittest.TestCase
             covariance = repmat(eye(4), [1, 1, 3, 2]);
             valid = struct('rows', 1:4);
 
+            for bad_errors = {zeros(2, 3, 4, 2), zeros(0, 3, 4), zeros(2, 0, 4)}
+                calculate = @() coa.filter.computeNees(bad_errors{1}, covariance, valid);
+
+                tc.verifyError(calculate, 'coa:filter:computeNees:InvalidErrors');
+            end
             tc.verifyError(@() coa.filter.computeNees(errors, eye(4), valid), ...
                            'coa:filter:computeNees:SizeMismatch');
             tc.verifyError(@() coa.filter.computeNees(errors, covariance, struct()), ...
