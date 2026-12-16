@@ -11,9 +11,10 @@
 
 1. **[2026-12-15] Cloud sessions have no MATLAB**
 
-   Do instead: there, change only Python, docs and config. Put every `.m` logic
-   change in a plan plus a laptop warm-start prompt, and keep the pull request a
-   draft until `buildtool clean test` has passed on the laptop.
+   Do instead: there, make no `.m` logic change (a comment-only edit is fine).
+   Put every `.m` logic change in a plan plus a laptop warm-start prompt, and
+   keep the pull request a draft until `buildtool clean test` has passed on the
+   laptop.
 
 2. **[2026-12-15] The commit hook hides old findings (changed lines only)**
 
@@ -31,9 +32,10 @@
 
 1. **[2026-12-15] Installing hooks both ways runs every hook twice**
 
-   Do instead: in a fresh clone use one of `scripts/install_git_hooks.sh` or
-   `pre-commit install --hook-type pre-commit --hook-type commit-msg --hook-type pre-push`,
-   never both (the second keeps the first as `.legacy` and runs it too).
+   Do instead: a Claude Code session already installs the hooks through
+   pre-commit when it starts, so never also run `scripts/install_git_hooks.sh`
+   in a clone Claude uses: pre-commit keeps the script's copies as `.legacy` and
+   runs them too. `ls .git/hooks/*.legacy` shows a clone that has both.
 
 2. **[2026-12-15] A shallow cloud clone tracks only main**
 

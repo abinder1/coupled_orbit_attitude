@@ -2,7 +2,8 @@
 
 Reads the JUnit test results and Cobertura coverage produced by
 ``buildtool test`` and writes one self-contained HTML file (no network or
-third-party packages needed).
+third-party packages needed). The page it fills in is
+``test_report_page.html``, beside this script.
 
 Usage (from the project root):
     python scripts/test_report.py                 # write report.html
@@ -19,9 +20,10 @@ import sys
 import time
 import webbrowser
 
-# The XML read here is written by this machine's own buildtool run, never by an
-# outside source, so the standard-library parser is safe and the report keeps
-# needing no third-party packages (hence the S405 and S314 exemptions).
+# The XML read here is expected to be this machine's own buildtool output (the
+# default --results folder), not a file from an outside source. On that basis
+# the standard-library parser stays, so the report keeps needing no third-party
+# packages (hence the S405 and S314 exemptions).
 import xml.etree.ElementTree as ET  # noqa: S405
 from datetime import datetime
 from pathlib import Path
@@ -46,7 +48,6 @@ def parse_tests(path):
                     detail = (node.get("message") or "") + "\n" + (node.text or "")
                     break
 
-            # A test with no time attribute counts as zero seconds.
             cases.append(
                 {
                     "name": case.get("name", ""),

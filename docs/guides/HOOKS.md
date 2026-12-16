@@ -23,10 +23,10 @@ pre-commit run --all-files
 ## Hook behavior
 
 - `pre-commit`: runs `.pre-commit-config.yaml` hooks
-  - the coding-standards hooks (abinder1/coding-standards: MISS_HIT
-    `mh_style --fix`, `mh_lint` and `mh_metric` on the changed lines of staged
-    `.m` files, ruff and mypy on staged `.py` files, codespell and lessons_check
-    on both, plus Markdown, LaTeX and the basic file checks)
+  - the coding-standards hooks (abinder1/coding-standards) on the changed lines
+    of staged code files: MISS_HIT `mh_style --fix`, `mh_lint` and `mh_metric`
+    on `.m`, ruff and mypy on `.py`, codespell and lessons_check on both
+  - Markdown, LaTeX and the basic file checks, on whole files
 - `commit-msg`: checks the message with gitlint (Chris Beams' seven rules)
   through the coding-standards `commit-message` hook
 - `pre-push`: runs `./check.sh`, the check script every repo of Andrew's shares:
