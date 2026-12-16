@@ -4,6 +4,7 @@ function plan = buildfile
     %   buildtool          -> setup, check, test (default)
     %   buildtool test     -> same as above
     %   buildtool clean    -> delete the XML test and coverage results in test_results/
+    %   buildtool graph    -> rebuild the knowledge graph (mgraph update)
     % check runs the Code Analyzer on toolbox/; test runs every test under
     % tests/ with coverage of toolbox/.
     % Requires MATLAB R2024a or later.
@@ -31,4 +32,13 @@ function setupTask(~)
     addpath(fullfile(root, "toolbox"), ...
             fullfile(root, "experiments", "tether_filter"), ...
             fullfile(root, "external", "ephem_integrator", "toolbox"));
+end
+
+function graphTask(~)
+    % Rebuild the mgraph knowledge graph in graphify-out/ if it is out of date.
+    root = fileparts(mfilename("fullpath"));
+    status = system("mgraph update """ + root + """");
+    if status ~= 0
+        error("buildfile:graph", "mgraph update failed (exit code %d).", status);
+    end
 end

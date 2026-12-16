@@ -15,7 +15,7 @@ repos:
         exclude: (^|/)\.(vscode|devcontainer)/
 
   - repo: https://github.com/abinder1/coding-standards
-    rev: 267ecab1a5e46513febb713b3a6fa79f2c491ea4  # v1.8.0
+    rev: de5282ff9cc45cba0f17016d581967ed88d0a16f  # v1.14.0
     hooks:
       - id: coding-standards
       - id: commit-message
@@ -36,3 +36,10 @@ repos:
         pass_filenames: false
         always_run: true
         stages: [pre-push]
+      - id: mgraph-update
+        name: mgraph update (rebuilds the knowledge graph in the background)
+        entry: mgraph update --background .
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [post-commit, post-merge, post-checkout, post-rewrite]
