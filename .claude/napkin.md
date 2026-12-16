@@ -51,19 +51,27 @@
 
 ## Shell & Command Reliability
 
-1. **[2026-12-15] Installing hooks both ways runs every hook twice**
+1. **[2026-12-16] No hooks and no graph when pre-commit is off PATH at start**
+
+   Do instead: the session-start hook quietly skips installing hooks when
+   `pre-commit` is not on PATH (it lives in `~/.venvs/cs/bin`). At session start
+   check `ls .git/hooks/post-commit graphify-out/graph.json`. If either is
+   missing, run the hook's `pre-commit install --hook-type ...` line with that
+   venv on PATH, then `mgraph update .`, and query the graph before grepping.
+
+2. **[2026-12-15] Installing hooks both ways runs every hook twice**
 
    Do instead: a Claude Code session already installs the hooks through
    pre-commit when it starts, so never also run `scripts/install_git_hooks.sh`
    in a clone Claude uses: pre-commit keeps the script's copies as `.legacy` and
    runs them too. `ls .git/hooks/*.legacy` shows a clone that has both.
 
-2. **[2026-12-15] A shallow cloud clone tracks only main**
+3. **[2026-12-15] A shallow cloud clone tracks only main**
 
    Do instead: `git remote set-branches --add origin <branch>`, then
    `git fetch --depth=200 origin <branch>`.
 
-3. **[2026-12-16] Windows MATLAB on a WSL checkout**
+4. **[2026-12-16] Windows MATLAB on a WSL checkout**
 
    Do instead: give a worktree MATLAB reads a real submodule checkout, not a
    symlink (MATLAB cannot follow WSL symlinks). Git called from MATLAB needs
