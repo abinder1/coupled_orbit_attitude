@@ -65,22 +65,8 @@ function [unknowns, info] = newtonCorrect(residual_fn, unknowns, epsilon, option
             break
         end
 
-        % Backtracking line search: accept the first halving that does not
-        % increase the residual infinity norm.
-        accepted = false;
-        for halvings = 0:10
-            candidate = unknowns + correction / 2^halvings;
-            if all(isfinite(candidate))
-                trial = residual_fn(candidate, epsilon);
-                validateattributes(trial, {'double'}, ...
-                                   {'real', 'finite', 'size', size(unknowns)}, ...
-                                   mfilename, 'trial residual');
-                if norm(trial, Inf) <= residual_norm
-                    accepted = true;
-                    break
-                end
-            end
-        end
+        [candidate, accepted] = lineSearch(residual_fn, unknowns, correction, ...
+                                           epsilon, residual_norm);
         if ~accepted
             reason = 'line search failed after 10 halvings';
             break
@@ -92,4 +78,24 @@ function [unknowns, info] = newtonCorrect(residual_fn, unknowns, epsilon, option
                   'residual_history', history(1:iteration + 1), ...
                   'converged', converged, 'reason', reason, ...
                   'final_residual', residual_norm, 'step_norm', step_norm);
+end
+
+function [candidate, accepted] = lineSearch(residual_fn, unknowns, correction, ...
+                                            epsilon, residual_norm)
+    % Backtracking line search: accept the first of up to 10 halvings of the
+    % Newton correction that does not increase the residual infinity norm.
+    accepted = false;
+    for halvings = 0:10
+        candidate = unknowns + correction / 2^halvings;
+        if all(isfinite(candidate))
+            trial = residual_fn(candidate, epsilon);
+            validateattributes(trial, {'double'}, ...
+                               {'real', 'finite', 'size', size(unknowns)}, ...
+                               mfilename, 'trial residual');
+            if norm(trial, Inf) <= residual_norm
+                accepted = true;
+                return
+            end
+        end
+    end
 end
