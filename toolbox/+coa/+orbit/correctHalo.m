@@ -30,18 +30,11 @@ function [state_0, period, info] = correctHalo(guess, period_guess, mu, options)
     % half-period crossing.
     state_0 = [guess(1); 0; guess(3); 0; guess(5); 0];
     half_period = period_guess / 2;
-    solver_options = odeset('AbsTol', 1e-13, 'RelTol', 1e-13);
     residual_history = nan(max_iterations + 1, 1);
     residual_norm = Inf;
 
     for iteration = 0:max_iterations
-        augmented_initial = [state_0; reshape(eye(6), [], 1)];
-        solution = ode113(@(time, augmented) ...
-                          stateAndStmDerivative(time, augmented, mu), ...
-                          [0, half_period], augmented_initial, solver_options);
-        augmented_final = solution.y(:, end);
-        state_half = augmented_final(1:6);
-        stm_half = reshape(augmented_final(7:end), 6, 6);
+        [state_half, stm_half] = propagateHalfPeriod(state_0, half_period, mu);
         residual = state_half([2, 4, 6]);
         residual_norm = norm(residual, Inf);
         residual_history(iteration + 1) = residual_norm;
@@ -82,7 +75,22 @@ function [state_0, period, info] = correctHalo(guess, period_guess, mu, options)
           max_iterations, residual_norm);
 end
 
+function [state_half, stm_half] = propagateHalfPeriod(state_0, half_period, mu)
+    % PROPAGATEHALFPERIOD CR3BP state and 6x6 STM at the half-period.
+    %   state_0 is the 6-by-1 rotating initial state; returns the state and
+    %   state transition matrix after half_period (nondimensional).
+    solver_options = odeset('AbsTol', 1e-13, 'RelTol', 1e-13);
+    augmented_initial = [state_0; reshape(eye(6), [], 1)];
+    solution = ode113(@(time, augmented) ...
+                      stateAndStmDerivative(time, augmented, mu), ...
+                      [0, half_period], augmented_initial, solver_options);
+    augmented_final = solution.y(:, end);
+    state_half = augmented_final(1:6);
+    stm_half = reshape(augmented_final(7:end), 6, 6);
+end
+
 function derivative = stateAndStmDerivative(~, augmented, mu)
+    % STATEANDSTMDERIVATIVE Rate of [state; STM(:)] in the CR3BP.
     state = augmented(1:6);
     stm = reshape(augmented(7:end), 6, 6);
     [acceleration, da_dp, da_dv] = coa.orbit.cr3bp(state, mu);
