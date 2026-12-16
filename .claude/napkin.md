@@ -35,6 +35,20 @@
    options count as one input), and count help comments in the 80-line function
    limit; trim help that repeats the `arguments` block before splitting code.
 
+5. **[2026-12-16] Refactor output checks need every figure property**
+
+   Do instead: snapshot figures with get() of every object (drop graphics
+   handles and `*Fcn`/`*Callback`, which change run to run) and compare with
+   `isequaln`; a short property list missed a LineWidth change. Compare PNGs by
+   pixels, not bytes, and expect the three tetherFilterDemo prediction-history
+   PNGs to differ by a few pixels between runs of the same commit.
+
+6. **[2026-12-16] MISS_HIT syntax limits**
+
+   Do instead: write name-value calls as quoted `"name", value` pairs
+   (`mh_style` rejects `name=value`), and put a `%| pragma Justify(metric, ...)`
+   line after the `arguments` block (before it, MISS_HIT fails to parse).
+
 ## Shell & Command Reliability
 
 1. **[2026-12-15] Installing hooks both ways runs every hook twice**
@@ -48,6 +62,14 @@
 
    Do instead: `git remote set-branches --add origin <branch>`, then
    `git fetch --depth=200 origin <branch>`.
+
+3. **[2026-12-16] Windows MATLAB on a WSL checkout**
+
+   Do instead: give a worktree MATLAB reads a real submodule checkout, not a
+   symlink (MATLAB cannot follow WSL symlinks). Git called from MATLAB needs
+   `-c safe.directory=*` (Windows git refuses WSL-owned checkouts), and its
+   `system()` output starts with cmd.exe's UNC-folder warning: strip it, as
+   `ephemerisHaloSupport.repositoryState` does.
 
 ## User Directives
 
