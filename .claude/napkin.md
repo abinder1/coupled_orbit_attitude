@@ -16,13 +16,20 @@
    keep the pull request a draft until `buildtool clean test` has passed on the
    laptop.
 
-2. **[2026-12-15] The commit hook hides old findings (changed lines only)**
+2. **[2026-12-16] A clone without submodules fails `./check.sh`**
+
+   SharedToolingTest compares `miss_hit.cfg` with emframe's copy in
+   `external/ephem_integrator`, which is empty until the submodule is fetched.
+   Do instead: clone with `git clone --recurse-submodules`, or run
+   `git submodule update --init --recursive` in a clone that lacks it.
+
+3. **[2026-12-15] The commit hook hides old findings (changed lines only)**
 
    Do instead: to see every finding, install coding-standards
    (`pip install git+https://github.com/abinder1/coding-standards`) and run
    `cs-hook --whole-files $(git ls-files '*.py' '*.m')`.
 
-3. **[2026-12-15] pin-check rewrites an older pin in every fresh checkout**
+4. **[2026-12-15] pin-check rewrites an older pin in every fresh checkout**
 
    Do instead: commit the pin move first, so `./check.sh` passes on a clean
    worktree of each later commit. It asks GitHub once a day: delete
