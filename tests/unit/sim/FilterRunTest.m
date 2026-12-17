@@ -62,10 +62,10 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             covariances = coa.meas.covariances(1, 1);
 
             % Replaying one stream gives both updates the same measurement noise.
-            stream = useSeededGlobalStream(tc, 12);
+            stream = RandStream("mt19937ar", "Seed", 12);
             prior = coa.filter.packStateCovariance(J \ rotating_prior, ...
                                                    (J \ rotating_P) / J');
-            update = measurementUpdate(prior, J \ rotating_truth, ...
+            update = measurementUpdate(stream, prior, J \ rotating_truth, ...
                                        covariances, config, parameters, time);
             reset(stream);
             fixed = fixedFrameUpdate(stream, rotating_prior, rotating_P, ...
@@ -168,15 +168,19 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             config.measurement_sensors = ["dsn_range_rate", "gnss_position"];
             config.ekf_iterations = 1;
             config.measurement_times = [0.001, 0.002];
-            useSeededGlobalStream(tc, 11);
             [state, covariance, factor] = makeInitialEstimate(config, parameters);
             scenario = propagateScenario(state, config, parameters);
-            filter_run = runFilter(scenario, state, covariance, config, parameters, ...
-                                   'samples_per_interval', 3);
+
+            % All the noise comes from this stream; the global one stays as it was.
+            stream = RandStream("mt19937ar", "Seed", 11);
+            global_before = rng;
+            filter_run = runFilter(stream, scenario, state, covariance, config, ...
+                                   parameters, 'samples_per_interval', 3);
             initial = struct('state', state, 'covariance', covariance, ...
                              'factor', factor);
-            result = runMonteCarlo(scenario, initial, filter_run, config, ...
+            result = runMonteCarlo(stream, scenario, initial, filter_run, config, ...
                                    parameters, 'run_count', 2);
+            tc.verifyEqual(rng, global_before);
             tc.verifySize(result.errors, [2, 2, 18]);
             tc.verifyTrue(all(isfinite(result.nees), 'all'));
             tc.verifyFalse(isfield(result, 'nis'));
@@ -193,14 +197,6 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         end
 
     end
-end
-
-function stream = useSeededGlobalStream(tc, seed)
-    % Make a seeded stream the global one until the test ends. The coa.sim
-    % code under test draws its noise from the global stream.
-    stream = RandStream("mt19937ar", "Seed", seed);
-    previous = RandStream.setGlobalStream(stream);
-    tc.addTeardown(@RandStream.setGlobalStream, previous);
 end
 
 function update = fixedFrameUpdate(stream, prior_state, prior_covariance, ...

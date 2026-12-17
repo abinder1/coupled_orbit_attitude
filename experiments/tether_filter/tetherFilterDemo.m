@@ -43,11 +43,13 @@ import tetherFilterDemoSupport.*
 import tetherFilterDemoSupport.plots.*
 import tetherFilterDemoSupport.reports.*
 
-% A fixed seed makes the sampled estimates and noise repeatable.
-rng(1, 'twister');
-
 config = coa.sim.ScenarioConfig();
 options = demoOptions();
+
+% One seeded stream draws every sampled estimate and all measurement noise,
+% so a run repeats exactly; the seed is printed with the results.
+stream = RandStream("mt19937ar", "Seed", options.random_seed);
+fprintf('Random seed: %d (mt19937ar)\n', options.random_seed);
 local_config = fullfile(experiment_folder, 'ephemeris-truth-config.json');
 parameters = coa.sim.loadEphemeris(config, local_config);
 preparePlotOutput(options);
@@ -63,9 +65,9 @@ plotTruthTrajectory(scenario, config, parameters, options);
 
 % Truth is the nominal initial condition; each trial's estimate is a sample
 % drawn around it with the initial covariance.
-sampled_state = coa.sim.perturbInitialState(initial_state, initial_factor);
-filter_run = coa.sim.runFilter(scenario, sampled_state, initial_covariance, config, ...
-                               parameters, 'samples_per_interval', ...
+sampled_state = coa.sim.perturbInitialState(stream, initial_state, initial_factor);
+filter_run = coa.sim.runFilter(stream, scenario, sampled_state, initial_covariance, ...
+                               config, parameters, 'samples_per_interval', ...
                                options.plot_samples_per_interval);
 reportFilterRun(filter_run, config);
 plotPredictionHistory(filter_run.history, config, options);
@@ -76,8 +78,8 @@ fprintf(['\nReference filter run complete. Starting %d Monte Carlo ' ...
          'runs...\n'], options.monte_carlo_runs);
 initial = struct('state', initial_state, 'covariance', initial_covariance, ...
                  'factor', initial_factor);
-monte_carlo = coa.sim.runMonteCarlo(scenario, initial, filter_run, config, ...
-                                    parameters, ...
+monte_carlo = coa.sim.runMonteCarlo(stream, scenario, initial, filter_run, ...
+                                    config, parameters, ...
                                     'run_count', options.monte_carlo_runs, ...
                                     'nees_confidence', options.nees_confidence);
 fprintf('Monte Carlo runs complete. Generating reports and visualizations...\n');

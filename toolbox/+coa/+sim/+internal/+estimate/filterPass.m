@@ -1,13 +1,14 @@
 % Copyright (c) 2026 Andrew Binder
 
-function pass = filterPass(scenario, initial_state, initial_covariance, config, ...
-                           parameters)
+function pass = filterPass(stream, scenario, initial_state, initial_covariance, ...
+                           config, parameters)
     % FILTERPASS Run the EKF once against the scenario truth.
-    %   pass = coa.sim.internal.estimate.filterPass(scenario, initial_state, ...
+    %   pass = coa.sim.internal.estimate.filterPass(stream, scenario, initial_state, ...
     %       initial_covariance, config, parameters)
     % propagates the pulsating state and covariance to each measurement time,
     % simulates the observation and applies the EKF update, then coasts from
-    % the last update to the end of the scenario. pass has fields
+    % the last update to the end of the scenario. The measurement noise comes
+    % from stream, a RandStream. pass has fields
     %   segments      1x(K+1) cell of ode113 solutions; segments{k} ends at
     %                 measurement k and segments{K+1} coasts to the end (empty
     %                 when the last measurement is at the end)
@@ -16,6 +17,7 @@ function pass = filterPass(scenario, initial_state, initial_covariance, config, 
     %   final_packed  [x; P(:)] at the end of the scenario
     % coa.sim.runFilter and coa.sim.runMonteCarlo share this loop.
     arguments
+        stream (1, 1) RandStream
         scenario (1, 1) struct
         initial_state (18, 1) double
         initial_covariance (18, 18) double
@@ -52,7 +54,7 @@ function pass = filterPass(scenario, initial_state, initial_covariance, config, 
         % Simulate the measurement from truth, update, and restart from the
         % posterior.
         truth_state = deval(scenario.truth_solution, time);
-        update = measurementUpdate(solution.y(:, end), truth_state, ...
+        update = measurementUpdate(stream, solution.y(:, end), truth_state, ...
                                    measurement_covariances, config, parameters, ...
                                    time);
         pass.segments{k} = solution;
