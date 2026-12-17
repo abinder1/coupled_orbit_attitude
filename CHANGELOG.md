@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- The `coding-standards` commit hook runs with `--whole-files`: a finding
+  anywhere in a staged code file blocks the commit, not only one on a changed
+  line. The repo was swept clean first.
 - `scripts/test_report.py --run` and the VS Code "Run tests" task run
   `buildtool clean test` (was `buildtool test`, which can skip an up-to-date run
   and write no new results).

@@ -31,6 +31,7 @@ repos:
     rev: c12fc18320f0d86e3dfa7e184507b95060fec616  # v1.18.0
     hooks:
       - id: coding-standards
+        args: [--whole-files]  # swept clean on Dec 17 2026: old problems in a checked file block too
       - id: commit-message
       - id: markdown-format
       - id: markdown-lint

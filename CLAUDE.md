@@ -139,10 +139,11 @@ searching files: `graphify query "..."`, `graphify explain X`,
   code. pre-commit runs its hooks, pinned in `.pre-commit-config.yaml`, after
   every Claude Edit or Write and at every commit: `coding-standards` on code
   (ruff with the full coding-standards rules, mypy, MISS_HIT, codespell and
-  lessons_check; findings on changed lines block, older ones don't), mdformat
-  and rumdl on Markdown, check-json and pretty-format-json on JSON, and tex-fmt
-  on LaTeX (80 columns, whole files; a formatter that rewrote a file means
-  re-read and re-stage it). Its `commit-message` hook runs gitlint on every
-  message (Chris Beams' seven rules), with the rules the hook carries. Change
-  the checks in coding-standards, never here; its `pin-check` hook moves the pin
-  to each new release.
+  lessons_check; findings anywhere in a checked file block (`--whole-files`):
+  this repo was swept clean on Dec 17 2026), mdformat and rumdl on Markdown,
+  check-json and pretty-format-json on JSON, and tex-fmt on LaTeX (80 columns,
+  whole files; a formatter that rewrote a file means re-read and re-stage it).
+  Its `commit-message` hook runs gitlint on every message (Chris Beams' seven
+  rules), with the rules the hook carries. Change the checks in
+  coding-standards, never here; its `pin-check` hook moves the pin to each new
+  release.

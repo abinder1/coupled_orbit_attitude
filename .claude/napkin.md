@@ -23,26 +23,20 @@
    Do instead: clone with `git clone --recurse-submodules`, or run
    `git submodule update --init --recursive` in a clone that lacks it.
 
-3. **[2026-12-15] The commit hook hides old findings (changed lines only)**
-
-   Do instead: to see every finding, install coding-standards
-   (`pip install git+https://github.com/abinder1/coding-standards`) and run
-   `cs-hook --whole-files $(git ls-files '*.py' '*.m')`.
-
-4. **[2026-12-15] pin-check rewrites an older pin in every fresh checkout**
+3. **[2026-12-15] pin-check rewrites an older pin in every fresh checkout**
 
    Do instead: commit the pin move first, so `./check.sh` passes on a clean
    worktree of each later commit. It asks GitHub once a day, and the marker is
    shared by every worktree of the clone: delete
    `.git/coding-standards-pin-check` to make it ask again.
 
-5. **[2026-12-16] mh_metric counts outputs as parameters and help as lines**
+4. **[2026-12-16] mh_metric counts outputs as parameters and help as lines**
 
    Do instead: count inputs plus outputs against the limit of 7 (name-value
    options count as one input), and count help comments in the 80-line function
    limit; trim help that repeats the `arguments` block before splitting code.
 
-6. **[2026-12-16] Refactor output checks need every figure property**
+5. **[2026-12-16] Refactor output checks need every figure property**
 
    Do instead: snapshot figures with get() of every object (drop graphics
    handles and `*Fcn`/`*Callback`, which change run to run) and compare with
@@ -50,7 +44,7 @@
    pixels, not bytes, and expect the three tetherFilterDemo prediction-history
    PNGs to differ by a few pixels between runs of the same commit.
 
-7. **[2026-12-16] MISS_HIT syntax limits**
+6. **[2026-12-16] MISS_HIT syntax limits**
 
    Do instead: write name-value calls as quoted `"name", value` pairs
    (`mh_style` rejects `name=value`), and put a `%| pragma Justify(metric, ...)`
