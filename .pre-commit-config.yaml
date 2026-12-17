@@ -28,7 +28,7 @@ repos:
         args: [--assume-in-merge]
 
   - repo: https://github.com/abinder1/coding-standards
-    rev: c12fc18320f0d86e3dfa7e184507b95060fec616  # v1.18.0
+    rev: 679b58df7fb8328ecd63a39def3985e5b04f236a  # v1.18.1
     hooks:
       - id: coding-standards
         args: [--whole-files]  # swept clean on Dec 17 2026: old problems in a checked file block too
