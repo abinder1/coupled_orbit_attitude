@@ -28,7 +28,7 @@ repos:
         args: [--assume-in-merge]
 
   - repo: https://github.com/abinder1/coding-standards
-    rev: 679b58df7fb8328ecd63a39def3985e5b04f236a  # v1.18.1
+    rev: 65a0b4edd9fd8a926f8f8b92107387300da61fb7  # v1.21.0
     hooks:
       - id: coding-standards
         args: [--whole-files]  # swept clean on Dec 17 2026: old problems in a checked file block too
@@ -36,6 +36,7 @@ repos:
       - id: markdown-format
       - id: markdown-lint
       - id: pin-check
+      - id: install-check
   - repo: https://github.com/WGUNDERWOOD/tex-fmt
     rev: v0.5.8
     hooks:
