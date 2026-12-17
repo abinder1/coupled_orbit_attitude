@@ -70,6 +70,11 @@ classdef MonteCarloPlotsTest < matlab.unittest.TestCase
             end
         end
 
+    end
+
+    methods (Test, TestTags = {'Slow'})
+        % Slow: skipped by the quick command for normal commits (CLAUDE.md).
+
         function relativeCornerUsesMetersPerSecond(tc)
             % Check that relative corner uses meters per second.
             import tetherFilterDemoSupport.*

@@ -71,25 +71,6 @@ classdef EphemerisHaloSupportTest < matlab.unittest.TestCase
                            norm(validation.segment_state_defect(:, 1), Inf));
         end
 
-        function plotContinuationStepSavesFrames(tc)
-            % Reference and accepted-attempt frames save images and patch data.
-            [parameters, options, patches] = paddedFixture(tc);
-            snapshot = patches;
-            snapshot.states(4:6, :) = repmat([0.01; 0.02; 0.03], 1, 9);
-            plot_step = @ephemerisHaloSupport.output.plotContinuationStep;
-            plot_step(snapshot, snapshot, 0, 0, options, parameters);
-            modified = snapshot;
-            modified.states(1, 2) = modified.states(1, 2) + 1e-4;
-            plot_step(modified, snapshot, 0.5, 2, options, parameters);
-            frame_folder = fullfile(options.output_folder, 'continuation-frames');
-            tc.verifyTrue(isfile(fullfile(frame_folder, 'attempt-0000.png')));
-            tc.verifyTrue(isfile(fullfile(frame_folder, 'attempt-0002.png')));
-            frame = load(fullfile(frame_folder, 'attempt-0002.mat'));
-            tc.verifyEqual(frame.epsilon, 0.5);
-            tc.verifyEqual(frame.patches, modified);
-            tc.verifyGreaterThan(frame.position_m(1), 0);
-        end
-
         function repositoryStateReadsThisCheckout(tc)
             % The revision is a bare commit hash, even when cmd.exe warns
             % about a UNC current folder (MATLAB on Windows, repo in WSL).
@@ -110,6 +91,55 @@ classdef EphemerisHaloSupportTest < matlab.unittest.TestCase
             cost = validate(result, patches, options.cost_limit);
             tc.verifyFalse(cost.passed);
         end
+
+        function longPaddedReferenceKeepsAnchorAndRevolutionCount(tc)
+            % Twelve revolutions keep anchor, count and Kepler times; overflow errors.
+            [parameters, mu] = circularEphemerisInputs();
+            options = ephemerisHaloSupport.homotopyOptions();
+            options.revolutions = 12;
+            options.padding_before = 2;
+            options.retained_revolutions = 8;
+            options.per_revolution = 2;
+            halo = equilibriumHalo(mu);
+            reference = @ephemerisHaloSupport.paddedReference;
+            [patches, index] = reference(halo, 0.08, 0.3, parameters, options);
+            tc.verifyEqual(index, 5);
+            tc.verifyEqual(patches.epochs(index), 0.3);
+            tc.verifySize(patches.states, [6, 25]);
+            tc.verifyEqual(patches.kepler_times([1, index, end]), ...
+                           [0, 0.16, 0.96], 'AbsTol', 1e-10);
+            tc.verifyGreaterThan(min(diff(patches.epochs)), 0);
+            options.retained_revolutions = 11;
+            tc.verifyError(@() reference(halo, 0.08, 0.3, parameters, options), ...
+                           'ephemerisHaloSupport:paddedReference:InvalidPadding');
+        end
+
+        function rejectsNonperiodicReference(tc)
+            % A state that does not close after one revolution is rejected.
+            [parameters, ~] = circularEphemerisInputs();
+            options = ephemerisHaloSupport.homotopyOptions();
+            state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
+            reference = @ephemerisHaloSupport.paddedReference;
+            tc.verifyError(@() reference(state, 0.08, 0.3, parameters, options), ...
+                           'ephemerisHaloSupport:paddedReference:NonperiodicHalo');
+        end
+
+        function propagateMatchesShootingSegment(tc)
+            % The demo propagator reaches the end and agrees with propagateSegment.
+            [parameters, ~, ~] = syntheticEphemerisInputs();
+            state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
+            options = odeset('RelTol', 1e-12, 'AbsTol', 1e-12);
+            solution = ephemerisHaloSupport.propagate([0.1, 0.3], state, 0.5, ...
+                                                      parameters, options);
+            segment = coa.shooting.propagateSegment(0.1, 0.2, state, 0.5, parameters);
+            tc.verifyEqual(solution.x(end), 0.3);
+            tc.verifyEqual(solution.y(:, end), segment.final_state, 'AbsTol', 1e-9);
+        end
+
+    end
+
+    methods (Test, TestTags = {'Slow'})
+        % Slow: skipped by the quick command for normal commits (CLAUDE.md).
 
         function reportAndPlotsWriteRunFiles(tc)
             % The report states the cost mode and every figure file is written.
@@ -143,43 +173,23 @@ classdef EphemerisHaloSupportTest < matlab.unittest.TestCase
             end
         end
 
-        function failureReportSummarizesSavedAttempts(tc)
-            % An incomplete run reports its last attempts and a partial plot.
-            [~, options, patches] = paddedFixture(tc);
-            result = convergedResult(patches);
-            result.converged = false;
-            result.reason = 'synthetic stall';
-            metadata = runMetadata();
-            save(fullfile(options.output_folder, 'continuation.mat'), ...
-                 'result', 'metadata');
-            problem = MException('test:Stall', 'Synthetic continuation stopped.');
-            ephemerisHaloSupport.output.writeFailureReport(problem, options);
-            report = fileread(fullfile(options.output_folder, 'report.md'));
-            tc.verifySubstring(report, 'Step 10 did not pass');
-            tc.verifySubstring(report, 'synthetic stall');
-            tc.verifyTrue(isfile(fullfile(options.output_folder, 'partial-path.png')));
-        end
-
-        function longPaddedReferenceKeepsAnchorAndRevolutionCount(tc)
-            % Twelve revolutions keep anchor, count and Kepler times; overflow errors.
-            [parameters, mu] = circularEphemerisInputs();
-            options = ephemerisHaloSupport.homotopyOptions();
-            options.revolutions = 12;
-            options.padding_before = 2;
-            options.retained_revolutions = 8;
-            options.per_revolution = 2;
-            halo = equilibriumHalo(mu);
-            reference = @ephemerisHaloSupport.paddedReference;
-            [patches, index] = reference(halo, 0.08, 0.3, parameters, options);
-            tc.verifyEqual(index, 5);
-            tc.verifyEqual(patches.epochs(index), 0.3);
-            tc.verifySize(patches.states, [6, 25]);
-            tc.verifyEqual(patches.kepler_times([1, index, end]), ...
-                           [0, 0.16, 0.96], 'AbsTol', 1e-10);
-            tc.verifyGreaterThan(min(diff(patches.epochs)), 0);
-            options.retained_revolutions = 11;
-            tc.verifyError(@() reference(halo, 0.08, 0.3, parameters, options), ...
-                           'ephemerisHaloSupport:paddedReference:InvalidPadding');
+        function plotContinuationStepSavesFrames(tc)
+            % Reference and accepted-attempt frames save images and patch data.
+            [parameters, options, patches] = paddedFixture(tc);
+            snapshot = patches;
+            snapshot.states(4:6, :) = repmat([0.01; 0.02; 0.03], 1, 9);
+            plot_step = @ephemerisHaloSupport.output.plotContinuationStep;
+            plot_step(snapshot, snapshot, 0, 0, options, parameters);
+            modified = snapshot;
+            modified.states(1, 2) = modified.states(1, 2) + 1e-4;
+            plot_step(modified, snapshot, 0.5, 2, options, parameters);
+            frame_folder = fullfile(options.output_folder, 'continuation-frames');
+            tc.verifyTrue(isfile(fullfile(frame_folder, 'attempt-0000.png')));
+            tc.verifyTrue(isfile(fullfile(frame_folder, 'attempt-0002.png')));
+            frame = load(fullfile(frame_folder, 'attempt-0002.mat'));
+            tc.verifyEqual(frame.epsilon, 0.5);
+            tc.verifyEqual(frame.patches, modified);
+            tc.verifyGreaterThan(frame.position_m(1), 0);
         end
 
         function longReferenceStacksPeriodicHaloWithoutDrift(tc)
@@ -208,26 +218,21 @@ classdef EphemerisHaloSupportTest < matlab.unittest.TestCase
             tc.verifyLessThan(norm(constraints, Inf), 1e-8);
         end
 
-        function rejectsNonperiodicReference(tc)
-            % A state that does not close after one revolution is rejected.
-            [parameters, ~] = circularEphemerisInputs();
-            options = ephemerisHaloSupport.homotopyOptions();
-            state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
-            reference = @ephemerisHaloSupport.paddedReference;
-            tc.verifyError(@() reference(state, 0.08, 0.3, parameters, options), ...
-                           'ephemerisHaloSupport:paddedReference:NonperiodicHalo');
-        end
-
-        function propagateMatchesShootingSegment(tc)
-            % The demo propagator reaches the end and agrees with propagateSegment.
-            [parameters, ~, ~] = syntheticEphemerisInputs();
-            state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
-            options = odeset('RelTol', 1e-12, 'AbsTol', 1e-12);
-            solution = ephemerisHaloSupport.propagate([0.1, 0.3], state, 0.5, ...
-                                                      parameters, options);
-            segment = coa.shooting.propagateSegment(0.1, 0.2, state, 0.5, parameters);
-            tc.verifyEqual(solution.x(end), 0.3);
-            tc.verifyEqual(solution.y(:, end), segment.final_state, 'AbsTol', 1e-9);
+        function failureReportSummarizesSavedAttempts(tc)
+            % An incomplete run reports its last attempts and a partial plot.
+            [~, options, patches] = paddedFixture(tc);
+            result = convergedResult(patches);
+            result.converged = false;
+            result.reason = 'synthetic stall';
+            metadata = runMetadata();
+            save(fullfile(options.output_folder, 'continuation.mat'), ...
+                 'result', 'metadata');
+            problem = MException('test:Stall', 'Synthetic continuation stopped.');
+            ephemerisHaloSupport.output.writeFailureReport(problem, options);
+            report = fileread(fullfile(options.output_folder, 'report.md'));
+            tc.verifySubstring(report, 'Step 10 did not pass');
+            tc.verifySubstring(report, 'synthetic stall');
+            tc.verifyTrue(isfile(fullfile(options.output_folder, 'partial-path.png')));
         end
 
     end

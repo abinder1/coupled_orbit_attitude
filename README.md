@@ -33,7 +33,8 @@ matlab -batch "buildtool"
 `buildtool` adds the repository to the path, runs Code Analyzer on `toolbox/`,
 and runs every test under `tests/`; results and coverage go to `test_results/`.
 Plain `buildtool test` may skip an up-to-date run; use `buildtool clean test` to
-force one. The tests use synthetic ephemerides.
+force one. The tests use synthetic ephemerides. `buildtool quick` skips the
+tests tagged `Slow`, for normal commits only (see `CLAUDE.md`).
 
 The filter demos need local DE440 files; configure them as described in
 [the ephemeris setup guide](docs/guides/ephemeris_setup.md), then run

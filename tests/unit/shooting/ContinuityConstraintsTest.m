@@ -16,7 +16,8 @@ classdef ContinuityConstraintsTest < matlab.unittest.TestCase
 
     end
 
-    methods (Test)
+    methods (Test, TestTags = {'Slow'})
+        % Slow: skipped by the quick command for normal commits (CLAUDE.md).
 
         function jacobianMatchesIndependentFiniteDifferences(tc)
             % Four uneven patches: c, Dc and dc/d_epsilon match plain ode113 constraints

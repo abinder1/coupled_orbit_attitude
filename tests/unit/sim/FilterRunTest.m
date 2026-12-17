@@ -165,6 +165,11 @@ classdef FilterRunTest < matlab.unittest.TestCase
             tc.verifyError(invalid, 'coa:sim:reportingStates:SampleCount');
         end
 
+    end
+
+    methods (Test, TestTags = {'Slow'})
+        % Slow: skipped by the quick command for normal commits (CLAUDE.md).
+
         function pulsatingFilterAndMonteCarloRunEndToEnd(tc)
             % Check that pulsating filter and Monte Carlo run end to end.
             import coa.sim.makeInitialEstimate

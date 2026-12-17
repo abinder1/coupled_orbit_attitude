@@ -18,30 +18,6 @@ classdef ContinueHomotopyTest < matlab.unittest.TestCase
 
     methods (Test)
 
-        function fixedEpochRemainsAnchoredThroughContinuation(tc)
-            % eq:hh-epoch-anchor holds the epoch on the whole path with one multiplier.
-            [parameters, ~, ~] = syntheticEphemerisInputs();
-            state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
-            patches = coa.shooting.discretizeReference(state, 0.04, 1, 2, ...
-                                                       0.1, parameters);
-            continuation = struct('initial_step', 0.2, 'max_steps', 30);
-            segment = struct('ode', odeset('RelTol', 1e-10, 'AbsTol', 1e-10));
-            run = @coa.shooting.continueHomotopy;
-            result = run(patches, parameters, 'fixed_epoch_index', 2, ...
-                         'continuation', continuation, 'segment', segment);
-            tc.assertTrue(result.converged, result.reason);
-            variables = coa.shooting.packVariables(patches);
-            column = 7 * size(patches.states, 2);
-            unknowns = [result.path.unknowns];
-            tc.verifyEqual(unknowns(column, :), ...
-                           patches.epochs(2) * ones(1, numel(result.path)), ...
-                           'AbsTol', 1e-10);
-            tc.verifyEqual(numel(result.multipliers), 15);
-            tc.verifyEqual(size(unknowns, 1), numel(variables) + 15);
-            tc.verifyError(@() run(patches, parameters, 'fixed_epoch_index', 1), ...
-                           ?MException);
-        end
-
         function shortCircularReferenceComparesAdaptiveAndFixed(tc)
             % Fixed and adaptive continuation both reach epsilon = 1 on a short circular
             % reference.
@@ -75,6 +51,52 @@ classdef ContinueHomotopyTest < matlab.unittest.TestCase
                         sum(results{k}.log.residual_evaluations));
             end
         end
+
+        function invalidReferenceFailsStartGate(tc)
+            % A reference that breaks continuity fails the one-iteration start gate.
+            [parameters, ~] = circularEphemerisInputs();
+            state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
+            patches = coa.shooting.discretizeReference(state, 0.08, 1, 2, 0, ...
+                                                       parameters);
+            patches.states(1, 2) = patches.states(1, 2) + 0.01;
+            tc.verifyError(@() coa.shooting.continueHomotopy(patches, parameters), ...
+                           'coa:shooting:continueHomotopy:BadReference');
+        end
+
+        function rejectsContinuationOptionsItSets(tc)
+            % The KKT problem fixes the metric, target and tolerances itself.
+            [parameters, ~] = circularEphemerisInputs();
+            state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
+            patches = coa.shooting.discretizeReference(state, 0.08, 1, 2, 0, ...
+                                                       parameters);
+            continuation = struct('target', 2);
+            tc.verifyError(@() coa.shooting.continueHomotopy(patches, parameters, ...
+                                                             'continuation', ...
+                                                             continuation), ...
+                           'coa:shooting:continueHomotopy:InvalidOptions');
+        end
+
+        function reportsIncompleteContinuation(tc)
+            % Running out of steps returns converged = false with the reason, not an
+            % error.
+            [parameters, ~] = circularEphemerisInputs();
+            state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
+            patches = coa.shooting.discretizeReference(state, 0.08, 1, 2, 0, ...
+                                                       parameters);
+            result = coa.shooting.continueHomotopy(patches, parameters, ...
+                                                   'continuation', ...
+                                                   struct('max_steps', 1));
+            tc.verifyFalse(result.converged);
+            tc.verifyEqual(result.reason, 'maximum steps reached');
+            tc.verifyEqual(numel(result.path), 2);
+            tc.verifyLessThan(result.path(end).epsilon, 1);
+            tc.verifyEqual(height(result.log), 1);
+        end
+
+    end
+
+    methods (Test, TestTags = {'Slow'})
+        % Slow: skipped by the quick command for normal commits (CLAUDE.md).
 
         function circularHaloRemainsAtReference(tc)
             % On the circular fixture the halo does not move as epsilon goes to 1, for
@@ -139,45 +161,28 @@ classdef ContinueHomotopyTest < matlab.unittest.TestCase
                     numel(adaptive.path) - 1, sum(adaptive.log.residual_evaluations));
         end
 
-        function invalidReferenceFailsStartGate(tc)
-            % A reference that breaks continuity fails the one-iteration start gate.
-            [parameters, ~] = circularEphemerisInputs();
+        function fixedEpochRemainsAnchoredThroughContinuation(tc)
+            % eq:hh-epoch-anchor holds the epoch on the whole path with one multiplier.
+            [parameters, ~, ~] = syntheticEphemerisInputs();
             state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
-            patches = coa.shooting.discretizeReference(state, 0.08, 1, 2, 0, ...
-                                                       parameters);
-            patches.states(1, 2) = patches.states(1, 2) + 0.01;
-            tc.verifyError(@() coa.shooting.continueHomotopy(patches, parameters), ...
-                           'coa:shooting:continueHomotopy:BadReference');
-        end
-
-        function rejectsContinuationOptionsItSets(tc)
-            % The KKT problem fixes the metric, target and tolerances itself.
-            [parameters, ~] = circularEphemerisInputs();
-            state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
-            patches = coa.shooting.discretizeReference(state, 0.08, 1, 2, 0, ...
-                                                       parameters);
-            continuation = struct('target', 2);
-            tc.verifyError(@() coa.shooting.continueHomotopy(patches, parameters, ...
-                                                             'continuation', ...
-                                                             continuation), ...
-                           'coa:shooting:continueHomotopy:InvalidOptions');
-        end
-
-        function reportsIncompleteContinuation(tc)
-            % Running out of steps returns converged = false with the reason, not an
-            % error.
-            [parameters, ~] = circularEphemerisInputs();
-            state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
-            patches = coa.shooting.discretizeReference(state, 0.08, 1, 2, 0, ...
-                                                       parameters);
-            result = coa.shooting.continueHomotopy(patches, parameters, ...
-                                                   'continuation', ...
-                                                   struct('max_steps', 1));
-            tc.verifyFalse(result.converged);
-            tc.verifyEqual(result.reason, 'maximum steps reached');
-            tc.verifyEqual(numel(result.path), 2);
-            tc.verifyLessThan(result.path(end).epsilon, 1);
-            tc.verifyEqual(height(result.log), 1);
+            patches = coa.shooting.discretizeReference(state, 0.04, 1, 2, ...
+                                                       0.1, parameters);
+            continuation = struct('initial_step', 0.2, 'max_steps', 30);
+            segment = struct('ode', odeset('RelTol', 1e-10, 'AbsTol', 1e-10));
+            run = @coa.shooting.continueHomotopy;
+            result = run(patches, parameters, 'fixed_epoch_index', 2, ...
+                         'continuation', continuation, 'segment', segment);
+            tc.assertTrue(result.converged, result.reason);
+            variables = coa.shooting.packVariables(patches);
+            column = 7 * size(patches.states, 2);
+            unknowns = [result.path.unknowns];
+            tc.verifyEqual(unknowns(column, :), ...
+                           patches.epochs(2) * ones(1, numel(result.path)), ...
+                           'AbsTol', 1e-10);
+            tc.verifyEqual(numel(result.multipliers), 15);
+            tc.verifyEqual(size(unknowns, 1), numel(variables) + 15);
+            tc.verifyError(@() run(patches, parameters, 'fixed_epoch_index', 1), ...
+                           ?MException);
         end
 
     end

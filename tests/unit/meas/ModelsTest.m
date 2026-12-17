@@ -99,57 +99,6 @@ classdef ModelsTest < matlab.unittest.TestCase
             tc.verifyEqual(covariances.gnss_position, (10 * meter)^2 * eye(3));
         end
 
-        function groupMetadataMatchesAllSensorSelections(tc, state)
-            % Check that group metadata matches all sensor selections.
-            sizes = [6, 4, 1, 3, 3, 2, 2, 9];
-            names = ["ground_angles", "onboard_angles", "camera_angular_size", ...
-                     "dsn_range", "dsn_range_rate", "crosslink_range", ...
-                     "crosslink_range_rate", "gnss_position"];
-            labels = ["Ground optical angles", "Camera / star-tracker angles", ...
-                      "Camera angular size", "DSN range", "DSN range rate", ...
-                      "Crosslink range", "Crosslink range rate", "GNSS position"];
-            tc.verifyEqual(coa.meas.sensorNames(), names);
-            covariances = coa.meas.covariances(1, 1);
-            single_h = cell(1, 8);
-            single_jacobian = cell(1, 8);
-            single_covariance = cell(1, 8);
-
-            for group = 1:8
-                [single_h{group}, single_jacobian{group}, ...
-                 single_covariance{group}] = ...
-                    coa.meas.models(state, names(group), covariances);
-            end
-
-            for subset = 0:255
-                active = find(bitget(subset, 1:8));
-                % Reverse the request to check that order does not matter.
-                sensors = names(fliplr(active));
-                [groups, angle_rows] = coa.meas.groups(sensors);
-                [h, jacobian, covariance] = ...
-                    coa.meas.models(state, sensors, covariances);
-                tc.verifyEqual(reshape(string({groups.name}), 1, []), names(active));
-                tc.verifyEqual(angle_rows, ...
-                               (1:(6 * bitget(subset, 1) + 4 * bitget(subset, 2)))');
-                offset = 0;
-
-                for k = 1:numel(active)
-                    group = active(k);
-                    rows = offset + (1:sizes(group));
-
-                    tc.verifyEqual(groups(k).label, labels(group));
-                    tc.verifyEqual(groups(k).rows, rows);
-                    tc.verifyEqual(h(rows), single_h{group});
-                    tc.verifyEqual(jacobian(rows, :), single_jacobian{group});
-                    tc.verifyEqual(covariance(rows, rows), single_covariance{group});
-                    offset = offset + sizes(group);
-                end
-
-                tc.verifySize(h, [offset, 1]);
-                tc.verifySize(jacobian, [offset, 18]);
-                tc.verifySize(covariance, [offset, offset]);
-            end
-        end
-
         function unknownSensorNamesAreRejected(tc, state)
             % Check that unknown sensor names are rejected.
             tc.verifyError(@() coa.meas.groups("laser_range"), ...
@@ -214,6 +163,62 @@ classdef ModelsTest < matlab.unittest.TestCase
                            ?MException);
             tc.verifyError(@() coa.meas.covariances(0, 1), ...
                            ?MException);
+        end
+
+    end
+
+    methods (Test, TestTags = {'Slow'})
+        % Slow: skipped by the quick command for normal commits (CLAUDE.md).
+
+        function groupMetadataMatchesAllSensorSelections(tc, state)
+            % Check that group metadata matches all sensor selections.
+            sizes = [6, 4, 1, 3, 3, 2, 2, 9];
+            names = ["ground_angles", "onboard_angles", "camera_angular_size", ...
+                     "dsn_range", "dsn_range_rate", "crosslink_range", ...
+                     "crosslink_range_rate", "gnss_position"];
+            labels = ["Ground optical angles", "Camera / star-tracker angles", ...
+                      "Camera angular size", "DSN range", "DSN range rate", ...
+                      "Crosslink range", "Crosslink range rate", "GNSS position"];
+            tc.verifyEqual(coa.meas.sensorNames(), names);
+            covariances = coa.meas.covariances(1, 1);
+            single_h = cell(1, 8);
+            single_jacobian = cell(1, 8);
+            single_covariance = cell(1, 8);
+
+            for group = 1:8
+                [single_h{group}, single_jacobian{group}, ...
+                 single_covariance{group}] = ...
+                    coa.meas.models(state, names(group), covariances);
+            end
+
+            for subset = 0:255
+                active = find(bitget(subset, 1:8));
+                % Reverse the request to check that order does not matter.
+                sensors = names(fliplr(active));
+                [groups, angle_rows] = coa.meas.groups(sensors);
+                [h, jacobian, covariance] = ...
+                    coa.meas.models(state, sensors, covariances);
+                tc.verifyEqual(reshape(string({groups.name}), 1, []), names(active));
+                tc.verifyEqual(angle_rows, ...
+                               (1:(6 * bitget(subset, 1) + 4 * bitget(subset, 2)))');
+                offset = 0;
+
+                for k = 1:numel(active)
+                    group = active(k);
+                    rows = offset + (1:sizes(group));
+
+                    tc.verifyEqual(groups(k).label, labels(group));
+                    tc.verifyEqual(groups(k).rows, rows);
+                    tc.verifyEqual(h(rows), single_h{group});
+                    tc.verifyEqual(jacobian(rows, :), single_jacobian{group});
+                    tc.verifyEqual(covariance(rows, rows), single_covariance{group});
+                    offset = offset + sizes(group);
+                end
+
+                tc.verifySize(h, [offset, 1]);
+                tc.verifySize(jacobian, [offset, 18]);
+                tc.verifySize(covariance, [offset, offset]);
+            end
         end
 
     end

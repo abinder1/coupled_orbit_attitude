@@ -13,9 +13,11 @@ repos:
       - id: pretty-format-json
         args: [--autofix, --indent, "2", --no-sort-keys, --no-ensure-ascii]
         exclude: (^|/)\.(vscode|devcontainer)/
+      - id: check-merge-conflict
+        args: [--assume-in-merge]
 
   - repo: https://github.com/abinder1/coding-standards
-    rev: 8ee5ed242018c5d55de58bcd5ddd4e5800c9b502  # v1.16.1
+    rev: c12fc18320f0d86e3dfa7e184507b95060fec616  # v1.18.0
     hooks:
       - id: coding-standards
       - id: commit-message

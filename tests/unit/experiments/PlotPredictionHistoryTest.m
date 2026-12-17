@@ -17,6 +17,53 @@ classdef PlotPredictionHistoryTest < matlab.unittest.TestCase
 
     methods (Test)
 
+        function disabledHistoryDoesNotCreateFigures(tc)
+            % Check that disabled history does not create figures.
+            import tetherFilterDemoSupport.*
+            import tetherFilterDemoSupport.plots.*
+
+            existing = findall(groot, 'Type', 'figure');
+            options.plot_modes.prediction_history = "off";
+            plotPredictionHistory(struct(), struct(), options);
+
+            tc.verifyEqual(findall(groot, 'Type', 'figure'), existing);
+        end
+
+    end
+
+    methods (Test, TestTags = {'Slow'})
+        % Slow: skipped by the quick command for normal commits (CLAUDE.md).
+
+        function savesAndClosesHistoryFigures(tc)
+            % Check that it saves and closes history figures.
+            import tetherFilterDemoSupport.*
+            import tetherFilterDemoSupport.plots.*
+
+            folder = tc.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
+            history.time = [0, 1];
+            history.position_error = repmat([-2, 1], 9, 1);
+            history.velocity_error = repmat([2, -1], 9, 1);
+            history.position_sigma = ones(9, 2);
+            history.velocity_sigma = ones(9, 2);
+            config.time_scale = 60;
+            config.measurement_times = 1;
+            options.body_names = ["Test body 1", "Test body 2", "Test body 3"];
+            options.plot_modes.prediction_history = "save";
+            options.plot_output_folder = folder.Folder;
+            options.plot_file_format = "png";
+            options.plot_resolution = 50;
+
+            existing = findall(groot, 'Type', 'figure');
+            tc.addTeardown(@closeNewFigures, existing);
+            plotPredictionHistory(history, config, options);
+
+            tc.verifyEqual(findall(groot, 'Type', 'figure'), existing);
+            images = dir(fullfile(folder.Folder, 'prediction_history_*.png'));
+
+            tc.assertNumElements(images, 3);
+            tc.verifyGreaterThan([images.bytes], 0);
+        end
+
         function plotsComponentMagnitudesAndBounds(tc)
             % Check that it plots component magnitudes and bounds.
             import tetherFilterDemoSupport.*
@@ -87,48 +134,6 @@ classdef PlotPredictionHistoryTest < matlab.unittest.TestCase
                     tc.verifyGreaterThanOrEqual(ax.YLim(2), max(abs(errors)));
                 end
             end
-        end
-
-        function disabledHistoryDoesNotCreateFigures(tc)
-            % Check that disabled history does not create figures.
-            import tetherFilterDemoSupport.*
-            import tetherFilterDemoSupport.plots.*
-
-            existing = findall(groot, 'Type', 'figure');
-            options.plot_modes.prediction_history = "off";
-            plotPredictionHistory(struct(), struct(), options);
-
-            tc.verifyEqual(findall(groot, 'Type', 'figure'), existing);
-        end
-
-        function savesAndClosesHistoryFigures(tc)
-            % Check that it saves and closes history figures.
-            import tetherFilterDemoSupport.*
-            import tetherFilterDemoSupport.plots.*
-
-            folder = tc.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
-            history.time = [0, 1];
-            history.position_error = repmat([-2, 1], 9, 1);
-            history.velocity_error = repmat([2, -1], 9, 1);
-            history.position_sigma = ones(9, 2);
-            history.velocity_sigma = ones(9, 2);
-            config.time_scale = 60;
-            config.measurement_times = 1;
-            options.body_names = ["Test body 1", "Test body 2", "Test body 3"];
-            options.plot_modes.prediction_history = "save";
-            options.plot_output_folder = folder.Folder;
-            options.plot_file_format = "png";
-            options.plot_resolution = 50;
-
-            existing = findall(groot, 'Type', 'figure');
-            tc.addTeardown(@closeNewFigures, existing);
-            plotPredictionHistory(history, config, options);
-
-            tc.verifyEqual(findall(groot, 'Type', 'figure'), existing);
-            images = dir(fullfile(folder.Folder, 'prediction_history_*.png'));
-
-            tc.assertNumElements(images, 3);
-            tc.verifyGreaterThan([images.bytes], 0);
         end
 
     end

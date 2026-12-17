@@ -46,6 +46,9 @@
   update, process noise), `+initial` (initial states, covariance, tether
   reference) and `+report` (history, endpoints, NEES blocks, reporting frame).
   Error IDs and behavior are unchanged.
+- `buildtool quick` runs every test not tagged `Slow`, for normal commits. The
+  fourteen tests over a second each (about 53 of the suite's 99 s) carry the
+  tag. `buildtool`, `buildtool test` and `./check.sh` still run every test.
 - Python tests for `scripts/test_report.py` in `tests/scripts/` (100% branch
   coverage), run by `./check.sh`; they also check that the page keeps its two
   placeholders. `pytest.ini` keeps pytest to `tests/`.
