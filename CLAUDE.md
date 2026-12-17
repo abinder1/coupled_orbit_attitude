@@ -35,8 +35,14 @@ Requires MATLAB R2024a+. From the repo root:
 buildtool                 % setup -> check (Code Analyzer on toolbox/) -> test
 buildtool clean test      % force a fresh run (plain `buildtool test` may be skipped as up to date)
 runtests('tests/unit/sim/QuasiHaloReferenceTest.m')  % one test class directly
+buildtool quick           % every test not tagged Slow: normal commits only
 ```
 
+- `buildtool quick` skips the 14 tests tagged `Slow` (`TestTags = {'Slow'}`:
+  experiment plots and reports, truth propagation, homotopy continuation, the
+  sensor-subset sweep, a finite-difference Jacobian, the filter Monte Carlo
+  run). It is for normal commits only: a commit that touches code a slow test
+  covers still runs that test, and `buildtool` and `./check.sh` run them all.
 - `setupTask` adds `toolbox/`, `experiments/tether_filter/` and
   `external/ephem_integrator/toolbox/` to the path; tests add any other folder
   they need. Many tests rely on that setup, so run the full suite through

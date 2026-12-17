@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Every check this repo runs, from abinder1/coding-standards' template (one
-# process in every repo). The pre-push hook runs it; run it before each commit
-# too. Anything only this repo needs goes in check.local.sh, never in here.
+# process in every repo). The pre-push hook runs it; the coding-standards skill
+# ("Which tests to run") says what a single commit needs. Anything only this
+# repo needs goes in check.local.sh, never in here.
 set -euo pipefail
 cd "$(dirname "$0")"
 PYTHON=python3

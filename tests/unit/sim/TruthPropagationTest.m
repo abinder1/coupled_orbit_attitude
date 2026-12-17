@@ -63,51 +63,6 @@ classdef TruthPropagationTest < matlab.unittest.TestCase
             end
         end
 
-        function pulsatingTruthMatchesRotatingTrajectoryAndRendezvous(tc)
-            % Check that pulsating truth matches rotating trajectory and rendezvous.
-            import coa.sim.propagateScenario
-            import coa.sim.internal.initialTetherState
-            import coa.sim.internal.makeInitialState
-            import coa.sim.internal.propagateTruth
-            import coa.sim.internal.rendezvousState
-
-            [parameters, config] = syntheticScenarioInputs();
-
-            for tether_rate = [0, -0.001]
-                config.tether_length_rate = tether_rate;
-                fixed_rhs = @(time, x) fixedFrameTruth(time, x, config, parameters);
-                payload_rhs = @(time, x) emframe.dynamics.embRotating(time, x, ...
-                                                                      parameters);
-                initial = makeInitialState(config, parameters);
-                rotating_tether = initialTetherState(config, parameters);
-                rotating_initial = rendezvousState(rotating_tether, ...
-                                                   config.duration, ...
-                                                   fixed_rhs, payload_rhs);
-                mapped_initial = pulsatingToRotating(initial, 0, parameters);
-
-                tc.verifyEqual(mapped_initial, rotating_initial, 'AbsTol', 1e-9);
-
-                pulsating = propagateScenario(initial, config, parameters);
-                rotating.truth_solution = propagateTruth(mapped_initial, ...
-                                                         config.duration, ...
-                                                         fixed_rhs);
-                times = linspace(0, config.duration, 9);
-                pulsating_states = deval(pulsating.truth_solution, times);
-                rotating_states = deval(rotating.truth_solution, times);
-
-                for k = 1:numel(times)
-                    mapped = pulsatingToRotating(pulsating_states(:, k), times(k), ...
-                                                 parameters);
-                    tc.verifyEqual(mapped, rotating_states(:, k), 'AbsTol', 1e-9);
-                end
-
-                final = pulsating_states(:, end);
-
-                tc.verifyEqual(final(7:9), final(4:6), 'AbsTol', 1e-9);
-                tc.verifyEqual(final(16:18), final(13:15), 'AbsTol', 1e-9);
-            end
-        end
-
         function pulsatingInitializationPreservesPhysicalSpinAndRate(tc)
             % Check that pulsating initialization preserves physical spin and rate.
             import coa.sim.internal.makeInitialState
@@ -133,37 +88,6 @@ classdef TruthPropagationTest < matlab.unittest.TestCase
             tc.verifyEqual(dot(separation, relative_velocity) / norm(separation), ...
                            config.tether_length_rate, 'AbsTol', 1e-12);
             tc.verifyEqual(inertial_velocity, expected, 'AbsTol', 1e-12);
-        end
-
-        function pulsatingTruthUsesTimeAndKeepsPayloadIndependent(tc)
-            % Check that pulsating truth uses time and keeps payload independent.
-            import coa.sim.internal.makeInitialState
-            import coa.sim.internal.singleBodyFunction
-            import coa.sim.internal.truthDynamicsFunction
-
-            [parameters, config] = syntheticScenarioInputs();
-            initial = makeInitialState(config, parameters);
-            rhs = truthDynamicsFunction(config, parameters);
-            first = rhs(0, initial);
-            later = rhs(config.duration, initial);
-            changed = initial;
-            changed([7:9, 16:18]) = changed([7:9, 16:18]) + 0.02;
-            changed_derivative = rhs(config.duration, changed);
-
-            tc.verifyGreaterThan(norm(later - first), 1e-8);
-            tc.verifyEqual(changed_derivative([1:6, 10:15]), ...
-                           later([1:6, 10:15]), 'AbsTol', 0);
-            single_rhs = singleBodyFunction(parameters);
-
-            tc.verifyEqual(later([7:9, 16:18]), ...
-                           single_rhs(config.duration, initial([7:9, 16:18])), ...
-                           'AbsTol', 0);
-            tc.verifyError(@() rhs(0.5, initial), ...
-                           'emframe:de440:prepareScalar:PreparedOutOfCoverage');
-            config.duration_s = 0.5 * config.time_scale;
-
-            tc.verifyError(@() makeInitialState(config, parameters), ...
-                           'emframe:de440:prepareScalar:PreparedOutOfCoverage');
         end
 
         function initialTetherSpinUsesActualFrameRate(tc)
@@ -226,6 +150,87 @@ classdef TruthPropagationTest < matlab.unittest.TestCase
             propagate = @() propagateFilter(failing_rhs, [0, 0.02], zeros(18, 1), ...
                                             odeset('RelTol', 1e-10));
             tc.verifyError(propagate, id);
+        end
+
+    end
+
+    methods (Test, TestTags = {'Slow'})
+        % Slow: skipped by the quick command for normal commits (CLAUDE.md).
+
+        function pulsatingTruthUsesTimeAndKeepsPayloadIndependent(tc)
+            % Check that pulsating truth uses time and keeps payload independent.
+            import coa.sim.internal.makeInitialState
+            import coa.sim.internal.singleBodyFunction
+            import coa.sim.internal.truthDynamicsFunction
+
+            [parameters, config] = syntheticScenarioInputs();
+            initial = makeInitialState(config, parameters);
+            rhs = truthDynamicsFunction(config, parameters);
+            first = rhs(0, initial);
+            later = rhs(config.duration, initial);
+            changed = initial;
+            changed([7:9, 16:18]) = changed([7:9, 16:18]) + 0.02;
+            changed_derivative = rhs(config.duration, changed);
+
+            tc.verifyGreaterThan(norm(later - first), 1e-8);
+            tc.verifyEqual(changed_derivative([1:6, 10:15]), ...
+                           later([1:6, 10:15]), 'AbsTol', 0);
+            single_rhs = singleBodyFunction(parameters);
+
+            tc.verifyEqual(later([7:9, 16:18]), ...
+                           single_rhs(config.duration, initial([7:9, 16:18])), ...
+                           'AbsTol', 0);
+            tc.verifyError(@() rhs(0.5, initial), ...
+                           'emframe:de440:prepareScalar:PreparedOutOfCoverage');
+            config.duration_s = 0.5 * config.time_scale;
+
+            tc.verifyError(@() makeInitialState(config, parameters), ...
+                           'emframe:de440:prepareScalar:PreparedOutOfCoverage');
+        end
+
+        function pulsatingTruthMatchesRotatingTrajectoryAndRendezvous(tc)
+            % Check that pulsating truth matches rotating trajectory and rendezvous.
+            import coa.sim.propagateScenario
+            import coa.sim.internal.initialTetherState
+            import coa.sim.internal.makeInitialState
+            import coa.sim.internal.propagateTruth
+            import coa.sim.internal.rendezvousState
+
+            [parameters, config] = syntheticScenarioInputs();
+
+            for tether_rate = [0, -0.001]
+                config.tether_length_rate = tether_rate;
+                fixed_rhs = @(time, x) fixedFrameTruth(time, x, config, parameters);
+                payload_rhs = @(time, x) emframe.dynamics.embRotating(time, x, ...
+                                                                      parameters);
+                initial = makeInitialState(config, parameters);
+                rotating_tether = initialTetherState(config, parameters);
+                rotating_initial = rendezvousState(rotating_tether, ...
+                                                   config.duration, ...
+                                                   fixed_rhs, payload_rhs);
+                mapped_initial = pulsatingToRotating(initial, 0, parameters);
+
+                tc.verifyEqual(mapped_initial, rotating_initial, 'AbsTol', 1e-9);
+
+                pulsating = propagateScenario(initial, config, parameters);
+                rotating.truth_solution = propagateTruth(mapped_initial, ...
+                                                         config.duration, ...
+                                                         fixed_rhs);
+                times = linspace(0, config.duration, 9);
+                pulsating_states = deval(pulsating.truth_solution, times);
+                rotating_states = deval(rotating.truth_solution, times);
+
+                for k = 1:numel(times)
+                    mapped = pulsatingToRotating(pulsating_states(:, k), times(k), ...
+                                                 parameters);
+                    tc.verifyEqual(mapped, rotating_states(:, k), 'AbsTol', 1e-9);
+                end
+
+                final = pulsating_states(:, end);
+
+                tc.verifyEqual(final(7:9), final(4:6), 'AbsTol', 1e-9);
+                tc.verifyEqual(final(16:18), final(13:15), 'AbsTol', 1e-9);
+            end
         end
 
     end
