@@ -27,6 +27,7 @@ select = [
     "SIM",                 # simpler equivalent code
     "UP",                  # modern syntax for the target Python
     "RUF",                 # ruff's own correctness checks
+    "PLR0917",  # too many positional parameters: callers pass by keyword (lesson 8)
 ]
 
 ignore = [
@@ -45,9 +46,11 @@ ignore = [
 [lint.per-file-ignores]
 # Test functions are named for what they check, literal expected values
 # are the point of a test, and pytest is built on assert. Every test file
-# sits under tests/; scripts/test_report.py is not a test and gets no
-# exemptions.
-"**/tests/**" = ["D103", "PLR2004", "ARG", "S101"]
+# sits under tests/. scripts/test_report.py is not a test, but the
+# template's test_*.py line matches it too; install-check adds that line
+# back if it is removed, so it stays.
+"**/tests/**" = ["D103", "PLR2004", "ARG", "S101", "SIM300", "PLR0917"]
+"**/test_*.py" = ["D103", "PLR2004", "ARG", "S101", "SIM300", "PLR0917"]
 
 [lint.mccabe]
 max-complexity = 10
@@ -55,6 +58,7 @@ max-complexity = 10
 [lint.pylint]
 max-args = 6
 max-statements = 40
+max-positional-args = 2    # lesson 8: more than two arguments go by keyword
 
 # The formatter settles layout so reviews don't have to. A repo that keeps a
 # hand-wrapped style (zotero-tools) leaves this section out, and the hook then

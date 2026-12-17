@@ -12,3 +12,6 @@ code-spans = false   # nor can inline code: a line over only because of one is f
 # plan is math, not a link.
 "docs/guides/{ephemeris_halo_homotopy,pulsating_filter_math}.md" = ["MD057"]
 "docs/notes/ephemeris_halo_homotopy_plan.md" = ["MD057"]
+"**/SKILL.md" = ["MD041"]
+"**/.claude/commands/*.md" = ["MD041"]
+"**/evals/**/*.md" = ["MD041"]
