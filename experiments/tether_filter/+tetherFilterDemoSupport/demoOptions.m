@@ -4,6 +4,10 @@ function options = demoOptions()
     % DEMOOPTIONS Monte Carlo, analysis, and plotting settings for the demo.
     % The scenario itself is coa.sim.ScenarioConfig.
 
+    % Seed of the one random stream behind every sampled estimate and all
+    % measurement noise.
+    options.random_seed = 1;
+
     % Monte Carlo size and the ANEES confidence level.
     options.monte_carlo_runs = 100;
     options.nees_confidence = 0.95;

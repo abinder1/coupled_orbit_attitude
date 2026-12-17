@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- **Breaking:** `coa.sim.runFilter`, `coa.sim.runMonteCarlo` and
+  `coa.sim.perturbInitialState` take a `RandStream` as their first input and
+  draw every initial error and all measurement noise from it, never from the
+  global stream (Lesson 28). `tetherFilterDemo` makes that stream from
+  `demoOptions().random_seed` (1, as before) and prints the seed; its draws are
+  the same as with the old `rng(1, 'twister')`.
 - The `coding-standards` commit hook runs with `--whole-files`: a finding
   anywhere in a staged code file blocks the commit, not only one on a changed
   line. The repo was swept clean first.

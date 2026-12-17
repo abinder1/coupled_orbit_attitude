@@ -130,11 +130,14 @@ The loaded DE440 dynamics are not part of the configuration: pass
 `coa.sim.makeInitialEstimate` also returns a pulsating covariance and sampling
 factor; `coa.sim.runFilter` and `coa.sim.runMonteCarlo` run the EKF against the
 scenario, and `coa.sim.reportingStates` maps pulsating states to fixed-scale
-rotating coordinates for plots. `coa.sim.quasiHaloReference` evaluates the saved
-DE440 quasi-halo (`data/ephemeris_halo/`) at scenario times.
-`coa.sim.parkedPayloadState` is the initial state for tether-only runs, with the
-payload parked on the catch mechanism. The public API is these functions plus
-`ScenarioConfig`, `loadEphemeris`, `prepareEphemeris`, `propagateScenario` and
+rotating coordinates for plots. `runFilter`, `runMonteCarlo` and
+`coa.sim.perturbInitialState` take a `RandStream` as their first input and draw
+all their noise from it, never from the global stream.
+`coa.sim.quasiHaloReference` evaluates the saved DE440 quasi-halo
+(`data/ephemeris_halo/`) at scenario times. `coa.sim.parkedPayloadState` is the
+initial state for tether-only runs, with the payload parked on the catch
+mechanism. The public API is these functions plus `ScenarioConfig`,
+`loadEphemeris`, `prepareEphemeris`, `propagateScenario` and
 `perturbInitialState`; the helpers they use live in `coa.sim.internal`
 (subpackages `truth`, `estimate`, `initial` and `report`) and may change without
 notice. The default process noise (`ScenarioConfig.process_noise`) uses

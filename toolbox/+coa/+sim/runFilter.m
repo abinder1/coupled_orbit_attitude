@@ -1,17 +1,20 @@
 % Copyright (c) 2026 Andrew Binder
 
-function filter_run = runFilter(scenario, initial_state, ...
+function filter_run = runFilter(stream, scenario, initial_state, ...
                                 initial_covariance, config, parameters, options)
     % RUNFILTER Propagate to each measurement, update, then continue from the posterior.
-    % filter_run = coa.sim.runFilter(scenario, initial_state, initial_covariance,
-    %     config, parameters, 'samples_per_interval', n) records the prediction
-    % history at n evenly spaced times per update interval (default 31),
-    % endpoints included. parameters is coa.sim.loadEphemeris output.
+    % filter_run = coa.sim.runFilter(stream, scenario, initial_state,
+    %     initial_covariance, config, parameters, 'samples_per_interval', n)
+    % records the prediction history at n evenly spaced times per update
+    % interval (default 31), endpoints included. parameters is
+    % coa.sim.loadEphemeris output.
     % filter_run has fields history (errors and 1-sigma bounds in km and m/s,
     % see coa.sim.internal.report.appendPredictionHistory), updates (per-update
     % results in fixed-scale rotating coordinates), and final_state and
-    % final_covariance at the end of the scenario, also rotating.
+    % final_covariance at the end of the scenario, also rotating. The
+    % measurement noise comes from stream, a RandStream.
     arguments
+        stream (1, 1) RandStream
         scenario (1, 1) struct
         initial_state (18, 1) double
         initial_covariance (18, 18) double
@@ -19,10 +22,12 @@ function filter_run = runFilter(scenario, initial_state, ...
         parameters (1, 1) struct
         options.samples_per_interval (1, 1) double {mustBeIntegerAtLeastTwo} = 31
     end
+    %| pragma Justify(metric, "parameters", "random stream input");
     import coa.sim.internal.report.appendPredictionHistory
 
-    pass = coa.sim.internal.estimate.filterPass(scenario, initial_state, ...
-                                                initial_covariance, config, parameters);
+    pass = coa.sim.internal.estimate.filterPass(stream, scenario, initial_state, ...
+                                                initial_covariance, config, ...
+                                                parameters);
     samples_per_interval = options.samples_per_interval;
 
     % Prediction history: samples of each propagation segment, then the

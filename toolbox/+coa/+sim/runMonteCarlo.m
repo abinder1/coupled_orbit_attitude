@@ -1,21 +1,23 @@
 % Copyright (c) 2026 Andrew Binder
 
-function monte_carlo = runMonteCarlo(scenario, initial, filter_run, config, ...
-                                     parameters, options)
+function monte_carlo = runMonteCarlo(stream, scenario, initial, filter_run, ...
+                                     config, parameters, options)
     % RUNMONTECARLO Run the full EKF repeatedly against the shared truth.
     % Repeat the full EKF against the fixed truth, with a fresh initial estimate
     % sample and measurement noise per run. Every run integrates its
     % own covariance and computes its own gains, so ANEES tests the
     % filter as implemented.
-    % monte_carlo = coa.sim.runMonteCarlo(scenario, initial, filter_run,
+    % monte_carlo = coa.sim.runMonteCarlo(stream, scenario, initial, filter_run,
     %     config, parameters, 'run_count', n, 'nees_confidence', p) runs n
     % trials (default 100) and sets the two-sided ANEES bounds at confidence
     % p (default 0.95). initial holds the state, covariance and factor
     % returned by coa.sim.makeInitialEstimate.
     % filter_run is the coa.sim.runFilter reference run; its updates fix the
     % measurement size and supply the plotted reference covariances.
-    % Measurement noise and initial errors use the global random stream.
+    % Measurement noise and initial errors come from stream, a RandStream;
+    % the global stream is never touched.
     arguments
+        stream (1, 1) RandStream
         scenario (1, 1) struct
         initial (1, 1) struct
         filter_run (1, 1) struct
@@ -24,13 +26,14 @@ function monte_carlo = runMonteCarlo(scenario, initial, filter_run, config, ...
         options.run_count (1, 1) double {mustBeInteger, mustBePositive} = 100
         options.nees_confidence (1, 1) double {mustBeProbability} = 0.95
     end
+    %| pragma Justify(metric, "parameters", "random stream input");
     import coa.sim.internal.report.makeEndpoint
 
     blocks = coa.sim.internal.report.neesBlocks();
     updates = filter_run.updates;
     run_count = options.run_count;
-    trials = runTrials(scenario, initial, config, parameters, run_count, ...
-                       numel(updates(1).innovation));
+    trials = runTrials(stream, scenario, initial, config, parameters, ...
+                       run_count, numel(updates(1).innovation));
     errors = trials.errors;
 
     % Every analysis derives from these stored arrays and reference-run
@@ -70,9 +73,11 @@ function monte_carlo = runMonteCarlo(scenario, initial, filter_run, config, ...
                                        options.nees_confidence);
 end
 
-function trials = runTrials(scenario, initial, config, parameters, run_count, ...
-                            measurement_count)
+function trials = runTrials(stream, scenario, initial, config, parameters, ...
+                            run_count, measurement_count)
     % RUNTRIALS Run the filter run_count times from fresh initial samples.
+    %   Initial errors and measurement noise come from stream.
+    %| pragma Justify(metric, "parameters", "random stream input");
     %   trials holds errors [run, update, state] (truth - estimate),
     %   innovations and residuals [run, update, measurement row],
     %   covariances [state, state, update, run] and final_errors
@@ -92,9 +97,10 @@ function trials = runTrials(scenario, initial, config, parameters, run_count, ..
                                                                parameters);
     timer = tic;
     for trial = 1:run_count
-        sampled_state = coa.sim.perturbInitialState(initial.state, initial.factor);
-        pass = filterPass(scenario, sampled_state, initial.covariance, config, ...
-                          parameters);
+        sampled_state = coa.sim.perturbInitialState(stream, initial.state, ...
+                                                    initial.factor);
+        pass = filterPass(stream, scenario, sampled_state, initial.covariance, ...
+                          config, parameters);
         for k = 1:step_count
             reported = pass.reported(k);
             trials.errors(trial, k, :) = reported.truth_state - ...
