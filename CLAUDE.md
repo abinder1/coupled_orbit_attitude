@@ -35,7 +35,14 @@ Requires MATLAB R2024a+. From the repo root:
 buildtool                 % setup -> check (Code Analyzer on toolbox/) -> test
 buildtool clean test      % force a fresh run (plain `buildtool test` may be skipped as up to date)
 runtests('tests/unit/sim/QuasiHaloReferenceTest.m')  % one test class directly
+buildtool quick           % every test not tagged Slow: normal commits only
 ```
+
+- `buildtool quick` skips the 14 tests tagged `Slow` (`TestTags = {'Slow'}`:
+  experiment plots and reports, truth propagation, homotopy continuation, the
+  sensor-subset sweep, a finite-difference Jacobian, the filter Monte Carlo
+  run). It is for normal commits only: a commit that touches code a slow test
+  covers still runs that test, and `buildtool` and `./check.sh` run them all.
 
 - `setupTask` adds `toolbox/`, `experiments/tether_filter/` and
   `external/ephem_integrator/toolbox/` to the path; tests add any other folder
@@ -43,12 +50,15 @@ runtests('tests/unit/sim/QuasiHaloReferenceTest.m')  % one test class directly
   `buildtool`: a bare `runtests('tests/unit', 'IncludeSubfolders', true)` errors
   in about 150 tests on missing paths. A single class that adds its own paths
   can run directly.
+
 - Results go to `test_results/test-results.xml` and `coverage.xml` (coverage
   measured on `toolbox/` only). HTML report:
   `python scripts/test_report.py --open` (`--watch` for live updates, `--run` to
   run MATLAB first).
+
 - Python tests: `python -m pytest` (needs `pytest`; `./check.sh` also needs
   `pytest-cov` and `diff-cover`).
+
 - MATLAB may not be available in every environment (e.g. cloud sessions). If you
   cannot run tests, say so explicitly rather than implying they passed.
 
