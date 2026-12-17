@@ -37,14 +37,17 @@ function patches = discretizeReference(halo_state, period, revolutions, ...
                          'Events', @(time, x) keplerEvent(time, x, target));
     rhs = @(time, x) referenceDerivative(time, x, parameters);
 
-    % Each pass integrates 10% beyond the time the current Kepler rate needs to
-    % reach the target, and restarts if the rate slowed; 20 passes is a guard.
-    solutions = cell(1, 20);
+    % Each pass integrates span_margin beyond the time the current Kepler rate
+    % needs to reach the target, and restarts if the rate slowed; max_passes
+    % is a guard against a rate that keeps slowing.
+    span_margin = 1.1;
+    max_passes = 20;
+    solutions = cell(1, max_passes);
     current_time = start_time;
 
     for k = 1:numel(solutions)
         frame = coa.frame.scales(current_time, parameters);
-        span = 1.1 * (target - state(7)) / frame.rate;
+        span = span_margin * (target - state(7)) / frame.rate;
         end_time = current_time + span;
         if ~isfinite(end_time) || end_time <= current_time
             error('coa:shooting:discretizeReference:InvalidTimeSpan', ...

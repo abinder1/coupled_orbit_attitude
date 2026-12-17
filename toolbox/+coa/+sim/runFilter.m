@@ -1,12 +1,12 @@
 % Copyright (c) 2026 Andrew Binder
 
 function filter_run = runFilter(scenario, initial_state, ...
-                                initial_covariance, config, ephemeris, options)
+                                initial_covariance, config, parameters, options)
     % RUNFILTER Propagate to each measurement, update, then continue from the posterior.
     % filter_run = coa.sim.runFilter(scenario, initial_state, initial_covariance,
-    %     config, ephemeris, 'samples_per_interval', n) records the prediction
+    %     config, parameters, 'samples_per_interval', n) records the prediction
     % history at n evenly spaced times per update interval (default 31),
-    % endpoints included. ephemeris is coa.sim.loadEphemeris output.
+    % endpoints included. parameters is coa.sim.loadEphemeris output.
     % filter_run has fields history (errors and 1-sigma bounds in km and m/s,
     % see coa.sim.internal.report.appendPredictionHistory), updates (per-update
     % results in fixed-scale rotating coordinates), and final_state and
@@ -16,13 +16,13 @@ function filter_run = runFilter(scenario, initial_state, ...
         initial_state (18, 1) double
         initial_covariance (18, 18) double
         config (1, 1) coa.sim.ScenarioConfig
-        ephemeris (1, 1) struct
+        parameters (1, 1) struct
         options.samples_per_interval (1, 1) double {mustBeIntegerAtLeastTwo} = 31
     end
     import coa.sim.internal.report.appendPredictionHistory
 
     pass = coa.sim.internal.estimate.filterPass(scenario, initial_state, ...
-                                                initial_covariance, config, ephemeris);
+                                                initial_covariance, config, parameters);
     samples_per_interval = options.samples_per_interval;
 
     % Prediction history: samples of each propagation segment, then the
@@ -36,11 +36,9 @@ function filter_run = runFilter(scenario, initial_state, ...
         % After the first segment, skip the start sample: it is the previous
         % posterior, already recorded.
         samples = (1 + (k > 1)):numel(sample_times);
-        filter_run.history = ...
-            appendPredictionHistory(filter_run.history, sample_times(samples), ...
-                                    deval(pass.segments{k}, sample_times(samples)), ...
-                                    deval(scenario.truth_solution, ...
-                                          sample_times(samples)), config, ephemeris);
+        filter_run.history = appendSegment(filter_run.history, pass.segments{k}, ...
+                                           scenario.truth_solution, ...
+                                           sample_times(samples), config, parameters);
 
         % The posterior at the same time follows, so the plots show the jump.
         update = pass.updates(k);
@@ -48,7 +46,7 @@ function filter_run = runFilter(scenario, initial_state, ...
                                                    update.posterior_covariance);
         filter_run.history = appendPredictionHistory(filter_run.history, times(k), ...
                                                      posterior, update.truth_state, ...
-                                                     config, ephemeris);
+                                                     config, parameters);
         previous_time = times(k);
     end
     filter_run.updates = pass.reported;
@@ -57,20 +55,28 @@ function filter_run = runFilter(scenario, initial_state, ...
     if ~isempty(pass.segments{end})
         sample_times = linspace(previous_time, config.duration, samples_per_interval);
         samples = 2:numel(sample_times);
-        final_segment = pass.segments{end};
-        filter_run.history = ...
-            appendPredictionHistory(filter_run.history, sample_times(samples), ...
-                                    deval(final_segment, sample_times(samples)), ...
-                                    deval(scenario.truth_solution, ...
-                                          sample_times(samples)), config, ephemeris);
+        filter_run.history = appendSegment(filter_run.history, pass.segments{end}, ...
+                                           scenario.truth_solution, ...
+                                           sample_times(samples), config, parameters);
     end
 
     % Report the end-of-scenario estimate in fixed-scale rotating coordinates.
-    J = coa.sim.internal.report.reportingJacobian(config.duration, ephemeris);
+    J = coa.sim.internal.report.reportingJacobian(config.duration, parameters);
     [final_state, final_covariance] = ...
         coa.filter.unpackStateCovariance(pass.final_packed);
     filter_run.final_state = J * final_state;
     filter_run.final_covariance = J * final_covariance * J';
+end
+
+function history = appendSegment(history, segment, truth_solution, times, config, ...
+                                 parameters)
+    % APPENDSEGMENT Append a propagation segment's samples at times to history.
+    %   segment and truth_solution are ODE solutions evaluated with deval;
+    %   see coa.sim.internal.report.appendPredictionHistory.
+    import coa.sim.internal.report.appendPredictionHistory
+    history = appendPredictionHistory(history, times, deval(segment, times), ...
+                                      deval(truth_solution, times), config, ...
+                                      parameters);
 end
 
 function mustBeIntegerAtLeastTwo(value)

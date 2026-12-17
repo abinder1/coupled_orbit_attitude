@@ -1,27 +1,15 @@
 % Copyright (c) 2026 Andrew Binder
 
-classdef CompareAccelerationsTest < matlab.unittest.TestCase
+classdef (SharedTestFixtures = {TestPathFixture}) ...
+        CompareAccelerationsTest < matlab.unittest.TestCase
     % Tests for tetherFilterDemoSupport.compareAccelerations.
-    methods (TestMethodSetup)
-
-        function addDependencyPaths(tc)
-            % Put the code under test on the path for this class.
-            root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
-            original_path = path;
-            addpath(fullfile(root, 'toolbox'));
-            addpath(fullfile(root, 'experiments', 'tether_filter'));
-            addpath(fullfile(root, 'tests', 'support'));
-            addpath(fullfile(root, 'external', 'ephem_integrator', 'toolbox'));
-            addpath(fullfile(root, 'external', 'ephem_integrator', 'tests', 'support'));
-            tc.addTeardown(@path, original_path);
-        end
-
-    end
-
     methods (Test)
 
         function comparesAccelerationsAtTruthStates(tc)
-            % Check that compareAccelerations evaluates both models at the truth states.
+            % In m/s^2, the ephemeris values must equal the rotating RHS, and the
+            % CR3BP values an independent second difference via pulsating
+            % coordinates; columns 4 and 5 must be the mass-weighted mean and the
+            % difference.
             import tetherFilterDemoSupport.*
 
             % Three nearby states on a synthetic ephemeris.
@@ -78,7 +66,7 @@ classdef CompareAccelerationsTest < matlab.unittest.TestCase
         end
 
         function rejectsTimeAndStateCountMismatch(tc)
-            % Check that compareAccelerations needs one time per state.
+            % Two states for three times must raise the SampleCount error.
             import tetherFilterDemoSupport.*
             [parameters, config, times, states] = comparisonInputs();
 
@@ -94,8 +82,6 @@ end
 function [parameters, config, times, states] = comparisonInputs()
     % Three nearby states on a synthetic ephemeris, with Earth-Moon scales.
     [parameters, config, state] = syntheticEphemerisInputs();
-    config.length_scale = 384400;
-    config.time_scale = 375190.258892627;
     times = [0, 0.12, 0.3];
     states = [state, state + (1:18)' * 1e-4, state - (1:18)' * 1e-4];
 end

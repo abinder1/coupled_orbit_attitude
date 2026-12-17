@@ -1,29 +1,30 @@
 % Copyright (c) 2026 Andrew Binder
 
-classdef CorrectBorderedTest < matlab.unittest.TestCase
+classdef (SharedTestFixtures = {TestPathFixture}) ...
+        CorrectBorderedTest < matlab.unittest.TestCase
     % Tests for coa.shooting.internal.correctBordered (eq:hh-arclength,
     % eq:hh-step-control): each way the bordered corrector returns, pinned
-    % on small toy residuals before the function is split.
+    % on small toy residuals.
 
     properties (Constant)
         % Tolerance for the pinned golden values of the parabola case.
-        GOLDEN_TOL = 1e-13
+        golden_tolerance = 1e-13
     end
 
     methods (Test)
 
         function convergesWithAdaptiveRatios(tc)
             % The parabola z^2 = epsilon converges in two steps with both ratios set.
-            out = correctParabola(settings('adaptive'));
+            out = correctParabola(correctorOptions('adaptive'));
 
             tc.verifyEqual(out.reason, '');
             tc.verifyEqual(out.iteration, 2);
             tc.verifyEqual(out.corrected, ...
                            [1.0439487620748522; 1.0898290178375634], ...
-                           'AbsTol', tc.GOLDEN_TOL);
+                           'AbsTol', tc.golden_tolerance);
             tc.verifyEqual(out.tangent, ...
                            [0.43196177253475559; 0.90189191540263403], ...
-                           'AbsTol', tc.GOLDEN_TOL);
+                           'AbsTol', tc.golden_tolerance);
             tc.verifyLessThan(out.residual_norm, 1e-11);
             tc.verifyEqual(out.stats.iterations, 2);
             tc.verifyEqual(out.stats.omega, 0.00029836435490520404, ...
@@ -35,20 +36,20 @@ classdef CorrectBorderedTest < matlab.unittest.TestCase
 
         function fixedModeSkipsRatios(tc)
             % Fixed step control reaches the same point and leaves both ratios NaN.
-            out = correctParabola(settings('fixed'));
+            out = correctParabola(correctorOptions('fixed'));
 
             tc.verifyEqual(out.reason, '');
             tc.verifyEqual(out.iteration, 2);
             tc.verifyEqual(out.corrected, ...
                            [1.0439487620748522; 1.0898290178375634], ...
-                           'AbsTol', tc.GOLDEN_TOL);
+                           'AbsTol', tc.golden_tolerance);
             tc.verifyEqual(out.stats.omega, NaN);
             tc.verifyEqual(out.stats.contraction, NaN);
         end
 
         function stopsAtMaximumIterations(tc)
             % One allowed corrector step is not enough for the parabola.
-            options = settings('adaptive');
+            options = correctorOptions('adaptive');
             options.max_corrector_iterations = 1;
             out = correctParabola(options);
 
@@ -60,7 +61,7 @@ classdef CorrectBorderedTest < matlab.unittest.TestCase
 
         function stopsWhenContractionExceedsThreshold(tc)
             % A tiny max_contraction rejects the step after the second iteration.
-            options = settings('adaptive');
+            options = correctorOptions('adaptive');
             options.max_contraction = 1e-12;
             out = correctParabola(options);
 
@@ -78,7 +79,7 @@ classdef CorrectBorderedTest < matlab.unittest.TestCase
             evaluate_fn = @(z, ~) deal(z^2 - 4, sparse(2 * z), 0);
             previous = [3; 0];
             out = correct(evaluate_fn, previous, [0; 1], [0; 1], 0, ...
-                          settings('adaptive'));
+                          correctorOptions('adaptive'));
 
             tc.verifyEqual(out.reason, '');
             tc.verifyEqual(out.corrected, [2; 0], 'AbsTol', 1e-12);
@@ -90,7 +91,7 @@ classdef CorrectBorderedTest < matlab.unittest.TestCase
             % A residual with zero derivatives makes the bordered matrix singular.
             evaluate_fn = @(~, ~) deal(1, sparse(0), 0);
             out = correct(evaluate_fn, [0; 0], [0; 1], [1; 1], 0, ...
-                          settings('adaptive'));
+                          correctorOptions('adaptive'));
 
             tc.verifyEqual(out.reason, ...
                            'singular or ill-conditioned bordered Jacobian');
@@ -102,7 +103,7 @@ classdef CorrectBorderedTest < matlab.unittest.TestCase
             % A NaN residual with a regular Jacobian gives a NaN Newton step.
             evaluate_fn = @(~, ~) deal(NaN, sparse(1), 0);
             out = correct(evaluate_fn, [0; 0], [0; 1], [1; 1], 0, ...
-                          settings('adaptive'));
+                          correctorOptions('adaptive'));
 
             tc.verifyEqual(out.reason, 'nonfinite bordered correction');
             tc.verifyEqual(out.iteration, 0);
@@ -112,7 +113,7 @@ classdef CorrectBorderedTest < matlab.unittest.TestCase
             % A finite step of realmax from realmax overflows the corrected point.
             evaluate_fn = @(~, ~) deal(-realmax, sparse(1), 0);
             out = correct(evaluate_fn, [realmax; 0], [0; 1], [1; 1], 0, ...
-                          settings('fixed'));
+                          correctorOptions('fixed'));
 
             tc.verifyEqual(out.reason, 'nonfinite corrected point');
             tc.verifyEqual(out.stats.iterations, 1);
@@ -124,7 +125,7 @@ classdef CorrectBorderedTest < matlab.unittest.TestCase
             % guard from a converged point.
             evaluate_fn = @(z, epsilon) deal(z - epsilon, sparse(1), -1);
             out = correct(evaluate_fn, [0; 0], [1; 0], [1; -1], 0, ...
-                          settings('adaptive'));
+                          correctorOptions('adaptive'));
 
             tc.verifyEqual(out.reason, 'zero or nonfinite tangent metric');
             tc.verifyEqual(out.iteration, 0);
@@ -133,7 +134,7 @@ classdef CorrectBorderedTest < matlab.unittest.TestCase
     end
 end
 
-function options = settings(step_control)
+function options = correctorOptions(step_control)
     % pseudoArclength's default corrector settings with the given step control.
     options = struct('step_control', step_control, ...
                      'max_corrector_iterations', 6, ...

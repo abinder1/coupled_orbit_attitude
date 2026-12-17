@@ -4,9 +4,7 @@ function analyzeMonteCarlo(monte_carlo, config, options)
     % ANALYZEMONTECARLO Run every Monte Carlo report and plot, in order.
     % To add an analysis, write a function in this package taking
     % (monte_carlo, config, options) -- a report, a plot, or both -- and call it here.
-    % Pre-fit innovations are normalized by sqrt(diag(S)); post-fit residuals
-    % by sqrt(diag(R - H P+ H')), floored at options.residual_sigma_floor
-    % times the sensor sigma.
+    % plotMeasurementHistory says how it normalizes innovations and residuals.
     import tetherFilterDemoSupport.*
     import tetherFilterDemoSupport.plots.*
     import tetherFilterDemoSupport.reports.*

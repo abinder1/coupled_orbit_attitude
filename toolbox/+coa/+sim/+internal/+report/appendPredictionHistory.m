@@ -1,10 +1,10 @@
 % Copyright (c) 2026 Andrew Binder
 
 function history = appendPredictionHistory(history, time, packed, truth, config, ...
-                                           ephemeris)
+                                           parameters)
     % APPENDPREDICTIONHISTORY Append reported errors and 1-sigma bounds.
     %   history = coa.sim.internal.report.appendPredictionHistory(history, time, ...
-    %       packed, truth, config, ephemeris)
+    %       packed, truth, config, parameters)
     % packed is 342xN [x; P(:)] pulsating and truth is 18xN pulsating, at the
     % 1xN nondimensional times. Errors (estimate - truth) are signed
     % Cartesian components in km and m/s; sigmas are componentwise, in the
@@ -16,22 +16,23 @@ function history = appendPredictionHistory(history, time, packed, truth, config,
         packed (342, :) double
         truth (18, :) double
         config (1, 1) coa.sim.ScenarioConfig
-        ephemeris (1, 1) struct
+        parameters (1, 1) struct
     end
     import coa.sim.internal.report.reportingJacobian
 
-    state_error = packed(1:18, :) - truth;
+    state_error = zeros(18, numel(time));
     variance = zeros(18, numel(time));
     for k = 1:numel(time)
-        J = reportingJacobian(time(k), ephemeris);
-        state_error(:, k) = J * state_error(:, k);
-        [~, covariance] = coa.filter.unpackStateCovariance(packed(:, k));
+        J = reportingJacobian(time(k), parameters);
+        [state, covariance] = coa.filter.unpackStateCovariance(packed(:, k));
+        state_error(:, k) = J * (state - truth(:, k));
         variance(:, k) = diag(J * covariance * J');
     end
 
     % Nondimensional to km and m/s.
     position_scale = config.length_scale;
-    velocity_scale = config.length_scale / config.time_scale * 1000;
+    velocity_scale = config.length_scale / config.time_scale * ...
+                     coa.util.metersPerKilometer();
     history.time = [history.time, time];
     position_rows = coa.util.positionRows();
     velocity_rows = coa.util.velocityRows();

@@ -25,8 +25,11 @@ function result = referenceContinuityDemo(config_path)
             fullfile(root, 'external', 'ephem_integrator', 'toolbox'));
 
     [halo, period, start_time, parameters] = correctedRevolution(config_path);
-    patches = coa.shooting.discretizeReference(halo, period, 1, 4, ...
-                                               start_time, parameters);
+    revolutions = 1;
+    per_revolution = 4;
+    patches = coa.shooting.discretizeReference(halo, period, revolutions, ...
+                                               per_revolution, start_time, ...
+                                               parameters);
     variables = coa.shooting.packVariables(patches);
     [constraints, jacobian, epsilon_partial] = ...
         coa.shooting.continuityConstraints(variables, 0, ...
@@ -78,15 +81,14 @@ function [halo, period, start_time, parameters] = correctedRevolution(config_pat
     % corrects the default halo at the DE440 mass ratio. period is in Kepler
     % time; start_time is the revolution's start in solver time.
     base = coa.sim.ScenarioConfig();
-    period_guess = 2.78261469;
-    margin = 5 * 86400;
+    period_guess = base.halo_period;
+    margin = 5 * coa.util.secondsPerDay();
     origin = base.ephemeris_start_et - margin;
     window_seconds = period_guess * base.time_scale + 2 * margin;
     config = coa.sim.ScenarioConfig('ephemeris_start_et', origin, ...
                                     'duration_s', window_seconds);
     parameters = coa.sim.loadEphemeris(config, string(config_path));
-    force = parameters.force;
-    mu = force.moon_gm / (force.earth_gm + force.moon_gm);
+    mu = coa.orbit.massRatio(parameters.force);
     [halo, period] = coa.orbit.correctHalo(config.halo_state, period_guess, mu);
 
     start_time = margin / config.time_scale;
@@ -116,11 +118,8 @@ function correction = correctPerturbedReference(variables, patches, parameters, 
     % Uses continueHomotopy's weights (eq:hh-cost). correction holds the
     % initial and corrected KKT vectors, newtonCorrect's info, and the final
     % KKT Jacobian and residual info. Errors if the correction fails.
-    % Unit weight on states, zero on durations, 1e-3 on free epochs.
-    count = size(patches.states, 2);
     variable_count = numel(variables);
-    weights = spdiags([ones(6 * count, 1); zeros(count - 1, 1); ...
-                       1e-3 * ones(count - 1, 1)], 0, variable_count, variable_count);
+    weights = coa.shooting.leastChangeWeights(size(patches.states, 2));
     problem = struct('reference', variables, 'weights', weights, ...
                      'template', patches, 'parameters', parameters, ...
                      'options', struct());

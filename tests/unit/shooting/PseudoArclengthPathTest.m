@@ -1,22 +1,12 @@
 % Copyright (c) 2026 Andrew Binder
 
-classdef PseudoArclengthPathTest < matlab.unittest.TestCase
-    % Tests eq:hh-tangent and eq:hh-arclength: paths through a fold and along a
-    % line, target landing, failure reporting, input errors and progress events.
+classdef (SharedTestFixtures = {TestPathFixture}) ...
+        PseudoArclengthPathTest < matlab.unittest.TestCase
+    % Tests for coa.shooting.pseudoArclength (eq:hh-tangent, eq:hh-arclength):
+    % paths through a fold and along a line, target landing, failure
+    % reporting, input errors and progress events.
     properties
         progress_events = {}
-    end
-
-    methods (TestMethodSetup)
-
-        function addDependencyPaths(tc)
-            % Put the code under test and the shared test helpers on the path.
-            root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
-            original_path = path;
-            addpath(fullfile(root, 'toolbox'), fullfile(root, 'tests', 'support'));
-            tc.addTeardown(@path, original_path);
-        end
-
     end
 
     methods (Test)
@@ -25,11 +15,12 @@ classdef PseudoArclengthPathTest < matlab.unittest.TestCase
             % Fixed steps follow epsilon = 4z(1 - z) through the fold with unit tangents
             % and exact arclength steps.
             options = struct('target', -1, 'step_control', 'fixed');
-            [path, log, info] = pseudoArclengthWithOptions(@foldToy, 0, 0, options);
+            [points, attempts, info] = ...
+                pseudoArclengthWithOptions(@foldToy, 0, 0, options);
             tc.verifyTrue(info.converged, info.reason);
-            states = [path.unknowns];
-            epsilons = [path.epsilon];
-            tangents = [path.tangent];
+            states = [points.unknowns];
+            epsilons = [points.epsilon];
+            tangents = [points.tangent];
             tc.verifyGreaterThan(max(states), 0.5);
             tc.verifyTrue(any(tangents(2, :) > 0) && any(tangents(2, :) < 0));
             tc.verifyEqual(epsilons(end), -1);
@@ -38,31 +29,31 @@ classdef PseudoArclengthPathTest < matlab.unittest.TestCase
             tc.verifyEqual(sum(tangents.^2, 1), ones(size(epsilons)), 'AbsTol', 1e-12);
             tc.verifyLessThan(max(abs((-4 + 8 * states) .* tangents(1, :) + ...
                                       tangents(2, :))), 1e-11);
-            tc.verifyEqual([path(2:end - 1).step], ...
-                           0.02 * ones(1, numel(path) - 2), 'AbsTol', 1e-14);
-            for k = 2:numel(path) - 1
+            tc.verifyEqual([points(2:end - 1).step], ...
+                           0.02 * ones(1, numel(points) - 2), 'AbsTol', 1e-14);
+            for k = 2:numel(points) - 1
                 difference = [states(k) - states(k - 1); ...
                               epsilons(k) - epsilons(k - 1)];
-                tc.verifyEqual(tangents(:, k - 1).' * difference, path(k).step, ...
+                tc.verifyEqual(tangents(:, k - 1).' * difference, points(k).step, ...
                                'AbsTol', 1e-11);
             end
-            tc.verifyTrue(all(log.accepted));
-            tc.verifyTrue(log.landing(end));
-            tc.verifyEqual(height(log), numel(path) - 1);
+            tc.verifyTrue(all(attempts.accepted));
+            tc.verifyTrue(attempts.landing(end));
+            tc.verifyEqual(height(attempts), numel(points) - 1);
         end
 
         function metricExcludesMultipliersAndLinearToyLandsExactly(tc)
             % The masked metric normalizes the tangent over z(1) and epsilon only, and
             % the linear toy lands exactly.
             options = struct('metric_mask', [true; false], 'step_control', 'fixed');
-            [path, log, info] = ...
+            [points, attempts, info] = ...
                 pseudoArclengthWithOptions(@linearToy, [0; 0], 0, options);
             tc.verifyTrue(info.converged, info.reason);
-            tc.verifyEqual(path(1).tangent, [2; 50; 1] / sqrt(5), 'AbsTol', 1e-12);
-            tc.verifyEqual(path(end).epsilon, 1);
-            tc.verifyEqual(path(end).unknowns, [2; 50], 'AbsTol', 1e-11);
-            tc.verifyTrue(log.landing(end));
-            tc.verifyLessThanOrEqual(path(end).step, 0.02);
+            tc.verifyEqual(points(1).tangent, [2; 50; 1] / sqrt(5), 'AbsTol', 1e-12);
+            tc.verifyEqual(points(end).epsilon, 1);
+            tc.verifyEqual(points(end).unknowns, [2; 50], 'AbsTol', 1e-11);
+            tc.verifyTrue(attempts.landing(end));
+            tc.verifyLessThanOrEqual(points(end).step, 0.02);
         end
 
         function landingDetectsCorrectedCrossing(tc)
@@ -72,17 +63,18 @@ classdef PseudoArclengthPathTest < matlab.unittest.TestCase
             [reference, ~, info] = ...
                 pseudoArclengthWithOptions(@foldToy, 0, 0, options);
             tc.assertTrue(info.converged);
-            index = find([reference.epsilon] < -0.1, 1);
-            previous = reference(index - 1);
+            first_past = find([reference.epsilon] < -0.1, 1);
+            previous = reference(first_past - 1);
             predicted = previous.epsilon + 0.02 * previous.tangent(end);
-            options.target = (predicted + reference(index).epsilon) / 2;
+            options.target = (predicted + reference(first_past).epsilon) / 2;
             options.max_steps = 400;
-            [path, log, info] = pseudoArclengthWithOptions(@foldToy, 0, 0, options);
+            [points, attempts, info] = ...
+                pseudoArclengthWithOptions(@foldToy, 0, 0, options);
             tc.verifyTrue(info.converged, info.reason);
             if info.converged
-                tc.verifyEqual(path(end).epsilon, options.target);
-                tc.verifyTrue(any(log.reason == "target crossing refinement"));
-                tc.verifyEqual(log.attempt, (1:height(log)).');
+                tc.verifyEqual(points(end).epsilon, options.target);
+                tc.verifyTrue(any(attempts.reason == "target crossing refinement"));
+                tc.verifyEqual(attempts.attempt, (1:height(attempts)).');
             end
         end
 
@@ -90,39 +82,40 @@ classdef PseudoArclengthPathTest < matlab.unittest.TestCase
             % A landing whose fixed-epsilon Newton polish fails is logged with a
             % "landing: " reason and stops fixed-step continuation.
             options = struct('target', 0.5, 'step_control', 'fixed');
-            [path, log, info] = ...
+            [points, attempts, info] = ...
                 pseudoArclengthWithOptions(@singularAtHalfToy, 0, 0, options);
             reason = 'landing: singular or ill-conditioned Newton Jacobian';
             tc.verifyFalse(info.converged);
             tc.verifyEqual(info.reason, reason);
-            tc.verifyEqual(numel(path), 27);
-            tc.verifyTrue(log.landing(end));
-            tc.verifyFalse(log.accepted(end));
-            tc.verifyEqual(log.reason(end), string(reason));
+            tc.verifyEqual(numel(points), 27);
+            tc.verifyTrue(attempts.landing(end));
+            tc.verifyFalse(attempts.accepted(end));
+            tc.verifyEqual(attempts.reason(end), string(reason));
         end
 
         function failedCorrectorIsLoggedAndStops(tc)
             % In fixed mode a corrector failure is logged and stops the continuation.
             options = struct('target', -1, 'initial_step', 0.3, ...
                              'max_corrector_iterations', 1, 'step_control', 'fixed');
-            [path, log, info] = pseudoArclengthWithOptions(@foldToy, 0, 0, options);
+            [points, attempts, info] = ...
+                pseudoArclengthWithOptions(@foldToy, 0, 0, options);
             tc.verifyFalse(info.converged);
             tc.verifyEqual(info.reason, 'maximum corrector iterations reached');
-            tc.verifyEqual(numel(path), 1);
-            tc.verifyEqual(height(log), 1);
-            tc.verifyFalse(log.accepted(1));
-            tc.verifyEqual(log.reason(1), string(info.reason));
+            tc.verifyEqual(numel(points), 1);
+            tc.verifyEqual(height(attempts), 1);
+            tc.verifyFalse(attempts.accepted(1));
+            tc.verifyEqual(attempts.reason(1), string(info.reason));
         end
 
         function maximumStepsStopsWithoutClaimingSuccess(tc)
             % Running out of steps reports converged = false.
             options = struct('max_steps', 2, 'step_control', 'fixed');
-            [path, log, info] = ...
+            [points, attempts, info] = ...
                 pseudoArclengthWithOptions(@linearToy, [0; 0], 0, options);
             tc.verifyFalse(info.converged);
             tc.verifyEqual(info.reason, 'maximum steps reached');
-            tc.verifyEqual(numel(path), 3);
-            tc.verifyEqual(height(log), 2);
+            tc.verifyEqual(numel(points), 3);
+            tc.verifyEqual(height(attempts), 2);
         end
 
         function rejectsBadInitialPoint(tc)
@@ -151,15 +144,15 @@ classdef PseudoArclengthPathTest < matlab.unittest.TestCase
             options = struct('metric_mask', [true; false], 'initial_step', 0.3, ...
                              'progress_fn', @(event) recordProgressEvent(tc, event), ...
                              'step_control', 'fixed');
-            [path, log, info] = ...
+            [points, attempts, info] = ...
                 pseudoArclengthWithOptions(@linearToy, [0; 0], 0, options);
             tc.assertTrue(info.converged);
-            tc.verifyEqual(numel(tc.progress_events), height(log));
+            tc.verifyEqual(numel(tc.progress_events), height(attempts));
             tc.verifyTrue(all(cellfun(@(event) event.accepted, tc.progress_events)));
             tc.verifyEqual(tc.progress_events{end}.epsilon, 1);
             tc.verifyTrue(tc.progress_events{end}.landing);
             for k = 1:numel(tc.progress_events)
-                tc.verifyEqual(tc.progress_events{k}.unknowns, path(k + 1).unknowns);
+                tc.verifyEqual(tc.progress_events{k}.unknowns, points(k + 1).unknowns);
             end
 
             tc.progress_events = {};

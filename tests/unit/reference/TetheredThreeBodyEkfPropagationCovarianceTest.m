@@ -1,34 +1,11 @@
 % Copyright (c) 2026 Andrew Binder
 
-classdef TetheredThreeBodyEkfPropagationCovarianceTest < matlab.unittest.TestCase
+classdef (SharedTestFixtures = {TestPathFixture}) ...
+        TetheredThreeBodyEkfPropagationCovarianceTest < ...
+        testInputs.TetheredReferenceParameters
     % Tests for the fixed-scale reference tetheredThreeBodyEkfPropagation: the
     % linearized dynamics F and the covariance propagation (eq:lyapunov).
-    % Its states are those of TetheredThreeBodyEkfPropagationStateTest.
-
-    properties (TestParameter)
-        mass_2_fraction = {0.1, 0.5, 0.9}
-        tether_length_rate = {0, 0.05, -0.2}
-        state = {
-                 [0.3; 0.2; 0.1; 0.35; 0.1; 0.15; -0.5; 0.4; 0.2; ...
-                  0.01; -0.03; 0.04; -0.02; 0.05; 0.0; 0.1; 0.0; -0.1], ...
-                 [-0.8; 0.5; -0.2; -0.7; 0.45; -0.25; 0.6; -0.3; 0.1; ...
-                  0.1; 0.2; -0.3; 0.0; 0.1; 0.2; -0.05; 0.15; 0.0]
-                }
-    end
-
-    methods (TestMethodSetup)
-
-        function addPaths(tc)
-            % Put the code under test on the path for this class.
-            root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
-            original_path = path;
-            addpath(fullfile(root, 'toolbox'));
-            addpath(fullfile(root, 'tests', 'reference'));
-            addpath(fullfile(root, 'tests', 'support'));
-            tc.addTeardown(@path, original_path);
-        end
-
-    end
+    % Its sweeps come from testInputs.TetheredReferenceParameters.
 
     methods (Test)
 
@@ -37,8 +14,11 @@ classdef TetheredThreeBodyEkfPropagationCovarianceTest < matlab.unittest.TestCas
         function dynamicsJacobianMatchesCentralDifference(tc, state, ...
                                                           mass_2_fraction, ...
                                                           tether_length_rate)
-            % Check that dynamics Jacobian matches central difference.
-            [~, ~, fn, ~, no_noise] = tetheredEkfInputs();
+            % The analytic F inside the zero-noise covariance rate must match F from
+            % central differences of the state-only derivative, over all the sweeps.
+            inputs = tetheredEkfInputs();
+            fn = inputs.accel_fn;
+            no_noise = inputs.no_noise;
             jacobian_fd = recoverDynamicsJacobian(state, mass_2_fraction, ...
                                                   tether_length_rate, fn);
 
@@ -55,7 +35,8 @@ classdef TetheredThreeBodyEkfPropagationCovarianceTest < matlab.unittest.TestCas
         function dynamicsJacobianHasKinematicStructure(tc, state)
             % Top-right 9x9 block of F is I, top-left is 0: positions are
             % driven only by velocities.
-            [~, ~, fn] = tetheredEkfInputs();
+            inputs = tetheredEkfInputs();
+            fn = inputs.accel_fn;
             jacobian = recoverDynamicsJacobian(state, 0.3, 0.1, fn);
 
             tc.verifyEqual(jacobian(1:9, 1:9), zeros(9), "AbsTol", 1e-8);
@@ -63,8 +44,10 @@ classdef TetheredThreeBodyEkfPropagationCovarianceTest < matlab.unittest.TestCas
         end
 
         function dynamicsJacobianDecouplesBody3(tc, state)
-            % Check that dynamics Jacobian decouples body 3.
-            [~, ~, fn] = tetheredEkfInputs();
+            % Body 3 is not on the tether, so the central-difference F must have zero
+            % blocks between body 3's rows and those of bodies 1 and 2, both ways.
+            inputs = tetheredEkfInputs();
+            fn = inputs.accel_fn;
             jacobian = recoverDynamicsJacobian(state, 0.3, 0.1, fn);
             body_3 = [7:9, 16:18];
             tethered = [1:6, 10:15];
@@ -78,8 +61,12 @@ classdef TetheredThreeBodyEkfPropagationCovarianceTest < matlab.unittest.TestCas
         function covarianceDerivativeMatchesLyapunovEquation(tc, state, ...
                                                              mass_2_fraction, ...
                                                              tether_length_rate)
-            % Check that covariance derivative matches Lyapunov equation.
-            [~, ~, fn, noise] = tetheredEkfInputs();
+            % For a fixed SPD P, P_dot must equal F*P + P*F' + G*Q*G' (eq:lyapunov),
+            % with F from central differences and G*Q*G' rebuilt independently from
+            % the noise equations of ekf_equations.tex.
+            inputs = tetheredEkfInputs();
+            fn = inputs.accel_fn;
+            noise = inputs.noise;
             covariance = randomCovariance();
 
             d = tetheredEkf(0, [state; covariance(:)], mass_2_fraction, ...
@@ -97,8 +84,11 @@ classdef TetheredThreeBodyEkfPropagationCovarianceTest < matlab.unittest.TestCas
         end
 
         function covarianceDerivativeIsSymmetric(tc, state)
-            % Check that covariance derivative is symmetric.
-            [~, ~, fn, noise] = tetheredEkfInputs();
+            % F*P + P*F' + Q is symmetric for symmetric P and Q, so any asymmetry in the
+            % rate for a random SPD P would be an indexing or transpose error.
+            inputs = tetheredEkfInputs();
+            fn = inputs.accel_fn;
+            noise = inputs.noise;
             covariance = randomCovariance();
             d = tetheredEkf(0, [state; covariance(:)], 0.3, 0.1, fn, noise);
             covariance_derivative = reshape(d(19:end), [18, 18]);
@@ -108,8 +98,11 @@ classdef TetheredThreeBodyEkfPropagationCovarianceTest < matlab.unittest.TestCas
         end
 
         function zeroCovarianceGivesProcessNoiseOnly(tc, state, mass_2_fraction)
-            % Check that zero covariance gives process noise only.
-            [~, ~, fn, noise] = tetheredEkfInputs();
+            % With P = 0 the F terms vanish, so P_dot must equal G*Q*G' rebuilt
+            % independently from the noise equations of ekf_equations.tex.
+            inputs = tetheredEkfInputs();
+            fn = inputs.accel_fn;
+            noise = inputs.noise;
             d = tetheredEkf(0, [state; zeros(324, 1)], mass_2_fraction, 0.1, fn, noise);
             covariance_derivative = reshape(d(19:end), [18, 18]);
             expected = independentNoiseCovariance(state, mass_2_fraction, noise);
@@ -118,8 +111,11 @@ classdef TetheredThreeBodyEkfPropagationCovarianceTest < matlab.unittest.TestCas
         end
 
         function processNoiseIsPositiveSemidefinite(tc, state)
-            % Check that process noise is positive semidefinite.
-            [~, ~, fn, noise] = tetheredEkfInputs();
+            % With P = 0, P_dot is G*Q*G' alone, positive semidefinite for nonnegative
+            % PSDs, so its eigenvalues may dip below zero only by roundoff.
+            inputs = tetheredEkfInputs();
+            fn = inputs.accel_fn;
+            noise = inputs.noise;
             d = tetheredEkf(0, [state; zeros(324, 1)], 0.3, 0.1, fn, noise);
             noise_covariance = reshape(d(19:end), [18, 18]);
 
@@ -128,7 +124,9 @@ classdef TetheredThreeBodyEkfPropagationCovarianceTest < matlab.unittest.TestCas
 
         function eachPsdScalesItsOwnContribution(tc, state)
             % Doubling one PSD must change only that source's contribution.
-            [~, ~, fn, noise] = tetheredEkfInputs();
+            inputs = tetheredEkfInputs();
+            fn = inputs.accel_fn;
+            noise = inputs.noise;
             packed = [state; zeros(324, 1)];
             base = noiseTerm(packed, fn, noise);
 
@@ -148,7 +146,8 @@ classdef TetheredThreeBodyEkfPropagationCovarianceTest < matlab.unittest.TestCas
             % P_perp * e = 0, so transverse noise must not drive the
             % relative acceleration along the tether (eq:pf-noise-tether-inputs,
             % docs/derivations/pulsating_filter.tex).
-            [~, ~, fn] = tetheredEkfInputs();
+            inputs = tetheredEkfInputs();
+            fn = inputs.accel_fn;
             only_transverse = struct("tension_psd", 0, "transverse_psd", 1, ...
                                      "body_3_acceleration_psd", 0);
             noise_covariance = noiseTerm([state; zeros(324, 1)], fn, only_transverse);
@@ -164,8 +163,10 @@ classdef TetheredThreeBodyEkfPropagationCovarianceTest < matlab.unittest.TestCas
         end
 
         function tensionNoiseIsAlongTether(tc, state)
-            % Check that tension noise is along tether.
-            [~, ~, fn] = tetheredEkfInputs();
+            % With only tension noise, body 1's velocity noise must lie along the
+            % tether: its projection onto the plane normal to the tether must be zero.
+            inputs = tetheredEkfInputs();
+            fn = inputs.accel_fn;
             only_tension = struct("tension_psd", 1, "transverse_psd", 0, ...
                                   "body_3_acceleration_psd", 0);
             noise_covariance = noiseTerm([state; zeros(324, 1)], fn, only_tension);
@@ -180,8 +181,10 @@ classdef TetheredThreeBodyEkfPropagationCovarianceTest < matlab.unittest.TestCas
         end
 
         function body3NoiseOnlyEntersBody3Velocity(tc, state)
-            % Check that body 3 noise only enters body 3 velocity.
-            [~, ~, fn] = tetheredEkfInputs();
+            % A body-3 acceleration PSD of 2 alone must give exactly 2*I in body 3's
+            % velocity block and zero everywhere else, since body 3 has no tether.
+            inputs = tetheredEkfInputs();
+            fn = inputs.accel_fn;
             only_body_3 = struct("tension_psd", 0, "transverse_psd", 0, ...
                                  "body_3_acceleration_psd", 2);
             noise_covariance = noiseTerm([state; zeros(324, 1)], fn, only_body_3);
@@ -193,8 +196,10 @@ classdef TetheredThreeBodyEkfPropagationCovarianceTest < matlab.unittest.TestCas
         end
 
         function commonNoiseDrivesBothEndpointsEqually(tc, state)
-            % Check that common noise drives both endpoints equally.
-            [~, ~, fn] = tetheredEkfInputs();
+            % Common acceleration noise of PSD 2 must add the same 2*I to both tethered
+            % bodies' velocity blocks and their cross block; a negative PSD must error.
+            inputs = tetheredEkfInputs();
+            fn = inputs.accel_fn;
             noise = struct("tension_psd", 0, "transverse_psd", 0, ...
                            "body_3_acceleration_psd", 0, ...
                            "common_acceleration_psd", 2);
@@ -227,7 +232,8 @@ function jacobian = recoverDynamicsJacobian(state, mass_2_fraction, ...
 end
 
 function noise_covariance = independentNoiseCovariance(state, mass_2_fraction, noise)
-    % G*Q*G' built directly from Eqs. 20 and 26 of ekf_equations.tex.
+    % G*Q*G' built directly from eq:radial-noise and eq:transverse-noise of
+    % ekf_equations.tex, plus white acceleration on body 3.
     separation = state(4:6) - state(1:3);
     e = separation / norm(separation);
     projector = eye(3) - e * e';

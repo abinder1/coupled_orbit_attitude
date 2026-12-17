@@ -69,8 +69,9 @@ function times = scanGrid(time_window, time_scale)
     % SCANGRID Evenly spaced scan times at most half a day apart.
     %   time_window is [start, stop] and time_scale is seconds per solver
     %   unit; times is a strictly increasing row in solver time.
-    % 43200 s is half a day, short against the ~27.5-day anomalistic month.
-    spacing = 43200 / time_scale;
+    % Half a day is short against the ~27.5-day anomalistic month.
+    half_day_s = coa.util.secondsPerDay() / 2;
+    spacing = half_day_s / time_scale;
     span = time_window(2) - time_window(1);
     intervals = ceil(span / spacing);
     if ~isfinite(spacing) || spacing <= 0 || ~isfinite(intervals) || ...

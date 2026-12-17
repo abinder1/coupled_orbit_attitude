@@ -13,7 +13,7 @@ function runs = runCases(config, problem)
 
     % Same Ldot and initial error for both gain pairs.
     fprintf('Integrating %d cases over %g hours...\n', 2 * numel(rates), ...
-            config.duration_s / 3600);
+            config.duration_s / coa.util.secondsPerHour());
     for r = 1:numel(rates)
         runs.uncorrected{r} = integrateCase(config, problem, rates(r), 0, 0);
         runs.critical{r} = integrateCase(config, problem, rates(r), ...
@@ -21,7 +21,7 @@ function runs = runCases(config, problem)
     end
 end
 
-function run = integrateCase(config, problem, rate_mps, stiffness, damping)
+function result = integrateCase(config, problem, rate_mps, stiffness, damping)
     % Integrate one gain pair and sample the error, force, and geometry history.
     rate = rate_mps * problem.rate_scale;
     case_args = struct('rate', rate, 'stiffness', stiffness, 'damping', damping);
@@ -34,27 +34,28 @@ function run = integrateCase(config, problem, rate_mps, stiffness, damping)
     restore_warnings = onCleanup(@() warning(warning_state));
     timer = tic;
     solution = ode113(rhs, [0, config.duration], state_0, config.ode_options);
-    run.wall_time = toc(timer);
+    result.wall_time = toc(timer);
     clear restore_warnings;
 
     % Solver cost and the gains used.
-    run.completed = solution.x(end) >= config.duration;
-    run.steps = numel(solution.x) - 1;
-    run.function_evaluations = solution.stats.nfevals;
-    run.stiffness = stiffness;
-    run.damping = damping;
+    result.completed = solution.x(end) >= config.duration;
+    result.steps = numel(solution.x) - 1;
+    result.function_evaluations = solution.stats.nfevals;
+    result.stiffness = stiffness;
+    result.damping = damping;
 
     end_time = min(solution.x(end), config.duration);
     % Fine early samples resolve the correction transient, whose time scale is
     % 1/omega_n and can be well under the coarse sample spacing.
-    early_time = min(end_time, config.early_hours * 3600 / config.time_scale);
+    early_seconds = config.early_hours * coa.util.secondsPerHour();
+    early_time = min(end_time, early_seconds / config.time_scale);
     times = unique([linspace(0, end_time, config.sample_count), ...
-                    linspace(0, early_time, 721)]);
+                    linspace(0, early_time, config.early_sample_count)]);
     states = deval(solution, times);
-    run = sampleHistory(run, config, problem, times, states, case_args);
+    result = sampleHistory(result, config, problem, times, states, case_args);
 end
 
-function run = sampleHistory(run, config, problem, times, states, case_args)
+function result = sampleHistory(result, config, problem, times, states, case_args)
     % Length error, rate error, tension, and geometry at the sample times.
     sample_count = numel(times);
     length_error = zeros(1, sample_count);
@@ -82,39 +83,40 @@ function run = sampleHistory(run, config, problem, times, states, case_args)
     end
 
     % Histories in hours, km, m, m/s and m/s^2.
-    run.hours = times * config.time_scale / 3600;
-    run.length_km = length_value * config.length_scale;
-    run.separation_km = (states(4:6, :) - states(1:3, :)) * config.length_scale;
-    run.position_1_km = states(1:3, :) * config.length_scale;
-    run.position_2_km = states(4:6, :) * config.length_scale;
-    run.center_km = ((1 - problem.eta) * states(1:3, :) + ...
-                     problem.eta * states(4:6, :)) * config.length_scale;
-    run.spin_ratio = spin / problem.spin_rate;
-    run.length_error_m = length_error * config.length_scale * 1e3;
-    run.rate_error_mps = rate_error / problem.rate_scale;
-    run.tension_mps2 = tension * problem.accel_scale;
+    result.hours = times * config.time_scale / coa.util.secondsPerHour();
+    result.length_km = length_value * config.length_scale;
+    result.separation_km = (states(4:6, :) - states(1:3, :)) * config.length_scale;
+    result.position_1_km = states(1:3, :) * config.length_scale;
+    result.position_2_km = states(4:6, :) * config.length_scale;
+    result.center_km = ((1 - problem.eta) * states(1:3, :) + ...
+                        problem.eta * states(4:6, :)) * config.length_scale;
+    result.spin_ratio = spin / problem.spin_rate;
+    result.length_error_m = length_error * config.length_scale * ...
+                            coa.util.metersPerKilometer();
+    result.rate_error_mps = rate_error / problem.rate_scale;
+    result.tension_mps2 = tension * problem.accel_scale;
 
     % Tension = feedforward (free accelerations and centripetal) + feedback.
     spring = case_args.stiffness * length_error;
     damper = case_args.damping * rate_error;
-    run.spring_mps2 = spring * problem.accel_scale;
-    run.damper_mps2 = damper * problem.accel_scale;
-    run.feedforward_mps2 = (tension - spring - damper) * problem.accel_scale;
-    run.correction_mps2 = run.spring_mps2 + run.damper_mps2;
+    result.spring_mps2 = spring * problem.accel_scale;
+    result.damper_mps2 = damper * problem.accel_scale;
+    result.feedforward_mps2 = (tension - spring - damper) * problem.accel_scale;
+    result.correction_mps2 = result.spring_mps2 + result.damper_mps2;
 
     % Summary metrics. Overshoot is how far the error crosses to the other
     % side of zero, as a percentage of the initial error.
-    initial_error = run.length_error_m(1);
-    same_side = run.length_error_m * sign(initial_error);
-    run.overshoot_percent = 100 * max(0, -min(same_side)) / abs(initial_error);
-    run.final_error_m = run.length_error_m(end);
-    run.final_rate_error_mps = run.rate_error_mps(end);
-    run.peak_error_m = max(abs(run.length_error_m));
-    run.peak_rate_error_mps = max(abs(run.rate_error_mps));
-    run.peak_tension_mps2 = max(abs(run.tension_mps2));
-    run.peak_correction_mps2 = max(abs(run.correction_mps2));
-    run.settle_hours = settleTime(run.hours, run.length_error_m, ...
-                                  config.settle_tolerance_m);
+    initial_error = result.length_error_m(1);
+    same_side = result.length_error_m * sign(initial_error);
+    result.overshoot_percent = 100 * max(0, -min(same_side)) / abs(initial_error);
+    result.final_error_m = result.length_error_m(end);
+    result.final_rate_error_mps = result.rate_error_mps(end);
+    result.peak_error_m = max(abs(result.length_error_m));
+    result.peak_rate_error_mps = max(abs(result.rate_error_mps));
+    result.peak_tension_mps2 = max(abs(result.tension_mps2));
+    result.peak_correction_mps2 = max(abs(result.correction_mps2));
+    result.settle_hours = settleTime(result.hours, result.length_error_m, ...
+                                     config.settle_tolerance_m);
 end
 
 function settle = settleTime(hours, error_m, tolerance)
@@ -135,13 +137,13 @@ function [state_derivative, tension] = springDamperDynamics(t, state, problem, .
     % Also returns the tension, for sampleHistory.
     body_1 = [state(1:3); state(7:9)];
     body_2 = [state(4:6); state(10:12)];
-    args = {problem.eta, problem.length, case_args.rate, case_args.stiffness, ...
-            case_args.damping, problem.accel_fn};
-    spring_args = [{t, body_1, body_2}, args];
 
     % Four outputs also run the Jacobian work; the demo is not cost-critical.
     [acceleration, ~, ~, tension] = ...
-        coa.tether.springDamperAccel(spring_args{:});
+        coa.tether.springDamperAccel(t, body_1, body_2, problem.eta, ...
+                                     problem.length, case_args.rate, ...
+                                     case_args.stiffness, case_args.damping, ...
+                                     problem.accel_fn);
     state_derivative = [state(7:12); acceleration];
 end
 

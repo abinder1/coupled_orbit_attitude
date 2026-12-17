@@ -1,18 +1,22 @@
 % Copyright (c) 2026 Andrew Binder
 
-function [x, covariance, fn, noise, no_noise, spring] = tetheredEkfInputs()
+function inputs = tetheredEkfInputs()
     % TETHEREDEKFINPUTS Fixtures for the tetheredThreeBodyEkfPropagation tests.
-    %   [x, covariance, fn, noise, no_noise, spring] = tetheredEkfInputs()
-    %   returns an 18x1 state, an 18x18 covariance, a CR3BP acceleration
-    %   handle, process noise with and without spectral density, and the
-    %   nondimensional spring-damper that tetheredEkf uses.
-    x = [0.3; 0.2; 0.1; 0.35; 0.1; 0.15; -0.5; 0.4; 0.2; ...
-         0.01; -0.03; 0.04; -0.02; 0.05; 0.0; 0.1; 0.0; -0.1];
-    covariance = 1e-4 * eye(18);
-    fn = @(~, state) coa.orbit.cr3bp(state, 0.0121505856);
-    noise = struct("tension_psd", 1e-6, "transverse_psd", 2e-7, ...
-                   "body_3_acceleration_psd", 3e-7);
-    no_noise = struct("tension_psd", 0, "transverse_psd", 0, ...
-                      "body_3_acceleration_psd", 0);
-    spring = struct("initial_length", 0.1, "stiffness", 3, "damping", 4);
+    %   inputs = tetheredEkfInputs() returns a struct with fields
+    %     state      - 18x1 state, the first of testInputs.tetheredStates
+    %     covariance - 18x18 covariance
+    %     accel_fn   - CR3BP acceleration handle @(t, x) for one [r; v] body
+    %     noise      - process noise with nonzero spectral densities
+    %     no_noise   - process noise with every spectral density zero
+    %     spring     - the nondimensional spring-damper tetheredEkf uses
+    states = testInputs.tetheredStates();
+    inputs.state = states{1};
+    inputs.covariance = 1e-4 * eye(18);
+    mu = coa.orbit.earthMoonMassRatio();
+    inputs.accel_fn = @(~, state) coa.orbit.cr3bp(state, mu);
+    inputs.noise = struct("tension_psd", 1e-6, "transverse_psd", 2e-7, ...
+                          "body_3_acceleration_psd", 3e-7);
+    inputs.no_noise = struct("tension_psd", 0, "transverse_psd", 0, ...
+                             "body_3_acceleration_psd", 0);
+    inputs.spring = struct("initial_length", 0.1, "stiffness", 3, "damping", 4);
 end

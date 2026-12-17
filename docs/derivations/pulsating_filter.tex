@@ -98,6 +98,7 @@ parameters. The mass ratio and instantaneous Kepler rate are
   \frac{d\lambda}{dt}=n>0.
 \end{equation}
 % IMPL: toolbox/+coa/+frame/pulsatingFrameScales.m
+% IMPL: toolbox/+coa/+orbit/massRatio.m
 Only the CR3BP filter model (Section~\ref{sec:pf-cr3bp-filter}) uses
 the Kepler-scaled time
 $\lambda$; a prime denotes $d/d\lambda$. No integration or inversion of
@@ -381,6 +382,7 @@ For the demo, the reference is linear in solver time:
   +\tau\,\bar D_{\mathrm{ref},\tau},\qquad
   \bar D_{\mathrm{ref},\tau\tau}=0.
 \end{equation}
+% IMPL: toolbox/+coa/+tether/linearReference.m
 % IMPL: toolbox/+coa/+sim/+internal/+initial/tetherReference.m
 The helper itself also accepts instantaneous nonzero reference acceleration.
 The scaled values supplied to it obey

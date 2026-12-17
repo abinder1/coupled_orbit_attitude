@@ -1,18 +1,19 @@
 % Copyright (c) 2026 Andrew Binder
 
-classdef EkfUpdateTest < matlab.unittest.TestCase
+classdef (SharedTestFixtures = {TestPathFixture}) ...
+        EkfUpdateTest < matlab.unittest.TestCase
     % Tests for coa.filter.ekfUpdate (eq:pf-iekf-iteration, eq:pf-iekf-stop,
     % eq:pf-joseph-update)
 
     properties (Constant)
-        state = [0.3; 0.2; 0.1; 0.35; 0.1; 0.15; -0.5; 0.4; 0.2; ...
-                 0.1; -0.2; 0.3; 0.05; 0.4; -0.1; 0.2; 0.1; -0.3]
+        state = testInputs.measurementState()
     end
 
     methods (Test)
 
         function scalarLinearCaseMatchesClosedForm(tc)
-            % Check that scalar linear case matches closed form.
+            % H = 1, P = 4, R = 1, prior 2, observation 3: the scalar Kalman closed form
+            % K = P / (P + R) gives every output, including the residual covariance.
             prior_variance = 4;
             noise_variance = 1;
             model = @(x) affineModel(x, @(y) y, 1, noise_variance);
@@ -34,7 +35,8 @@ classdef EkfUpdateTest < matlab.unittest.TestCase
         end
 
         function matchesInlineJosephUpdateForMeasurementModels(tc)
-            % Check that it matches inline Joseph update for measurement models.
+            % 18-state update with the real sensor models and wrapped angle rows,
+            % against one Kalman step and Joseph covariance update written out here.
             covs = coa.meas.covariances(1, 1);
             prior_covariance = diag(1e-4 * (1:18));
             truth = tc.state + 1e-3 * (1:18)';
@@ -65,7 +67,8 @@ classdef EkfUpdateTest < matlab.unittest.TestCase
         end
 
         function posteriorCovarianceIsSymmetricPositiveDefinite(tc)
-            % Check that posterior covariance is symmetric positive definite.
+            % A 3-state, 2-measurement affine model: the posterior covariance must be
+            % exactly symmetric, positive definite and of smaller trace than the prior.
             model = @(x) affineModel(x, @(y) y(1:2) + y(2:3), [1, 1, 0; 0, 1, 1], ...
                                      0.1 * eye(2));
             prior_covariance = [2, 0.5, 0; 0.5, 1, 0.2; 0, 0.2, 3];
@@ -79,7 +82,9 @@ classdef EkfUpdateTest < matlab.unittest.TestCase
         end
 
         function anglesAreWrappedAcrossBranchCut(tc)
-            % Check that angles are wrapped across branch cut.
+            % Prior pi - 0.01 and observation -pi + 0.01 are 0.02 apart across the cut:
+            % with angle_rows the innovation is 0.02 and the estimate stays near the
+            % prior; without it the raw difference near -2*pi is kept.
             model = @(x) affineModel(x, @(y) y, 1, 1e-4);
             prior_angle = pi - 0.01;
             observation = -pi + 0.01;
@@ -96,7 +101,8 @@ classdef EkfUpdateTest < matlab.unittest.TestCase
         end
 
         function emptyMeasurementReturnsPrior(tc)
-            % Check that empty measurement returns prior.
+            % A measurement with zero rows must leave the state and covariance unchanged
+            % and report an empty innovation.
             model = @(x) affineModel(x, @(~) zeros(0, 1), zeros(0, 2), zeros(0, 0));
             prior_covariance = [1, 0.1; 0.1, 2];
 
@@ -109,7 +115,8 @@ classdef EkfUpdateTest < matlab.unittest.TestCase
         end
 
         function singularInnovationCovarianceErrors(tc)
-            % Check that a singular innovation covariance raises an error.
+            % P = 0 and R = 0 make the innovation covariance zero, which must raise
+            % SingularInnovationCovariance rather than divide by it.
             model = @(x) affineModel(x, @(y) y(1), [1, 0], 0);
 
             tc.verifyError(@() coa.filter.ekfUpdate([1; 2], zeros(2), 1, model), ...
@@ -117,7 +124,8 @@ classdef EkfUpdateTest < matlab.unittest.TestCase
         end
 
         function inconsistentSizesError(tc)
-            % Check that inconsistent sizes raise an error.
+            % A covariance of the wrong size, an observation longer than the model
+            % output and an angle row past the observation each raise SizeMismatch.
             model = @(x) affineModel(x, @(y) y(1), [1, 0], 1);
 
             tc.verifyError(@() coa.filter.ekfUpdate([1; 2], eye(3), 1, model), ...
@@ -130,7 +138,7 @@ classdef EkfUpdateTest < matlab.unittest.TestCase
         end
 
         function nonfiniteInputsError(tc)
-            % Check that nonfinite inputs raise an error.
+            % A NaN observation must be rejected by the mustBeFinite validator.
             model = @(x) affineModel(x, @(y) y(1), [1, 0], 1);
 
             tc.verifyError(@() coa.filter.ekfUpdate([1; 2], eye(2), NaN, model), ...
@@ -138,7 +146,8 @@ classdef EkfUpdateTest < matlab.unittest.TestCase
         end
 
         function singleIterationMatchesDefault(tc)
-            % Check that single iteration matches default.
+            % The default is one pass, a plain EKF: max_iterations = 1 must give
+            % identical outputs on the 18-state sensor model and report one iteration.
             covs = coa.meas.covariances(1, 1);
             model = @(x) coa.meas.models(x, coa.meas.sensorNames(), covs);
             prior_covariance = diag(1e-4 * (1:18));
@@ -158,7 +167,8 @@ classdef EkfUpdateTest < matlab.unittest.TestCase
         end
 
         function linearModelConvergesInOneRelinearization(tc)
-            % Check that linear model converges in one relinearization.
+            % For an affine model relinearizing changes nothing, so the iterated update
+            % equals the single pass and stops on the second iteration.
             model = @(x) affineModel(x, @(y) y(1:2) + y(2:3), [1, 1, 0; 0, 1, 1], ...
                                      0.1 * eye(2));
             prior_covariance = [2, 0.5, 0; 0.5, 1, 0.2; 0, 0.2, 3];
@@ -191,7 +201,8 @@ classdef EkfUpdateTest < matlab.unittest.TestCase
         end
 
         function iterationKeepsFirstPassInnovation(tc)
-            % Check that iteration keeps first pass innovation.
+            % info reports the innovation and its covariance from the first
+            % linearization at the prior, so iterating on the range model leaves them.
             model = @(x) rangeModel(x, 0.01);
             args = {[1; 3], diag([16, 0.1]), 5, model};
 
@@ -205,7 +216,7 @@ classdef EkfUpdateTest < matlab.unittest.TestCase
         end
 
         function invalidIterationCountErrors(tc)
-            % Check that an invalid iteration count raises an error.
+            % max_iterations of 0, -1 and 1.5 fail the positive-integer validators.
             model = @(x) affineModel(x, @(y) y(1), [1, 0], 1);
             call = @(count) coa.filter.ekfUpdate([1; 2], eye(2), 1, model, ...
                                                  "max_iterations", count);

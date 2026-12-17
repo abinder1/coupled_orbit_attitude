@@ -1,21 +1,9 @@
 % Copyright (c) 2026 Andrew Binder
 
-classdef QuasiHaloReferenceTest < matlab.unittest.TestCase
+classdef (SharedTestFixtures = {TestPathFixture}) ...
+        QuasiHaloReferenceTest < matlab.unittest.TestCase
     % Tests for coa.sim.quasiHaloReference on a two-segment quasi-halo built
     % from the circular fixture (numerical; no derivation equation).
-    methods (TestMethodSetup)
-
-        function addDependencyPaths(tc)
-            % Put the code under test on the path for this class.
-            root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
-            original_path = path;
-            addpath(fullfile(root, 'toolbox'), fullfile(root, 'tests', 'support'), ...
-                    fullfile(root, 'external', 'ephem_integrator', 'toolbox'));
-            tc.addTeardown(@path, original_path);
-        end
-
-    end
-
     methods (Test)
 
         function referenceFollowsTheSegmentContainingEachTime(tc)

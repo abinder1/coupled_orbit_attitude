@@ -35,8 +35,9 @@ function drawCornerPlot(options, key, errors, covariance, appearance)
     % A square figure at 90% of the smaller screen side.
     screen = get(0, 'ScreenSize');
     side = 0.9 * min(screen(3:4));
-    fig = newFigure(options, key, 'Name', appearance.name, 'Color', 'w', ...
-                    'Position', [screen(1) + 20, screen(2) + 40, side, side]);
+    fig = coa.figures.create(options.plot_modes.(key), 'Name', appearance.name, ...
+                             'Color', 'w', ...
+                             'Position', [screen(1) + 20, screen(2) + 40, side, side]);
 
     % Cell (i, j): row i from the top, column j from the left.
     for i = 1:style.n

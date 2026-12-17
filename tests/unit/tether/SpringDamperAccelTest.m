@@ -1,6 +1,7 @@
 % Copyright (c) 2026 Andrew Binder
 
-classdef SpringDamperAccelTest < matlab.unittest.TestCase
+classdef (SharedTestFixtures = {TestPathFixture}) ...
+        SpringDamperAccelTest < matlab.unittest.TestCase
     % Tests for coa.tether.springDamperAccel
 
     properties (TestParameter)
@@ -11,7 +12,8 @@ classdef SpringDamperAccelTest < matlab.unittest.TestCase
     methods (Test)
 
         function rejectsInvalidInputs(tc, bad_gain)
-            % Check that it rejects invalid inputs.
+            % A negative, nonscalar, empty, text or NaN value for the stiffness or the
+            % damping gain must raise an error.
             [x1, x2, fn] = defaultInputs();
             accel = @coa.tether.springDamperAccel;
 
@@ -22,7 +24,8 @@ classdef SpringDamperAccelTest < matlab.unittest.TestCase
         end
 
         function rejectsInvalidEtaAndLength(tc)
-            % Check that it rejects invalid eta and length.
+            % A mass fraction above 1 (eta = 1.5) or a negative reference length must
+            % raise an error.
             [x1, x2, fn] = defaultInputs();
             accel = @coa.tether.springDamperAccel;
 
@@ -34,15 +37,17 @@ classdef SpringDamperAccelTest < matlab.unittest.TestCase
             % Zero gains, correct length, rate and spin: the rigid constraint.
             [x1, x2] = spinningPair(2, 0.7, 0.4);
             fn = @(~, x) -x(1:3);
-            length = 2;
+            tether_length = 2;
             expected = rigidConstraintAccel(x1, x2, eta, fn);
-            actual = coa.tether.springDamperAccel(0, x1, x2, eta, length, ...
+            actual = coa.tether.springDamperAccel(0, x1, x2, eta, tether_length, ...
                                                   0, 0, 0, fn);
             tc.verifyEqual(actual, expected, 'AbsTol', 1e-12);
         end
 
         function conservesMassWeightedAcceleration(tc, eta)
-            % Check that it conserves mass weighted acceleration.
+            % The tether force is internal: on a stretched, moving pair the
+            % mass-weighted sum (1 - eta) a1 + eta a2 must equal the same sum of the
+            % free accelerations.
             [x1, x2, fn] = defaultInputs();
             x2(1:3) = x2(1:3) * 1.1;
             a = coa.tether.springDamperAccel(0.3, x1, x2, eta, 0.5, 0.01, ...
@@ -55,7 +60,8 @@ classdef SpringDamperAccelTest < matlab.unittest.TestCase
         end
 
         function stretchedTetherPullsMassesTogether(tc)
-            % Check that stretched tether pulls masses together.
+            % Free space, length 1.2 against reference 1, stiffness 4, no damping: the
+            % masses accelerate toward each other with relative acceleration -4 * 0.2.
             x1 = [0; 0; 0; 0; 0; 0];
             x2 = [1.2; 0; 0; 0; 0; 0];
             a = coa.tether.springDamperAccel(0, x1, x2, 0.5, 1, 0, 4, 0, ...
@@ -66,7 +72,9 @@ classdef SpringDamperAccelTest < matlab.unittest.TestCase
         end
 
         function returnsTensionAlongLineOfSight(tc)
-            % Check that it returns tension along line of sight.
+            % The same stretched pair with a Jacobian-returning callback: the fourth
+            % output is the tension k * (L - L0) = 0.8, and the relative acceleration
+            % is minus it.
             x1 = zeros(6, 1);
             x2 = [1.2; 0; 0; 0; 0; 0];
             fn = @freeSpaceWithJacobians;
@@ -77,7 +85,8 @@ classdef SpringDamperAccelTest < matlab.unittest.TestCase
         end
 
         function dampsRadialVelocityError(tc)
-            % Check that it damps radial velocity error.
+            % On the reference length but separating at 0.3, with damping 5 and no
+            % stiffness: the relative acceleration is the damping law's -5 * 0.3.
             x1 = zeros(6, 1);
             x2 = [1; 0; 0; 0.3; 0; 0];
             a = coa.tether.springDamperAccel(0, x1, x2, 0.5, 1, 0, 0, 5, ...
@@ -124,7 +133,8 @@ classdef SpringDamperAccelTest < matlab.unittest.TestCase
         end
 
         function jacobiansMatchFiniteDifferencesWithZeroGains(tc)
-            % Check that Jacobians match finite differences with zero gains.
+            % Zero stiffness and damping (pure length constraint), off-constraint state
+            % in the CR3BP field: analytic Jacobians must match central differences.
             [x1, x2, fn] = jacobianInputs();
             args = {0.4, 0.1, 1e-3, 0, 0, fn};
             [~, da_dp, da_dv] = coa.tether.springDamperAccel(0.2, x1, x2, ...
@@ -141,24 +151,16 @@ end
 
 function [x1, x2, fn] = jacobianInputs()
     % States and a CR3BP callback for the Jacobian checks.
-    x1 = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
+    x1 = testInputs.cislunarState();
     x2 = [0.67; 0.04; 0.17; 0.03; 0.2; 0.02];
-    fn = @(~, x) coa.orbit.cr3bp(x, 0.0121);
+    fn = @(~, x) coa.orbit.cr3bp(x, coa.orbit.earthMoonMassRatio());
 end
 
 function [da_dp, da_dv] = finiteDifferenceJacobians(x1, x2, args)
     % Central differences of the stacked acceleration with respect to
     % [p1; p2] and [v1; v2].
-    x = [x1; x2];
-    step = 1e-6;
-    numeric = zeros(6, 12);
-
-    for k = 1:12
-        shift = zeros(12, 1);
-        shift(k) = step;
-        numeric(:, k) = (stackedAccel(x + shift, args) - ...
-                         stackedAccel(x - shift, args)) / (2 * step);
-    end
+    accel = @(x) stackedAccel(x, args);
+    numeric = centralDifferenceJacobian(accel, [x1; x2], "step", 1e-6);
     % x is ordered [p1; v1; p2; v2].
     da_dp = numeric(:, [1:3, 7:9]);
     da_dv = numeric(:, [4:6, 10:12]);
@@ -181,10 +183,10 @@ function [a, da_dp, da_dv] = freeSpaceWithJacobians(~, ~)
     da_dv = zeros(3);
 end
 
-function [x1, x2] = spinningPair(length, spin, eta)
+function [x1, x2] = spinningPair(tether_length, spin, eta)
     % Masses on the x axis about their center of mass, spinning about z.
-    x1 = [-eta * length; 0; 0; 0; -eta * length * spin; 0];
-    x2 = [(1 - eta) * length; 0; 0; 0; (1 - eta) * length * spin; 0];
+    x1 = [-eta * tether_length; 0; 0; 0; -eta * tether_length * spin; 0];
+    x2 = [(1 - eta) * tether_length; 0; 0; 0; (1 - eta) * tether_length * spin; 0];
 end
 
 function dxdt = derivative(t, x, length_0, length_dot, stiffness, damping)
@@ -196,7 +198,7 @@ function dxdt = derivative(t, x, length_0, length_dot, stiffness, damping)
 end
 
 function options = integratorOptions()
-    % Tight ode113 tolerances shared by the propagation tests.
+    % Tight ode45 tolerances shared by the propagation tests.
     options = odeset('RelTol', 1e-10, 'AbsTol', 1e-12);
 end
 

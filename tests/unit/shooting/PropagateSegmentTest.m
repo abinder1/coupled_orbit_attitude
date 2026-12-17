@@ -1,35 +1,23 @@
 % Copyright (c) 2026 Andrew Binder
 
-classdef PropagateSegmentTest < matlab.unittest.TestCase
-    % Tests eq:hh-variational and eq:hh-segment-partials.
+classdef (SharedTestFixtures = {TestPathFixture}) ...
+        PropagateSegmentTest < matlab.unittest.TestCase
+    % Tests for coa.shooting.propagateSegment (eq:hh-variational,
+    % eq:hh-segment-partials).
     properties
-        progress_event = []
+        progress_events = {}
     end
-    methods (TestMethodSetup)
-
-        function addDependencyPaths(tc)
-            % Put the code under test on the path for this class.
-            root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
-            original_path = path;
-            addpath(fullfile(root, 'toolbox'), fullfile(root, 'tests', 'support'), ...
-                    fullfile(root, 'external', 'ephem_integrator', 'toolbox'), ...
-                    fullfile(root, 'external', 'ephem_integrator', 'tests', 'support'));
-            tc.addTeardown(@path, original_path);
-        end
-
-    end
-
     methods (Test)
 
         function reportsSegmentProgress(tc)
             % progress_fn receives the segment start and duration.
             [parameters, ~] = circularEphemerisInputs();
-            state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
-            progress_fn = @(event) recordEvent(tc, event);
+            state = testInputs.cislunarState();
+            progress_fn = @(event) recordProgressEvent(tc, event);
             coa.shooting.propagateSegment(0.3, 0.02, state, 0, parameters, ...
                                           'progress_fn', progress_fn);
-            tc.verifyEqual(tc.progress_event.start_time, 0.3);
-            tc.verifyEqual(tc.progress_event.duration, 0.02);
+            tc.verifyEqual(tc.progress_events{end}.start_time, 0.3);
+            tc.verifyEqual(tc.progress_events{end}.duration, 0.02);
         end
 
         function partialsMatchIndependentStatePropagations(tc)
@@ -38,33 +26,23 @@ classdef PropagateSegmentTest < matlab.unittest.TestCase
             [parameters, ~, ~] = syntheticEphemerisInputs();
             start_time = 0.12;
             duration = 0.02;
-            state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
+            state = testInputs.cislunarState();
             epsilon = 0.5;
             actual = coa.shooting.propagateSegment(start_time, duration, state, ...
                                                    epsilon, parameters);
             step = 1e-5;
-            numeric_stm = zeros(6);
-            for k = 1:6
-                delta = zeros(6, 1);
-                delta(k) = step;
-                plus = finalState(start_time, duration, state + delta, epsilon, ...
-                                  parameters);
-                minus = finalState(start_time, duration, state - delta, epsilon, ...
-                                   parameters);
-                numeric_stm(:, k) = (plus - minus) / (2 * step);
-            end
-            plus = finalState(start_time, duration, state, epsilon + step, parameters);
-            minus = finalState(start_time, duration, state, epsilon - step, parameters);
-            numeric_epsilon = (plus - minus) / (2 * step);
-            plus = finalState(start_time, duration + step, state, epsilon, parameters);
-            minus = finalState(start_time, duration - step, state, epsilon, parameters);
-            numeric_duration = (plus - minus) / (2 * step);
             epoch_step = 2e-5;
-            plus = finalState(start_time + epoch_step, duration, state, epsilon, ...
-                              parameters);
-            minus = finalState(start_time - epoch_step, duration, state, epsilon, ...
-                               parameters);
-            numeric_start = (plus - minus) / (2 * epoch_step);
+            of_state = @(x) finalState(start_time, duration, x, epsilon, parameters);
+            of_epsilon = @(e) finalState(start_time, duration, state, e, parameters);
+            of_duration = @(d) finalState(start_time, d, state, epsilon, parameters);
+            of_start = @(t) finalState(t, duration, state, epsilon, parameters);
+            numeric_stm = centralDifferenceJacobian(of_state, state, "step", step);
+            numeric_epsilon = centralDifferenceJacobian(of_epsilon, epsilon, ...
+                                                        "step", step);
+            numeric_duration = centralDifferenceJacobian(of_duration, duration, ...
+                                                         "step", step);
+            numeric_start = centralDifferenceJacobian(of_start, start_time, ...
+                                                      "step", epoch_step);
 
             nominal = finalState(start_time, duration, state, epsilon, parameters);
             tc.verifyEqual(actual.final_state, nominal, 'AbsTol', 1e-11);
@@ -79,7 +57,7 @@ classdef PropagateSegmentTest < matlab.unittest.TestCase
             % On the circular fixture the dynamics are autonomous and model-independent,
             % so d_dstart and d_depsilon vanish.
             [parameters, ~] = circularEphemerisInputs();
-            state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
+            state = testInputs.cislunarState();
             segment = coa.shooting.propagateSegment(0.3, 0.02, state, 0, parameters);
             tc.verifyLessThan(norm(segment.d_dstart), 1e-9);
             tc.verifyLessThan(norm(segment.d_depsilon), 1e-10);
@@ -90,22 +68,20 @@ classdef PropagateSegmentTest < matlab.unittest.TestCase
             [parameters, ~] = circularEphemerisInputs();
             moon = parameters.ephemeris.moon;
             parameters.ephemeris.moon = @(time) discontinuousMoon(moon, time);
-            state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
+            state = testInputs.cislunarState();
             start_time = 0.3;
             duration = 0.02;
             actual = coa.shooting.propagateSegment(start_time, duration, state, ...
                                                    1, parameters);
-            step = 1e-5;
-            plus = finalState(start_time + step, duration, state, 1, parameters);
-            minus = finalState(start_time - step, duration, state, 1, parameters);
-            numeric = (plus - minus) / (2 * step);
+            of_start = @(t) finalState(t, duration, state, 1, parameters);
+            numeric = centralDifferenceJacobian(of_start, start_time, "step", 1e-5);
             tc.verifyLessThan(norm(actual.d_dstart - numeric), 1e-7);
         end
 
         function rejectsInvalidTimeSpanAndIncompletePropagation(tc)
             % An unrepresentable end time and an early ODE stop raise errors.
             [parameters, ~] = circularEphemerisInputs();
-            state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
+            state = testInputs.cislunarState();
             propagate = @coa.shooting.propagateSegment;
             tc.verifyError(@() propagate(1e12, 1e-6, state, 0, parameters), ...
                            'coa:shooting:propagateSegment:InvalidTimeSpan');
@@ -123,11 +99,6 @@ function relative = discontinuousMoon(moon, time)
     if time >= 0.31
         relative(:, 3) = relative(:, 3) + 1e-4 * relative(:, 1);
     end
-end
-
-function recordEvent(tc, event)
-    % Keep the last progress event for inspection.
-    tc.progress_event = event;
 end
 
 function final = finalState(start_time, duration, state, epsilon, parameters)

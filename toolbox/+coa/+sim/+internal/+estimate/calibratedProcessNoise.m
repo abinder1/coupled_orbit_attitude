@@ -13,8 +13,9 @@ function noise = calibratedProcessNoise(config)
         config (1, 1) coa.sim.ScenarioConfig
     end
 
-    % An acceleration PSD has units L^2/T^3; m -> km is the factor 1000.
-    scale = config.time_scale^3 / (1000 * config.length_scale)^2;
+    % An acceleration PSD has units L^2/T^3; length_scale is in km.
+    length_scale_m = coa.util.metersPerKilometer() * config.length_scale;
+    scale = config.time_scale^3 / length_scale_m^2;
     noise = struct('tension_psd', 5.05351136458e-7 * scale, ...
                    'transverse_psd', 4.23983572528e-10 * scale, ...
                    'body_3_acceleration_psd', 2.9859779473e-6 * scale, ...

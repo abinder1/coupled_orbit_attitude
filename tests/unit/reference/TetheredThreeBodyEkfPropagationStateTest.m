@@ -1,41 +1,21 @@
 % Copyright (c) 2026 Andrew Binder
 
-classdef TetheredThreeBodyEkfPropagationStateTest < matlab.unittest.TestCase
+classdef (SharedTestFixtures = {TestPathFixture}) ...
+        TetheredThreeBodyEkfPropagationStateTest < ...
+        testInputs.TetheredReferenceParameters
     % Tests for the fixed-scale reference tetheredThreeBodyEkfPropagation: input
     % modes, output sizes and the state derivative.
-
-    properties (TestParameter)
-        mass_2_fraction = {0.1, 0.5, 0.9}
-        tether_length_rate = {0, 0.05, -0.2}
-        state = {
-                 [0.3; 0.2; 0.1; 0.35; 0.1; 0.15; -0.5; 0.4; 0.2; ...
-                  0.01; -0.03; 0.04; -0.02; 0.05; 0.0; 0.1; 0.0; -0.1], ...
-                 [-0.8; 0.5; -0.2; -0.7; 0.45; -0.25; 0.6; -0.3; 0.1; ...
-                  0.1; 0.2; -0.3; 0.0; 0.1; 0.2; -0.05; 0.15; 0.0]
-                }
-    end
-
-    methods (TestMethodSetup)
-
-        function addPaths(tc)
-            % Put the code under test on the path for this class.
-            root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
-            original_path = path;
-            addpath(fullfile(root, 'toolbox'));
-            addpath(fullfile(root, 'tests', 'reference'));
-            addpath(fullfile(root, 'tests', 'support'));
-            tc.addTeardown(@path, original_path);
-        end
-
-    end
 
     methods (Test)
 
         % (1) Input modes
 
         function rejectsPackedLengthOtherThanStateOrStateCovariance(tc)
-            % Check that it rejects packed length other than state or state covariance.
-            [~, ~, fn, noise] = tetheredEkfInputs();
+            % The packed input must hold 18 (state) or 342 (state and covariance)
+            % elements, so lengths 19 and 341 must raise an error.
+            inputs = tetheredEkfInputs();
+            fn = inputs.accel_fn;
+            noise = inputs.noise;
 
             tc.verifyError(@() tetheredEkf(0, zeros(19, 1), 0.3, 0.1, fn, noise), ...
                            ?MException);
@@ -44,8 +24,13 @@ classdef TetheredThreeBodyEkfPropagationStateTest < matlab.unittest.TestCase
         end
 
         function covarianceModeRequiresEveryPsdField(tc)
-            % Check that covariance mode requires every PSD field.
-            [x, P, fn, noise] = tetheredEkfInputs();
+            % Propagating covariance needs every process-noise PSD, so removing any one
+            % of the tension, transverse or body-3 fields must raise an error.
+            inputs = tetheredEkfInputs();
+            x = inputs.state;
+            P = inputs.covariance;
+            fn = inputs.accel_fn;
+            noise = inputs.noise;
 
             for field = ["tension_psd", "transverse_psd", "body_3_acceleration_psd"]
                 tc.verifyError(@() tetheredEkf(0, [x; P(:)], 0.3, 0.1, fn, ...
@@ -54,8 +39,11 @@ classdef TetheredThreeBodyEkfPropagationStateTest < matlab.unittest.TestCase
         end
 
         function stateOnlyModeIgnoresProcessNoise(tc)
-            % Check that state only mode ignores process noise.
-            [x, ~, fn] = tetheredEkfInputs();
+            % With an 18-element state no covariance is propagated, so a noise struct
+            % lacking every PSD field must be ignored and change nothing.
+            inputs = tetheredEkfInputs();
+            x = inputs.state;
+            fn = inputs.accel_fn;
             without_noise = tetheredEkf(0, x, 0.3, 0.1, fn);
             with_bad_noise = tetheredEkf(0, x, 0.3, 0.1, fn, struct("unrelated", 1));
 
@@ -65,8 +53,12 @@ classdef TetheredThreeBodyEkfPropagationStateTest < matlab.unittest.TestCase
         % (2) Output sizes and mode consistency
 
         function outputSizes(tc, state, mass_2_fraction, tether_length_rate)
-            % Check the output sizes.
-            [~, P, fn, noise] = tetheredEkfInputs();
+            % The derivative has the input's size: 18 for the state alone, 342 for the
+            % state with its column-stacked 18x18 covariance.
+            inputs = tetheredEkfInputs();
+            P = inputs.covariance;
+            fn = inputs.accel_fn;
+            noise = inputs.noise;
             d_state = tetheredEkf(0, state, mass_2_fraction, tether_length_rate, fn);
             d_packed = tetheredEkf(0, [state; P(:)], mass_2_fraction, ...
                                    tether_length_rate, fn, noise);
@@ -76,8 +68,12 @@ classdef TetheredThreeBodyEkfPropagationStateTest < matlab.unittest.TestCase
 
         function stateDerivativeIndependentOfMode(tc, state, mass_2_fraction, ...
                                                   tether_length_rate)
-            % Check that the state derivative does not depend on the mode.
-            [~, P, fn, noise] = tetheredEkfInputs();
+            % The first 18 rows of the packed derivative must equal the state-only
+            % derivative, so propagating covariance cannot change the state dynamics.
+            inputs = tetheredEkfInputs();
+            P = inputs.covariance;
+            fn = inputs.accel_fn;
+            noise = inputs.noise;
             d_state = tetheredEkf(0, state, mass_2_fraction, tether_length_rate, fn);
             d_packed = tetheredEkf(0, [state; P(:)], mass_2_fraction, ...
                                    tether_length_rate, fn, noise);
@@ -86,7 +82,10 @@ classdef TetheredThreeBodyEkfPropagationStateTest < matlab.unittest.TestCase
 
         function timeIndependentAccelerationIgnoresTime(tc, state)
             % With a constant reference length, nothing depends on time.
-            [~, P, fn, noise] = tetheredEkfInputs();
+            inputs = tetheredEkfInputs();
+            P = inputs.covariance;
+            fn = inputs.accel_fn;
+            noise = inputs.noise;
             packed = [state; P(:)];
             d0 = tetheredEkf(0, packed, 0.3, 0, fn, noise);
             d1 = tetheredEkf(7.5, packed, 0.3, 0, fn, noise);
@@ -95,8 +94,12 @@ classdef TetheredThreeBodyEkfPropagationStateTest < matlab.unittest.TestCase
         end
 
         function timeDependentAccelerationUsesCurrentTimeAndJacobians(tc)
-            % Check that time dependent acceleration uses current time and Jacobians.
-            [state, ~, ~, ~, no_noise] = tetheredEkfInputs();
+            % For an acceleration that changes with t, at two times: the mass-weighted
+            % tether accelerations must sum to the free one, body 3 must follow fn(t),
+            % and P_dot with P = I must equal F + F' from central differences at t.
+            inputs = tetheredEkfInputs();
+            state = inputs.state;
+            no_noise = inputs.no_noise;
             fn = @timeDependentAccel;
             eta = 0.3;
             [x1, x2, x3] = bodyStates(state);
@@ -121,7 +124,8 @@ classdef TetheredThreeBodyEkfPropagationStateTest < matlab.unittest.TestCase
 
         function worksAsOdeFunction(tc, state)
             % The signature must be usable directly by the ODE suite.
-            [~, ~, fn] = tetheredEkfInputs();
+            inputs = tetheredEkfInputs();
+            fn = inputs.accel_fn;
             rhs = @(t, y) tetheredEkf(t, y, 0.3, 0, fn);
             [~, y] = ode45(rhs, [0, 1e-3], state);
 
@@ -130,8 +134,10 @@ classdef TetheredThreeBodyEkfPropagationStateTest < matlab.unittest.TestCase
         end
 
         function springDamperDerivativeMatchesTetherModel(tc, state)
-            % Check that spring damper derivative matches tether model.
-            [~, ~, fn] = tetheredEkfInputs();
+            % The state rate must be the velocities, then coa.tether.springDamperAccel
+            % for bodies 1 and 2 with the fixture spring, then accel_fn for body 3.
+            inputs = tetheredEkfInputs();
+            fn = inputs.accel_fn;
             d = tetheredEkf(0.2, state, 0.3, 0.05, fn);
 
             [x1, x2, x3] = bodyStates(state);
@@ -145,21 +151,15 @@ classdef TetheredThreeBodyEkfPropagationStateTest < matlab.unittest.TestCase
         function springDamperCovarianceUsesItsJacobian(tc, state)
             % With zero noise and P = I, P_dot = F + F', so the symmetric part
             % of the numerical Jacobian of the state derivative must match.
-            [~, ~, fn, ~, no_noise] = tetheredEkfInputs();
+            inputs = tetheredEkfInputs();
+            fn = inputs.accel_fn;
+            no_noise = inputs.no_noise;
             packed = [state; reshape(eye(18), [], 1)];
             d = tetheredEkf(0.2, packed, 0.3, 0.05, fn, no_noise);
             actual = reshape(d(19:end), [18, 18]);
 
-            step = 1e-6;
-            jacobian = zeros(18);
-
-            for k = 1:18
-                shift = zeros(18, 1);
-                shift(k) = step;
-                jacobian(:, k) = (tetheredEkf(0.2, state + shift, 0.3, 0.05, fn) - ...
-                                  tetheredEkf(0.2, state - shift, 0.3, 0.05, fn)) / ...
-                                 (2 * step);
-            end
+            state_rhs = @(x) tetheredEkf(0.2, x, 0.3, 0.05, fn);
+            jacobian = centralDifferenceJacobian(state_rhs, state, "step", 1e-6);
 
             expected = jacobian + jacobian';
 
@@ -171,12 +171,14 @@ classdef TetheredThreeBodyEkfPropagationStateTest < matlab.unittest.TestCase
 
         function stateDerivativeMatchesBodyModels(tc, state, mass_2_fraction, ...
                                                   tether_length_rate)
-            % Check that state derivative matches body models.
-            [~, ~, fn] = tetheredEkfInputs();
+            % Over the swept states, mass splits and rates, the state rate must be the
+            % velocities, the springDamperAccel pair, then accel_fn for body 3.
+            inputs = tetheredEkfInputs();
+            fn = inputs.accel_fn;
             d = tetheredEkf(0, state, mass_2_fraction, tether_length_rate, fn);
 
             [x1, x2, x3] = bodyStates(state);
-            [~, ~, ~, ~, ~, spring] = tetheredEkfInputs();
+            spring = inputs.spring;
             tether_acceleration = ...
                 coa.tether.springDamperAccel(0, x1, x2, mass_2_fraction, ...
                                              spring.initial_length, ...
@@ -191,7 +193,8 @@ classdef TetheredThreeBodyEkfPropagationStateTest < matlab.unittest.TestCase
 
         function body3IsDecoupledFromTether(tc, state)
             % Moving bodies 1 and 2 must not change body 3's derivative.
-            [~, ~, fn] = tetheredEkfInputs();
+            inputs = tetheredEkfInputs();
+            fn = inputs.accel_fn;
             d = tetheredEkf(0, state, 0.3, 0.1, fn);
             moved = state;
             moved([1:6, 10:15]) = moved([1:6, 10:15]) + 0.05;
@@ -205,9 +208,9 @@ end
 
 function [x1, x2, x3] = bodyStates(state)
     % Per-body [position; velocity] from the 18-element state.
-    x1 = state([1:3, 10:12]);
-    x2 = state([4:6, 13:15]);
-    x3 = state([7:9, 16:18]);
+    x1 = state(coa.util.bodyRows(1));
+    x2 = state(coa.util.bodyRows(2));
+    x3 = state(coa.util.bodyRows(3));
 end
 
 function [a, da_dp, da_dv] = timeDependentAccel(t, state)

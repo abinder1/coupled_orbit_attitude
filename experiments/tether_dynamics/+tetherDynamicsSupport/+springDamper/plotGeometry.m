@@ -4,10 +4,10 @@ function plotGeometry(config, runs)
     % PLOTGEOMETRY Separation vector in the x-y plane of the rotating frame.
     %   tetherDynamicsSupport.springDamper.plotGeometry(config, runs)
     %   config comes from demoConfig and runs from runCases.
-    [uncorrected, critical, ~] = selectedRuns(config, runs);
+    [uncorrected, critical] = selectedRuns(config, runs);
     style = plotStyle();
     early = critical.hours <= config.early_hours;
-    angle = linspace(0, 2 * pi, 361);
+    theta = linspace(0, 2 * pi, 361);
     reference_km = config.tether_length_km;
 
     % Left: the first early_hours; right: the last early_hours.
@@ -16,7 +16,7 @@ function plotGeometry(config, runs)
     title(layout, sprintf('Prescribed Ldot = %g m/s', config.plot_length_rate_mps));
 
     nexttile;
-    plot(reference_km * cos(angle), reference_km * sin(angle), 'k:', ...
+    plot(reference_km * cos(theta), reference_km * sin(theta), 'k:', ...
          'LineWidth', 1.2);
     hold on;
     plot(uncorrected.separation_km(1, early), uncorrected.separation_km(2, early), ...
@@ -34,13 +34,14 @@ function plotGeometry(config, runs)
     grid on;
 
     nexttile;
-    late = critical.hours >= config.duration_s / 3600 - config.early_hours;
+    duration_hours = config.duration_s / coa.util.secondsPerHour();
+    late = critical.hours >= duration_hours - config.early_hours;
     plot(uncorrected.separation_km(1, late), uncorrected.separation_km(2, late), ...
          style.uncorrected{:});
     hold on;
     plot(critical.separation_km(1, late), critical.separation_km(2, late), ...
          style.critical{:});
-    plot(reference_km * cos(angle), reference_km * sin(angle), 'k:', ...
+    plot(reference_km * cos(theta), reference_km * sin(theta), 'k:', ...
          'LineWidth', 1.2);
     axis equal;
     xlabel('x [km]');

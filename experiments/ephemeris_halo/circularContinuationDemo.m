@@ -21,8 +21,14 @@ function result = circularContinuationDemo()
     fprintf('Preparing the circular-fixture halo reference...\n');
     [parameters, mu] = circularEphemerisInputs();
     config = coa.sim.ScenarioConfig();
-    [halo, period] = coa.orbit.correctHalo(config.halo_state, 2.78261469, mu);
-    reference = coa.shooting.discretizeReference(halo, period, 1, 3, 0, parameters);
+    [halo, period] = coa.orbit.correctHalo(config.halo_state, config.halo_period, mu);
+    % One revolution in three segments, starting at solver time 0.
+    revolutions = 1;
+    per_revolution = 3;
+    start_time = 0;
+    reference = coa.shooting.discretizeReference(halo, period, revolutions, ...
+                                                 per_revolution, start_time, ...
+                                                 parameters);
     variables = coa.shooting.packVariables(reference);
     continuation = struct('step_control', 'fixed', 'initial_step', 0.2, ...
                           'max_steps', 10, ...
@@ -118,7 +124,9 @@ function plotContinuation(reference, result, reference_arc, final_arc, deviation
     deviation(deviation == 0) = floor_value;
     semilogy(ax, epsilon, deviation, '-o', 'MarkerSize', 3);
     hold(ax, 'on');
-    yline(ax, 1e-9, 'r--', 'Gate');
+    % The largest drift ContinueHomotopyTest accepts on this fixture.
+    invariance_gate = 1e-9;
+    yline(ax, invariance_gate, 'r--', 'Gate');
     grid(ax, 'on');
     xlabel(ax, 'epsilon');
     ylabel(ax, 'Max variable displacement');

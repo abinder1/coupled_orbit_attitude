@@ -1,11 +1,11 @@
 % Copyright (c) 2026 Andrew Binder
 
-function rhs = truthDynamicsFunction(config, ephemeris)
+function rhs = truthDynamicsFunction(config, parameters)
     % TRUTHDYNAMICSFUNCTION Build the ephemeris tether truth RHS (state only).
     arguments
         config (1, 1) coa.sim.ScenarioConfig
-        ephemeris (1, 1) struct
+        parameters (1, 1) struct
     end
     rhs = @(time, state) ...
-        coa.sim.internal.truth.truthDerivative(time, state, config, ephemeris);
+        coa.sim.internal.truth.truthDerivative(time, state, config, parameters);
 end

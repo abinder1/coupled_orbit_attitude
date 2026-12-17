@@ -1,25 +1,17 @@
 % Copyright (c) 2026 Andrew Binder
 
-classdef MeasurementPrimitivesTest < matlab.unittest.TestCase
+classdef (SharedTestFixtures = {TestPathFixture}) ...
+        MeasurementPrimitivesTest < matlab.unittest.TestCase
     % Tests for the coa.meas primitives angles, range, rangeRate, angularSize
-    % and pnt (eq:pf-range-partials)
-
-    methods (TestMethodSetup)
-
-        function addPaths(tc)
-            % Put the code under test and the shared test helpers on the path.
-            root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
-            original_path = path;
-            addpath(fullfile(root, 'toolbox'), fullfile(root, 'tests', 'support'));
-            tc.addTeardown(@path, original_path);
-        end
-
-    end
+    % and pnt (eq:measurement-angles, eq:measurement-range,
+    % eq:measurement-range-rate, eq:measurement-angular-size,
+    % eq:measurement-pnt, eq:pf-range-partials)
 
     methods (Test)
 
         function primitiveJacobiansMatchFiniteDifferences(tc)
-            % Check that primitive Jacobians match finite differences.
+            % The analytic Jacobians of angles, angularSize, range and rangeRate must
+            % match central differences at a generic point; pnt's Jacobian is I.
             rho = [0.3; -0.4; 0.7];
             rho_2 = [-0.2; 0.8; 0.5];
             rho_dot = [0.1; 0.2; -0.3];
@@ -66,7 +58,9 @@ classdef MeasurementPrimitivesTest < matlab.unittest.TestCase
         end
 
         function primitiveValueOnlyCallsAllowJacobianSingularities(tc)
-            % Check that primitive value only calls allow Jacobian singularities.
+            % Value-only calls must work where Jacobians are singular: range 0 at the
+            % origin, angular size 0 and pi for parallel and opposed vectors. The range
+            % Jacobian at the origin and the angular-size one when parallel must error.
             tc.verifyEqual(coa.meas.range(zeros(3, 1)), 0);
             tc.verifyError(@() requestRangeJacobianAtOrigin(), ...
                            'coa:meas:range:Singular');

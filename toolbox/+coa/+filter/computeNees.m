@@ -24,12 +24,12 @@ function nees = computeNees(errors, covariances, blocks)
 
     % A backslash solve avoids forming the inverse covariance.
     nees = zeros(run_count, step_count, numel(blocks));
-    for run = 1:run_count
+    for trial = 1:run_count
         for k = 1:step_count
             for b = 1:numel(blocks)
                 rows = blocks(b).rows;
-                e = squeeze(errors(run, k, rows));
-                nees(run, k, b) = e' * (covariances(rows, rows, k, run) \ e);
+                e = squeeze(errors(trial, k, rows));
+                nees(trial, k, b) = e' * (covariances(rows, rows, k, trial) \ e);
             end
         end
     end

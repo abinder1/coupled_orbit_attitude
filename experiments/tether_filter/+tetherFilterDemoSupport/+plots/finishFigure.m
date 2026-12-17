@@ -1,17 +1,20 @@
 % Copyright (c) 2026 Andrew Binder
 
 function finishFigure(fig, options, key)
-    % FINISHFIGURE Write a saved figure to file and close it; leave shown figures open.
-    % key is the options.plot_modes field; the file name is key plus the
-    % figure name with non-alphanumerics replaced by underscores.
-    if string(options.plot_modes.(key)) ~= "save"
+    % FINISHFIGURE Save and close a figure as options.plot_modes.(key) says.
+    % coa.figures.finish writes it in "save" and "both" modes to
+    % options.plot_output_folder, as key plus the figure name with
+    % non-alphanumerics replaced by underscores, in options.plot_file_format
+    % at options.plot_resolution.
+    mode = options.plot_modes.(key);
+    if ~coa.figures.writesFiles(mode)
+        % A shown figure needs no file name, nor the output settings.
         return
     end
 
     stem = strip(regexprep(string(fig.Name), '[^A-Za-z0-9]+', '_'), '_');
     file = fullfile(options.plot_output_folder, ...
                     key + "_" + stem + "." + options.plot_file_format);
-    exportgraphics(fig, file, 'Resolution', options.plot_resolution);
-    close(fig);
-    fprintf('  Saved %s\n', file);
+    coa.figures.finish(fig, mode, file, ...
+                       "resolution", options.plot_resolution);
 end

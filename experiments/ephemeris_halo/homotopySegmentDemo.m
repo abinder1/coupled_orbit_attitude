@@ -24,20 +24,20 @@ function result = homotopySegmentDemo(config_path)
 
     % The margin covers the independent shifted-epoch validation integrations.
     base = coa.sim.ScenarioConfig();
-    margin = 0.1 * 86400;
+    day_s = coa.util.secondsPerDay();
+    margin = 0.1 * day_s;
     origin = base.ephemeris_start_et - margin;
-    window_seconds = 1.4 * 86400 + 2 * margin;
+    window_seconds = 1.4 * day_s + 2 * margin;
     config = coa.sim.ScenarioConfig('ephemeris_start_et', origin, ...
                                     'duration_s', window_seconds);
     parameters = coa.sim.loadEphemeris(config, string(config_path));
     start_time = margin / config.time_scale;
-    duration = 1.4 * 86400 / config.time_scale;
-    force = parameters.force;
-    mu = force.moon_gm / (force.earth_gm + force.moon_gm);
-    [state_0, ~] = coa.orbit.correctHalo(config.halo_state, 2.78261469, mu);
+    duration = 1.4 * day_s / config.time_scale;
+    frame = coa.frame.scales(start_time, parameters);
+    [state_0, ~] = coa.orbit.correctHalo(config.halo_state, config.halo_period, ...
+                                         frame.mu);
 
     % Convert the CR3BP velocity from Kepler time to solver time.
-    frame = coa.frame.scales(start_time, parameters);
     state_0(4:6) = frame.rate * state_0(4:6);
     ode_options = odeset('RelTol', 1e-13, 'AbsTol', 1e-13);
 
@@ -65,7 +65,7 @@ function result = homotopySegmentDemo(config_path)
     fprintf('Partial errors (2-norm): STM max %.3e, epsilon %.3e, ', ...
             max(errors(1:6)), errors(7));
     fprintf('duration %.3e, start epoch %.3e\n', errors(8), errors(9));
-    plotComparison(trajectories, computed, numerical, errors);
+    plotComparison(trajectories, epsilons, computed, numerical, errors);
 
     result = struct('segment', segment, 'state_0', state_0, ...
                     'start_time', start_time, 'duration', duration, ...
@@ -123,9 +123,9 @@ function solution = integrateState(start_time, duration, state, epsilon, ...
                                               state, epsilon, parameters, options);
 end
 
-function plotComparison(trajectories, computed, numerical, errors)
+function plotComparison(trajectories, epsilons, computed, numerical, errors)
     % Trajectories at three epsilons, the computed and numerical partials, and their
-    % column errors.
+    % column errors. trajectories(:, :, k) is the propagation at epsilons(k).
     labels = {'x0', 'y0', 'z0', 'vx0', 'vy0', 'vz0', 'epsilon', 'duration', 'epoch'};
     state_labels = {'x', 'y', 'z', 'vx', 'vy', 'vz'};
     colors = [0, 0.447, 0.698; 0, 0.619, 0.451; 0.835, 0.369, 0];
@@ -133,10 +133,10 @@ function plotComparison(trajectories, computed, numerical, errors)
     layout = tiledlayout(fig, 2, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
     ax = nexttile(layout);
     hold(ax, 'on');
-    for k = 1:3
+    for k = 1:numel(epsilons)
         plot3(ax, trajectories(1, :, k), trajectories(2, :, k), ...
               trajectories(3, :, k), 'Color', colors(k, :), 'LineWidth', 1.4, ...
-              'DisplayName', sprintf('epsilon = %.1f', (k - 1) / 2));
+              'DisplayName', sprintf('epsilon = %.1f', epsilons(k)));
     end
     axis(ax, 'equal');
     grid(ax, 'on');

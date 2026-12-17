@@ -5,9 +5,8 @@ function plotErrorHistories(config, problem, runs)
     %   tetherDynamicsSupport.springDamper.plotErrorHistories(config, problem, runs)
     %   config comes from demoConfig, problem from makeProblem and runs from
     %   runCases.
-    [uncorrected, critical, ~] = selectedRuns(config, runs);
+    [uncorrected, critical] = selectedRuns(config, runs);
     style = plotStyle();
-    omega = problem.omega_n / config.time_scale;
     early = critical.hours <= config.early_hours;
     rates = config.length_rate_values_mps;
     colors = lines(numel(rates));
@@ -24,7 +23,8 @@ function plotErrorHistories(config, problem, runs)
          style.uncorrected{:});
     hold on;
     plot(critical.hours(early), critical.length_error_m(early), style.critical{:});
-    theory = tetherDynamicsSupport.springDamper.theoryError(critical, omega);
+    theory = tetherDynamicsSupport.springDamper.theoryError(critical, ...
+                                                            problem.omega_n_per_s);
     plot(critical.hours(early), theory(early), style.theory{:});
     xlabel('time [h]');
     ylabel('L - L_{ref} [m]');
@@ -64,7 +64,8 @@ function plotErrorHistories(config, problem, runs)
     % Reference length in km: L_0 + Ldot t.
     nexttile;
     reference = problem.length * config.length_scale + ...
-                config.plot_length_rate_mps * 1e-3 * critical.hours * 3600;
+                config.plot_length_rate_mps / coa.util.metersPerKilometer() * ...
+                critical.hours * coa.util.secondsPerHour();
     plot(critical.hours, reference, 'k:', 'LineWidth', 1.5);
     hold on;
     plot(uncorrected.hours, uncorrected.length_km, style.uncorrected{:});

@@ -6,16 +6,14 @@ derived in
 [`docs/derivations/pulsating_filter.tex`](../derivations/pulsating_filter.tex),
 which is the single source of truth. Build it in `docs/derivations/`: first the
 standalone papers it cites (`latexmk -pdf ekf_equations.tex` and
-`iekf_notes.tex`; `main.tex` links all seven with the `xr` package, which reads
-their `.aux` files), then `latexmk -pdf main.tex`. To build in VS Code instead,
-see [Building the derivations](developer_setup.md#building-the-derivations).
+`iekf_notes.tex`; `main.tex` links both with the `xr` package, which reads their
+`.aux` files), then `latexmk -pdf main.tex`. To build in VS Code instead, see
+[Building the derivations](developer_setup.md#building-the-derivations).
 
-This page maps each equation label to the code that implements it. In the LaTeX
-each equation is followed by `% IMPL:` lines naming the same files, and the
-implementing functions cite the label in their help, so
-`grep -r "eq:pf-kepler-rate"` finds the equation, its code and its tests. When
-an implemented equation changes, update all three, and add new symbols to
-[`nomenclature.tex`](../derivations/nomenclature.tex).
+This page maps each equation label to the code that implements it; the `% IMPL:`
+lines in the LaTeX name the same files.
+[`CLAUDE.md`](../../CLAUDE.md#derivation--code-traceability) gives the rule that
+links equations, code and tests.
 
 Equations with no implementation listed are definitions or identities used in
 the derivation.
@@ -39,9 +37,9 @@ the derivation.
 
 ### 2.2 The Kepler time scale
 
-| Label               | Implementation                                                                       |
-| ------------------- | ------------------------------------------------------------------------------------ |
-| `eq:pf-kepler-rate` | [`coa.frame.pulsatingFrameScales`](../../toolbox/+coa/+frame/pulsatingFrameScales.m) |
+| Label               | Implementation                                                                                                                                       |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `eq:pf-kepler-rate` | [`coa.frame.pulsatingFrameScales`](../../toolbox/+coa/+frame/pulsatingFrameScales.m), [`coa.orbit.massRatio`](../../toolbox/+coa/+orbit/massRatio.m) |
 
 ### 2.3 Physical and solver-scaled frame quantities
 
@@ -81,15 +79,15 @@ the derivation.
 
 ## 5. Tether geometry and radial law
 
-| Label                             | Implementation                                                                                             |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `eq:pf-tether-geometry`           | [`coa.tether.correction`](../../toolbox/+coa/+tether/correction.m)                                         |
-| `eq:pf-tether-dimensional-length` | [`coa.tether.radialTarget`](../../toolbox/+coa/+tether/radialTarget.m)                                     |
-| `eq:pf-radial-identity`           | [`coa.tether.correction`](../../toolbox/+coa/+tether/correction.m)                                         |
-| `eq:pf-spring-damper-target`      | [`coa.tether.radialTarget`](../../toolbox/+coa/+tether/radialTarget.m)                                     |
-| `eq:pf-pulsating-radial-target`   | [`coa.tether.correction`](../../toolbox/+coa/+tether/correction.m)                                         |
-| `eq:pf-reference-length`          | [`coa.sim.internal.initial.tetherReference`](../../toolbox/+coa/+sim/+internal/+initial/tetherReference.m) |
-| `eq:pf-scaled-tether`             | [`coa.tether.radialTarget`](../../toolbox/+coa/+tether/radialTarget.m)                                     |
+| Label                             | Implementation                                                                                                                                                                           |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `eq:pf-tether-geometry`           | [`coa.tether.correction`](../../toolbox/+coa/+tether/correction.m)                                                                                                                       |
+| `eq:pf-tether-dimensional-length` | [`coa.tether.radialTarget`](../../toolbox/+coa/+tether/radialTarget.m)                                                                                                                   |
+| `eq:pf-radial-identity`           | [`coa.tether.correction`](../../toolbox/+coa/+tether/correction.m)                                                                                                                       |
+| `eq:pf-spring-damper-target`      | [`coa.tether.radialTarget`](../../toolbox/+coa/+tether/radialTarget.m)                                                                                                                   |
+| `eq:pf-pulsating-radial-target`   | [`coa.tether.correction`](../../toolbox/+coa/+tether/correction.m)                                                                                                                       |
+| `eq:pf-reference-length`          | [`coa.tether.linearReference`](../../toolbox/+coa/+tether/linearReference.m), [`coa.sim.internal.initial.tetherReference`](../../toolbox/+coa/+sim/+internal/+initial/tetherReference.m) |
+| `eq:pf-scaled-tether`             | [`coa.tether.radialTarget`](../../toolbox/+coa/+tether/radialTarget.m)                                                                                                                   |
 
 ## 6. Central correction and its complete Jacobians
 

@@ -1,19 +1,9 @@
 % Copyright (c) 2026 Andrew Binder
 
-classdef LunarApsidesTest < matlab.unittest.TestCase
-    % Tests lunar apsis classification and refinement (eq:hh-apsides).
-    methods (TestMethodSetup)
-
-        function addDependencyPaths(tc)
-            % Put the code under test on the path for this class.
-            root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
-            original_path = path;
-            addpath(fullfile(root, 'toolbox'));
-            tc.addTeardown(@path, original_path);
-        end
-
-    end
-
+classdef (SharedTestFixtures = {TestPathFixture}) ...
+        LunarApsidesTest < matlab.unittest.TestCase
+    % Tests for coa.frame.lunarApsides: apsis classification and refinement
+    % (eq:hh-apsides).
     methods (Test)
 
         function eccentricKeplerApsidesInScaledAndPhysicalTime(tc)
@@ -22,7 +12,7 @@ classdef LunarApsidesTest < matlab.unittest.TestCase
             period_days = 10.3;
             epoch_days = 0.73;
             eccentricity = 0.2;
-            day = 86400;
+            day = coa.util.secondsPerDay();
             parameters.ephemeris.moon = @(t) keplerMoon(t, period_days, ...
                                                         epoch_days, eccentricity);
             parameters.ephemeris.scales = struct('time', day);
@@ -158,7 +148,7 @@ end
 
 function relative = physicalMoon(seconds, period, epoch, eccentricity)
     % keplerMoon with time in seconds and rates scaled to match.
-    day = 86400;
+    day = coa.util.secondsPerDay();
     relative = keplerMoon(seconds / day, period, epoch, eccentricity);
     relative = relative .* [1, 1 / day, 1 / day^2];
 end

@@ -125,6 +125,7 @@ function [stats, reason] = progressRatio(stats, last_change, total_change, metri
     %   A contraction estimate for the step control (needs two steps).
     %   reason is '' unless a metric or the ratio is nonfinite; a zero
     %   denominator leaves omega NaN and adds a diagnostic.
+    import coa.shooting.internal.joinDiagnostic
     reason = '';
     numerator = metricNorm(last_change, metric);
     denominator = metricNorm(total_change, metric);
@@ -147,6 +148,7 @@ function [stats, first_norm, reason] = contractionRatio(stats, first_norm, ...
     %   first_norm is NaN before the first correction. reason is '' unless a
     %   norm or the ratio is nonfinite; a zero first norm leaves the ratio
     %   NaN and adds a diagnostic.
+    import coa.shooting.internal.joinDiagnostic
     reason = '';
     delta_norm = metricNorm(delta, metric);
     if ~isfinite(delta_norm)
@@ -167,15 +169,4 @@ end
 function magnitude = metricNorm(value, metric)
     % METRICNORM 2-norm over the components the 0/1 metric selects.
     magnitude = norm(value(logical(metric)));
-end
-
-function combined = joinDiagnostic(first, second)
-    % JOINDIAGNOSTIC Join two diagnostic strings with "; ", skipping empty ones.
-    if strlength(first) == 0
-        combined = second;
-    elseif strlength(second) == 0
-        combined = first;
-    else
-        combined = first + "; " + second;
-    end
 end

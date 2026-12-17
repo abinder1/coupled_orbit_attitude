@@ -1,11 +1,13 @@
 % Copyright (c) 2026 Andrew Binder
 
-classdef PackStateCovarianceTest < matlab.unittest.TestCase
+classdef (SharedTestFixtures = {TestPathFixture}) ...
+        PackStateCovarianceTest < matlab.unittest.TestCase
     % Tests for coa.filter.packStateCovariance and unpackStateCovariance.
     methods (Test)
 
         function roundTripsAndSymmetrizes(tc)
-            % Check that packing round-trips and unpacking symmetrizes.
+            % An 18-state and asymmetric 18x18 matrix pack into 342 values; unpacking
+            % returns the state exactly and the symmetric part of the matrix.
             state = sin(1:18)';
             covariance = reshape(cos(1:324), 18, 18);
             packed = coa.filter.packStateCovariance(state, covariance);

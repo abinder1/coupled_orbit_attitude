@@ -6,24 +6,25 @@ function result = continueHomotopy(patches, parameters, options)
     %   constructs the weighted KKT problem, checks the reference at epsilon
     %   zero, and runs pseudo-arclength continuation. It returns patches,
     %   multipliers, path, log, converged, reason, start_correction and options.
-    %   Name-value options: epoch_weight (default 1e-3); residual_tolerance and
-    %   step_tolerance (1e-11 and 1e-10, used by both correctors);
+    %   The cost weights are coa.shooting.leastChangeWeights.
+    %   Name-value options (defaults in the arguments block):
+    %   residual_tolerance and step_tolerance, used by both correctors;
     %   continuation, a struct of coa.shooting.pseudoArclength name-value
     %   options other than metric_mask, target and the tolerances (default
     %   adaptive steps); segment, a struct of coa.shooting.propagateSegment
     %   name-value options; fixed_epoch_index optionally fixes one free patch
     %   epoch to its reference value by adding a constraint and multiplier.
-    %   Output options hold these settings, the sparse
-    %   weights and the continuation options passed on.
+    %   Output options hold these settings, the sparse weights and the
+    %   continuation options passed on.
     %   Implements eq:hh-cost, eq:hh-kkt, eq:hh-newton, eq:hh-tangent and
     %   eq:hh-arclength (docs/derivations/ephemeris_halo_homotopy.tex).
     arguments
         patches (1, 1) struct
         parameters (1, 1) struct
-        options.epoch_weight (1, 1) double {mustBeFinite, mustBePositive} = 1e-3
-        options.residual_tolerance (1, 1) double ...
-            {mustBeFinite, mustBePositive} = 1e-11
-        options.step_tolerance (1, 1) double {mustBeFinite, mustBePositive} = 1e-10
+        options.residual_tolerance (1, 1) double {mustBeFinite, mustBePositive} = ...
+            coa.shooting.internal.defaultTolerance("residual")
+        options.step_tolerance (1, 1) double {mustBeFinite, mustBePositive} = ...
+            coa.shooting.internal.defaultTolerance("step")
         options.continuation (1, 1) struct = struct()
         options.segment (1, 1) struct = struct()
         options.fixed_epoch_index = []
@@ -38,11 +39,8 @@ function result = continueHomotopy(patches, parameters, options)
     constraint_count = 7 * (count - 1) + ~isempty(options.fixed_epoch_index);
     settings = options;
 
-    % Weights: 1 on the states, 0 on the durations (free to stretch) and
-    % epoch_weight on the free epochs (eq:hh-cost).
-    diagonal = [ones(6 * count, 1); zeros(count - 1, 1); ...
-                settings.epoch_weight * ones(count - 1, 1)];
-    settings.weights = spdiags(diagonal, 0, variable_count, variable_count);
+    % The least-change cost weights (eq:hh-cost).
+    settings.weights = coa.shooting.leastChangeWeights(count);
 
     % The arclength metric measures the shooting variables, not the
     % multipliers, whose scale is arbitrary.
@@ -67,14 +65,14 @@ function result = continueHomotopy(patches, parameters, options)
                                          settings);
 
     continuation_options = namedargs2cell(settings.continuation);
-    [path, log, continuation_info] = ...
+    [points, attempts, continuation_info] = ...
         coa.shooting.pseudoArclength(residual_fn, initial, 0, continuation_options{:});
 
-    final = path(end).unknowns;
+    final = points(end).unknowns;
     result = struct('patches', coa.shooting.unpackVariables(final(1:variable_count), ...
                                                             patches), ...
                     'multipliers', final(variable_count + 1:end), ...
-                    'path', path, 'log', log, ...
+                    'path', points, 'log', attempts, ...
                     'converged', continuation_info.converged, ...
                     'reason', continuation_info.reason, ...
                     'start_correction', start_info, 'options', settings);
@@ -119,7 +117,7 @@ function [constraints, jacobian, partial] = ...
     [constraints, jacobian, partial] = ...
         coa.shooting.continuityConstraints(variables, epsilon, problem);
     count = size(problem.template.states, 2);
-    column = 7 * count + index - 2;
+    column = coa.shooting.internal.epochColumn(count, index);
     constraints(end + 1, 1) = variables(column) - problem.template.epochs(index);
     jacobian(end + 1, column) = 1;
     partial(end + 1, 1) = 0;

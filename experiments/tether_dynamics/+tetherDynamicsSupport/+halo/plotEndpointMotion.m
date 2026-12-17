@@ -9,9 +9,13 @@ function fig = plotEndpointMotion(tether, span_days)
     %   and the right panel zooms in on the highlighted window, where the
     %   spin of the two masses about their center of mass becomes visible.
     zoom_hours = 2;            % Width of the zoomed time window
-    % Accent color shared by the highlight box, the zoom panel's frame and the
-    % connectors, so the two panels read as linked.
-    accent = [0.000, 0.350, 0.150];  % Dark green
+
+    % Path colors shared by both panels: vermilion for the counterweight (cw)
+    % and blue for the center of mass (cm). The dark green accent marks the
+    % highlight box, the zoom panel's frame and the connectors, so the two
+    % panels read as linked.
+    colors = struct('cw', [0.835, 0.369, 0.000], 'cm', [0.000, 0.447, 0.698], ...
+                    'accent', [0.000, 0.350, 0.150]);
 
     % tether is one element of cases; keep the first span_days. Times t are in
     % days, endpoint paths cw and cm are 3 x n [km], and in_zoom flags the
@@ -24,8 +28,8 @@ function fig = plotEndpointMotion(tether, span_days)
     fig = figure('Units', 'inches', 'Position', [1, 1, 7.0, 3.5], 'Color', 'w');
     tl = tiledlayout(fig, 1, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
 
-    [ax1, zoom_box] = plotFullArc(tl, paths, span_days, accent);
-    ax2 = plotZoom(tl, paths, zoom_hours, accent);
+    [ax1, zoom_box] = plotFullArc(tl, paths, span_days, colors);
+    ax2 = plotZoom(tl, paths, zoom_hours, colors);
 
     title(tl, 'Tether Endpoints in the CR3BP Rotating Frame', ...
           'Interpreter', 'latex');
@@ -38,16 +42,17 @@ function fig = plotEndpointMotion(tether, span_days)
     p2 = dataToFigure(ax2, [1, 1] * min(xlim(ax2)), ylim(ax2));
     for k = 1:2
         annotation(fig, 'line', [p1(1, k), p2(1, k)], [p1(2, k), p2(2, k)], ...
-                   'Color', accent, 'LineWidth', 1.2);
+                   'Color', colors.accent, 'LineWidth', 1.2);
     end
 end
 
-function [ax1, zoom_box] = plotFullArc(tl, paths, span_days, accent)
+function [ax1, zoom_box] = plotFullArc(tl, paths, span_days, colors)
     % PLOTFULLARC Left panel: both endpoint paths over the whole arc.
-    %   [ax1, zoom_box] = plotFullArc(tl, paths, span_days, accent) draws
+    %   [ax1, zoom_box] = plotFullArc(tl, paths, span_days, colors) draws
     %   paths.cw and paths.cm in thousands of km and a translucent box over the
-    %   samples flagged paths.in_zoom. zoom_box.x and zoom_box.y are the box's
-    %   corners in the panel's data units.
+    %   samples flagged paths.in_zoom, in the colors from plotEndpointMotion.
+    %   zoom_box.x and zoom_box.y are the box's corners in the panel's data
+    %   units.
     scale = 1e3;               % Left panel in thousands of km
     cw = paths.cw;
     cm = paths.cm;
@@ -56,9 +61,9 @@ function [ax1, zoom_box] = plotFullArc(tl, paths, span_days, accent)
     ax1 = nexttile(tl);
     hold(ax1, 'on');
     h_cw = plot(ax1, cw(1, :) / scale, cw(2, :) / scale, '-', ...
-                'Color', [0.835, 0.369, 0.000], 'LineWidth', 1.6);
+                'Color', colors.cw, 'LineWidth', 1.6);
     h_cm = plot(ax1, cm(1, :) / scale, cm(2, :) / scale, '--', ...
-                'Color', [0.000, 0.447, 0.698], 'LineWidth', 1.6);
+                'Color', colors.cm, 'LineWidth', 1.6);
     h_0 = plot(ax1, cw(1, 1) / scale, cw(2, 1) / scale, 'o', 'MarkerSize', 5, ...
                'MarkerFaceColor', 'k', 'MarkerEdgeColor', 'k');
     h_f = plot(ax1, cw(1, end) / scale, cw(2, end) / scale, 's', ...
@@ -73,8 +78,8 @@ function [ax1, zoom_box] = plotFullArc(tl, paths, span_days, accent)
     pad = 0.25 * max(hi - lo);
     box_x = [lo(1) - pad, hi(1) + pad, hi(1) + pad, lo(1) - pad];
     box_y = [lo(2) - pad, lo(2) - pad, hi(2) + pad, hi(2) + pad];
-    patch(ax1, box_x, box_y, accent, 'FaceAlpha', 0.25, ...
-          'EdgeColor', accent, 'LineWidth', 1.8);
+    patch(ax1, box_x, box_y, colors.accent, 'FaceAlpha', 0.25, ...
+          'EdgeColor', colors.accent, 'LineWidth', 1.8);
     axis(ax1, 'equal');
     styleAxes(ax1);
     xlabel(ax1, '$x$ [$10^3$ km]', 'Interpreter', 'latex');
@@ -86,11 +91,11 @@ function [ax1, zoom_box] = plotFullArc(tl, paths, span_days, accent)
     zoom_box = struct('x', box_x, 'y', box_y);
 end
 
-function ax2 = plotZoom(tl, paths, zoom_hours, accent)
+function ax2 = plotZoom(tl, paths, zoom_hours, colors)
     % PLOTZOOM Right panel: the first zoom_hours, sampled and colored by time.
-    %   ax2 = plotZoom(tl, paths, zoom_hours, accent) draws paths.cw and
+    %   ax2 = plotZoom(tl, paths, zoom_hours, colors) draws paths.cw and
     %   paths.cm over the samples flagged paths.in_zoom, relative to the
-    %   counterweight's start [km], with the frame in the accent color.
+    %   counterweight's start [km], with the frame in colors.accent.
     n_snapshots = 7;
     cmap = jet(256);
     t = paths.t;
@@ -106,9 +111,9 @@ function ax2 = plotZoom(tl, paths, zoom_hours, accent)
     cm_z = cm(1:2, :) - origin;
     idx_samples = idx_zoom(round(linspace(1, numel(idx_zoom), n_snapshots)));
     plot(ax2, cw_z(1, in_zoom), cw_z(2, in_zoom), '-', ...
-         'Color', [0.835, 0.369, 0.000], 'LineWidth', 1.6);
+         'Color', colors.cw, 'LineWidth', 1.6);
     plot(ax2, cm_z(1, in_zoom), cm_z(2, in_zoom), '-', ...
-         'Color', [0.000, 0.447, 0.698], 'LineWidth', 1.6);
+         'Color', colors.cm, 'LineWidth', 1.6);
     scatter(ax2, cw_z(1, idx_samples), cw_z(2, idx_samples), 28, ...
             t(idx_samples) * 24, 'o', 'filled');
     scatter(ax2, cm_z(1, idx_samples), cm_z(2, idx_samples), 28, ...
@@ -132,7 +137,7 @@ function ax2 = plotZoom(tl, paths, zoom_hours, accent)
     xticks(ax2, x_step * (ceil(x_lim(1) / x_step):floor(x_lim(2) / x_step)));
     ax2.XMinorTick = 'off';
     xtickangle(ax2, 0);
-    set(ax2, 'XColor', accent, 'YColor', accent, 'LineWidth', 1.8);
+    set(ax2, 'XColor', colors.accent, 'YColor', colors.accent, 'LineWidth', 1.8);
     xlabel(ax2, '$x - x_0$ [km]', 'Interpreter', 'latex');
     ylabel(ax2, '$y - y_0$ [km]', 'Interpreter', 'latex');
     title(ax2, sprintf('Zoom: First %g Hours', zoom_hours), ...

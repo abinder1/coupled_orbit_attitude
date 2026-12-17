@@ -15,21 +15,16 @@ function preparePlotOutput(options)
               strjoin(unknown, ', '), strjoin(missing, ', '));
     end
 
-    modes = string(struct2cell(options.plot_modes));
-    invalid = ~ismember(modes, ["off", "save", "show"]);
-    if any(invalid)
-        error('tetherFilterDemo:PlotModeValue', ...
-              'Plot modes must be "off", "save", or "show"; invalid: %s.', ...
-              strjoin(given(invalid'), ', '));
-    end
+    coa.figures.checkModes(options.plot_modes);
 
-    if any(modes == "save") && ~isfolder(options.plot_output_folder)
+    modes = string(struct2cell(options.plot_modes));
+    if any(coa.figures.writesFiles(modes)) && ~isfolder(options.plot_output_folder)
         mkdir(options.plot_output_folder);
     end
 end
 
 function keys = plotKeys()
-    % PLOTKEYS Every plot that can be switched between "off", "save", and "show".
+    % PLOTKEYS Every plot whose mode options.plot_modes sets.
     keys = ["prediction_history", "trajectory", "anees", "rmse", ...
             "innovations", ...
             "residuals", "corner", "relative_corner"];

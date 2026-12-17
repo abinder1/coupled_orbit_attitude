@@ -39,20 +39,22 @@ ode_opts = odeset('AbsTol', 1e-10, 'RelTol', 1e-10);
 
 %% System parameters
 
-% Earth-Moon CR3BP characteristic scales
-L_star = 384400;            % Length unit [km]
-T_star = 375190.258892627;  % Time unit [s]
-mu = 0.012150585;           % Moon's mass fraction
+% The Earth-Moon scales, tether and halo of the filter scenario
+% (coa.sim.ScenarioConfig), with JPL's Earth-Moon mass ratio.
+config = coa.sim.ScenarioConfig();
+L_star = config.length_scale;       % Length unit [km]
+T_star = config.time_scale;         % Time unit [s]
+mu = coa.orbit.earthMoonMassRatio();  % Moon's mass fraction
 
 % Tether parameterization
-L = 200;                    % Initial tether length [km]
-spin_rate = 2 * pi / (55 * 60);  % Inertial spin rate about +z [rad/s]
-eta = 0.5;                  % Catch mechanism's mass fraction, m_cm / (m_cw + m_cm)
-lhat_0 = [1; 0; 0];         % Initial unit vector from the CM toward the CW
+L = config.tether_length_km;        % Initial tether length [km]
+spin_rate = config.spin_rate;       % Inertial spin rate about +z [rad/s]
+eta = config.mass_2_fraction;       % Catch mechanism's share, m_cm / (m_cw + m_cm)
+lhat_0 = config.tether_direction;   % Initial unit vector from the CM toward the CW
 
 % Halo orbit that the tether's center of mass starts on (rotating frame)
-halo_IC = [0.831987145310294; 0; 0.12575552414079; 0; 0.239887839725451; 0];
-halo_PD = 2.78261469021996;  % Halo period (nondimensional)
+halo_IC = config.halo_state;
+halo_PD = config.halo_period;       % Halo period (nondimensional)
 
 % Propagation span and the reel-rate cases to compare. Over two days, +-0.5 m/s
 % changes the length by +-86 km, which keeps the 200 km tether well away from
@@ -78,20 +80,19 @@ accel_fn = @(~, x) coa.orbit.cr3bp(x, mu);
 
 % Critically damped spring-damper tether (k = wn^2, c = 2 * wn, wn = spin
 % rate) driving the length toward L(t) = L0 + Ldot * t from t = 0.
-natural_frequency = spin_rate * T_star;  % Nondimensional
-spring_damper = struct('initial_length', L / L_star, ...
-                       'stiffness', natural_frequency^2, ...
-                       'damping', 2 * natural_frequency);
+spring_damper = config.spring_damper;
 
-t_eval = linspace(0, prop_days * 86400 / T_star, n_samples);
+day_s = coa.util.secondsPerDay();
+t_eval = linspace(0, prop_days * day_s / T_star, n_samples);
 
 cases = struct('rate_ms', num2cell(rates_ms));
+m_per_km = coa.util.metersPerKilometer();
 
 %% Propagate each case
 
 for k = 1:numel(cases)
     % m/s -> km/s, then divide by the speed unit L_star / T_star.
-    length_dot = cases(k).rate_ms / 1000 * T_star / L_star;  % nondimensional
+    length_dot = cases(k).rate_ms / m_per_km * T_star / L_star;  % nondimensional
 
     sv_0 = coa.tether.initialState(halo_IC, L / L_star, eta, ...
                                    spin_rate * T_star, length_dot, lhat_0);
@@ -107,16 +108,16 @@ for k = 1:numel(cases)
 
     cases(k).label = labels(k);
     cases(k).color = colors(k, :);
-    cases(k).t_days = t_eval * T_star / 86400;
+    cases(k).t_days = t_eval * T_star / day_s;
     cases(k).cw = cw;
     cases(k).cm = cm;
     cases(k).com = (1 - eta) * cw + eta * cm;
     cases(k).length = vecnorm(cm - cw);
 
     % The constraint should hold: |p_cm - p_cw| = L0 + Ldot * t
-    prescribed = L + cases(k).rate_ms / 1000 * t_eval * T_star;
+    prescribed = L + cases(k).rate_ms / m_per_km * t_eval * T_star;
     cases(k).prescribed = prescribed;
-    cases(k).residual_m = abs(cases(k).length - prescribed) * 1000;
+    cases(k).residual_m = abs(cases(k).length - prescribed) * m_per_km;
 end
 
 %% Reference halo orbit for context (single particle, no tether)

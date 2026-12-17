@@ -36,7 +36,7 @@ import tetherDynamicsSupport.springDamper.*
 config = demoConfig();
 problem = makeProblem(config);
 runs = runCases(config, problem);
-printComparison(config, runs);
+printComparison(config, problem, runs);
 if config.show_plots
     plotErrorHistories(config, problem, runs);
     plotForces(config, runs);

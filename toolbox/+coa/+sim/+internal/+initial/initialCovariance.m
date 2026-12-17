@@ -9,13 +9,14 @@ function [covariance, factor] = initialCovariance(config)
     end
 
     sigma = config.initial_sigma;
-    for field = ["com_position", "relative_position", "payload_position"]
+    fields = coa.filter.initialSigmaFields();
+    for field = fields(endsWith(fields, "_position"))
         sigma.(field) = sigma.(field) / config.length_scale;
     end
 
     % m/s -> km/s, then divide by the speed unit length_scale / time_scale.
-    for field = ["com_velocity", "relative_velocity", "payload_velocity"]
-        sigma.(field) = sigma.(field) / 1000 * ...
+    for field = fields(endsWith(fields, "_velocity"))
+        sigma.(field) = sigma.(field) / coa.util.metersPerKilometer() * ...
                         config.time_scale / config.length_scale;
     end
 

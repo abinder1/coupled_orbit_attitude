@@ -1,10 +1,12 @@
 % Copyright (c) 2026 Andrew Binder
 
-function plotTruthTrajectory(scenario, config, ephemeris, options)
+function plotTruthTrajectory(scenario, config, parameters, options)
     % PLOTTRUTHTRAJECTORY Plot the nominal truth paths, range and inbound speed.
     % The range and inbound speed are payload to catch mechanism. Positions
     % are in km in fixed-scale rotating coordinates.
     import tetherFilterDemoSupport.plots.*
+    import coa.util.positionRows
+    import coa.util.velocityRows
     if string(options.plot_modes.trajectory) == "off"
         return
     end
@@ -14,38 +16,32 @@ function plotTruthTrajectory(scenario, config, ephemeris, options)
                    options.plot_samples_per_interval + 1;
     sample_time = linspace(0, config.duration, sample_count);
     truth = deval(scenario.truth_solution, sample_time);
-    truth = coa.sim.reportingStates(sample_time, truth, ephemeris);
-    position = truth(coa.util.positionRows(), :) * config.length_scale;
-    velocity = truth(coa.util.velocityRows(), :) * config.length_scale / ...
-               config.time_scale;
-    time_minutes = sample_time * config.time_scale / 60;
+    truth = coa.sim.reportingStates(sample_time, truth, parameters);
+    time_minutes = tetherFilterDemoSupport.toMinutes(sample_time, config);
 
-    % Payload (rows 7-9) relative to the catch mechanism (rows 4-6). Inbound
-    % speed is minus the range rate, in m/s.
-    relative_position = position(7:9, :) - position(4:6, :);
-    relative_velocity = velocity(7:9, :) - velocity(4:6, :);
+    % Payload (body 3) relative to the catch mechanism (body 2), in km and
+    % km/s. Inbound speed is minus the range rate, in m/s.
+    relative_position = (truth(positionRows(3), :) - truth(positionRows(2), :)) * ...
+                        config.length_scale;
+    relative_velocity = (truth(velocityRows(3), :) - truth(velocityRows(2), :)) * ...
+                        config.length_scale / config.time_scale;
     payload_to_catch_range = vecnorm(relative_position);
     inbound_speed = -sum(relative_position .* relative_velocity, 1) ./ ...
-                    payload_to_catch_range * 1000;
+                    payload_to_catch_range * coa.util.metersPerKilometer();
 
-    fig = newFigure(options, 'trajectory', 'Name', ...
-                    'Truth motion and payload range', 'Color', ...
-                    'w', ...
-                    'Position', [60, 60, 1200, 720]);
+    fig = coa.figures.create(options.plot_modes.trajectory, ...
+                             'Name', 'Truth motion and payload range', ...
+                             'Color', 'w', 'Position', [60, 60, 1200, 720]);
     layout = tiledlayout(fig, 2, 2, 'TileSpacing', 'compact', ...
                          'Padding', 'compact');
 
     trajectory_axes = nexttile(layout, 1, [2, 1]);
     hold(trajectory_axes, 'on');
     colors = lines(3);
-    bodies = {1:3, 4:6, 7:9};
-    names = ["Counterweight (m1)", "Catch mechanism (m2)", ...
-             "Payload (m3)"];
-    for body = 1:numel(bodies)
-        rows = bodies{body};
-        plot3(trajectory_axes, position(rows(1), :), position(rows(2), :), ...
-              position(rows(3), :), 'Color', colors(body, :), ...
-              'LineWidth', 1.2);
+    for body = 1:3
+        position = truth(positionRows(body), :) * config.length_scale;
+        plot3(trajectory_axes, position(1, :), position(2, :), position(3, :), ...
+              'Color', colors(body, :), 'LineWidth', 1.2);
     end
 
     grid(trajectory_axes, 'on');
@@ -55,16 +51,16 @@ function plotTruthTrajectory(scenario, config, ephemeris, options)
     ylabel(trajectory_axes, 'Y [km]');
     zlabel(trajectory_axes, 'Z [km]');
     title(trajectory_axes, 'Truth trajectories in the rotating frame');
-    legend(trajectory_axes, names, 'Location', 'best');
+    legend(trajectory_axes, options.body_names, 'Location', 'best');
 
     range_axes = nexttile(layout, 2);
     plot(range_axes, time_minutes, payload_to_catch_range, 'LineWidth', 1.2);
-    update_times = config.measurement_times * config.time_scale / 60;
+    update_times = tetherFilterDemoSupport.toMinutes(config.measurement_times, config);
     xline(range_axes, update_times, '--', 'Color', [0.65, 0.65, 0.65], ...
           'LineWidth', 0.5, 'HandleVisibility', 'off');
     grid(range_axes, 'on');
     ylabel(range_axes, 'Range |r_3 - r_2| [km]');
-    title(range_axes, 'Payload (m3) to catch mechanism (m2)');
+    title(range_axes, options.body_names(3) + " to " + options.body_names(2));
 
     speed_axes = nexttile(layout, 4);
     plot(speed_axes, time_minutes, inbound_speed, 'LineWidth', 1.2);

@@ -2,7 +2,13 @@
 
 function tether = pulsatingTetherState(rotating, parameters)
     % PULSATINGTETHERSTATE Convert the tether [p1; p2; v1; v2] to pulsating.
-    % The input is fixed-scale rotating, at epoch zero.
+    % rotating is the 12x1 tether state in fixed-scale rotating nondimensional
+    % units at epoch zero; parameters is coa.sim.loadEphemeris output. tether
+    % is the same 12x1 state in pulsating coordinates.
+    arguments
+        rotating (12, 1) double
+        parameters (1, 1) struct
+    end
 
     frame = coa.frame.scales(0, parameters);
     [positions, velocities] = coa.util.splitState(rotating);

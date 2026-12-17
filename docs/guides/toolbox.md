@@ -58,8 +58,8 @@ one padded revolution on each side, and writes a report, figures, MAT data and
 console log under `runs/ephemeris_halo/`. It requires local DE440 files and can
 take substantial time; segment and attempt progress is printed. The coarse
 `1e-7` solver-unit validation threshold checks independent continuity and frame
-agreement, not ballistic stability. The eight-epoch sweep and granule-edge check
-are deferred to later steps.
+agreement, not ballistic stability. The granule-edge check is deferred; the
+eight-revolution baseline below replaces the planned eight-epoch sweep.
 
 `ephemerisHaloLongBaseline.m` retains eight revolutions with two padding
 revolutions on each side, and saves a reference frame plus an image and patch
@@ -115,10 +115,10 @@ run is:
 ```matlab
 addpath('toolbox', fullfile('external', 'ephem_integrator', 'toolbox'))
 config = coa.sim.ScenarioConfig();   % or ScenarioConfig('duration_s', 7200, ...)
-ephemeris = coa.sim.loadEphemeris( ...
+parameters = coa.sim.loadEphemeris( ...
     config, fullfile('experiments', 'tether_filter', 'ephemeris-truth-config.json'));
-initial = coa.sim.makeInitialEstimate(config, ephemeris);
-scenario = coa.sim.propagateScenario(initial, config, ephemeris);
+initial = coa.sim.makeInitialEstimate(config, parameters);
+scenario = coa.sim.propagateScenario(initial, config, parameters);
 ```
 
 `coa.sim.ScenarioConfig` holds the validated scenario, tether, and filter
@@ -126,21 +126,23 @@ settings with their units and defaults (see `help coa.sim.ScenarioConfig`). The
 nondimensional duration, the measurement times, the spring-damper parameters,
 and the process noise are derived from the other settings unless set explicitly.
 The loaded DE440 dynamics are not part of the configuration: pass
-`loadEphemeris` output as the `ephemeris` argument.
+`loadEphemeris` output as the `parameters` argument.
 `coa.sim.makeInitialEstimate` also returns a pulsating covariance and sampling
 factor; `coa.sim.runFilter` and `coa.sim.runMonteCarlo` run the EKF against the
 scenario, and `coa.sim.reportingStates` maps pulsating states to fixed-scale
 rotating coordinates for plots. `coa.sim.quasiHaloReference` evaluates the saved
-DE440 quasi-halo (`data/ephemeris_halo/`) at scenario times. The public API is
-these functions plus `ScenarioConfig`, `loadEphemeris`, `prepareEphemeris`,
-`propagateScenario` and `perturbInitialState`; the helpers they use live in
-`coa.sim.internal` (subpackages `truth`, `estimate`, `initial` and `report`) and
-may change without notice. The default process noise
-(`ScenarioConfig.process_noise`) uses effective white-noise PSDs calibrated
-against the default four-hour DE440 mismatch with a 55-minute averaging
-interval, including common-mode tether acceleration. These PSDs approximate
-uncertainty, not the plotted bias or correlation; they require reassessment for
-a different scenario. The complete derivation and units are in
+DE440 quasi-halo (`data/ephemeris_halo/`) at scenario times.
+`coa.sim.parkedPayloadState` is the initial state for tether-only runs, with the
+payload parked on the catch mechanism. The public API is these functions plus
+`ScenarioConfig`, `loadEphemeris`, `prepareEphemeris`, `propagateScenario` and
+`perturbInitialState`; the helpers they use live in `coa.sim.internal`
+(subpackages `truth`, `estimate`, `initial` and `report`) and may change without
+notice. The default process noise (`ScenarioConfig.process_noise`) uses
+effective white-noise PSDs calibrated against the default four-hour DE440
+mismatch with a 55-minute averaging interval, including common-mode tether
+acceleration. These PSDs approximate uncertainty, not the plotted bias or
+correlation; they require reassessment for a different scenario. The complete
+derivation and units are in
 [`pulsating_filter.tex`](../derivations/pulsating_filter.tex);
 [`pulsating_filter_math.md`](pulsating_filter_math.md) maps its equations to the
 code. `coa.meas.pulsatingMeasurementModels` evaluates the existing sensors
@@ -148,14 +150,14 @@ through the fixed-time state map and transforms their Jacobians.
 
 ## Tether initial state
 
-`coa.tether.initialState(com_state, length_nd, mass_2_fraction, ... spin_rate_nd, length_dot, direction)`
+`coa.tether.initialState(com_state, length_nd, eta, spin_rate_nd, length_dot, direction)`
 constructs the rotating-frame state `[p1; p2; v1; v2]` from a center-of-mass
 state. The direction is a unit vector from the center of mass toward body 1 and
 is used without normalization. The spin is inertial about +z; the nondimensional
 frame rotates about +z at rate 1. See the function help for the input
 conventions.
 
-`coa.tether.frame(relative_position, relative_velocity)` constructs a
+`coa.tether.alignedAxes(relative_position, relative_velocity)` constructs a
 right-handed tether-aligned orientation using relative vectors in the same
 coordinate frame. Its rows are the frame axes; it does not transform velocities
 or covariances or add rotating-frame transport terms.
@@ -256,8 +258,11 @@ controlled by `options.plot_modes` (`prediction_history`, `trajectory`, `anees`,
 `rmse`, `innovations`, `residuals`, `corner`, `relative_corner`). Set a plot to
 `"off"` to skip it (including its data preparation), `"save"` to export it to
 `options.plot_output_folder` as `options.plot_file_format` at
-`options.plot_resolution` dpi and close it, or `"show"` to display it. For batch
-or parallel runs, set every mode to `"off"` or `"save"`.
+`options.plot_resolution` dpi and close it, `"show"` to display it, or `"both"`
+to display and export it. For batch or parallel runs, set every mode to `"off"`
+or `"save"`. `tetherQuasiHaloDemo` and the ephemeris-halo homotopy take the same
+four modes in their own `plot_modes`; `coa.figures` holds the modes and the
+figure creation and export they share.
 
 ## Run the filter demo
 

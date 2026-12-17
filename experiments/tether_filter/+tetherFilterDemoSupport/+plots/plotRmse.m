@@ -14,7 +14,8 @@ function plotRmse(monte_carlo, config, options)
     sigma = sqrt(max(reshape(diagBlocks(monte_carlo.covariances), ...
                              18, []), 0))';
     position_scale = config.length_scale;                      % km
-    velocity_scale = config.length_scale / config.time_scale * 1000;  % m/s
+    velocity_scale = config.length_scale / config.time_scale * ...
+                     coa.util.metersPerKilometer();  % m/s
     scale = [position_scale * ones(1, 9), velocity_scale * ones(1, 9)];
     rmse = rmse .* scale;
     sigma = sigma .* scale;
@@ -22,9 +23,9 @@ function plotRmse(monte_carlo, config, options)
     % 6 x 3 grid: rows x, y, z position then velocity; columns are bodies.
     time = monte_carlo.time_minutes;
     axis_names = ["x", "y", "z"];
-    fig = newFigure(options, 'rmse', 'Name', ...
-                    'RMSE vs predicted sigma', ...
-                    'Color', 'w', 'Position', [80, 40, 1000, 900]);
+    fig = coa.figures.create(options.plot_modes.rmse, ...
+                             'Name', 'RMSE vs predicted sigma', ...
+                             'Color', 'w', 'Position', [80, 40, 1000, 900]);
     layout = tiledlayout(6, 3, 'TileSpacing', 'compact', 'Padding', 'compact');
     for row = 1:6
         for body = 1:3

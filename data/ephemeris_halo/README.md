@@ -19,6 +19,23 @@ The MAT file uses the MATLAB v7 format and contains one `halo` struct. It is
 self-contained for inspecting the saved states; new propagation requires the
 specified DE440 data and a compatible force model.
 
+## Provenance
+
+- Source run: `20261208_170053_311` of
+  [`ephemerisHaloLongBaseline.m`](../../experiments/ephemeris_halo/ephemerisHaloLongBaseline.m)
+  (`halo.source_run`), the 12-segment stacked-reference trial in the
+  [perigee results note](../../docs/notes/ephemeris_halo_perigee_results.md).
+  Its run folder is local-only.
+- Code: coa `0a8f904` and emframe `fc1ef6b` (`halo.coa_revision`,
+  `halo.emframe_revision`), with DE440 files `header.440` and `ascp01950.440`.
+- That run's epsilon-one endpoint then had a continuity-only correction holding
+  the retained-start perigee epoch fixed (`halo.correction_description`), and
+  the result was saved in this layout. The script for that last step and the
+  repackaging is not in the repository, so the field names here differ from the
+  `data_product` that `ephemerisHaloSupport.runPerigee` writes (for example
+  `patch_et_tdb_s` here, `patch_et` there, and per-segment samples here instead
+  of its dense `dense_*` arrays).
+
 ## Fields and units
 
 - `patch_tau`, `patch_et_tdb_s`: 1-by-13 patch epochs. ET is TDB seconds past

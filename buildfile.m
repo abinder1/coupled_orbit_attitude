@@ -31,11 +31,13 @@ end
 
 function setupTask(~)
     % Put the toolbox, the filter experiment and the ephem_integrator toolbox on
-    % the path.
+    % the path, and tests/support, whose TestPathFixture every test class
+    % loads.
     root = fileparts(mfilename("fullpath")); % folder holding buildfile (project root)
     addpath(fullfile(root, "toolbox"), ...
             fullfile(root, "experiments", "tether_filter"), ...
-            fullfile(root, "external", "ephem_integrator", "toolbox"));
+            fullfile(root, "external", "ephem_integrator", "toolbox"), ...
+            fullfile(root, "tests", "support"));
 end
 
 function graphTask(~)

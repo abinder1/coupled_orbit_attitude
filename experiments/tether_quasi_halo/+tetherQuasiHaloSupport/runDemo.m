@@ -15,6 +15,9 @@ function result = runDemo(options)
     %   days), pulsating tether-body, center-of-mass and quasi-halo states,
     %   and the center-of-mass deviation in rotating axes [km; km/s].
 
+    % Fail on a mistyped plot mode before the long run.
+    coa.figures.checkModes(options.plot_modes);
+
     % Load the saved quasi-halo; an empty start_et means the retained perigee.
     halo = load(options.halo_path, 'halo').halo;
     start_et = checkedStartEpoch(halo, options);
@@ -22,8 +25,9 @@ function result = runDemo(options)
     % The spin phase sets the initial tether direction (center of mass toward
     % body 1) about +z, measured from the rotating +x axis.
     phase = deg2rad(options.spin_phase_deg);
+    duration_s = options.duration_days * coa.util.secondsPerDay();
     config = coa.sim.ScenarioConfig('ephemeris_start_et', start_et, ...
-                                    'duration_s', options.duration_days * 86400, ...
+                                    'duration_s', duration_s, ...
                                     'tether_direction', [cos(phase); sin(phase); 0]);
 
     % DE440 dynamics over the run window, with solver time 0 at start_et.
@@ -33,7 +37,7 @@ function result = runDemo(options)
 
     % Start the center of mass on the quasi-halo, with the payload parked.
     config.halo_state = startOnQuasiHalo(halo, config, parameters);
-    initial = parkedPayloadState(config, parameters);
+    initial = coa.sim.parkedPayloadState(config, parameters);
 
     % Truth: both tether masses under full DE440 gravity, joined by the
     % spring-damper tether.
@@ -58,13 +62,22 @@ function result = runDemo(options)
     to_rotating_km = rotatingDifferenceMap(times, config, parameters);
     result = struct('config', config, 'options', options, ...
                     'start_et', start_et, 'times', times, ...
-                    'days', times * config.time_scale / 86400, ...
+                    'days', times * config.time_scale / coa.util.secondsPerDay(), ...
                     'body_1', body_1, 'body_2', body_2, 'center', center, ...
                     'reference', reference, ...
                     'deviation', to_rotating_km(center - reference), ...
                     'tether', to_rotating_km(body_1 - body_2));
 
-    % Save the result before plotting, so a plotting error loses no run.
+    writeOutputs(halo, result, options);
+    fprintf('Final center-of-mass deviation %.3f km, %.4f m/s; saved in %s\n', ...
+            vecnorm(result.deviation(1:3, end)), ...
+            coa.util.metersPerKilometer() * vecnorm(result.deviation(4:6, end)), ...
+            options.output_folder);
+end
+
+function writeOutputs(halo, result, options)
+    % WRITEOUTPUTS Save result.mat, then draw the figures options.plot_modes selects.
+    % The result is saved before plotting, so a plotting error loses no run.
     if ~isfolder(options.output_folder)
         mkdir(options.output_folder);
     end
@@ -73,10 +86,6 @@ function result = runDemo(options)
     tetherQuasiHaloSupport.plotQuasiHalo(halo, result, options);
     tetherQuasiHaloSupport.plotTetherMotion(halo, result, options);
     tetherQuasiHaloSupport.plotDeviation(halo, result, options);
-
-    fprintf('Final center-of-mass deviation %.3f km, %.4f m/s; saved in %s\n', ...
-            vecnorm(result.deviation(1:3, end)), ...
-            1000 * vecnorm(result.deviation(4:6, end)), options.output_folder);
 end
 
 function start_et = checkedStartEpoch(halo, options)
@@ -91,11 +100,12 @@ function start_et = checkedStartEpoch(halo, options)
 
     first_et = halo.segment_sample_et_tdb_s(1, 1);
     last_et = halo.segment_sample_et_tdb_s(end, end);
-    if start_et < first_et || start_et + options.duration_days * 86400 > last_et
+    duration_s = options.duration_days * coa.util.secondsPerDay();
+    if start_et < first_et || start_et + duration_s > last_et
         error('tetherQuasiHaloSupport:runDemo:OutsideQuasiHalo', ...
               ['The run must lie within the saved quasi-halo: start_et in ' ...
                '[%.3f, %.3f] for a %.2f-day run.'], first_et, ...
-              last_et - options.duration_days * 86400, options.duration_days);
+              last_et - duration_s, options.duration_days);
     end
 end
 
@@ -106,17 +116,6 @@ function halo_state = startOnQuasiHalo(halo, config, parameters)
     frame = coa.frame.scales(0, parameters);
     halo_state = emframe.orbit.pulsatingToRotating(start, frame.separation, ...
                                                    frame.separation_rate);
-end
-
-function initial = parkedPayloadState(config, parameters)
-    % PARKEDPAYLOADSTATE Pulsating 18-element truth state with the payload parked.
-    % The truth dynamics carry a payload as body 3; park it on body 2, as
-    % coa.sim.internal.truth.rendezvousState does before the payload is placed.
-    rotating = coa.sim.internal.initial.initialTetherState(config, parameters);
-    tether = coa.sim.internal.initial.pulsatingTetherState(rotating, parameters);
-    [positions, velocities] = coa.util.splitState(tether);
-    initial = coa.util.joinState([positions, positions(:, 2)], ...
-                                 [velocities, velocities(:, 2)]);
 end
 
 function [times, truth] = sampleTruth(scenario, config, samples_per_spin)

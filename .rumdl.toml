@@ -7,10 +7,8 @@ code-blocks = false  # code follows its own language's limit (Python 120, MATLAB
 tables = false       # a table row can't wrap
 code-spans = false   # nor can inline code: a line over only because of one is fine
 
-# A skill starts with front matter, not a heading.
 [per-file-ignores]
-"**/SKILL.md" = ["MD041"]
-# Links into the git-ignored runs/ folder and the external/ checkout exist only
-# on a working copy; "P/2" in the plan is math, not a link.
+# Links into the external/ checkout exist only on a working copy; "P/2" in the
+# plan is math, not a link.
 "docs/guides/{ephemeris_halo_homotopy,pulsating_filter_math}.md" = ["MD057"]
-"docs/notes/ephemeris_halo_{homotopy_plan,perigee_results}.md" = ["MD057"]
+"docs/notes/ephemeris_halo_homotopy_plan.md" = ["MD057"]

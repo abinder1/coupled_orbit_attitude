@@ -1,16 +1,18 @@
-# Build and run outputs
+# Build and run outputs: buildtool's results and cache, the demos' runs/
+# folders, and a packaged MATLAB toolbox
 test_results/
 runs/
 .buildtool/
 *.mltbx
 
-# MATLAB autosave / cache
+# MATLAB editor backups, and MEX and Simulink build folders should any code
+# ever be compiled
 *.asv
 *.m~
 *.mex*
 slprj/
 
-# LaTeX build files
+# LaTeX build files (pdflatex, biber, latexmk, SyncTeX) and the built PDFs
 *.aux
 *.bbl
 *.bcf
@@ -22,30 +24,24 @@ slprj/
 *.fdb_latexmk
 *.run.xml
 *.synctex.gz
+*.synctex(busy)
+*.synctex.gz(busy)
 docs/derivations/*.pdf
 
-# External documentation for the project and archive
+# Local-only material: anything under external/ but the ephem_integrator
+# submodule, the legacy scripts README mentions, and each machine's own
+# ephemeris truth config (copied from its tracked .example.json)
 external/*
 !external/ephem_integrator/
-slides/
 .archive/
 experiments/tether_filter/ephemeris-truth-config.json
 
-# TeX build artifacts
-*.dvi
-*.lof
-*.lot
-*.nav
-*.snm
-*.synctex(busy)
-*.synctex.gz(busy)
-*.xdv
+# Python bytecode, pytest's cache, and the coverage check.sh measures for the
+# tests in tests/scripts/
+__pycache__/
+.pytest_cache/
 .coverage
 coverage.xml
 
 # Knowledge graph that mgraph writes and the git hooks rebuild
 graphify-out/
-
-# Python bytecode and pytest's cache (tests/scripts/)
-__pycache__/
-.pytest_cache/

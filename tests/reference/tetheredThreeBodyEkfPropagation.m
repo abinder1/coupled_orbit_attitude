@@ -126,9 +126,9 @@ function covariance_derivative = covarianceRate(packed_state, model, dynamics_ja
     if isfield(model, 'process_noise')
         process_noise = model.process_noise;
     end
-    noise_fn = @coa.filter.processNoise;
-    process_noise_covariance = noise_fn(packed_state(1:18), model.mass_2_fraction, ...
-                                        process_noise);
+    process_noise_covariance = coa.filter.processNoise(packed_state(1:18), ...
+                                                       model.mass_2_fraction, ...
+                                                       process_noise);
 
     %% Covariance propagation: P_dot = F*P + P*F' + G*Q*G' (eq:lyapunov)
 
@@ -150,9 +150,9 @@ function mustBeStateVectorLength(packed_state)
 end
 
 function mustBeModel(model)
-    % Require the model fields with the types the old positional arguments had:
-    % scalar double eta and length rate, a function handle and a scalar struct
-    % spring-damper (and process noise, when given).
+    % Require the model fields and their types: scalar double eta and length
+    % rate, a function handle and a scalar struct spring-damper (and process
+    % noise, when given).
     valid = all(isfield(model, {'mass_2_fraction', 'tether_length_rate', ...
                                 'accel_fn', 'spring_damper'})) && ...
             isa(model.mass_2_fraction, 'double') && ...

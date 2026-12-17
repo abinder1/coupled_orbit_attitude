@@ -4,10 +4,12 @@ function plotMeasurementHistory(monte_carlo, config, options, value_field, ...
                                 covariance_field, ...
                                 title_text)
     % PLOTMEASUREMENTHISTORY Plot normalized per-update measurement values.
-    % One tile per active sensor group. Values are normalized by their predicted
-    % sigma, so every group shares the same axis and the +/-3 bounds mean the
-    % same thing everywhere. Gray dots are all Monte Carlo runs (reused from
-    % the consistency check); colored lines are the single reference filter run.
+    % One tile per active sensor group. Values are normalized by their
+    % predicted sigma, sqrt(diag(S)) for pre-fit innovations and
+    % sqrt(diag(R - H P+ H')) for post-fit residuals, so every group shares
+    % the same axis and the +/-3 bounds mean the same thing everywhere. Gray
+    % dots are all Monte Carlo runs (reused from the consistency check);
+    % colored lines are the single reference filter run.
     % The plot key is the plural of value_field ('innovations' or 'residuals').
     import tetherFilterDemoSupport.plots.*
     key = plural(value_field);
@@ -35,9 +37,8 @@ function plotMeasurementHistory(monte_carlo, config, options, value_field, ...
     groups = coa.meas.groups(config.measurement_sensors);
 
     % One tile per sensor group, two columns.
-    fig = newFigure(options, key, 'Name', title_text, 'Color', ...
-                    'w', ...
-                    'Position', [60, 60, 1100, 800]);
+    fig = coa.figures.create(options.plot_modes.(key), 'Name', title_text, ...
+                             'Color', 'w', 'Position', [60, 60, 1100, 800]);
     layout = tiledlayout(ceil(numel(groups) / 2), 2, ...
                          'TileSpacing', 'compact', 'Padding', 'compact');
     for g = 1:numel(groups)

@@ -12,7 +12,7 @@ function writeFailureReport(problem, options)
     end
     cleanup = onCleanup(@() fclose(file));
     fprintf(file, '# Single-epoch DE440 halo homotopy: incomplete\n\n');
-    fprintf(file, '**Step 10 did not pass.** %s\n\n', problem.message);
+    fprintf(file, '**The perigee run did not pass.** %s\n\n', problem.message);
     filename = fullfile(options.output_folder, 'continuation.mat');
     if isfile(filename)
         saved = load(filename, 'result', 'metadata');

@@ -21,7 +21,8 @@ classdef ScenarioConfig
         % Earth-Moon time unit [s].
         time_scale (1, 1) double {mustBePositive, mustBeFinite} = 375190.258892627
         % Scenario length, ending at payload rendezvous [s].
-        duration_s (1, 1) double {mustBePositive, mustBeFinite} = 4 * 3600
+        duration_s (1, 1) double {mustBePositive, mustBeFinite} = ...
+            4 * coa.util.secondsPerHour()
 
         % Initial tether length [km].
         tether_length_km (1, 1) double {mustBePositive, mustBeFinite} = 200
@@ -39,6 +40,9 @@ classdef ScenarioConfig
         % [nondimensional].
         halo_state (6, 1) double {mustBeFinite} = ...
             [0.831987145310294; 0; 0.12575552414079; 0; 0.239887839725451; 0]
+        % CR3BP period of the halo through halo_state, the starting guess
+        % for coa.orbit.correctHalo [nondimensional time].
+        halo_period (1, 1) double {mustBePositive, mustBeFinite} = 2.78261469
 
         % Number of evenly spaced measurement updates in the default schedule.
         measurement_count (1, 1) double {mustBeInteger, mustBePositive} = 6
@@ -54,7 +58,8 @@ classdef ScenarioConfig
         % payload_velocity [m/s].
         initial_sigma (1, 1) struct {mustHaveSigmaFields} = ...
             struct('com_position', 100, 'com_velocity', 1, ...
-                   'relative_position', 10 / 1000, 'relative_velocity', 0.1, ...
+                   'relative_position', 10 / coa.util.metersPerKilometer(), ...
+                   'relative_velocity', 0.1, ...
                    'payload_position', 100, 'payload_velocity', 1)
 
     end
@@ -168,9 +173,7 @@ end
 
 function mustHaveSigmaFields(value)
     % initial_sigma needs every coa.filter.tetherInitialCovariance field.
-    required = ["com_position", "com_velocity", "relative_position", ...
-                "relative_velocity", "payload_position", "payload_velocity"];
-    mustHaveFields(value, required, 'initial_sigma');
+    mustHaveFields(value, coa.filter.initialSigmaFields(), 'initial_sigma');
 end
 
 function mustHaveSpringDamperFields(value)

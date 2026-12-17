@@ -13,8 +13,8 @@ function relative = relativeStateDistribution(endpoint, config)
     state = endpoint.reference_state;
     position = @coa.util.positionRows;
     velocity = @coa.util.velocityRows;
-    frame = coa.tether.frame(state(position(2)) - state(position(1)), ...
-                             state(velocity(2)) - state(velocity(1)));
+    frame = coa.tether.alignedAxes(state(position(2)) - state(position(1)), ...
+                                   state(velocity(2)) - state(velocity(1)));
 
     % Selects [r3 - r2; v3 - v2] from the 18-state.
     difference = zeros(6, 18);
@@ -23,9 +23,11 @@ function relative = relativeStateDistribution(endpoint, config)
     difference(4:6, velocity(2)) = -eye(3);
     difference(4:6, velocity(3)) = eye(3);
 
-    % Nondimensional to m and mm/s.
-    units = [config.length_scale * 1e3 * ones(3, 1); ...
-             config.length_scale / config.time_scale * 1e6 * ones(3, 1)];
+    % Nondimensional to m and mm/s; a km is 1e6 mm.
+    millimeters_per_kilometer = 1e6;
+    units = [config.length_scale * coa.util.metersPerKilometer() * ones(3, 1); ...
+             config.length_scale / config.time_scale * ...
+             millimeters_per_kilometer * ones(3, 1)];
     map = diag(units) * blkdiag(frame, frame) * difference;
     covariance = map * endpoint.covariance * map';
 

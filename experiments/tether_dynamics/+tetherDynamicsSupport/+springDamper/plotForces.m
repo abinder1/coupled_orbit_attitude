@@ -4,7 +4,7 @@ function plotForces(config, runs)
     % PLOTFORCES Tension, its feedback split, and the size of the correction.
     %   tetherDynamicsSupport.springDamper.plotForces(config, runs)
     %   config comes from demoConfig and runs from runCases.
-    [uncorrected, critical, ~] = selectedRuns(config, runs);
+    [uncorrected, critical] = selectedRuns(config, runs);
     style = plotStyle();
     early = critical.hours <= config.early_hours;
     rates = config.length_rate_values_mps;
@@ -25,6 +25,8 @@ function plotForces(config, runs)
     legend('no spring/damper', 'critically damped', 'Location', 'best');
     grid on;
 
+    % Tension is positive when it pulls the masses together, so a long tether
+    % (e > 0) adds +k e to it; the length then obeys L_ddot = -k e - c e_dot.
     nexttile;
     plot(critical.hours(early), critical.feedforward_mps2(early), 'LineWidth', 1.3);
     hold on;
@@ -34,13 +36,13 @@ function plotForces(config, runs)
     xlabel('time [h]');
     ylabel('[m/s^2]');
     title('Critically damped tension split');
-    legend('feedforward', 'spring -k e', 'damper -c e_{dot}', 'total', ...
+    legend('feedforward', 'spring +k e', 'damper +c e_{dot}', 'total', ...
            'Location', 'best');
     grid on;
 
     nexttile;
     semilogy(critical.hours, abs(critical.tension_mps2 - uncorrected.tension_mps2), ...
-             'Color', style.critical{2}, 'LineWidth', 1.4);
+             'Color', style.critical_color, 'LineWidth', 1.4);
     hold on;
     semilogy(critical.hours, abs(critical.tension_mps2), 'k:', 'LineWidth', 1.2);
     xlabel('time [h]');

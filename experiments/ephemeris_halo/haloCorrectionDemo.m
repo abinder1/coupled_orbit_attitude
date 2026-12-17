@@ -17,11 +17,10 @@ function result = haloCorrectionDemo()
     config = coa.sim.ScenarioConfig();
     % JPL's published Earth-Moon mass ratio, and the one from the DE440 GMs
     % (km^3/s^2) that the ephemeris dynamics use.
-    mu_jpl = 0.012150585609624;
-    earth_gm = 398600.435507;
-    moon_gm = 4902.800118;
-    mu_de440 = moon_gm / (earth_gm + moon_gm);
-    period_guess = 2.78261469;
+    mu_jpl = coa.orbit.earthMoonMassRatio();
+    de440_gm = struct('earth_gm', 398600.435507, 'moon_gm', 4902.800118);
+    mu_de440 = coa.orbit.massRatio(de440_gm);
+    period_guess = config.halo_period;
     solver_options = odeset('AbsTol', 1e-13, 'RelTol', 1e-13);
     jpl = correctAndPropagate(config.halo_state, period_guess, mu_jpl, ...
                               solver_options);

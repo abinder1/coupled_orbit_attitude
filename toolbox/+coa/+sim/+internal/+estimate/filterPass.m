@@ -1,10 +1,10 @@
 % Copyright (c) 2026 Andrew Binder
 
 function pass = filterPass(scenario, initial_state, initial_covariance, config, ...
-                           ephemeris)
+                           parameters)
     % FILTERPASS Run the EKF once against the scenario truth.
     %   pass = coa.sim.internal.estimate.filterPass(scenario, initial_state, ...
-    %       initial_covariance, config, ephemeris)
+    %       initial_covariance, config, parameters)
     % propagates the pulsating state and covariance to each measurement time,
     % simulates the observation and applies the EKF update, then coasts from
     % the last update to the end of the scenario. pass has fields
@@ -20,15 +20,16 @@ function pass = filterPass(scenario, initial_state, initial_covariance, config, 
         initial_state (18, 1) double
         initial_covariance (18, 18) double
         config (1, 1) coa.sim.ScenarioConfig
-        ephemeris (1, 1) struct
+        parameters (1, 1) struct
     end
     import coa.filter.packStateCovariance
     import coa.sim.internal.estimate.measurementUpdate
     import coa.sim.internal.estimate.propagateFilter
     import coa.sim.internal.report.reportingUpdate
 
-    filter_rhs = coa.sim.internal.estimate.filterDynamicsFunction(config, ephemeris, ...
-                                                                  config.process_noise);
+    filter_rhs = ...
+        coa.sim.internal.estimate.filterDynamicsFunction(config, parameters, ...
+                                                         config.process_noise);
     % Covariance entries are about the squares of state errors, hence the
     % much smaller absolute tolerance for the 324 packed covariance elements.
     abs_tolerance = [1e-10 * ones(18, 1); 1e-24 * ones(324, 1)];
@@ -52,11 +53,11 @@ function pass = filterPass(scenario, initial_state, initial_covariance, config, 
         % posterior.
         truth_state = deval(scenario.truth_solution, time);
         update = measurementUpdate(solution.y(:, end), truth_state, ...
-                                   measurement_covariances, config, ephemeris, ...
+                                   measurement_covariances, config, parameters, ...
                                    time);
         pass.segments{k} = solution;
         pass.updates(k, 1) = update;
-        pass.reported(k, 1) = reportingUpdate(update, time, ephemeris);
+        pass.reported(k, 1) = reportingUpdate(update, time, parameters);
         packed_state = packStateCovariance(update.posterior_state, ...
                                            update.posterior_covariance);
         previous_time = time;

@@ -1,27 +1,13 @@
 % Copyright (c) 2026 Andrew Binder
 
-classdef MonteCarloPlotsTest < matlab.unittest.TestCase
+classdef (SharedTestFixtures = {TestPathFixture}) ...
+        MonteCarloPlotsTest < matlab.unittest.TestCase
     % Tests for the Monte Carlo plots plotRmse and plotRelativeCorner.
-    methods (TestMethodSetup)
-
-        function addExamplePath(tc)
-            % Put the code under test and the shared test helpers on the path.
-            root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
-            original_path = path;
-            addpath(fullfile(root, 'experiments', 'tether_filter'));
-            addpath(fullfile(root, 'tests', 'support'));
-            tc.addTeardown(@path, original_path);
-        end
-
-    end
-
     methods (Test)
 
         function rmseUsesLogarithmicYAxes(tc)
-            % Check that RMSE uses logarithmic y axes.
-            import tetherFilterDemoSupport.*
-            import tetherFilterDemoSupport.plots.*
-
+            % Each of the 18 log-scale tiles must plot its state's RMSE over runs and
+            % the predicted sigma from the covariance, in km or m/s, computed here.
             monte_carlo.errors = reshape(1:108, [2, 3, 18]) / 100;
             monte_carlo.covariances = repmat(eye(18), 1, 1, 3);
             monte_carlo.time_minutes = [1, 2, 3];
@@ -57,11 +43,11 @@ classdef MonteCarloPlotsTest < matlab.unittest.TestCase
 
                 tc.verifyEqual(ax.XScale, 'linear');
                 tc.verifyEqual(ax.YScale, 'log');
-                lines = findall(ax, 'Type', 'line');
+                plotted_lines = findall(ax, 'Type', 'line');
 
-                tc.assertNumElements(lines, 2);
-                rmse_line = lines(strcmp({lines.Marker}, 'o'));
-                sigma_line = lines(strcmp({lines.LineStyle}, '--'));
+                tc.assertNumElements(plotted_lines, 2);
+                rmse_line = plotted_lines(strcmp({plotted_lines.Marker}, 'o'));
+                sigma_line = plotted_lines(strcmp({plotted_lines.LineStyle}, '--'));
 
                 tc.assertNumElements(rmse_line, 1);
                 tc.assertNumElements(sigma_line, 1);
@@ -76,7 +62,8 @@ classdef MonteCarloPlotsTest < matlab.unittest.TestCase
         % Slow: skipped by the quick command for normal commits (CLAUDE.md).
 
         function relativeCornerUsesMetersPerSecond(tc)
-            % Check that relative corner uses meters per second.
+            % relativeStateDistribution gives velocity in mm/s, so each velocity label
+            % must show that sigma divided by 1000 in m/s, and no label may say mm/s.
             import tetherFilterDemoSupport.*
             import tetherFilterDemoSupport.plots.*
 
@@ -114,8 +101,8 @@ classdef MonteCarloPlotsTest < matlab.unittest.TestCase
                              string(ax.YLabel.String(:))]; %#ok<AGROW>
                 end
 
-                for index = 4:6
-                    label = sprintf('\\sigma=%.2g m/s', expected_sigma(index));
+                for velocity_row = 4:6
+                    label = sprintf('\\sigma=%.2g m/s', expected_sigma(velocity_row));
                     tc.verifyTrue(any(texts == label));
                 end
                 tc.verifyFalse(any(contains(texts, 'mm/s')));

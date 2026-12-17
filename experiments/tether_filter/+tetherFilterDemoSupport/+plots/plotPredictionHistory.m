@@ -8,15 +8,17 @@ function plotPredictionHistory(history, config, options)
         return
     end
 
-    time_minutes = history.time * config.time_scale / 60;
+    time_minutes = tetherFilterDemoSupport.toMinutes(history.time, config);
     component_colors = lines(3);
     component_names = ["x", "y", "z"];
 
     for body = 1:3
-        body_rows = 3 * (body - 1) + (1:3);
+        % The 9-row position and velocity histories are ordered like the
+        % state's position rows, so a body's rows are its position rows.
+        body_rows = coa.util.positionRows(body);
         figure_name = options.body_names(body) + " error magnitudes";
-        fig = newFigure(options, 'prediction_history', 'Name', ...
-                        figure_name, 'Color', 'w');
+        fig = coa.figures.create(options.plot_modes.prediction_history, ...
+                                 'Name', figure_name, 'Color', 'w');
         layout = tiledlayout(3, 2, 'TileSpacing', 'compact', ...
                              'Padding', 'compact');
 
@@ -61,7 +63,7 @@ function plotErrorMagnitude(ax, time, error, sigma, config, color)
     plot(ax, time, bound, '-', 'Color', boundary_color, 'LineWidth', 0.5, ...
          'HandleVisibility', 'off');
 
-    update_times = config.measurement_times * config.time_scale / 60;
+    update_times = tetherFilterDemoSupport.toMinutes(config.measurement_times, config);
     xline(ax, update_times, ':', 'Color', [0.65, 0.65, 0.65], ...
           'HandleVisibility', 'off');
 

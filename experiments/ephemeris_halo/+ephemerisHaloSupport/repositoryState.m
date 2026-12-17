@@ -5,7 +5,7 @@ function [revision, dirty] = repositoryState(folder)
     %   [revision, dirty] = ephemerisHaloSupport.repositoryState(folder)
     %   returns the 40-character HEAD commit of the checkout at folder and
     %   true when `git status --porcelain` lists any uncommitted change.
-    %   Errors with ephemerisHaloSupport:runPerigee:GitFailed if git fails.
+    %   Errors with ephemerisHaloSupport:repositoryState:GitFailed if git fails.
     arguments
         folder {mustBeTextScalar}
     end
@@ -16,7 +16,7 @@ function [revision, dirty] = repositoryState(folder)
     [status, revision] = system([git, ' rev-parse HEAD']);
     revision = withoutCmdWarning(revision);
     if status ~= 0
-        error('ephemerisHaloSupport:runPerigee:GitFailed', ...
+        error('ephemerisHaloSupport:repositoryState:GitFailed', ...
               'Could not identify repository revision: %s', revision);
     end
     revision = strtrim(revision);
@@ -24,7 +24,7 @@ function [revision, dirty] = repositoryState(folder)
     [status, changes] = system([git, ' status --porcelain']);
     changes = withoutCmdWarning(changes);
     if status ~= 0
-        error('ephemerisHaloSupport:runPerigee:GitFailed', ...
+        error('ephemerisHaloSupport:repositoryState:GitFailed', ...
               'Could not inspect repository status: %s', changes);
     end
     dirty = ~isempty(strtrim(changes));

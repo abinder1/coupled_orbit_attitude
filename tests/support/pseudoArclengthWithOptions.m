@@ -2,7 +2,7 @@
 
 function varargout = pseudoArclengthWithOptions(residual_fn, unknowns, epsilon, options)
     % PSEUDOARCLENGTHWITHOPTIONS Call pseudoArclength with a struct of options.
-    %   [path, log, info] = pseudoArclengthWithOptions(residual_fn, unknowns,
+    %   [points, attempts, info] = pseudoArclengthWithOptions(residual_fn, unknowns,
     %   epsilon, options) passes each field of options to
     %   coa.shooting.pseudoArclength as a name-value pair and returns its
     %   outputs unchanged.

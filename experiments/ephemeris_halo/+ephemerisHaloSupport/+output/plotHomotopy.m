@@ -3,7 +3,7 @@
 function plotHomotopy(result, reference, validation, options, parameters)
     % PLOTHOMOTOPY Plot continuation, retained geometry and validation.
     %   ephemerisHaloSupport.output.plotHomotopy(result, reference, validation,
-    %   options, parameters) follows options.plot_modes: 'save', 'show' or 'off'.
+    %   options, parameters) follows options.plot_modes (coa.figures.checkModes).
     if ~strcmp(options.plot_modes.path, 'off')
         plotPath(result, reference, validation, options);
     end
@@ -34,9 +34,8 @@ function plotPath(result, reference, validation, options)
     if numel(result.path) <= 2
         path_style = 'o';
     end
-    fig = figure('Name', 'Homotopy path', 'Color', 'w', ...
-                 'Position', [100, 100, 1200, 850], 'Visible', ...
-                 visibility(options.plot_modes.path));
+    fig = coa.figures.create(options.plot_modes.path, 'Name', 'Homotopy path', ...
+                             'Color', 'w', 'Position', [100, 100, 1200, 850]);
     layout = tiledlayout(fig, 2, 2, 'TileSpacing', 'compact');
 
     % (a) Accepted weighted cost.
@@ -86,16 +85,16 @@ function plotPath(result, reference, validation, options)
     ylabel(ax, 'Homotopy parameter \epsilon');
     title(ax, '(d) Accepted path (crosses: rejected predictions)');
     integerAttemptTicks(ax, result.log.attempt);
-    finishPlot(fig, options.plot_modes.path, options.output_folder, 'path.png');
+    finishPlot(fig, options.plot_modes.path, options.output_folder, 'path');
 end
 
 function plotRetainedGeometry(result, reference, validation, options, parameters)
     % PLOTRETAINEDGEOMETRY Retained arc: reference, shooting, ballistic and patches.
     % The CR3BP reference is repropagated at epsilon zero over the retained
     % segments.
-    fig = figure('Name', 'Retained halo geometry', 'Color', 'w', ...
-                 'Position', [100, 100, 1200, 850], 'Visible', ...
-                 visibility(options.plot_modes.geometry));
+    fig = coa.figures.create(options.plot_modes.geometry, ...
+                             'Name', 'Retained halo geometry', ...
+                             'Color', 'w', 'Position', [100, 100, 1200, 850]);
     ax = axes(fig);
     first = validation.retained_first;
     last = validation.retained_last;
@@ -137,14 +136,14 @@ function plotRetainedGeometry(result, reference, validation, options, parameters
                       options.retained_revolutions));
     legend(ax, 'Location', 'southoutside', 'Orientation', 'horizontal');
     finishPlot(fig, options.plot_modes.geometry, options.output_folder, ...
-               'geometry.png');
+               'geometry');
 end
 
 function plotValidation(result, validation, options)
     % PLOTVALIDATION Independent validation: continuity, frame and ballistic checks.
-    fig = figure('Name', 'Independent validation', 'Color', 'w', ...
-                 'Position', [100, 100, 1200, 850], 'Visible', ...
-                 visibility(options.plot_modes.validation));
+    fig = coa.figures.create(options.plot_modes.validation, ...
+                             'Name', 'Independent validation', ...
+                             'Color', 'w', 'Position', [100, 100, 1200, 850]);
     layout = tiledlayout(fig, 2, 2, 'TileSpacing', 'compact');
 
     % (a) Independent segment continuity.
@@ -162,9 +161,9 @@ function plotValidation(result, validation, options)
     difference = validation.inertial_arc - validation.ballistic_inertial;
     days = (validation.retained_times - ...
             result.patches.epochs(validation.retained_first)) * ...
-           options.time_scale / 86400;
+           options.time_scale / coa.util.secondsPerDay();
     plot(ax, days, vecnorm(difference(1:3, :), 2, 1) * ...
-         options.length_scale * 1000, 'b-');
+         options.length_scale * coa.util.metersPerKilometer(), 'b-');
     grid(ax, 'on');
     xlabel(ax, 'Days from retained start');
     ylabel(ax, 'Position difference (m)');
@@ -187,20 +186,20 @@ function plotValidation(result, validation, options)
     % (d) Ballistic versus shooting: velocity.
     ax = nexttile(layout);
     plot(ax, days, vecnorm(difference(4:6, :), 2, 1) * ...
-         options.length_scale / options.time_scale * 1000);
+         options.length_scale / options.time_scale * coa.util.metersPerKilometer());
     grid(ax, 'on');
     xlabel(ax, 'Days from retained start');
     ylabel(ax, 'Velocity difference (m/s)');
     title(ax, '(d) Ballistic versus shooting: velocity');
     finishPlot(fig, options.plot_modes.validation, options.output_folder, ...
-               'validation.png');
+               'validation');
 end
 
 function plotPatchDefects(result, validation, options)
     % PLOTPATCHDEFECTS Per-patch state and position continuity defects.
-    fig = figure('Name', 'Per-patch continuity', 'Color', 'w', ...
-                 'Position', [100, 100, 1100, 750], 'Visible', ...
-                 visibility(options.plot_modes.validation));
+    fig = coa.figures.create(options.plot_modes.validation, ...
+                             'Name', 'Per-patch continuity', ...
+                             'Color', 'w', 'Position', [100, 100, 1100, 750]);
     layout = tiledlayout(fig, 2, 1, 'TileSpacing', 'compact');
 
     % (a) Independently propagated state continuity.
@@ -223,7 +222,7 @@ function plotPatchDefects(result, validation, options)
     ylabel(ax, 'EMB-inertial position defect (m)');
     title(ax, '(b) Independently propagated position continuity');
     finishPlot(fig, options.plot_modes.validation, options.output_folder, ...
-               'patch-defects.png');
+               'patch-defects');
 end
 
 function integerAttemptTicks(ax, attempts)
@@ -233,27 +232,13 @@ function integerAttemptTicks(ax, attempts)
     end
 end
 
-function visible = visibility(mode)
-    % Figure Visible value for a plot mode; 'off' mode never reaches here.
-    if strcmp(mode, 'show')
-        visible = 'on';
-    elseif strcmp(mode, 'save')
-        visible = 'off';
-    else
-        error('ephemerisHaloSupport:plotHomotopy:InvalidMode', ...
-              'Plot mode must be show, save or off.');
-    end
-end
-
-function finishPlot(fig, mode, folder, name)
-    % Apply the shared styling, and in save mode export PNG and vector PDF and close.
+function finishPlot(fig, mode, folder, stem)
+    % Apply the shared styling, then let coa.figures.finish follow mode: in
+    % "save" and "both" modes it writes stem.png (300 dpi) and a vector
+    % stem.pdf to folder, and "save" closes the hidden figure.
     set(findall(fig, 'Type', 'axes'), 'FontName', 'Arial', 'FontSize', 11, ...
         'LineWidth', 0.9, 'Box', 'on');
     set(findall(fig, 'Type', 'line'), 'LineWidth', 1.4);
-    if strcmp(mode, 'save')
-        exportgraphics(fig, fullfile(folder, name), 'Resolution', 300);
-        [~, stem] = fileparts(name);
-        exportgraphics(fig, fullfile(folder, [stem, '.pdf']), 'ContentType', 'vector');
-        close(fig);
-    end
+    files = fullfile(folder, stem + [".png", ".pdf"]);
+    coa.figures.finish(fig, mode, files, "resolution", 300);
 end

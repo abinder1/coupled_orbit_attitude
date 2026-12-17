@@ -1,5 +1,16 @@
 minimum_pre_commit_version: "3.0.0"
 
+# Every git hook stage the hooks below use, so a plain `pre-commit install`
+# installs them all (docs/guides/HOOKS.md).
+default_install_hook_types:
+  - pre-commit
+  - commit-msg
+  - pre-push
+  - post-commit
+  - post-merge
+  - post-checkout
+  - post-rewrite
+
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v5.0.0
@@ -24,7 +35,6 @@ repos:
       - id: markdown-format
       - id: markdown-lint
       - id: pin-check
-      - id: skill-check
   - repo: https://github.com/WGUNDERWOOD/tex-fmt
     rev: v0.5.8
     hooks:

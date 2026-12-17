@@ -13,7 +13,8 @@ function options = demoOptions()
     options.corner_ellipse_sigma = 3;
     options.plot_samples_per_interval = 31;
 
-    % Each plot is "show" (on screen), "save" (to file, hidden) or "off".
+    % Each plot is "off", "show" (on screen), "save" (to file, hidden) or
+    % "both" (on screen and to file); see coa.figures.checkModes.
     options.plot_modes = struct('prediction_history', "show", ...
                                 'trajectory', "show", ...
                                 'anees', "show", ...

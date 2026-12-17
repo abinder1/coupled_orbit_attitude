@@ -12,7 +12,7 @@ function [parameters, start_time] = ...
         span_s (1, 1) double {mustBeReal, mustBeFinite, mustBePositive}
         options (1, 1) struct
     end
-    margin = options.epoch_margin_days * 86400;
+    margin = options.epoch_margin_days * coa.util.secondsPerDay();
     window = [start_et - margin, start_et + span_s + margin];
     force = emframe.makeForceModel(emframe.de440.constants(data));
     scales = struct('length', options.length_scale, 'time', options.time_scale);

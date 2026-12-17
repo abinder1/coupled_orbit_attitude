@@ -1,21 +1,8 @@
 % Copyright (c) 2026 Andrew Binder
 
-classdef DiscretizeReferenceTest < matlab.unittest.TestCase
-    % Tests eq:hh-reference.
-    methods (TestMethodSetup)
-
-        function addDependencyPaths(tc)
-            % Put the code under test on the path for this class.
-            root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
-            original_path = path;
-            addpath(fullfile(root, 'toolbox'), fullfile(root, 'tests', 'support'), ...
-                    fullfile(root, 'external', 'ephem_integrator', 'toolbox'), ...
-                    fullfile(root, 'external', 'ephem_integrator', 'tests', 'support'));
-            tc.addTeardown(@path, original_path);
-        end
-
-    end
-
+classdef (SharedTestFixtures = {TestPathFixture}) ...
+        DiscretizeReferenceTest < matlab.unittest.TestCase
+    % Tests for coa.shooting.discretizeReference (eq:hh-reference).
     methods (Test)
 
         function circularReferenceMatchesCr3bpAndContinuity(tc)
@@ -23,7 +10,8 @@ classdef DiscretizeReferenceTest < matlab.unittest.TestCase
             % satisfy the epsilon = 0 constraints.
             [parameters, mu] = circularEphemerisInputs();
             config = coa.sim.ScenarioConfig();
-            [halo, period] = coa.orbit.correctHalo(config.halo_state, 2.78261469, mu);
+            [halo, period] = coa.orbit.correctHalo(config.halo_state, ...
+                                                   config.halo_period, mu);
             start_time = 0.3;
             discretize = @coa.shooting.discretizeReference;
             patches = discretize(halo, period, 1, 4, start_time, parameters);
@@ -34,7 +22,7 @@ classdef DiscretizeReferenceTest < matlab.unittest.TestCase
             tc.verifyEqual(patches.durations, diff(patches.epochs));
             tc.verifyEqual(patches.kepler_times(end), period, 'AbsTol', 1e-10);
 
-            rhs = @(~, state) [state(4:6); coa.orbit.cr3bp(state, mu)];
+            rhs = @(~, state) cr3bpDerivative(state, mu);
             ode_options = odeset('RelTol', 1e-13, 'AbsTol', 1e-13);
             solution = ode113(rhs, [0, max(patches.kepler_times)], halo, ode_options);
             expected = deval(solution, patches.kepler_times);
@@ -49,7 +37,7 @@ classdef DiscretizeReferenceTest < matlab.unittest.TestCase
             % On the synthetic ephemeris the first velocity is rate-scaled and the
             % patches stay continuous.
             [parameters, ~, ~] = syntheticEphemerisInputs();
-            state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
+            state = testInputs.cislunarState();
             discretize = @coa.shooting.discretizeReference;
             patches = discretize(state, 0.08, 1, 3, 0.12, parameters);
             frame = coa.frame.scales(patches.start_time, parameters);
@@ -67,8 +55,9 @@ classdef DiscretizeReferenceTest < matlab.unittest.TestCase
             % before the target.
             [parameters, mu] = circularEphemerisInputs();
             parameters.ephemeris.moon = @expandingMoon;
-            parameters.ephemeris.body_state = @(id, time) expandingBody(id, time, mu);
-            state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
+            parameters.ephemeris.body_state = @(id, time) ...
+                testInputs.barycentricBodyState(id, expandingMoon(time), mu);
+            state = testInputs.cislunarState();
             patches = coa.shooting.discretizeReference(state, 1, 1, 3, 0, parameters);
             tc.verifyEqual(patches.epochs(end), exp(1) - 1, 'AbsTol', 1e-9);
             tc.verifyEqual(patches.kepler_times(end), 1, 'AbsTol', 1e-10);
@@ -92,17 +81,4 @@ function relative = expandingMoon(time)
                 (radius_ddot - radius) * radial + 2 * radius_dot * transverse, ...
                 (radius_jerk - 3 * radius_dot) * radial + ...
                 (3 * radius_ddot - radius) * transverse];
-end
-
-function state = expandingBody(id, time, mu)
-    % Barycentric [r; v] of the Earth (399) or Moon (301) for expandingMoon.
-    relative = expandingMoon(time);
-    if id == 399
-        weight = -mu;
-    elseif id == 301
-        weight = 1 - mu;
-    else
-        error('DiscretizeReferenceTest:UnknownBody', 'Unexpected body ID: %d.', id);
-    end
-    state = reshape(weight * relative(:, 1:2), 6, 1);
 end

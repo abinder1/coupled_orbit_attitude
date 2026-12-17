@@ -49,15 +49,15 @@ rng(1, 'twister');
 config = coa.sim.ScenarioConfig();
 options = demoOptions();
 local_config = fullfile(experiment_folder, 'ephemeris-truth-config.json');
-ephemeris = coa.sim.loadEphemeris(config, local_config);
+parameters = coa.sim.loadEphemeris(config, local_config);
 preparePlotOutput(options);
 
 %% Initialize and propagate the shared truth
 
 [initial_state, initial_covariance, initial_factor] = ...
-    coa.sim.makeInitialEstimate(config, ephemeris);
-scenario = coa.sim.propagateScenario(initial_state, config, ephemeris);
-plotTruthTrajectory(scenario, config, ephemeris, options);
+    coa.sim.makeInitialEstimate(config, parameters);
+scenario = coa.sim.propagateScenario(initial_state, config, parameters);
+plotTruthTrajectory(scenario, config, parameters, options);
 
 %% Run and display one filter realization
 
@@ -65,7 +65,7 @@ plotTruthTrajectory(scenario, config, ephemeris, options);
 % drawn around it with the initial covariance.
 sampled_state = coa.sim.perturbInitialState(initial_state, initial_factor);
 filter_run = coa.sim.runFilter(scenario, sampled_state, initial_covariance, config, ...
-                               ephemeris, 'samples_per_interval', ...
+                               parameters, 'samples_per_interval', ...
                                options.plot_samples_per_interval);
 reportFilterRun(filter_run, config);
 plotPredictionHistory(filter_run.history, config, options);
@@ -77,7 +77,7 @@ fprintf(['\nReference filter run complete. Starting %d Monte Carlo ' ...
 initial = struct('state', initial_state, 'covariance', initial_covariance, ...
                  'factor', initial_factor);
 monte_carlo = coa.sim.runMonteCarlo(scenario, initial, filter_run, config, ...
-                                    ephemeris, ...
+                                    parameters, ...
                                     'run_count', options.monte_carlo_runs, ...
                                     'nees_confidence', options.nees_confidence);
 fprintf('Monte Carlo runs complete. Generating reports and visualizations...\n');

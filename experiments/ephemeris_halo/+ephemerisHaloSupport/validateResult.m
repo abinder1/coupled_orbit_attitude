@@ -71,15 +71,14 @@ function segments = propagateSegments(rhs, patches, parameters, options)
         % Defects against the next patch, in solver units and inertial meters.
         start = patches.epochs(k);
         finish = start + patches.durations(k);
-        solution = integrate(rhs, [start, finish], patches.states(:, k), ...
-                             options.validation_ode);
-        segment_state_defect(:, k) = solution.y(:, end) - patches.states(:, k + 1);
+        solution = ephemerisHaloSupport.integrateToEnd(rhs, [start, finish], ...
+                                                       patches.states(:, k), ...
+                                                       options.validation_ode);
+        [segment_state_defect(:, k), segment_position_m(k)] = ...
+            ephemerisHaloSupport.segmentDefect(solution.y(:, end), ...
+                                               patches.states(:, k + 1), finish, ...
+                                               parameters, options.length_scale);
         segment_error(k) = norm(segment_state_defect(:, k), Inf);
-        moon = parameters.ephemeris.moon(finish);
-        propagated = emframe.orbit.pulsatingToEmbInertial(solution.y(:, end), moon);
-        target = emframe.orbit.pulsatingToEmbInertial(patches.states(:, k + 1), moon);
-        segment_position_m(k) = norm(propagated(1:3) - target(1:3)) * ...
-                                options.length_scale * 1000;
         epoch_error(k) = abs(finish - patches.epochs(k + 1));
 
         % Dense samples; only the last segment keeps its end epoch.
@@ -95,7 +94,8 @@ function segments = propagateSegments(rhs, patches, parameters, options)
                       'position_m', segment_position_m, ...
                       'epoch_error', epoch_error, ...
                       'times', times, 'pulsating', pulsating, ...
-                      'inertial', convertStates(times, pulsating, parameters));
+                      'inertial', coa.frame.embInertialStates(times, pulsating, ...
+                                                              parameters));
 end
 
 function ballistic = checkBallistic(rhs, segments, patches, arc, parameters, options)
@@ -112,19 +112,22 @@ function ballistic = checkBallistic(rhs, segments, patches, arc, parameters, opt
     times = segments.times;
     retained = times >= patches.epochs(first) & times <= patches.epochs(last);
     retained_times = times(retained);
-    solution = integrate(rhs, patches.epochs([first, last]), ...
-                         patches.states(:, first), options.validation_ode);
+    span = patches.epochs([first, last]);
+    solution = ephemerisHaloSupport.integrateToEnd(rhs, span, ...
+                                                   patches.states(:, first), ...
+                                                   options.validation_ode);
     ballistic_pulsating = deval(solution, retained_times);
-    ballistic_inertial = convertStates(retained_times, ballistic_pulsating, parameters);
+    ballistic_inertial = coa.frame.embInertialStates(retained_times, ...
+                                                     ballistic_pulsating, parameters);
     corrected_inertial = segments.inertial(:, retained);
 
     % The same arc propagated directly in EMB inertial coordinates.
-    convert = @emframe.orbit.pulsatingToEmbInertial;
-    start_inertial = convert(patches.states(:, first), ...
-                             parameters.ephemeris.moon(patches.epochs(first)));
+    start_inertial = coa.frame.embInertialStates(patches.epochs(first), ...
+                                                 patches.states(:, first), parameters);
     inertial_rhs = @(time, state) emframe.dynamics.embInertial(time, state, parameters);
-    inertial_solution = integrate(inertial_rhs, patches.epochs([first, last]), ...
-                                  start_inertial, options.validation_ode);
+    inertial_solution = ephemerisHaloSupport.integrateToEnd(inertial_rhs, span, ...
+                                                            start_inertial, ...
+                                                            options.validation_ode);
     inertial_arc = deval(inertial_solution, retained_times);
 
     % Frame cross-check error, and the arc's distance from the corrected one.
@@ -134,29 +137,12 @@ function ballistic = checkBallistic(rhs, segments, patches, arc, parameters, opt
     velocity_unit = length_unit / options.time_scale;
     position_km = max(vecnorm(ballistic_difference(1:3, :), 2, 1)) * length_unit;
     velocity_ms = ...
-        max(vecnorm(ballistic_difference(4:6, :), 2, 1)) * velocity_unit * 1000;
+        max(vecnorm(ballistic_difference(4:6, :), 2, 1)) * velocity_unit * ...
+        coa.util.metersPerKilometer();
     ballistic = struct('times', retained_times, ...
                        'pulsating', ballistic_pulsating, ...
                        'inertial', ballistic_inertial, ...
                        'inertial_arc', inertial_arc, ...
                        'cross_error', max(abs(cross_difference), [], 'all'), ...
                        'position_km', position_km, 'velocity_ms', velocity_ms);
-end
-
-function solution = integrate(rhs, span, state, ode_options)
-    % ode113 that errors instead of returning a propagation cut short.
-    solution = ode113(rhs, span, state, ode_options);
-    if solution.x(end) ~= span(end)
-        error('ephemerisHaloSupport:validateResult:IncompletePropagation', ...
-              'Validation propagation stopped before its final epoch.');
-    end
-end
-
-function inertial = convertStates(times, states, parameters)
-    % Convert pulsating states to EMB inertial, one epoch per column.
-    inertial = zeros(size(states));
-    convert = @emframe.orbit.pulsatingToEmbInertial;
-    for k = 1:numel(times)
-        inertial(:, k) = convert(states(:, k), parameters.ephemeris.moon(times(k)));
-    end
 end

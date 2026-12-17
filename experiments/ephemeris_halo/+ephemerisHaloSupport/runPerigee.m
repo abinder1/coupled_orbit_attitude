@@ -1,7 +1,7 @@
 % Copyright (c) 2026 Andrew Binder
 
 function runPerigee(options)
-    % RUNPERIGEE Run and persist the Step 10 perigee-only experiment.
+    % RUNPERIGEE Run and persist the perigee-only homotopy experiment.
     %   ephemerisHaloSupport.runPerigee(options) loads DE440, builds a padded
     %   reference with its retained start at perigee, continues, validates,
     %   and writes the result, plots and report to options.output_folder.
@@ -14,7 +14,7 @@ function runPerigee(options)
     fprintf('Loading DE440 data...\n');
     data = emframe.de440.load(string(options.config_path));
     force = emframe.makeForceModel(emframe.de440.constants(data));
-    mu = force.moon_gm / (force.earth_gm + force.moon_gm);
+    mu = coa.orbit.massRatio(force);
     [halo, period, halo_info] = coa.orbit.correctHalo(options.halo_state, ...
                                                       options.period_guess, mu);
     fprintf('Corrected halo: mu %.12g, period %.12g, residual %.3e.\n', ...
@@ -53,8 +53,7 @@ function runPerigee(options)
     fprintf('Continuation reached epsilon = 1; independently validating...\n');
     validation = validateRun(result, reference, retained_index, perigee.tau, ...
                              parameters, options);
-    data_product = makeDataProduct(result, validation, parameters, ...
-                                   parameters.ephemeris.scales, options);
+    data_product = makeDataProduct(result, validation, parameters, options);
     metadata.elapsed_seconds = toc(started);
     save(fullfile(options.output_folder, 'perigee.mat'), 'result', 'reference', ...
          'validation', 'data_product', 'metadata', 'options', '-v7.3');
@@ -70,16 +69,17 @@ function runPerigee(options)
         error('ephemerisHaloSupport:runPerigee:ValidationFailed', ...
               'Independent validation exceeded the configured threshold.');
     end
-    fprintf('Step 10 result and report saved in %s.\n', options.output_folder);
+    fprintf('Perigee run result and report saved in %s.\n', options.output_folder);
 end
 
 function perigee_et = firstPerigee(data, options)
     % FIRSTPERIGEE ET TDB, s, of the first lunar perigee in the search window.
     % Errors if the window from options.search_start_et holds no perigee.
     prepare = @ephemerisHaloSupport.prepareEpochParameters;
+    search_s = options.search_days * coa.util.secondsPerDay();
     [search_parameters, search_start] = ...
-        prepare(data, options.search_start_et, options.search_days * 86400, options);
-    search_end = search_start + options.search_days * 86400 / options.time_scale;
+        prepare(data, options.search_start_et, search_s, options);
+    search_end = search_start + search_s / options.time_scale;
     [perigees, apogees] = ...
         coa.frame.lunarApsides(search_parameters, [search_start, search_end]);
     if isempty(perigees)
@@ -94,12 +94,16 @@ end
 
 function [parameters, perigee_tau] = anchorWindow(data, period, perigee_et, options)
     % ANCHORWINDOW DE440 window for the padded run, and the perigee in its time.
-    % The window spans 1.5 times the padded revolutions (period in Kepler
-    % time), starting 1.5 padding revolutions before the perigee;
-    % perigee_tau is the perigee in the window's solver time.
+    % The window spans window_margin times the padded revolutions (period in
+    % Kepler time), starting window_margin padding revolutions before the
+    % perigee; perigee_tau is the perigee in the window's solver time.
+    % The margin covers revolutions that run longer in solver time than
+    % the estimate from the fixed time scale.
+    window_margin = 1.5;
     estimated_period_s = period * options.time_scale;
-    prepared_start_et = perigee_et - 1.5 * options.padding_before * estimated_period_s;
-    prepared_span_s = 1.5 * options.revolutions * estimated_period_s;
+    prepared_start_et = perigee_et - ...
+                        window_margin * options.padding_before * estimated_period_s;
+    prepared_span_s = window_margin * options.revolutions * estimated_period_s;
     [parameters, ~] = ...
         ephemerisHaloSupport.prepareEpochParameters(data, prepared_start_et, ...
                                                     prepared_span_s, options);
@@ -177,15 +181,11 @@ function metadata = makeMetadata(data, corrected_halo, perigee, options)
                       'search_start_et', options.search_start_et);
 end
 
-function product = makeDataProduct(result, validation, parameters, scales, options)
+function product = makeDataProduct(result, validation, parameters, options)
     % Patch and dense states in solver units and EMB J2000 km, km/s, with ET epochs.
+    scales = parameters.ephemeris.scales;
     epochs = result.patches.epochs;
-    inertial = zeros(size(result.patches.states));
-    convert = @emframe.orbit.pulsatingToEmbInertial;
-    for k = 1:numel(epochs)
-        inertial(:, k) = convert(result.patches.states(:, k), ...
-                                 parameters.ephemeris.moon(epochs(k)));
-    end
+    inertial = coa.frame.embInertialStates(epochs, result.patches.states, parameters);
     unit = [options.length_scale * ones(3, 1); ...
             options.length_scale / options.time_scale * ones(3, 1)];
     first = validation.retained_first;

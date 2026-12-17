@@ -16,7 +16,8 @@ function plotQuasiHalo(halo, result, options)
     % the color scale.
     colors = tetherQuasiHaloSupport.palette();
     position = halo.segment_sample_pulsating(1:3, :, :);
-    days = (halo.segment_sample_et_tdb_s - halo.perigee_et_tdb_s) / 86400;
+    days = (halo.segment_sample_et_tdb_s - halo.perigee_et_tdb_s) / ...
+           coa.util.secondsPerDay();
     % Segment k runs from patch k to k + 1, so the retained segments end
     % one before the last retained patch.
     retained = halo.retained_first_patch:halo.retained_last_patch - 1;

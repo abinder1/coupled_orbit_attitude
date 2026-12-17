@@ -4,7 +4,7 @@ function plotTrajectoryDifference(config, runs)
     % PLOTTRAJECTORYDIFFERENCE Trajectory and spin drift caused by the correction.
     %   tetherDynamicsSupport.springDamper.plotTrajectoryDifference(config, runs)
     %   config comes from demoConfig and runs from runCases.
-    [uncorrected, critical, ~] = selectedRuns(config, runs);
+    [uncorrected, critical] = selectedRuns(config, runs);
     style = plotStyle();
     rates = config.length_rate_values_mps;
     colors = lines(numel(rates));

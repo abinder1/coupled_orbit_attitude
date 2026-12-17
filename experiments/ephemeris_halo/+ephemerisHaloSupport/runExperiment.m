@@ -3,6 +3,7 @@
 function runExperiment(options)
     % RUNEXPERIMENT Persist a single-epoch run and any failure diagnostics.
     %   ephemerisHaloSupport.runExperiment(options) refuses to overwrite a run.
+    coa.figures.checkModes(options.plot_modes);
     if isfolder(options.output_folder)
         error('ephemerisHaloSupport:runExperiment:OutputExists', ...
               'Refusing to overwrite an existing run folder.');

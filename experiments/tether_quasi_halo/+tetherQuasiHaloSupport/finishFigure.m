@@ -3,10 +3,10 @@
 function finishFigure(fig, options, key)
     % FINISHFIGURE Apply the publication style, then save and close if requested.
     %   tetherQuasiHaloSupport.finishFigure(fig, options, key) sets 9-point
-    %   Arial text, thin recessive axes and light grids. In "save" and
-    %   "both" modes it writes key.fig (editable) and key.png (600 dpi) to
-    %   options.output_folder; "save" then closes the hidden figure, while
-    %   "show" and "both" leave it on screen.
+    %   Arial text, thin recessive axes and light grids. coa.figures.finish
+    %   then follows options.plot_modes.(key): in "save" and "both" modes it
+    %   writes key.fig (editable) and key.png (600 dpi) to
+    %   options.output_folder, and "save" closes the hidden figure.
 
     % Publication style: 9-point Arial, thin gray axes, a faint major grid.
     colors = tetherQuasiHaloSupport.palette();
@@ -22,21 +22,6 @@ function finishFigure(fig, options, key)
         'Color', colors.secondary, 'TickDirection', 'out');
     set(findall(fig, 'Type', 'text'), 'FontName', 'Arial');
 
-    % Only "save" and "both" write files.
-    mode = string(options.plot_modes.(key));
-    if ~ismember(mode, ["save", "both"])
-        return
-    end
-
-    % A figure drawn hidden ("save") would also reopen hidden from its .fig;
-    % this callback shows it whenever the file is opened.
-    fig.CreateFcn = 'set(gcbo, ''Visible'', ''on'')';
-    savefig(fig, fullfile(options.output_folder, [key, '.fig']));
-    exportgraphics(fig, fullfile(options.output_folder, [key, '.png']), ...
-                   'Resolution', 600);
-
-    % A "save" figure is hidden; close it once written.
-    if mode == "save"
-        close(fig);
-    end
+    files = fullfile(options.output_folder, key + [".fig", ".png"]);
+    coa.figures.finish(fig, options.plot_modes.(key), files, "resolution", 600);
 end

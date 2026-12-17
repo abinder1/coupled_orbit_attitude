@@ -2,23 +2,18 @@
 
 function state = rendezvousState(tether_state, duration, ...
                                  tether_rhs, payload_rhs)
-    % RENDEZVOUSSTATE Use absolute solver times for both legs of rendezvous.
+    % RENDEZVOUSSTATE Initial state with a payload that meets the catch at duration.
     % Propagates the tether forward to duration, then propagates the catch
-    % mechanism's final state backward to time 0 as a free body. That gives
-    % a payload initial state that meets body 2 exactly at duration.
+    % mechanism's final state backward to time 0 as a free body, both legs in
+    % absolute solver times. That gives a payload initial state that meets
+    % body 2 exactly at duration.
     % Returns the 18x1 pulsating state with the payload as body 3.
 
     % Body 3 is a placeholder here; it does not affect the tether dynamics.
     % Body 2 doubles as a placeholder payload until the rendezvous time.
-    [positions, velocities] = coa.util.splitState(tether_state);
-    placeholder_state = coa.util.joinState([positions, positions(:, 2)], ...
-                                           [velocities, velocities(:, 2)]);
-    tether_solution = ode113(tether_rhs, [0, duration], placeholder_state, ...
-                             odeset('RelTol', 1e-10, 'AbsTol', 1e-12));
-    if tether_solution.x(end) ~= duration
-        error('coa:sim:internal:rendezvousState:TetherIncomplete', ...
-              'Tether propagation did not reach the rendezvous time.');
-    end
+    placeholder_state = coa.sim.internal.initial.parkPayload(tether_state);
+    tether_solution = coa.sim.internal.truth.propagateTruth(placeholder_state, ...
+                                                            duration, tether_rhs);
     final_tether_state = tether_solution.y(:, end);
 
     % Backward leg: from the catch state at duration to time 0.
@@ -29,6 +24,7 @@ function state = rendezvousState(tether_state, duration, ...
                                                                payload_rhs);
 
     % Append the payload as body 3.
+    [positions, velocities] = coa.util.splitState(tether_state);
     state = coa.util.joinState([positions, payload_state(1:3)], ...
                                [velocities, payload_state(4:6)]);
 end

@@ -9,7 +9,6 @@ from pathlib import Path
 from types import ModuleType
 
 import pytest
-from conftest import SCRIPTS
 
 # A JUnit file with one test of each status, a failure whose text could close a <script> tag, a test
 # with two status elements (the first one wins) and a suite with no time.
@@ -123,10 +122,10 @@ class TestParsing:
 class TestWriteReport:
     """write_report and the page file: the data and watch flag land in the page."""
 
-    def test_the_page_holds_each_placeholder_once(self) -> None:
+    def test_the_page_holds_each_placeholder_once(self, scripts_folder: Path) -> None:
         """The page file keeps the two placeholders the script fills in."""
         # The script fills these in by name; a page that lost one would be written half empty.
-        page = (SCRIPTS / "test_report_page.html").read_text(encoding="utf-8")
+        page = (scripts_folder / "test_report_page.html").read_text(encoding="utf-8")
         assert page.count("__DATA__") == 1
         assert page.count("__WATCH__") == 1
 
@@ -171,10 +170,10 @@ class TestWatch:
         attempts: list[str] = []
         real_write = report.write_report
 
-        def counting_write(*args: object) -> object:
+        def counting_write(*args: object, **kwargs: object) -> object:
             """Call the real write_report, noting whether it raised."""
             try:
-                written = real_write(*args)
+                written = real_write(*args, **kwargs)
             except Exception:
                 attempts.append("raised")
                 raise
@@ -253,7 +252,7 @@ class TestMain:
         run_main(report, monkeypatch, "--results", str(results_folder(tmp_path)), "--run", "--output", str(output))
 
         # One MATLAB run; the failure note only when it failed; a report either way.
-        assert commands == [["matlab", "-batch", "buildtool test"]]
+        assert commands == [["matlab", "-batch", "buildtool clean test"]]
         assert ("building report anyway" in capsys.readouterr().out) == bool(returncode)
         assert output.exists()
 
@@ -273,12 +272,16 @@ class TestMain:
         assert (tmp_path / "report.html").exists() == open_page
 
     def test_running_the_file_runs_main(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+        self,
+        scripts_folder: Path,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
     ) -> None:
         """Running the file as a script runs main()."""
         monkeypatch.setattr(sys, "argv", ["test_report.py", "--results", str(results_folder(tmp_path))])
 
-        runpy.run_path(str(SCRIPTS / "test_report.py"), run_name="__main__")
+        runpy.run_path(str(scripts_folder / "test_report.py"), run_name="__main__")
 
         assert "Wrote" in capsys.readouterr().out
         assert json.loads((tmp_path / "results" / "report_data.js").read_text()[len("window.REPORT_DATA = ") : -1])

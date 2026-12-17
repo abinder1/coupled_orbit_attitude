@@ -14,7 +14,8 @@ function options = demoOptions()
     %     samples_per_spin  plot samples per inertial spin period
     %     plot_modes      per figure (quasi_halo, tether, deviation): 'off',
     %                     'save' (files only), 'show' (window only) or
-    %                     'both' (files and window)
+    %                     'both' (files and window); see
+    %                     coa.figures.checkModes
     %     output_folder   run folder under runs/tether_quasi_halo/
     %   The spin axis (+z) and spin rate are the coa.sim.ScenarioConfig values.
 

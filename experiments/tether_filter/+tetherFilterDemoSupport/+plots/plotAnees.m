@@ -7,8 +7,8 @@ function plotAnees(monte_carlo, options)
     if string(options.plot_modes.anees) == "off"
         return
     end
-    fig = newFigure(options, 'anees', 'Name', ...
-                    'ANEES consistency', 'Color', 'w');
+    fig = coa.figures.create(options.plot_modes.anees, 'Name', 'ANEES consistency', ...
+                             'Color', 'w');
     body_blocks = 2:numel(monte_carlo.blocks);
     layout = tiledlayout(1, numel(body_blocks), ...
                          'TileSpacing', 'compact', 'Padding', 'compact');

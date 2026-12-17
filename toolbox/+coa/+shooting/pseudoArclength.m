@@ -1,26 +1,26 @@
 % Copyright (c) 2026 Andrew Binder
 
-function [path, log, info] = pseudoArclength(residual_fn, unknowns, epsilon, options)
+function [points, attempts, info] = pseudoArclength(residual_fn, unknowns, epsilon, ...
+                                                    options)
     % PSEUDOARCLENGTH Continue a residual through folds.
-    %   [path, log, info] = coa.shooting.pseudoArclength(residual_fn,
+    %   [points, attempts, info] = coa.shooting.pseudoArclength(residual_fn,
     %   unknowns, epsilon, Name=Value) uses residual_fn(z, epsilon) returning
     %   [residual, d_unknowns, d_epsilon]. The initial point must be a root.
-    %   Name-value options:
+    %   Name-value options (defaults in the arguments block):
     %     metric_mask      unknowns in the arclength metric (default all);
     %                      exclude multipliers
     %     step_control     'adaptive' (default) or 'fixed', which keeps
-    %                      initial_step (default 0.02) except at landing
-    %     target           final epsilon (default 1)
-    %     max_corrector_iterations, max_steps   6 and 1000
-    %     residual_tolerance, step_tolerance    1e-11 and 1e-10
-    %     min_step, max_step, target_iterations, nominal_angle,
-    %     max_contraction  adaptive settings: 1e-5, 0.2, 3, 0.1 and 0.5
+    %                      initial_step except at landing
+    %     target           final epsilon
+    %     max_corrector_iterations, max_steps, residual_tolerance,
+    %     step_tolerance, and the adaptive settings min_step, max_step,
+    %     target_iterations, nominal_angle and max_contraction
     %   Adaptive failures halve the step; fixed-mode failures stop.
     %   progress_fn, if supplied, receives a struct after each attempt
     %   with attempt, epsilon, step, iterations, accepted, landing, reason
     %   and unknowns (the corrected vector for accepted attempts, [] otherwise).
-    %   path holds accepted points, log records every attempt, and info
-    %   reports convergence or the reason for stopping.
+    %   points holds the accepted points, attempts (a table) records every
+    %   attempt, and info reports convergence or the reason for stopping.
     %   Implements eq:hh-tangent, eq:hh-arclength and eq:hh-step-control
     %   (docs/derivations/ephemeris_halo_homotopy.tex).
     arguments
@@ -35,9 +35,10 @@ function [path, log, info] = pseudoArclength(residual_fn, unknowns, epsilon, opt
         options.max_corrector_iterations (1, 1) double ...
             {mustBeInteger, mustBePositive} = 6
         options.max_steps (1, 1) double {mustBeInteger, mustBePositive} = 1000
-        options.residual_tolerance (1, 1) double ...
-            {mustBeFinite, mustBePositive} = 1e-11
-        options.step_tolerance (1, 1) double {mustBeFinite, mustBePositive} = 1e-10
+        options.residual_tolerance (1, 1) double {mustBeFinite, mustBePositive} = ...
+            coa.shooting.internal.defaultTolerance("residual")
+        options.step_tolerance (1, 1) double {mustBeFinite, mustBePositive} = ...
+            coa.shooting.internal.defaultTolerance("step")
         options.min_step (1, 1) double {mustBeFinite, mustBePositive} = 1e-5
         options.max_step (1, 1) double {mustBeFinite, mustBePositive} = 0.2
         options.target_iterations (1, 1) double {mustBeInteger, mustBePositive} = 3
@@ -50,7 +51,7 @@ function [path, log, info] = pseudoArclength(residual_fn, unknowns, epsilon, opt
     checkSettings(settings, numel(unknowns));
     metric = [double(settings.metric_mask); 1];
 
-    % Every residual call goes through Counted_Residual so the log can report
+    % Every residual call goes through Counted_Residual so attempts can report
     % evaluations per attempt; checked also checks sizes and finiteness.
     residual_evaluations = 0;
     original_residual_fn = residual_fn;
@@ -61,8 +62,8 @@ function [path, log, info] = pseudoArclength(residual_fn, unknowns, epsilon, opt
     tangent = initialTangent(evaluator, unknowns, epsilon, metric, settings);
     start = struct('unknowns', unknowns, 'epsilon', epsilon, 'tangent', tangent, ...
                    'step', 0, 'iterations', 0, 'turn_angle', 0);
-    [path, entries, info] = continuation(start, evaluator, metric, settings);
-    log = struct2table(entries);
+    [points, entries, info] = continuation(start, evaluator, metric, settings);
+    attempts = struct2table(entries);
     if ~info.converged && nargout < 3
         warning('coa:shooting:pseudoArclength:NotConverged', '%s.', info.reason);
     end
@@ -96,12 +97,12 @@ function tangent = initialTangent(evaluator, unknowns, epsilon, metric, settings
     tangent = coa.shooting.internal.normalizeTangent(tangent, metric);
 end
 
-function [path, entries, info] = continuation(start, evaluator, metric, settings)
+function [points, entries, info] = continuation(start, evaluator, metric, settings)
     % CONTINUATION Predict, correct and judge steps from start to the target.
-    %   path is the column of accepted points (start first), entries one log
+    %   points is the column of accepted points (start first), entries one log
     %   row per attempt (makeEntry), and info has converged and reason.
     %   Adaptive failures halve the step; fixed-mode failures stop.
-    path = start;
+    points = start;
     point = start;
     blank = struct('step', 0, 'predicted', 0, 'landing', false);
     entries = repmat(makeEntry(0, blank, blankOutcome(), 0), 0, 1);
@@ -159,7 +160,7 @@ function [path, entries, info] = continuation(start, evaluator, metric, settings
                        'epsilon', outcome.corrected(end), ...
                        'tangent', outcome.tangent, 'step', prediction.step, ...
                        'iterations', outcome.iterations, 'turn_angle', outcome.turn);
-        path(end + 1, 1) = point; %#ok<AGROW>
+        points(end + 1, 1) = point; %#ok<AGROW>
 
         % Fixed mode keeps next_step; adaptive mode divides by the step factor.
         if prediction.landing

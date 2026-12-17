@@ -1,16 +1,16 @@
 % Copyright (c) 2026 Andrew Binder
 
-function rotating = reportingStates(time, states, ephemeris)
+function rotating = reportingStates(time, states, parameters)
     % REPORTINGSTATES Map pulsating states to fixed-scale rotating coordinates.
-    %   rotating = coa.sim.reportingStates(time, states, ephemeris)
+    %   rotating = coa.sim.reportingStates(time, states, parameters)
     % time is 1xN nondimensional scenario time, states is 18xN pulsating, and
-    % ephemeris is coa.sim.loadEphemeris output. rotating is 18xN in the
+    % parameters is coa.sim.loadEphemeris output. rotating is 18xN in the
     % fixed length and time scales of the configuration.
     %   Implements eq:pf-dimensional-reporting (docs/derivations/pulsating_filter.tex).
     arguments
         time (1, :) double {mustBeReal, mustBeFinite}
         states (18, :) double {mustBeReal, mustBeFinite}
-        ephemeris (1, 1) struct
+        parameters (1, 1) struct
     end
     import coa.sim.internal.report.reportingJacobian
 
@@ -21,7 +21,7 @@ function rotating = reportingStates(time, states, ephemeris)
 
     rotating = zeros(size(states));
     for k = 1:numel(time)
-        rotating(:, k) = reportingJacobian(time(k), ephemeris) * ...
+        rotating(:, k) = reportingJacobian(time(k), parameters) * ...
                          states(:, k);
     end
 end

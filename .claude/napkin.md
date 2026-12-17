@@ -63,15 +63,14 @@
    Do instead: the session-start hook quietly skips installing hooks when
    `pre-commit` is not on PATH (it lives in `~/.venvs/cs/bin`). At session start
    check `ls .git/hooks/post-commit graphify-out/graph.json`. If either is
-   missing, run the hook's `pre-commit install --hook-type ...` line with that
-   venv on PATH, then `mgraph update .`, and query the graph before grepping.
+   missing, run `pre-commit install` with that venv on PATH, then
+   `mgraph update .`, and query the graph before grepping.
 
-2. **[2026-12-15] Installing hooks both ways runs every hook twice**
+2. **[2026-12-16] Old installer copies make every hook run twice**
 
-   Do instead: a Claude Code session already installs the hooks through
-   pre-commit when it starts, so never also run `scripts/install_git_hooks.sh`
-   in a clone Claude uses: pre-commit keeps the script's copies as `.legacy` and
-   runs them too. `ls .git/hooks/*.legacy` shows a clone that has both.
+   Do instead: pre-commit alone installs the hooks now. In an older clone,
+   `ls .git/hooks/*.legacy` shows copies the deleted `scripts/install_git_hooks`
+   scripts left, which pre-commit still runs: delete them.
 
 3. **[2026-12-15] A shallow cloud clone tracks only main**
 

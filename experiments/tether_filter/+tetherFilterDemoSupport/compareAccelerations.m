@@ -1,8 +1,8 @@
 % Copyright (c) 2026 Andrew Binder
 
-function comparison = compareAccelerations(config, ephemeris, time, truth)
+function comparison = compareAccelerations(config, parameters, time, truth)
     % COMPAREACCELERATIONS Compare free-body models at the supplied truth states.
-    % ephemeris is coa.sim.loadEphemeris output, time is nondimensional and
+    % parameters is coa.sim.loadEphemeris output, time is nondimensional and
     % truth has one 18-element state per column.
     % CR3BP uses Earth-Moon separation and instantaneous Kepler time scaling.
     % Acceleration arrays are [component, group, sample] in m/s^2; the groups
@@ -20,38 +20,37 @@ function comparison = compareAccelerations(config, ephemeris, time, truth)
 
     ephemeris_free = zeros(3, 3, sample_count);
     cr3bp_free = zeros(3, 3, sample_count);
-    force = ephemeris.force;
-    total_gm = force.earth_gm + force.moon_gm;
-    mu = force.moon_gm / total_gm;
+    mu = coa.orbit.massRatio(parameters.force);
     kepler_rate = zeros(1, sample_count);
     to_pulsating = @emframe.orbit.rotatingToPulsating;
     to_rotating_accel = @emframe.orbit.pulsatingToRotatingAcceleration;
 
     for k = 1:sample_count
         state = truth(:, k);
-        relative = ephemeris.ephemeris.moon(time(k));
-        [separation, separation_rate, separation_accel, rate, rate_dot] = ...
-            coa.frame.pulsatingFrameScales(relative(:, 1:3), total_gm);
-        kepler_rate(k) = rate / config.time_scale;
+        frame = coa.frame.scales(time(k), parameters);
+        kepler_rate(k) = frame.rate / config.time_scale;
         for body = 1:3
             body_state = state(coa.util.bodyRows(body));
 
             % Ephemeris: the dimensional rotating RHS directly.
             derivative = emframe.dynamics.embRotating(time(k), body_state, ...
-                                                      ephemeris);
+                                                      parameters);
             ephemeris_free(:, body, k) = derivative(4:6);
 
             % CR3BP: convert to pulsating, evaluate, and convert back.
-            pulsating = to_pulsating(body_state, separation, separation_rate);
-            pulsating_accel = coa.orbit.pulsatingCr3bp(pulsating, mu, rate, rate_dot);
+            pulsating = to_pulsating(body_state, frame.separation, ...
+                                     frame.separation_rate);
+            pulsating_accel = coa.orbit.pulsatingCr3bp(pulsating, mu, frame.rate, ...
+                                                       frame.rate_dot);
             cr3bp_free(:, body, k) = to_rotating_accel(pulsating_accel, pulsating, ...
-                                                       separation, separation_rate, ...
-                                                       separation_accel);
+                                                       frame.separation, ...
+                                                       frame.separation_rate, ...
+                                                       frame.separation_accel);
         end
     end
 
     % Nondimensional acceleration to m/s^2.
-    scale = 1000 * config.length_scale / config.time_scale^2;
+    scale = coa.util.metersPerKilometer() * config.length_scale / config.time_scale^2;
     eta = config.mass_2_fraction;
     comparison.time_seconds = time(:)' * config.time_scale;
     comparison.truth = truth;

@@ -15,8 +15,8 @@ function plotCost(config, runs)
     % Grouped bars: one pair per Ldot.
     for m = 1:numel(metrics)
         nexttile;
-        values = [cellfun(@(run) run.(metrics{m}), runs.uncorrected), ...
-                  cellfun(@(run) run.(metrics{m}), runs.critical)];
+        values = [cellfun(@(result) result.(metrics{m}), runs.uncorrected), ...
+                  cellfun(@(result) result.(metrics{m}), runs.critical)];
         bar(rates, values);
         xlabel('Ldot [m/s]');
         ylabel(labels{m});

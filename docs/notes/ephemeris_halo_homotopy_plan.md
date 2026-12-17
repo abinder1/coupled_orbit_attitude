@@ -415,12 +415,12 @@ result = coa.shooting.continueHomotopy(patches, parameters, Name=Value)
   Otherwise error `coa:shooting:continueHomotopy:BadReference`.
 - Runs `pseudoArclength` to ε = 1, then unpacks the final patches.
 - `result` fields: `patches`, `multipliers`, `path`, `log`, `converged`,
-  `reason`, `start_correction`, `options`. `options` holds the weights
-  (`epoch_weight` w_τ = 1e-3), tolerances, the pseudo-arclength options and the
-  segment options. Options are `arguments`-block name-value pairs;
-  `continuation` and `segment` are structs of the pseudoArclength and
-  propagateSegment name-value options, and `continuityConstraints` reads the
-  segment struct from `problem.options`.
+  `reason`, `start_correction`, `options`. `options` holds the weights (w_τ =
+  1e-3, now fixed in `coa.shooting.leastChangeWeights` and no longer an option),
+  tolerances, the pseudo-arclength options and the segment options. Options are
+  `arguments`-block name-value pairs; `continuation` and `segment` are structs
+  of the pseudoArclength and propagateSegment name-value options, and
+  `continuityConstraints` reads the segment struct from `problem.options`.
 - **Test** `tests/unit/shooting/ContinueHomotopyTest.m`:
   - On the circular fixture (f_P = f_C), the patches stay at the reference for
     every ε (max deviation ≤ 1e-9) and ε = 1 is reached in ≤ 10 steps using a

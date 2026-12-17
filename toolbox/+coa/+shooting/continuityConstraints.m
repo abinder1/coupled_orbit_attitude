@@ -49,7 +49,7 @@ function [constraints, constraint_jacobian, d_depsilon] = ...
         current_columns = 6 * (k - 1) + (1:6);
         next_columns = 6 * k + (1:6);
         duration_column = 6 * count + k;
-        next_epoch_column = 7 * count + k - 1;
+        next_epoch_column = coa.shooting.internal.epochColumn(count, k + 1);
 
         constraints(state_rows) = segment.final_state - patches.states(:, k + 1);
         constraints(epoch_row) = patches.epochs(k) + patches.durations(k) - ...
@@ -63,7 +63,7 @@ function [constraints, constraint_jacobian, d_depsilon] = ...
             % The first segment starts at the fixed epoch, so it has no start
             % epoch partial.
             if k > 1
-                epoch_column = 7 * count + k - 2;
+                epoch_column = coa.shooting.internal.epochColumn(count, k);
                 constraint_jacobian(state_rows, epoch_column) = segment.d_dstart;
                 constraint_jacobian(epoch_row, epoch_column) = 1;
             end

@@ -1,25 +1,12 @@
 % Copyright (c) 2026 Andrew Binder
 
-classdef PlotPredictionHistoryTest < matlab.unittest.TestCase
+classdef (SharedTestFixtures = {TestPathFixture}) ...
+        PlotPredictionHistoryTest < matlab.unittest.TestCase
     % Tests for tetherFilterDemoSupport.plots.plotPredictionHistory.
-    methods (TestMethodSetup)
-
-        function addExamplePath(tc)
-            % Put the code under test and the shared test helpers on the path.
-            root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
-            original_path = path;
-            addpath(fullfile(root, 'experiments', 'tether_filter'));
-            addpath(fullfile(root, 'tests', 'support'));
-            tc.addTeardown(@path, original_path);
-        end
-
-    end
-
     methods (Test)
 
         function disabledHistoryDoesNotCreateFigures(tc)
-            % Check that disabled history does not create figures.
-            import tetherFilterDemoSupport.*
+            % With the plot mode "off" no figure may open, even for empty inputs.
             import tetherFilterDemoSupport.plots.*
 
             existing = findall(groot, 'Type', 'figure');
@@ -35,8 +22,8 @@ classdef PlotPredictionHistoryTest < matlab.unittest.TestCase
         % Slow: skipped by the quick command for normal commits (CLAUDE.md).
 
         function savesAndClosesHistoryFigures(tc)
-            % Check that it saves and closes history figures.
-            import tetherFilterDemoSupport.*
+            % In "save" mode it must write one nonempty PNG per body and leave no new
+            % figure open.
             import tetherFilterDemoSupport.plots.*
 
             folder = tc.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
@@ -65,8 +52,9 @@ classdef PlotPredictionHistoryTest < matlab.unittest.TestCase
         end
 
         function plotsComponentMagnitudesAndBounds(tc)
-            % Check that it plots component magnitudes and bounds.
-            import tetherFilterDemoSupport.*
+            % Each body's six log-scale tiles must plot |error| and the 3-sigma bound of
+            % that component, shade below the bound down to the axis floor, and set
+            % limits that cover every nonzero error, for inputs spanning many decades.
             import tetherFilterDemoSupport.plots.*
 
             history.time = [0, 1, 1, 2];
@@ -108,11 +96,11 @@ classdef PlotPredictionHistoryTest < matlab.unittest.TestCase
 
                     tc.verifyEqual(ax.XScale, 'linear');
                     tc.verifyEqual(ax.YScale, 'log');
-                    lines = findall(ax, 'Type', 'line');
+                    plotted_lines = findall(ax, 'Type', 'line');
 
-                    tc.assertNumElements(lines, 2);
-                    error_line = lines([lines.LineWidth] == 1.1);
-                    bound_line = lines([lines.LineWidth] == 0.5);
+                    tc.assertNumElements(plotted_lines, 2);
+                    error_line = plotted_lines([plotted_lines.LineWidth] == 1.1);
+                    bound_line = plotted_lines([plotted_lines.LineWidth] == 0.5);
 
                     tc.assertNumElements(error_line, 1);
                     tc.assertNumElements(bound_line, 1);

@@ -1,24 +1,21 @@
 # Git hooks (quick reference)
 
-This repo uses local git hooks for automated checks.
+This repo's automated checks are git hooks that the pre-commit framework
+installs and runs, all configured in `.pre-commit-config.yaml`.
 
-## One-time setup
+## One-time setup (per clone)
 
-Windows (PowerShell):
-
-```powershell
-pwsh scripts/install_git_hooks.ps1
-py -m pip install --user pre-commit
-py -m pre_commit run --all-files
-```
-
-macOS/Linux (Bash):
+Install pre-commit, then let it install every hook below (the config's
+`default_install_hook_types` lists them, so one command covers them all), then
+run the commit hooks once over every file:
 
 ```bash
-bash scripts/install_git_hooks.sh
-python3 -m pip install --user pre-commit
+python3 -m pip install --user pre-commit   # Windows: py -m pip install --user pre-commit
+pre-commit install
 pre-commit run --all-files
 ```
+
+A Claude Code session runs `pre-commit install` itself when it starts.
 
 ## Hook behavior
 
@@ -33,12 +30,13 @@ pre-commit run --all-files
   every commit hook on every file, then a fresh MATLAB `buildtool clean test`
   where MATLAB is installed (it says so where it isn't)
 - `post-commit`, `post-merge`, `post-checkout`, `post-rewrite`: rebuild the
-  mgraph knowledge graph in the background (`mgraph update --background .`).
-  These are not in `.githooks/`: install them once per clone with
-  `pre-commit install --hook-type post-commit --hook-type post-merge --hook-type post-checkout --hook-type post-rewrite`
-  (a Claude Code session does it at its start)
+  mgraph knowledge graph in the background (`mgraph update --background .`)
 
 ## Notes
 
+- A clone whose hooks were once installed by the old `scripts/install_git_hooks`
+  scripts keeps their copies as `.git/hooks/*.legacy`, which pre-commit runs
+  too, so every hook runs twice. Delete them: `rm .git/hooks/*.legacy`.
 - MISS_HIT rules are configured in `miss_hit.cfg`.
-- Bypass hooks when necessary with `--no-verify`.
+- Emergency bypass:
+  [`COMMIT_CHECKLIST.md`](COMMIT_CHECKLIST.md#emergency-bypass).
