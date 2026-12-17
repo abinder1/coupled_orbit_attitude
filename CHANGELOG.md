@@ -2,6 +2,163 @@
 
 ## [Unreleased]
 
+- The `coding-standards` commit hook runs with `--whole-files`: a finding
+  anywhere in a staged code file blocks the commit, not only one on a changed
+  line. The repo was swept clean first.
+- `scripts/test_report.py --run` and the VS Code "Run tests" task run
+  `buildtool clean test` (was `buildtool test`, which can skip an up-to-date run
+  and write no new results).
+- `docs/derivations/main.tex` links only the two papers it cites with `xr`
+  (`ekf-`, `iekf-`); its three placeholder `\input` lines are gone. The unused
+  `docs/derivations/validation/checkLagrangianDerivation.m`, which needed the
+  Symbolic Math Toolbox, is deleted.
+- **Breaking:** `coa.shooting.continuityConstraints` takes the `kktResidual`
+  problem struct (`template`, `parameters`, optional `options`) instead of three
+  positional arguments, so a custom `constraint_fn` has the signature
+  `(variables, epsilon, problem)`. Outputs are unchanged.
+- `coa.tether.initialState` and `coa.filter.tetherInitialCovariance` call the
+  mass fraction m2 / (m1 + m2) `eta`, like every other tether and filter
+  function (was `mass_2_fraction`); `tetherInitialCovariance`'s error message
+  names `eta`, its id is unchanged. `ScenarioConfig.mass_2_fraction` keeps its
+  name.
+- `coa.frame.scales`, `coa.sim.perturbInitialState` and nine `coa.sim.internal`
+  helpers check their inputs' sizes and classes with `arguments` blocks. No
+  input their callers pass is refused.
+- The tether filter's truth-trajectory plot labels the bodies and titles the
+  range panel from `options.body_names`, like the other filter plots (was
+  "Counterweight (m1)" and so on).
+- Tooling: the coding-standards pin is v1.18.0; a hook rejects leftover
+  merge-conflict markers; ruff now checks `scripts/test_report.py` like other
+  code; the VS Code LaTeX default is the biber recipe, which six of the seven
+  standalone papers need.
+- The `ephem_integrator` submodule points at a commit on emframe's `main`
+  (`52046f6`, past v0.4.0) instead of `fc1ef6b`, whose `miss_hit.cfg` differed
+  from this repo's. emframe no longer keeps a copy of `scripts/test_report.py`,
+  so `SharedToolingTest` compares only `miss_hit.cfg`. Tests that build on
+  emframe's fixture call its new name, `peerFixtureInputs`.
+- `coa.util.secondsPerHour` holds the 3600 s per hour that the spring-damper
+  demo, the default scenario length and the lunar-apsides scan typed out; the
+  demo's one-day run reads `coa.util.secondsPerDay`. Values are unchanged.
+- `coa.util.secondsPerMinute` holds the 60 s per minute that the filter and
+  quasi-halo plots and the acceleration comparison typed out. Values are
+  unchanged.
+- `coa.util.secondsPerDay` holds the 86400 s per day that the experiments typed
+  out for run lengths, ephemeris margins and day axes. Values are unchanged.
+- The three experiments with plot modes share one mode set and one helper,
+  `coa.figures`: `"off"`, `"show"`, `"save"` (hidden, written, closed) and
+  `"both"` (shown and written). `tetherFilterDemo` gains `"both"`; the
+  ephemeris-halo homotopy gains `"both"`. All three check their modes before
+  running (`coa:figures:checkModes:InvalidMode`, which replaces
+  `tetherFilterDemo:PlotModeValue` and
+  `ephemerisHaloSupport:plotHomotopy:InvalidMode`) and print each file they
+  save. `tetherFilterDemoSupport.plots.newFigure` is gone; a `.pdf`
+  `plot_file_format` is now written as vector graphics.
+- `coa.sim.parkedPayloadState` returns the scenario's initial tether state with
+  the payload parked on body 2. `tetherQuasiHaloDemo` used to build it from
+  `coa.sim.internal` helpers, repeating the parking step that `rendezvousState`
+  now takes from `coa.sim.internal.initial.parkPayload`.
+- `ephemerisHaloSupport.integrateToEnd` runs ode113 and errors when it stops
+  early, for both `propagate` and `validateResult`, which each did this. Both
+  now raise `ephemerisHaloSupport:integrateToEnd:IncompletePropagation` (was
+  `ephemerisHaloSupport:IncompletePropagation` and
+  `ephemerisHaloSupport:validateResult:IncompletePropagation`).
+- `coa.frame.embInertialStates` converts sampled pulsating states to
+  EMB-centered inertial ones, the loop that
+  `ephemerisHaloSupport.validateResult` and `runPerigee` each wrote. Values are
+  unchanged.
+- `coa.shooting.leastChangeWeights` builds the eq:hh-cost weights that
+  `coa.shooting.continueHomotopy` and `referenceContinuityDemo` each built.
+  `continueHomotopy` loses its `epoch_weight` option, which no caller set; the
+  epoch weight stays 1e-3 and `result.options` no longer carries it.
+- `tetherHaloDemo` and `tetherSpringDamperAccelDemo` take their Earth-Moon
+  scales, tether, halo state and halo period from `coa.sim.ScenarioConfig`
+  instead of their own copies, and their mass ratio from the new
+  `coa.orbit.earthMoonMassRatio` (JPL's 0.012150585609624, also used by
+  `haloCorrectionDemo`). They used the truncated 0.012150585 and, in
+  `tetherHaloDemo`, the longer period 2.78261469021996, so their results move in
+  about the eighth significant digit.
+- `coa.sim.ScenarioConfig.halo_period` holds the CR3BP period of `halo_state`
+  (2.78261469), the `coa.orbit.correctHalo` starting guess that five
+  ephemeris-halo experiments and four tests each typed out.
+- `coa.orbit.massRatio` computes the Earth-Moon mass ratio GM_Moon / (GM_Earth +
+  GM_Moon) that `coa.frame.scales` and four experiments each wrote out.
+  `compareAccelerations` reads its frame scales from `coa.frame.scales` instead
+  of repeating it. Values are unchanged.
+- `coa.util.metersPerKilometer` holds the kilometer-to-meter factor that the
+  scenario sigmas, process-noise scaling, reported speeds and sensor covariances
+  used to type as `1000` or `1e-3`. Values are unchanged.
+- `coa.tether.linearReference` builds the linearly growing spring-damper
+  reference (eq:pf-reference-length) that `coa.tether.springDamperAccel` and
+  `coa.sim.internal.initial.tetherReference` each used to build by hand.
+- `coa.filter.initialSigmaFields` lists the six `sigma` fields that
+  `coa.filter.tetherInitialCovariance` requires; `ScenarioConfig` and
+  `initialCovariance` read the list from it instead of repeating it.
+- Git hooks install with one `pre-commit install` (see `docs/guides/HOOKS.md`);
+  `.githooks/` and `scripts/install_git_hooks.{sh,ps1}` are gone. An old clone's
+  `.git/hooks/*.legacy` copies can be deleted.
+- Error ids name the function that raises them:
+  `ephemerisHaloSupport.repositoryState` raises
+  `ephemerisHaloSupport:repositoryState:GitFailed` (was
+  `ephemerisHaloSupport:runPerigee:GitFailed`), and
+  `coa.sim.internal.truth.propagateSingleBody` raises
+  `coa:sim:internal:propagateSingleBody:IncompletePropagation` (was
+  `coa:sim:internal:rendezvousState:PayloadIncomplete`). `rendezvousState`
+  propagates the tether with `propagateTruth`, so a tether leg that stops early
+  raises `coa:sim:internal:propagateTruth:IncompleteTruthPropagation` (was
+  `coa:sim:internal:rendezvousState:TetherIncomplete`).
+- The ephemeris-halo homotopy's console line and reports no longer cite plan
+  step numbers: a failed run's report says "The perigee run did not pass".
+  `tetherFilterDemo` prints the sensors in `config.measurement_sensors` instead
+  of "all implemented coa.meas measurement groups".
+- `tetherSpringDamperAccelDemo`: `printComparison` takes
+  `(config, problem, runs)` and reads omega_n in 1/s from
+  `problem.omega_n_per_s`; the early sample count is
+  `config.early_sample_count`. The tension-split legend shows the spring and
+  damper terms as +k e and +c e_dot, the signs they carry in the tension.
+- The test reference `tetheredThreeBodyEkfPropagation` takes
+  `(normalized_time, packed_state, model)`, with `mass_2_fraction`,
+  `tether_length_rate`, `accel_fn`, `spring_damper` and optional `process_noise`
+  as `model` fields, and is split into state and covariance local functions. Its
+  outputs are bit-identical.
+- `tetherSpringDamperAccelDemo`'s configuration, integration, printed table and
+  plots move to
+  `experiments/tether_dynamics/+tetherDynamicsSupport/+springDamper`; the script
+  only runs them. Settings are now edited in that package's `demoConfig.m`.
+  Results and figures are unchanged.
+- `tetherHaloDemo`'s plot functions move to
+  `experiments/tether_dynamics/+tetherDynamicsSupport/+halo`; the script keeps
+  the setup, the propagation and the figure export. Figures are unchanged.
+- The ephemeris-halo run metadata now records bare commit hashes when MATLAB on
+  Windows runs a checkout in WSL. `ephemerisHaloSupport.repositoryState` (moved
+  out of `runPerigee`) drops cmd.exe's UNC-folder warning, which used to land in
+  `coa_revision` and `emframe_revision` and mark both checkouts dirty, and lets
+  git read a checkout another user owns, which used to stop the run.
+- `coa.sim.runMonteCarlo` takes the initial estimate as one struct with fields
+  `state`, `covariance` and `factor` (the outputs of
+  `coa.sim.makeInitialEstimate`) instead of three arguments. Results are
+  unchanged.
+- `coa.shooting.pseudoArclength`'s step loop is split into
+  `coa.shooting.internal` helpers (`checkedResidual`, `predictStep`,
+  `polishLanding`, `judgeStep`) and local functions. Its fixed and adaptive fold
+  runs are bit-identical.
+- `coa.shooting.pseudoArclength` no longer has the "nonfinite tangent angle
+  metric" rejection: valid input cannot reach it, since both tangents are finite
+  and unit in the same metric.
+- `coa.filter.ekfUpdate` takes `angle_rows` and `max_iterations` as name-value
+  options (`"angle_rows", rows, "max_iterations", n`) instead of positional
+  arguments. Its update equations move from the help to
+  `docs/guides/pulsating_filter_math.md`, section 11. Results are unchanged.
+- `ephemerisHaloSupport`'s plot and report writers (`plotContinuationStep`,
+  `plotHomotopy`, `writeReport`, `writeFailureReport`) move to
+  `ephemerisHaloSupport.output`. Behavior and error IDs are unchanged.
+- `tetherFilterDemoSupport`'s plots move to `tetherFilterDemoSupport.plots`
+  (with `drawCornerPlot` in its `private/`) and its printed reports to
+  `tetherFilterDemoSupport.reports`. Behavior is unchanged.
+- `coa.sim.internal` is split by role into `+truth` (truth and single-body
+  dynamics, rendezvous), `+estimate` (filter dynamics, filter pass, measurement
+  update, process noise), `+initial` (initial states, covariance, tether
+  reference) and `+report` (history, endpoints, NEES blocks, reporting frame).
+  Error IDs and behavior are unchanged.
 - `buildtool quick` runs every test not tagged `Slow`, for normal commits. The
   fourteen tests over a second each (about 53 of the suite's 99 s) carry the
   tag. `buildtool`, `buildtool test` and `./check.sh` still run every test.
@@ -82,11 +239,11 @@
   `coa.sim.prepareEphemeris` no longer pads it itself.
 - **Breaking:** `coa.sim.ScenarioConfig` no longer holds the loaded DE440
   dynamics (`ephemeris_parameters` is gone). Pass `coa.sim.loadEphemeris` output
-  as a new `ephemeris` argument: `makeInitialEstimate(config, ephemeris)`,
-  `propagateScenario(initial_state, config, ephemeris)`,
-  `runFilter(..., config, ephemeris, ...)` and
-  `runMonteCarlo(..., config, ephemeris, ...)`.
-  `reportingStates(time, states, ephemeris)` takes it in place of `config`.
+  as a new `parameters` argument: `makeInitialEstimate(config, parameters)`,
+  `propagateScenario(initial_state, config, parameters)`,
+  `runFilter(..., config, parameters, ...)` and
+  `runMonteCarlo(..., config, parameters, ...)`.
+  `reportingStates(time, states, parameters)` takes it in place of `config`.
   Results are bit-identical.
 - `coa.tether.springDamperAccel` is now `coa.tether.correction` with a fixed
   frame (separation 1, zero rate and acceleration) instead of a second copy of
@@ -99,7 +256,8 @@
   `stateLabels`) are inlined or local functions. Demo output is unchanged.
 - **Breaking:** dropped the package name repeated in function names:
   `coa.tether.tetherFrame`, `tetherInitialState` and `tetherSpringDamperAccel`
-  are now `coa.tether.frame`, `initialState` and `springDamperAccel`;
+  are now `coa.tether.alignedAxes` (not `frame`, which read as the `coa.frame`
+  package), `initialState` and `springDamperAccel`;
   `coa.meas.measurementModels`, `measurementGroups` and `measurementCovariances`
   are now `coa.meas.models`, `groups` and `covariances`. Their error identifiers
   follow (e.g. `coa:meas:groups:UnknownSensor`). Behavior is unchanged.
@@ -121,7 +279,7 @@
 - Ported the pulsating-filter mathematics from
   `docs/guides/pulsating_filter_math.md` to
   `docs/derivations/pulsating_filter.tex` (input from `main.tex`), which is now
-  the single source of truth. Its 67 equations carry `eq:pf-*` labels and
+  the single source of truth. Its 68 equations carry `eq:pf-*` labels and
   `% IMPL:` lines; the implementing functions cite the labels in their help, and
   the Markdown guide is now an equation-to-code map.
 - Moved `test_results/test_report.py` to `scripts/test_report.py`, identical to

@@ -27,6 +27,11 @@ function [patches, retained_index] = paddedReference(halo, period, retained_time
                          'Events', @(time, x) keplerEvent(time, x, -period));
     rhs = @(time, x) referenceDerivative(time, x, parameters);
     per_rev = options.per_revolution;
+
+    % Each backward leg integrates up to 1.5 revolutions at the local Kepler
+    % rate, so the one-revolution Kepler-time event fires although the
+    % rate varies along the leg.
+    leg_overshoot = 1.5;
     epochs = retained_time;
     states = state(1:6);
     kepler_times = options.padding_before * period;
@@ -34,7 +39,7 @@ function [patches, retained_index] = paddedReference(halo, period, retained_time
         current_time = epochs(1);
         frame = coa.frame.scales(current_time, parameters);
         state = [halo(1:3); frame.rate * halo(4:6); 0];
-        end_time = current_time - 1.5 * period / frame.rate;
+        end_time = current_time - leg_overshoot * period / frame.rate;
         solution = ode113(rhs, [current_time, end_time], state, ode_options);
         if isempty(solution.xe)
             error('ephemerisHaloSupport:paddedReference:EventNotReached', ...

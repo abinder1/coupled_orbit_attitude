@@ -37,17 +37,6 @@ function [a, da_dp, da_dv, tension] = springDamperAccel(t, x1, x2, eta, ...
     %   is positive when the tether pulls the masses together. Request fewer
     %   outputs to skip the Jacobian work.
     %
-    %   Inputs:
-    %     t               scalar time, in the same units as length_dot.
-    %     x1, x2          6x1 states [position; velocity] of each mass.
-    %     eta             m2 / (m1 + m2), in [0, 1].
-    %     initial_length  L(0), positive.
-    %     length_dot      constant rate of change of the reference length.
-    %     stiffness       k >= 0, length-error gain in 1/time^2 (k = wn^2).
-    %     damping         c >= 0, rate-error gain in 1/time (c = 2 * zeta * wn).
-    %     accel_fn        function handle returning the unconstrained acceleration
-    %                     of one mass, a = accel_fn(t, x), at the current time t.
-    %
     %   Notes:
     %     - The gains act on the relative coordinate, so they do not depend on
     %       the individual masses. The tension is split with weights eta and
@@ -58,27 +47,26 @@ function [a, da_dp, da_dv, tension] = springDamperAccel(t, x1, x2, eta, ...
     %       constraint acceleration.
     %     - The state must not have coincident masses (|p2 - p1| = 0), and
     %       L(t) must stay positive.
-    %     - This is coa.tether.correction with a fixed frame (separation 1,
-    %       zero separation rate and acceleration).
     arguments
-        t (1, 1) double {mustBeFinite}
-        x1 (6, 1) double
-        x2 (6, 1) double
+        t (1, 1) double {mustBeFinite} % same time units as length_dot
+        x1 (6, 1) double % [position; velocity] of mass 1
+        x2 (6, 1) double % [position; velocity] of mass 2
         eta (1, 1) double {mustBeGreaterThanOrEqual(eta, 0), ...
-                           mustBeLessThanOrEqual(eta, 1)}
-        initial_length (1, 1) double {mustBePositive, mustBeFinite}
+                           mustBeLessThanOrEqual(eta, 1)} % m2 / (m1 + m2)
+        initial_length (1, 1) double {mustBePositive, mustBeFinite} % L(0)
         length_dot (1, 1) double {mustBeFinite}
-        stiffness (1, 1) double {mustBeNonnegative, mustBeFinite}
-        damping (1, 1) double {mustBeNonnegative, mustBeFinite}
-        accel_fn (1, 1) function_handle
+        stiffness (1, 1) double {mustBeNonnegative, mustBeFinite} % 1/time^2, wn^2
+        damping (1, 1) double {mustBeNonnegative, mustBeFinite} % 1/time, 2 zeta wn
+        accel_fn (1, 1) function_handle % a = accel_fn(t, x), one free mass
     end
+    % The length law's scalar gains, kept separate for callers and tests.
+    %| pragma Justify(metric, "parameters", "scalar length law");
 
     % A fixed frame (separation 1, rate 0, acceleration 0) reduces the
-    % pulsating-coordinate correction to this model exactly.
+    % pulsating-coordinate coa.tether.correction to this model exactly.
     frame = struct('separation', 1, 'separation_rate', 0, 'separation_accel', 0);
-    reference = struct('length', initial_length + length_dot * t, ...
-                       'rate', length_dot, 'acceleration', 0, ...
-                       'stiffness', stiffness, 'damping', damping);
+    reference = coa.tether.linearReference(t, initial_length, length_dot, ...
+                                           stiffness, damping);
 
     % Forward only the requested outputs, so callbacks without Jacobians work.
     if nargout > 1

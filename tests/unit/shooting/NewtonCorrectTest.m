@@ -1,19 +1,8 @@
 % Copyright (c) 2026 Andrew Binder
 
-classdef NewtonCorrectTest < matlab.unittest.TestCase
-    % Tests eq:hh-newton and the line search.
-    methods (TestMethodSetup)
-
-        function addDependencyPaths(tc)
-            % Put the code under test on the path for this class.
-            root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
-            original_path = path;
-            addpath(fullfile(root, 'toolbox'));
-            tc.addTeardown(@path, original_path);
-        end
-
-    end
-
+classdef (SharedTestFixtures = {TestPathFixture}) ...
+        NewtonCorrectTest < matlab.unittest.TestCase
+    % Tests for coa.shooting.newtonCorrect (eq:hh-newton) and its line search.
     methods (Test)
 
         function nonlinearToyConvergesQuadratically(tc)

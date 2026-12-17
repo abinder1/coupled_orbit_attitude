@@ -126,6 +126,7 @@ weighted least-squares cost
   (X-X_{\mathrm{ref}}),
 \end{equation}
 % IMPL: toolbox/+coa/+shooting/kktResidual.m
+% IMPL: toolbox/+coa/+shooting/leastChangeWeights.m
 where $\mathcal W$ is diagonal, with $I_6$ for each patch state, zero weights
 for segment durations, and $w_\tau$ for each free patch epoch.
 
@@ -283,6 +284,7 @@ $k$; its Newton iterations are counted separately in the total.
 % IMPL: toolbox/+coa/+shooting/pseudoArclength.m
 % IMPL: toolbox/+coa/+shooting/+internal/correctBordered.m
 % IMPL: toolbox/+coa/+shooting/+internal/adaptiveStepFactor.m
+% IMPL: toolbox/+coa/+shooting/+internal/judgeStep.m
 
 \subsection{Reference halo and apsis epochs}
 

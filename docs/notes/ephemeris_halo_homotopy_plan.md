@@ -158,7 +158,7 @@ experiments/ephemeris_halo/ephemerisHaloHomotopy.m
 experiments/ephemeris_halo/+ephemerisHaloSupport/homotopyOptions.m
 experiments/ephemeris_halo/+ephemerisHaloSupport/prepareEpochParameters.m
 experiments/ephemeris_halo/+ephemerisHaloSupport/validateResult.m
-experiments/ephemeris_halo/+ephemerisHaloSupport/plotHomotopy.m
+experiments/ephemeris_halo/+ephemerisHaloSupport/+output/plotHomotopy.m
 docs/derivations/ephemeris_halo_homotopy.tex
 docs/guides/ephemeris_halo_homotopy.md             (usage + label → code map)
 ```
@@ -236,8 +236,8 @@ unless stated. Each function's help ends with
 ```
 
 - `frame = coa.frame.scales(time, parameters)` supplies n̄, n̄_τ and μ, exactly
-  as in `coa.sim.internal.filterDerivative`. f_C = \[v; pulsatingCr3bp(state,
-  mu, frame.rate, frame.rate_dot)\], and f_P =
+  as in `coa.sim.internal.estimate.filterDerivative`. f_C = \[v;
+  pulsatingCr3bp(state, mu, frame.rate, frame.rate_dot)\], and f_P =
   `emframe.dynamics.pulsatingRotating(time, state, parameters)`.
 - `jacobian` (6×6) is computed when `nargout > 1`; `d_depsilon` = f_P − f_C is
   returned when `nargout > 2`.
@@ -304,7 +304,7 @@ patches = coa.shooting.unpackVariables(variables, template)
 ### 5.8 `coa.shooting.continuityConstraints`
 
 ```text
-[constraints, constraint_jacobian, d_depsilon] = coa.shooting.continuityConstraints(variables, epsilon, template, parameters, options)
+[constraints, constraint_jacobian, d_depsilon] = coa.shooting.continuityConstraints(variables, epsilon, problem)
 ```
 
 - Calls `propagateSegment` for each segment. Use a `for` loop; a `parfor` swap
@@ -393,7 +393,8 @@ patches = coa.shooting.unpackVariables(variables, template)
   and retry behavior in §8.4–8.5; keep `"fixed"` mode and the progress callback.
   Adaptive mode becomes the default only in that step, after the Step 8
   fixed-step gate.
-- **Test** `tests/unit/shooting/PseudoArclengthTest.m`:
+- **Test** `tests/unit/shooting/PseudoArclengthTest.m` (since split into
+  `PseudoArclengthPathTest.m` and `PseudoArclengthStepControlTest.m`):
   - The scalar fold toy 𝒢(z, ε) = ε − 4z(1−z), started at (0, 0) with target −1,
     is traversed. With the specified positive-ε initial tangent, the path passes
     the fold at z = ½, continues when ψ_ε changes sign, and lands on ε = −1.
@@ -414,12 +415,12 @@ result = coa.shooting.continueHomotopy(patches, parameters, Name=Value)
   Otherwise error `coa:shooting:continueHomotopy:BadReference`.
 - Runs `pseudoArclength` to ε = 1, then unpacks the final patches.
 - `result` fields: `patches`, `multipliers`, `path`, `log`, `converged`,
-  `reason`, `start_correction`, `options`. `options` holds the weights
-  (`epoch_weight` w_τ = 1e-3), tolerances, the pseudo-arclength options and the
-  segment options. Options are `arguments`-block name-value pairs;
-  `continuation` and `segment` are structs of the pseudoArclength and
-  propagateSegment name-value options, and `continuityConstraints` takes the
-  segment struct.
+  `reason`, `start_correction`, `options`. `options` holds the weights (w_τ =
+  1e-3, now fixed in `coa.shooting.leastChangeWeights` and no longer an option),
+  tolerances, the pseudo-arclength options and the segment options. Options are
+  `arguments`-block name-value pairs; `continuation` and `segment` are structs
+  of the pseudoArclength and propagateSegment name-value options, and
+  `continuityConstraints` reads the segment struct from `problem.options`.
 - **Test** `tests/unit/shooting/ContinueHomotopyTest.m`:
   - On the circular fixture (f_P = f_C), the patches stay at the reference for
     every ε (max deviation ≤ 1e-9) and ε = 1 is reached in ≤ 10 steps using a
@@ -708,7 +709,7 @@ attempt, including landing and rejected attempts.
   preserve progress reporting on accepted and rejected attempts. Keep the
   existing predictor and corrected-point crossing checks for landing.
 
-### 8.6 Tests (in `PseudoArclengthTest.m`)
+### 8.6 Tests (in `PseudoArclengthTest.m`, since split in two)
 
 - **Circular-style flat path** (a linear toy requiring zero or one correction):
   the step doubles each time up to `max_step`, and the path lands exactly on the

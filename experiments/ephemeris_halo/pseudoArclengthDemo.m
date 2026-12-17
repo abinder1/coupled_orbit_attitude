@@ -22,18 +22,17 @@ function result = pseudoArclengthDemo()
     for k = 1:2
         fprintf('Starting %s fold continuation...\n', modes{k});
         progress_fn = @(event) reportProgress(event, modes{k});
-        [path, log, info] = coa.shooting.pseudoArclength(@foldToy, 0, 0, ...
-                                                         'step_control', modes{k}, ...
-                                                         'target', -1, ...
-                                                         'progress_fn', progress_fn);
+        [points, attempts, info] = ...
+            coa.shooting.pseudoArclength(@foldToy, 0, 0, 'step_control', modes{k}, ...
+                                         'target', -1, 'progress_fn', progress_fn);
         if ~info.converged
             error('pseudoArclengthDemo:NotConverged', ...
                   '%s fold continuation stopped: %s.', modes{k}, info.reason);
         end
-        results{k} = struct('path', path, 'log', log, 'info', info);
+        results{k} = struct('path', points, 'log', attempts, 'info', info);
         fprintf('%s: %d accepted, %d rejected, %d attempt evaluations\n', ...
-                modes{k}, numel(path) - 1, sum(~log.accepted), ...
-                sum(log.residual_evaluations));
+                modes{k}, numel(points) - 1, sum(~attempts.accepted), ...
+                sum(attempts.residual_evaluations));
     end
 
     result = struct('fixed', results{1}, 'adaptive', results{2});
@@ -51,7 +50,8 @@ function reportProgress(event, mode)
 end
 
 function [residual, jacobian, partial] = foldToy(z, epsilon)
-    % epsilon = 4z(1 - z): a fold at z = 1/2, epsilon = 1.
+    % epsilon = 4z(1 - z): a fold at z = 1/2, epsilon = 1. A copy of
+    % tests/support/foldToy, which experiments do not put on the path.
     residual = epsilon - 4 * z * (1 - z);
     jacobian = sparse(-4 + 8 * z);
     partial = 1;
@@ -80,9 +80,10 @@ function plotFold(result)
     hold(ax, 'on');
     plot(ax, result.fixed.log.attempt, result.fixed.log.step, 'b.-', ...
          'DisplayName', 'Fixed');
-    log = result.adaptive.log;
-    plot(ax, log.attempt, log.step, 'r.-', 'DisplayName', 'Adaptive');
-    plot(ax, log.attempt(~log.accepted), log.step(~log.accepted), 'kx', ...
+    attempts = result.adaptive.log;
+    plot(ax, attempts.attempt, attempts.step, 'r.-', 'DisplayName', 'Adaptive');
+    plot(ax, attempts.attempt(~attempts.accepted), ...
+         attempts.step(~attempts.accepted), 'kx', ...
          'MarkerSize', 8, 'DisplayName', 'Rejected / refined');
     grid(ax, 'on');
     xlabel(ax, 'Attempt');

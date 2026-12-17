@@ -1,22 +1,9 @@
 % Copyright (c) 2026 Andrew Binder
 
-classdef EphemerisHaloSupportTest < matlab.unittest.TestCase
-    % Tests the experiments/ephemeris_halo support package.
-    methods (TestMethodSetup)
-
-        function addDependencyPaths(tc)
-            % Put the code under test on the path for this class.
-            root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
-            original_path = path;
-            addpath(fullfile(root, 'toolbox'), fullfile(root, 'tests', 'support'), ...
-                    fullfile(root, 'experiments', 'ephemeris_halo'), ...
-                    fullfile(root, 'external', 'ephem_integrator', 'toolbox'), ...
-                    fullfile(root, 'external', 'ephem_integrator', 'tests', 'support'));
-            tc.addTeardown(@path, original_path);
-        end
-
-    end
-
+classdef (SharedTestFixtures = {TestPathFixture}) ...
+        EphemerisHaloSupportTest < matlab.unittest.TestCase
+    % Tests for ephemerisHaloSupport, the experiments/ephemeris_halo support
+    % package.
     methods (Test)
 
         function optionsContainRequiredExperimentSettings(tc)
@@ -36,9 +23,9 @@ classdef EphemerisHaloSupportTest < matlab.unittest.TestCase
 
         function paddedReferenceAnchorsRetainedPatch(tc)
             % The padded reference puts the retained start exactly at the anchor.
-            [~, ~, patches, index] = paddedFixture(tc);
-            tc.verifyEqual(index, 3);
-            tc.verifyEqual(patches.epochs(index), 0.3);
+            [~, ~, patches, retained_index] = paddedFixture(tc);
+            tc.verifyEqual(retained_index, 3);
+            tc.verifyEqual(patches.epochs(retained_index), 0.3);
             tc.verifySize(patches.states, [6, 9]);
         end
 
@@ -71,6 +58,15 @@ classdef EphemerisHaloSupportTest < matlab.unittest.TestCase
                            norm(validation.segment_state_defect(:, 1), Inf));
         end
 
+        function repositoryStateReadsThisCheckout(tc)
+            % The revision is a bare commit hash, even when cmd.exe warns
+            % about a UNC current folder (MATLAB on Windows, repo in WSL).
+            root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
+            [revision, dirty] = ephemerisHaloSupport.repositoryState(root);
+            tc.verifyMatches(revision, '^[0-9a-f]{40}$');
+            tc.verifyClass(dirty, 'logical');
+        end
+
         function validateCostChecksEveryPathPoint(tc)
             % The weighted cost passes at the reference and fails past the limit.
             [~, options, patches] = paddedFixture(tc);
@@ -93,11 +89,11 @@ classdef EphemerisHaloSupportTest < matlab.unittest.TestCase
             options.per_revolution = 2;
             halo = equilibriumHalo(mu);
             reference = @ephemerisHaloSupport.paddedReference;
-            [patches, index] = reference(halo, 0.08, 0.3, parameters, options);
-            tc.verifyEqual(index, 5);
-            tc.verifyEqual(patches.epochs(index), 0.3);
+            [patches, retained_index] = reference(halo, 0.08, 0.3, parameters, options);
+            tc.verifyEqual(retained_index, 5);
+            tc.verifyEqual(patches.epochs(retained_index), 0.3);
             tc.verifySize(patches.states, [6, 25]);
-            tc.verifyEqual(patches.kepler_times([1, index, end]), ...
+            tc.verifyEqual(patches.kepler_times([1, retained_index, end]), ...
                            [0, 0.16, 0.96], 'AbsTol', 1e-10);
             tc.verifyGreaterThan(min(diff(patches.epochs)), 0);
             options.retained_revolutions = 11;
@@ -109,7 +105,7 @@ classdef EphemerisHaloSupportTest < matlab.unittest.TestCase
             % A state that does not close after one revolution is rejected.
             [parameters, ~] = circularEphemerisInputs();
             options = ephemerisHaloSupport.homotopyOptions();
-            state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
+            state = testInputs.cislunarState();
             reference = @ephemerisHaloSupport.paddedReference;
             tc.verifyError(@() reference(state, 0.08, 0.3, parameters, options), ...
                            'ephemerisHaloSupport:paddedReference:NonperiodicHalo');
@@ -118,7 +114,7 @@ classdef EphemerisHaloSupportTest < matlab.unittest.TestCase
         function propagateMatchesShootingSegment(tc)
             % The demo propagator reaches the end and agrees with propagateSegment.
             [parameters, ~, ~] = syntheticEphemerisInputs();
-            state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
+            state = testInputs.cislunarState();
             options = odeset('RelTol', 1e-12, 'AbsTol', 1e-12);
             solution = ephemerisHaloSupport.propagate([0.1, 0.3], state, 0.5, ...
                                                       parameters, options);
@@ -140,19 +136,19 @@ classdef EphemerisHaloSupportTest < matlab.unittest.TestCase
             validation = validate(result, parameters, options);
             validation.cost = ephemerisHaloSupport.validateCost(result, patches, ...
                                                                 options.cost_limit);
-            ephemerisHaloSupport.plotHomotopy(result, patches, validation, options, ...
-                                              parameters);
+            ephemerisHaloSupport.output.plotHomotopy(result, patches, validation, ...
+                                                     options, parameters);
             metadata = runMetadata();
-            ephemerisHaloSupport.writeReport(result, patches, validation, ...
-                                             metadata, options);
+            ephemerisHaloSupport.output.writeReport(result, patches, validation, ...
+                                                    metadata, options);
             report = fileread(fullfile(options.output_folder, 'report.md'));
             tc.verifySubstring(report, 'patches, dense trajectories');
             tc.verifySubstring(report, '| Segment | End patch | State infinity norm');
 
             options.enforce_cost_limit = false;
             validation.cost.passed = false;
-            ephemerisHaloSupport.writeReport(result, patches, validation, ...
-                                             metadata, options);
+            ephemerisHaloSupport.output.writeReport(result, patches, validation, ...
+                                                    metadata, options);
             report = fileread(fullfile(options.output_folder, 'report.md'));
             tc.verifySubstring(report, 'cost is a benchmark, not a gate');
             tc.verifySubstring(report, 'Overall validation: **true**');
@@ -169,12 +165,11 @@ classdef EphemerisHaloSupportTest < matlab.unittest.TestCase
             [parameters, options, patches] = paddedFixture(tc);
             snapshot = patches;
             snapshot.states(4:6, :) = repmat([0.01; 0.02; 0.03], 1, 9);
-            ephemerisHaloSupport.plotContinuationStep(snapshot, snapshot, 0, 0, ...
-                                                      options, parameters);
+            plot_step = @ephemerisHaloSupport.output.plotContinuationStep;
+            plot_step(snapshot, snapshot, 0, 0, options, parameters);
             modified = snapshot;
             modified.states(1, 2) = modified.states(1, 2) + 1e-4;
-            ephemerisHaloSupport.plotContinuationStep(modified, snapshot, 0.5, 2, ...
-                                                      options, parameters);
+            plot_step(modified, snapshot, 0.5, 2, options, parameters);
             frame_folder = fullfile(options.output_folder, 'continuation-frames');
             tc.verifyTrue(isfile(fullfile(frame_folder, 'attempt-0000.png')));
             tc.verifyTrue(isfile(fullfile(frame_folder, 'attempt-0002.png')));
@@ -198,15 +193,15 @@ classdef EphemerisHaloSupportTest < matlab.unittest.TestCase
                                                            parameters, options);
             tc.verifyEqual(patches.states(:, 1:2:end), repmat(halo, 1, 13), ...
                            'AbsTol', 1e-10);
-            rhs = @(~, x) [x(4:6); coa.orbit.cr3bp(x, mu)];
+            rhs = @(~, x) cr3bpDerivative(x, mu);
             solution = ode113(rhs, [0, period / 2], halo, ...
                               odeset('RelTol', 1e-13, 'AbsTol', 1e-13));
             midpoint = solution.y(:, end);
             tc.verifyEqual(patches.states(:, 2:2:end), repmat(midpoint, 1, 12), ...
                            'AbsTol', 1e-8);
             variables = coa.shooting.packVariables(patches);
-            constraints = coa.shooting.continuityConstraints(variables, 0, ...
-                                                             patches, parameters);
+            problem = struct('template', patches, 'parameters', parameters);
+            constraints = coa.shooting.continuityConstraints(variables, 0, problem);
             tc.verifyLessThan(norm(constraints, Inf), 1e-8);
         end
 
@@ -220,9 +215,9 @@ classdef EphemerisHaloSupportTest < matlab.unittest.TestCase
             save(fullfile(options.output_folder, 'continuation.mat'), ...
                  'result', 'metadata');
             problem = MException('test:Stall', 'Synthetic continuation stopped.');
-            ephemerisHaloSupport.writeFailureReport(problem, options);
+            ephemerisHaloSupport.output.writeFailureReport(problem, options);
             report = fileread(fullfile(options.output_folder, 'report.md'));
-            tc.verifySubstring(report, 'Step 10 did not pass');
+            tc.verifySubstring(report, 'The perigee run did not pass');
             tc.verifySubstring(report, 'synthetic stall');
             tc.verifyTrue(isfile(fullfile(options.output_folder, 'partial-path.png')));
         end
@@ -242,7 +237,7 @@ function value = collinearAcceleration(x, mu)
     value = acceleration(1);
 end
 
-function [parameters, options, patches, index] = paddedFixture(tc)
+function [parameters, options, patches, retained_index] = paddedFixture(tc)
     % Circular fixture in unit scales, a two-patch-per-revolution padded
     % equilibrium reference retained from tau = 0.3, and a temporary run folder.
     [parameters, mu] = circularEphemerisInputs();
@@ -257,9 +252,9 @@ function [parameters, options, patches, index] = paddedFixture(tc)
     options.output_folder = tempname;
     mkdir(options.output_folder);
     tc.addTeardown(@rmdir, options.output_folder, 's');
-    [patches, index] = ephemerisHaloSupport.paddedReference(equilibriumHalo(mu), ...
-                                                            0.08, 0.3, ...
-                                                            parameters, options);
+    [patches, retained_index] = ...
+        ephemerisHaloSupport.paddedReference(equilibriumHalo(mu), 0.08, 0.3, ...
+                                             parameters, options);
 end
 
 function result = convergedResult(patches)

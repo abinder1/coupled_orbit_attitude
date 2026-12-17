@@ -23,12 +23,14 @@ function derivative = ...
         accel_fn (1, 1) function_handle
         process_noise (1, 1) struct
     end
+    % An ODE right-hand side: (time, packed) plus the model it is bound to.
+    %| pragma Justify(metric, "parameters", "ODE right-hand side");
 
     % Unlike coa.filter.processNoise, the common PSD is required here.
     validateattributes(process_noise.common_acceleration_psd, {'double'}, ...
                        {'scalar', 'real', 'finite', 'nonnegative'}, ...
                        mfilename, 'common_acceleration_psd');
-    state = packed(1:18);
+    [state, P] = coa.filter.unpackStateCovariance(packed);
     rhs = @coa.tether.threeBodyRhs;
     [state_dot, F] = rhs(time, state, eta, frame, reference, accel_fn);
 
@@ -40,7 +42,6 @@ function derivative = ...
     W = (J \ W) / J';
 
     % Continuous Lyapunov equation for the covariance.
-    P = reshape(packed(19:end), 18, 18);
     P_dot = F * P + P * F' + W;
     derivative = [state_dot; P_dot(:)];
 end

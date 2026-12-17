@@ -27,7 +27,7 @@ function covariance = processNoise(state, eta, process_noise)
     end
 
     % Tether line of sight from body 1 to body 2.
-    direction = state(4:6) - state(1:3);
+    direction = state(coa.util.positionRows(2)) - state(coa.util.positionRows(1));
     if norm(direction) == 0
         error('coa:filter:processNoise:Coincident', ...
               'Tether endpoints must be distinct.');

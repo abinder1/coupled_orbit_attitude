@@ -14,11 +14,11 @@ function plotDeviation(halo, result, options)
     colors = tetherQuasiHaloSupport.palette();
 
     % Patch epochs inside the run, in days from the tether start.
-    patch_days = (halo.patch_et_tdb_s - result.start_et) / 86400;
+    patch_days = (halo.patch_et_tdb_s - result.start_et) / coa.util.secondsPerDay();
     patch_days = patch_days(patch_days > 0 & patch_days < result.days(end));
 
     % Row 1 is position [km]; row 2 is velocity, scaled from km/s to m/s.
-    scale = [1, 1000];
+    scale = [1, coa.util.metersPerKilometer()];
     quantity = ["Position", "Velocity"];
     units = ["km", "m/s"];
     symbols = ["r", "v"];

@@ -1,10 +1,10 @@
 # Ephemeris truth and setup
 
 The filter demo uses ephemeris truth from the `emframe` library tracked as a Git
-submodule at `external/ephem_integrator`. This repository pins a release tag of
-the library (currently `v0.2.0`); initialize the submodule before running the
-demo. The former CR3BP-truth and fixed-scale ephemeris options were removed;
-they remain at Git tag `pre-reorganization`.
+submodule at `external/ephem_integrator`. The submodule is pinned to a commit on
+emframe's `main` (`git submodule status` shows which); initialize it before
+running the demo. The former CR3BP-truth and fixed-scale ephemeris options were
+removed; they remain at Git tag `pre-reorganization`.
 
 ## Truth and filter frame
 
@@ -19,12 +19,13 @@ dynamics; model mismatch remains.
 Sensor predictions and all reported states, errors, and covariances are mapped
 at each sample time to fixed-scale rotating coordinates. The velocity map
 includes the separation-rate term. `scenario.truth_solution` itself remains in
-pulsating coordinates. The filter uses the calibrated process-noise PSDs above.
-The initial center-of-mass state is mapped numerically without a frame-rate
-velocity correction. The initial tether spin is specified dimensionally as one
-revolution per 55 minutes about the initial rotating-frame +z axis, converted
-using the fixed time scale, and adjusted for the actual initial frame rate. The
-spin is an initial condition, not a prescribed rate throughout propagation.
+pulsating coordinates. The filter uses the calibrated process-noise PSDs
+described in the [toolbox guide](toolbox.md#tether-and-simulation). The initial
+center-of-mass state is mapped numerically without a frame-rate velocity
+correction. The initial tether spin is specified dimensionally as one revolution
+per 55 minutes about the initial rotating-frame +z axis, converted using the
+fixed time scale, and adjusted for the actual initial frame rate. The spin is an
+initial condition, not a prescribed rate throughout propagation.
 
 The configured truth window starts at ET 850243598.7593319 seconds (2026-12-11
 06:45:29.576 UTC). The ephemeris force model uses all 11 supported attractors

@@ -1,19 +1,8 @@
 % Copyright (c) 2026 Andrew Binder
 
-classdef PackVariablesTest < matlab.unittest.TestCase
-    % Tests eq:hh-variables.
-    methods (TestMethodSetup)
-
-        function addToolboxPath(tc)
-            % Put the toolbox on the path for this class.
-            root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
-            original_path = path;
-            addpath(fullfile(root, 'toolbox'));
-            tc.addTeardown(@path, original_path);
-        end
-
-    end
-
+classdef (SharedTestFixtures = {TestPathFixture}) ...
+        PackVariablesTest < matlab.unittest.TestCase
+    % Tests for coa.shooting.packVariables and unpackVariables (eq:hh-variables).
     methods (Test)
 
         function roundTripPreservesLayout(tc)

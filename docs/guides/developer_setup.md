@@ -2,55 +2,43 @@
 
 Quick steps to get the repository ready for development and automated checks.
 
-1. Install local git hooks (PowerShell):
+1. Install the git hooks as [`HOOKS.md`](HOOKS.md) describes (one-time setup).
+
+2. Install the Python test tools:
 
 ```powershell
-pwsh scripts/install_git_hooks.ps1
-```
-
-2. Install `pre-commit` for formatter + linter hooks:
-
-```powershell
-py -m pip install --user pre-commit pytest pytest-cov diff-cover
-py -m pre_commit run --all-files
+py -m pip install --user pytest pytest-cov diff-cover
 ```
 
 `pytest`, `pytest-cov` and `diff-cover` run the Python tests in
 `tests/scripts/`, which `./check.sh` (the pre-push hook) needs.
 
-The MATLAB pre-commit pipeline is defined in `.pre-commit-config.yaml` (the
-coding-standards hook) and uses:
-
-- `mh_style --fix` (auto-format/style fixes)
-- `mh_lint` (lint/static analysis)
-- `mh_metric` (size and complexity limits)
-
-[`HOOKS.md`](HOOKS.md) lists every hook and what else each one checks.
+The commit hooks style, lint and size-check MATLAB with MISS_HIT, among other
+checks; [`HOOKS.md`](HOOKS.md) lists every hook and what it checks.
 
 Project defaults for MISS_HIT are in `miss_hit.cfg`.
 
-The test/coverage report (`scripts/test_report.py`) needs Python 3 on `PATH`
-(already required above for `pre-commit`) and no additional packages. Its
-`--run` option also needs `matlab` on `PATH`.
+The test/coverage report (`scripts/test_report.py`) needs Python 3 on `PATH` (as
+`pre-commit` does) and no additional packages. Its `--run` option also needs
+`matlab` on `PATH`.
 
-3. Run MATLAB build checks locally (same commands used by hook tasks):
-
-```powershell
-pwsh -Command "matlab -batch \"buildtool('check')\""
-```
-
-4. Run full tests:
+3. Run the Code Analyzer on `toolbox/`:
 
 ```powershell
-pwsh -Command "matlab -batch \"buildtool('test')\""
+matlab -batch "buildtool check"
 ```
 
-The pre-push hook runs `./check.sh` instead: every commit hook on every file,
-then `buildtool clean test`.
+4. Run the tests: the tests not tagged `Slow`, or all of them from a clean build
+   ([`CLAUDE.md`](../../CLAUDE.md#build-and-test) says which a commit needs):
+
+```powershell
+matlab -batch "buildtool quick"
+matlab -batch "buildtool clean test"
+```
 
 5. See repository developer docs and checklist:
 
-- [`HOOKS.md`](HOOKS.md) — hook behavior and installer notes (Windows specifics)
+- [`HOOKS.md`](HOOKS.md) — the hooks, their one-time setup and what each checks
 - [`COMMIT_CHECKLIST.md`](COMMIT_CHECKLIST.md) — concise commit/push checklist
   (Windows-focused)
 
@@ -58,26 +46,23 @@ then `buildtool clean test`.
 
 The derivations in `docs/derivations/` build with `latexmk` (order in
 [`pulsating_filter_math.md`](pulsating_filter_math.md)). The module's VS Code
-settings offer a two-pass `pdflatex` recipe for `main.tex` and a separate
-`pdflatex -> biber -> pdflatex*2` recipe for standalone papers with
-bibliographies. Open `coupled_orbit_attitude` as the workspace folder to use
-those settings; a parent workspace's settings can override them. Automatic
-cleanup is disabled because `xr` needs the standalone papers' `.aux` files.
-`latexmk` requires Perl; when it is unavailable, the VS Code recipes do not. The
-`main.tex` compiler directive avoids an unconditional user-level BibTeX recipe
-even when the parent folder is open. It runs one pass per build, so build twice
-after changes to resolve cross-references, or select the module's two-pass
-recipe explicitly.
+settings offer a `pdflatex -> biber -> pdflatex*2` recipe, the default because
+every standalone paper but `tether_covariance_effects.tex` has a biblatex
+bibliography, and a two-pass `pdflatex` recipe for that paper and `main.tex`.
+Open `coupled_orbit_attitude` as the workspace folder to use those settings; a
+parent workspace's settings can override them. Automatic cleanup is disabled
+because `xr` needs the standalone papers' `.aux` files. `latexmk` requires Perl;
+when it is unavailable, the VS Code recipes do not. The `main.tex` compiler
+directive avoids an unconditional user-level BibTeX recipe even when the parent
+folder is open. It runs one pass per build, so build twice after changes to
+resolve cross-references, or select the module's two-pass recipe explicitly.
 
 ## CI strategy (local-only)
 
-This repository uses local hooks (`.githooks/pre-commit`, `.githooks/commit-msg`
-and `.githooks/pre-push`) for automated checks on your machine. This avoids
+This repository uses local git hooks, installed through pre-commit (see
+[`HOOKS.md`](HOOKS.md)), for automated checks on your machine. This avoids
 hosted runner costs and MATLAB licensing issues.
 
 If in future you want remote PR gating or cross-release testing, use a
 self-hosted runner with an activated MATLAB license or re-add a workflow and
 provide a license secret.
-
-If you need to bypass hooks for a one-off commit or push, use `--no-verify` with
-`git commit` or `git push`.

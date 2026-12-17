@@ -1,41 +1,32 @@
 % Copyright (c) 2026 Andrew Binder
 
-classdef RadialTargetTest < matlab.unittest.TestCase
+classdef (SharedTestFixtures = {TestPathFixture}) ...
+        RadialTargetTest < matlab.unittest.TestCase
     % Tests for coa.tether.radialTarget (eq:pf-tether-dimensional-length,
     % eq:pf-spring-damper-target, eq:pf-scaled-tether)
-    methods (TestMethodSetup)
-
-        function addPaths(tc)
-            % Put the code under test on the path for this class.
-            root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
-            original_path = path;
-            addpath(fullfile(root, 'toolbox'));
-            tc.addTeardown(@path, original_path);
-        end
-
-    end
-
     methods (Test)
 
         function fixedPhysicalLengthUsesChangingPulsatingLength(tc)
-            % Check that fixed physical length uses changing pulsating length.
+            % A 200 km tether held at fixed physical length at two Earth-Moon
+            % separations: the dimensional length, zero rate and zero target hold, while
+            % the pulsating (nondimensional) length must differ.
             target = @coa.tether.radialTarget;
             direction = [1; 2; 2] / 3;
-            length = 200;
+            tether_length = 200;
             separation_rate = 0.1;
             separations = [350000, 420000];
             pulsating_lengths = zeros(1, 2);
 
             for k = 1:2
                 separation = separations(k);
-                ell = length / separation;
+                ell = tether_length / separation;
                 ell_rate = -separation_rate * ell / separation;
                 relative = [ell * direction; ell_rate * direction];
                 [accel, actual_length, actual_rate, pulsating_lengths(k)] = ...
                     target(relative, separation, separation_rate, ...
-                           length, 0, 0, 1e-5, 0.01);
+                           tether_length, 0, 0, 1e-5, 0.01);
 
-                tc.verifyEqual(actual_length, length, 'AbsTol', 1e-12);
+                tc.verifyEqual(actual_length, tether_length, 'AbsTol', 1e-12);
                 tc.verifyEqual(actual_rate, 0, 'AbsTol', 1e-15);
                 tc.verifyEqual(accel, 0, 'AbsTol', 1e-14);
             end
@@ -44,11 +35,13 @@ classdef RadialTargetTest < matlab.unittest.TestCase
         end
 
         function preservesDimensionalReferenceAndRate(tc)
-            % Check that it preserves dimensional reference and rate.
+            % A relative state built by hand from a known length, rate and direction,
+            % plus a transverse velocity that must not leak into the rate: every output
+            % is recovered and the target matches the spring-damper law.
             target = @coa.tether.radialTarget;
             separation = 400000;
             separation_rate = 0.1;
-            length = 220;
+            tether_length = 220;
             length_rate = -0.03;
             reference = 200;
             reference_rate = -0.02;
@@ -56,7 +49,7 @@ classdef RadialTargetTest < matlab.unittest.TestCase
             stiffness = 2e-5;
             damping = 0.01;
             direction = [1; 2; 2] / 3;
-            ell = length / separation;
+            ell = tether_length / separation;
             ell_rate = (length_rate - separation_rate * ell) / separation;
             transverse = [2; -1; 0] / sqrt(5);
             relative = [ell * direction; ell_rate * direction + 0.0002 * transverse];
@@ -64,10 +57,10 @@ classdef RadialTargetTest < matlab.unittest.TestCase
              actual_ell_rate] = target(relative, separation, separation_rate, ...
                                        reference, reference_rate, reference_accel, ...
                                        stiffness, damping);
-            expected = reference_accel - stiffness * (length - reference) - ...
+            expected = reference_accel - stiffness * (tether_length - reference) - ...
                        damping * (length_rate - reference_rate);
 
-            tc.verifyEqual(actual_length, length, 'AbsTol', 1e-12);
+            tc.verifyEqual(actual_length, tether_length, 'AbsTol', 1e-12);
             tc.verifyEqual(actual_rate, length_rate, 'AbsTol', 1e-14);
             tc.verifyEqual(actual_ell, ell, 'AbsTol', 1e-15);
             tc.verifyEqual(actual_direction, direction, 'AbsTol', 1e-14);
@@ -76,7 +69,10 @@ classdef RadialTargetTest < matlab.unittest.TestCase
         end
 
         function fixedAndPhysicalUnitsAgree(tc)
-            % Check that fixed and physical units agree.
+            % The same case in km and seconds and in nondimensional units (the
+            % default ScenarioConfig Earth-Moon units): dimensional outputs rescale by
+            % the unit factors, and the unitless pulsating length and direction match
+            % exactly.
             target = @coa.tether.radialTarget;
             relative = [0.0005; 0.0001; -0.0002; 0.01; -0.02; 0.03];
             separation = 400000;
@@ -86,8 +82,9 @@ classdef RadialTargetTest < matlab.unittest.TestCase
             reference_accel = 2e-6;
             stiffness = 2e-5;
             damping = 0.01;
-            length_scale = 384400;
-            time_scale = 375190;
+            config = coa.sim.ScenarioConfig();
+            length_scale = config.length_scale;
+            time_scale = config.time_scale;
             [a_phys, d_phys, v_phys, ell_phys, e_phys, u_phys] = ...
                 target(relative, separation, separation_rate, reference, ...
                        reference_rate, reference_accel, stiffness, damping);
@@ -110,7 +107,9 @@ classdef RadialTargetTest < matlab.unittest.TestCase
         end
 
         function matchesExistingRotatingSpringDamper(tc)
-            % Check that it matches existing rotating spring damper.
+            % Mapped to dimensional rotating states, the radial acceleration plus
+            % curvature from coa.tether.springDamperAccel in free space, an independent
+            % implementation, must equal this target.
             target = @coa.tether.radialTarget;
             % Relative velocity in 1/s, comparable to a 200 km tether's spin.
             relative = [0.0005; 0.0001; -0.0002; 2.5e-6 * [0.01; -0.02; 0.03]];
@@ -120,7 +119,7 @@ classdef RadialTargetTest < matlab.unittest.TestCase
             reference_rate = -0.02;
             stiffness = 2e-5;
             damping = 0.01;
-            [desired, length, length_rate, ~, direction] = ...
+            [desired, tether_length, length_rate, ~, direction] = ...
                 target(relative, separation, separation_rate, reference, ...
                        reference_rate, 0, stiffness, damping);
             position_1 = [20000; -10000; 15000];
@@ -135,14 +134,16 @@ classdef RadialTargetTest < matlab.unittest.TestCase
             acceleration = tether_accel(0, state_1, state_2, 0.3, ...
                                         reference, reference_rate, stiffness, ...
                                         damping, free_accel);
-            curvature = (dot(delta_velocity, delta_velocity) - length_rate^2) / length;
+            curvature = (dot(delta_velocity, delta_velocity) - length_rate^2) / ...
+                        tether_length;
             actual = dot(direction, acceleration(4:6) - acceleration(1:3)) + curvature;
 
             tc.verifyEqual(actual, desired, 'AbsTol', 1e-13);
         end
 
         function rejectsInvalidInputs(tc)
-            % Check that it rejects invalid inputs.
+            % A zero relative position raises the Coincident error id, a zero separation
+            % mustBePositive, and a negative stiffness mustBeNonnegative.
             target = @coa.tether.radialTarget;
             coincident = [zeros(3, 1); ones(3, 1)];
             identifier = ...

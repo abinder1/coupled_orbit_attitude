@@ -24,5 +24,6 @@ function patches = unpackVariables(variables, template)
     patches = template;
     patches.states = reshape(variables(1:6 * count), 6, count);
     patches.durations = variables(6 * count + (1:count - 1)).';
-    patches.epochs = [template.start_time, variables(7 * count:end).'];
+    first_epoch = coa.shooting.internal.epochColumn(count, 2);
+    patches.epochs = [template.start_time, variables(first_epoch:end).'];
 end

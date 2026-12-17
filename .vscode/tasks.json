@@ -12,7 +12,7 @@
     {
       "label": "Run tests",
       "type": "shell",
-      "command": "matlab -batch \"buildtool test\"",
+      "command": "matlab -batch \"buildtool clean test\"",
       "problemMatcher": [],
       "group": { "kind": "test", "isDefault": true }
     },

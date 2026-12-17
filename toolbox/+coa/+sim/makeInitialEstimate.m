@@ -1,9 +1,9 @@
 % Copyright (c) 2026 Andrew Binder
 
-function [state, covariance, factor] = makeInitialEstimate(config, ephemeris)
+function [state, covariance, factor] = makeInitialEstimate(config, parameters)
     % MAKEINITIALESTIMATE Initial pulsating state, covariance and sampling factor.
-    %   [state, covariance, factor] = coa.sim.makeInitialEstimate(config, ephemeris)
-    % ephemeris is coa.sim.loadEphemeris output. state is the 18x1 pulsating
+    %   [state, covariance, factor] = coa.sim.makeInitialEstimate(config, parameters)
+    % parameters is coa.sim.loadEphemeris output. state is the 18x1 pulsating
     % truth at time 0, which is also the filter's initial estimate.
     % covariance is its 18x18 covariance and factor satisfies
     % covariance = factor * factor', for coa.sim.perturbInitialState. The
@@ -11,16 +11,16 @@ function [state, covariance, factor] = makeInitialEstimate(config, ephemeris)
     %   Implements eq:pf-initial-covariance (docs/derivations/pulsating_filter.tex).
     arguments
         config (1, 1) coa.sim.ScenarioConfig
-        ephemeris (1, 1) struct
+        parameters (1, 1) struct
     end
-    import coa.sim.internal.initialCovariance
-    import coa.sim.internal.makeInitialState
+    import coa.sim.internal.initial.initialCovariance
+    import coa.sim.internal.initial.makeInitialState
 
-    state = makeInitialState(config, ephemeris);
+    state = makeInitialState(config, parameters);
     [rotating_covariance, rotating_factor] = initialCovariance(config);
 
     % Pull back through the rotating map J: P_pulsating = J^-1 P J^-T.
-    frame = coa.frame.scales(0, ephemeris);
+    frame = coa.frame.scales(0, parameters);
     jacobian = @coa.frame.pulsatingThreeBodyJacobian;
     J = jacobian(frame.separation, frame.separation_rate);
     factor = J \ rotating_factor;

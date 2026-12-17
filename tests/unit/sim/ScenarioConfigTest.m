@@ -1,12 +1,14 @@
 % Copyright (c) 2026 Andrew Binder
 
-classdef ScenarioConfigTest < matlab.unittest.TestCase
+classdef (SharedTestFixtures = {TestPathFixture}) ...
+        ScenarioConfigTest < matlab.unittest.TestCase
     % Tests for coa.sim.ScenarioConfig (eq:pf-calibrated-psd)
 
     methods (Test)
 
         function derivesDurationAndDefaultSchedule(tc)
-            % Check that it derives duration and default schedule.
+            % duration is duration_s / time_scale; the default schedule spaces the
+            % updates evenly so the last falls the margin before the end (hand-worked).
             config = coa.sim.ScenarioConfig('duration_s', 7200, 'time_scale', 3600, ...
                                             'measurement_count', 4, ...
                                             'final_measurement_margin_min', 20);
@@ -17,7 +19,8 @@ classdef ScenarioConfigTest < matlab.unittest.TestCase
         end
 
         function defaultSpringDamperIsCriticallyDampedAtSpinRate(tc)
-            % Check that default spring damper is critically damped at spin rate.
+            % 100 km on a 1000 km scale is 0.1 and a 0.01 rad/s spin on a 50 s scale
+            % is 0.5, so critical damping gives k = 0.5^2 = 0.25 and c = 2 * 0.5 = 1.
             config = coa.sim.ScenarioConfig('tether_length_km', 100, ...
                                             'length_scale', 1000, ...
                                             'spin_rate', 0.01, 'time_scale', 50);
@@ -30,17 +33,19 @@ classdef ScenarioConfigTest < matlab.unittest.TestCase
         end
 
         function derivedValuesFollowBaseValues(tc)
-            % Check that derived values follow base values.
+            % After time_scale changes, duration and process_noise must be recomputed
+            % from the new value, not kept from construction.
             config = coa.sim.ScenarioConfig();
             config.time_scale = 2 * config.time_scale;
 
             tc.verifyEqual(config.duration, config.duration_s / config.time_scale);
             tc.verifyEqual(config.process_noise, ...
-                           coa.sim.internal.calibratedProcessNoise(config));
+                           coa.sim.internal.estimate.calibratedProcessNoise(config));
         end
 
         function overridesPersistAfterBaseChanges(tc)
-            % Check that overrides persist after base changes.
+            % Explicit spring, schedule and noise values must survive changes to the
+            % spin rate and update count they would otherwise be derived from.
             spring = struct('initial_length', 1, 'stiffness', 2, 'damping', 3);
             noise = struct('tension_psd', 1);
             config = coa.sim.ScenarioConfig('spring_damper', spring, ...
@@ -58,7 +63,8 @@ classdef ScenarioConfigTest < matlab.unittest.TestCase
         end
 
         function rejectsInvalidValues(tc)
-            % Check that it rejects invalid values.
+            % Each invalid setting must raise: missing struct fields, unordered times
+            % and unknown sensors with their own ids, the rest any validation error.
             tc.verifyError(@() coa.sim.ScenarioConfig('spring_damper', struct()), ...
                            'coa:sim:ScenarioConfig:MissingField');
             sigma = struct('com_position', 1);
@@ -82,11 +88,12 @@ classdef ScenarioConfigTest < matlab.unittest.TestCase
         end
 
         function simFunctionsRequireScenarioConfig(tc)
-            % Check that sim functions require scenario config.
+            % A plain struct with the needed fields must still be refused, since the
+            % arguments block requires a coa.sim.ScenarioConfig.
             config = struct('length_scale', 1, 'time_scale', 1);
 
-            tc.verifyError(@() coa.sim.internal.calibratedProcessNoise(config), ...
-                           ?MException);
+            noise_fn = @() coa.sim.internal.estimate.calibratedProcessNoise(config);
+            tc.verifyError(noise_fn, ?MException);
         end
 
     end

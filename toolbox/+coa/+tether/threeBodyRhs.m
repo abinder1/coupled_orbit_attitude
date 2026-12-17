@@ -23,6 +23,8 @@ function [derivative, jacobian] = ...
         reference (1, 1) struct
         accel_fn (1, 1) function_handle
     end
+    % An ODE right-hand side: (time, state) plus the model it is bound to.
+    %| pragma Justify(metric, "parameters", "ODE right-hand side");
 
     x1 = state(coa.util.bodyRows(1));
     x2 = state(coa.util.bodyRows(2));

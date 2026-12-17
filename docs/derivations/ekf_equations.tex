@@ -398,6 +398,7 @@ velocity blocks are the acceleration coefficients derived above:
   \end{bmatrix},
   \qquad
   \dot{\Pm} = \Fm\Pm+\Pm\Fm^\top+\Gm_T q_T \Gm_T^\top.
+  \label{eq:radial-noise}
 \end{equation}
 The covariance contribution follows by substituting the scalar input
 coefficient $\Gm_T$ and its spectral density $q_T$ into the general process
@@ -467,6 +468,7 @@ $\x=[\mathbf{p}_1^\top,\mathbf{p}_2^\top,
   \end{bmatrix},\qquad
   \dot{\Pm}=\Fm\Pm+\Pm\Fm^\top
   +\Gm_\perp(q_\perp\mathbf{I}_3)\Gm_\perp^\top.
+  \label{eq:transverse-noise}
 \end{equation}
 For the rigid-tether reference model, passing the unconstrained
 acceleration noise
@@ -606,6 +608,7 @@ Angles measurement, input position vector $\boldsymbol{\rho}$:
   \sqrt{\rho_x^2+\rho_y^2}\right).
   \label{eq:measurement-angles}
 \end{align}
+% IMPL: toolbox/+coa/+meas/angles.m
 The declination expression is equivalent to
 $\arcsin(\rho_z/\|\boldsymbol{\rho}\|)$. Right ascension is quadrant-aware;
 the value and its Jacobian are undefined on the $z$ axis
@@ -631,6 +634,7 @@ $\boldsymbol{\rho}_2$:
   \mathbf{u}_i=\frac{\boldsymbol{\rho}_i}{\|\boldsymbol{\rho}_i\|}.
   \label{eq:measurement-angular-size}
 \end{equation}
+% IMPL: toolbox/+coa/+meas/angularSize.m
 The cosine is clamped to $[-1,1]$ against floating-point roundoff. The
 measurement value is defined for parallel and antiparallel nonzero vectors,
 but the Jacobians are rejected when $\sin\theta<10^{-12}$. For other inputs,
@@ -652,6 +656,7 @@ Range measurement, input position vector $\boldsymbol{\rho}$:
   \quad(r>0).
   \label{eq:measurement-range}
 \end{equation}
+% IMPL: toolbox/+coa/+meas/range.m
 The range value is defined at $\boldsymbol{\rho}=0$, but the Jacobian is not.
 
 Range rate measurement, input position and velocity vectors
@@ -668,6 +673,7 @@ $\boldsymbol{\rho}$ and $\dot{\boldsymbol{\rho}}$:
   \qquad \mathbf{u}=\frac{\boldsymbol{\rho}}{r}.
   \label{eq:measurement-range-rate}
 \end{align}
+% IMPL: toolbox/+coa/+meas/rangeRate.m
 Both value and Jacobians are undefined at $r=0$.
 
 The lunar PN\&T position measurement is
@@ -677,6 +683,7 @@ The lunar PN\&T position measurement is
   \pd{\mathbf{z}_{\mathrm{PN\&T}}}{\boldsymbol{\rho}}=\mathbf{I}_3.
   \label{eq:measurement-pnt}
 \end{equation}
+% IMPL: toolbox/+coa/+meas/pnt.m
 It measures position only.
 
 \section{Relative Payload--Catch-Mechanism State in the Tether Frame}

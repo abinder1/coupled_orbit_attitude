@@ -4,23 +4,24 @@ function [unknowns, info] = newtonCorrect(residual_fn, unknowns, epsilon, option
     % NEWTONCORRECT Damped fixed-epsilon Gauss-Newton KKT correction.
     %   [unknowns, info] = coa.shooting.newtonCorrect(residual_fn, unknowns,
     %   epsilon, Name=Value) uses residual_fn returning [residual, jacobian]
-    %   for (unknowns, epsilon). Name-value options: residual_tolerance
-    %   (default 1e-11), step_tolerance (1e-10) and max_iterations (10).
-    %   unknowns is the n-by-1 starting point, and residual_fn must return an
-    %   n-by-1 residual and an n-by-n Jacobian. Each step halves the Newton
-    %   correction up to 10 times until the residual infinity norm does not
-    %   grow. Convergence needs both the residual and the step below their
-    %   tolerances. info has fields iterations, residual_history (accepted
-    %   residual norms), converged, reason, final_residual and step_norm.
+    %   for (unknowns, epsilon). Name-value options (defaults in the arguments block):
+    %   residual_tolerance, step_tolerance and max_iterations. unknowns is the n-by-1
+    %   starting point, and residual_fn must return an n-by-1 residual and an n-by-n
+    %   Jacobian. Each step halves the Newton correction up to 10 times until the
+    %   residual infinity norm does not grow. Convergence needs both the residual and
+    %   the step below their tolerances. info has fields iterations, residual_history
+    %   (accepted residual norms), converged, reason, final_residual and step_norm.
     %   Implements eq:hh-newton (docs/derivations/ephemeris_halo_homotopy.tex).
     arguments
         residual_fn (1, 1) function_handle
         unknowns (:, 1) double {mustBeReal, mustBeFinite, mustBeNonempty}
         epsilon (1, 1) double {mustBeReal, mustBeFinite}
         options.residual_tolerance (1, 1) double ...
-            {mustBeReal, mustBeFinite, mustBePositive} = 1e-11
+            {mustBeReal, mustBeFinite, mustBePositive} = ...
+            coa.shooting.internal.defaultTolerance("residual")
         options.step_tolerance (1, 1) double ...
-            {mustBeReal, mustBeFinite, mustBePositive} = 1e-10
+            {mustBeReal, mustBeFinite, mustBePositive} = ...
+            coa.shooting.internal.defaultTolerance("step")
         options.max_iterations (1, 1) double {mustBeInteger, mustBePositive} = 10
     end
 
@@ -65,24 +66,10 @@ function [unknowns, info] = newtonCorrect(residual_fn, unknowns, epsilon, option
             break
         end
 
-        % Backtracking line search: accept the first halving that does not
-        % increase the residual infinity norm.
-        accepted = false;
-        for halvings = 0:10
-            candidate = unknowns + correction / 2^halvings;
-            if all(isfinite(candidate))
-                trial = residual_fn(candidate, epsilon);
-                validateattributes(trial, {'double'}, ...
-                                   {'real', 'finite', 'size', size(unknowns)}, ...
-                                   mfilename, 'trial residual');
-                if norm(trial, Inf) <= residual_norm
-                    accepted = true;
-                    break
-                end
-            end
-        end
+        [candidate, accepted] = lineSearch(residual_fn, unknowns, correction, ...
+                                           epsilon, residual_norm);
         if ~accepted
-            reason = 'line search failed after 10 halvings';
+            reason = sprintf('line search failed after %d halvings', maxHalvings());
             break
         end
         unknowns = candidate;
@@ -92,4 +79,31 @@ function [unknowns, info] = newtonCorrect(residual_fn, unknowns, epsilon, option
                   'residual_history', history(1:iteration + 1), ...
                   'converged', converged, 'reason', reason, ...
                   'final_residual', residual_norm, 'step_norm', step_norm);
+end
+
+function [candidate, accepted] = lineSearch(residual_fn, unknowns, correction, ...
+                                            epsilon, residual_norm)
+    % Backtracking line search: accept the first of up to maxHalvings()
+    % halvings of the Newton correction that does not increase the residual
+    % infinity norm.
+    accepted = false;
+    for halvings = 0:maxHalvings()
+        candidate = unknowns + correction / 2^halvings;
+        if all(isfinite(candidate))
+            trial = residual_fn(candidate, epsilon);
+            validateattributes(trial, {'double'}, ...
+                               {'real', 'finite', 'size', size(unknowns)}, ...
+                               mfilename, 'trial residual');
+            if norm(trial, Inf) <= residual_norm
+                accepted = true;
+                return
+            end
+        end
+    end
+end
+
+function count = maxHalvings()
+    % Most halvings of a Newton correction the line search tries before it
+    % reports failure (the help and the failure reason state this count).
+    count = 10;
 end

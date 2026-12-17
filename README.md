@@ -6,19 +6,24 @@ iterated EKF checked against DE440 ephemeris truth.
 
 ## Layout
 
-| Folder                           | Contents                                                                                                                                                                                                             |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `toolbox/+coa/`                  | Production code, in the `coa` namespace (`coa.frame.*`, `coa.orbit.*` free-body accelerations, `coa.tether.*` tether models, `coa.meas.*`, `coa.filter.*` filter propagation and updates, `coa.sim.*`, `coa.util.*`) |
-| `tests/unit/`                    | Unit tests grouped by toolbox package, plus `experiments/`                                                                                                                                                           |
-| `docs/derivations/`              | LaTeX derivations; equation labels (`eq:...`) are referenced in code comments                                                                                                                                        |
-| `docs/guides/`                   | Markdown guides (see [Documentation](#documentation))                                                                                                                                                                |
-| `docs/notes/`                    | Research notes and correspondence                                                                                                                                                                                    |
-| `experiments/tether_dynamics/`   | Tether dynamics demos: the halo-orbit tether (`tetherHaloDemo`) and the spring-damper acceleration study (`tetherSpringDamperAccelDemo`)                                                                             |
-| `experiments/tether_filter/`     | The tether filter demo, its acceleration comparison, and their configuration and plotting helpers (`+tetherFilterDemoSupport`)                                                                                       |
-| `experiments/ephemeris_halo/`    | Single-epoch halo homotopy experiments and their validation helpers                                                                                                                                                  |
-| `experiments/tether_quasi_halo/` | The spinning tether started on the DE440 quasi-halo, with figures of the quasi-halo, the tether motion and the center-of-mass deviation                                                                              |
-| `data/ephemeris_halo/`           | Reusable halo baseline data and coordinate/accuracy notes                                                                                                                                                            |
-| `.archive/`                      | Local legacy scripts kept for reference (git-ignored, not tracked)                                                                                                                                                   |
+| Folder                           | Contents                                                                                                                                                                                                                                                                                                              |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `toolbox/+coa/`                  | Production code, in the `coa` namespace (`coa.frame.*`, `coa.orbit.*` free-body accelerations, `coa.tether.*` tether models, `coa.meas.*`, `coa.filter.*` filter propagation and updates, `coa.shooting.*` halo multiple shooting and continuation, `coa.sim.*`, `coa.util.*`, `coa.figures.*` experiment plot modes) |
+| `tests/unit/`                    | Unit tests grouped by toolbox package, plus `experiments/`                                                                                                                                                                                                                                                            |
+| `tests/support/`                 | Shared test fixtures and helpers                                                                                                                                                                                                                                                                                      |
+| `tests/reference/`               | Independent reference implementations the tests compare against                                                                                                                                                                                                                                                       |
+| `tests/scripts/`                 | Python tests of `scripts/test_report.py`                                                                                                                                                                                                                                                                              |
+| `docs/derivations/`              | LaTeX derivations; equation labels (`eq:...`) are referenced in code comments                                                                                                                                                                                                                                         |
+| `docs/guides/`                   | Markdown guides (see [Documentation](#documentation))                                                                                                                                                                                                                                                                 |
+| `docs/notes/`                    | Research notes and correspondence                                                                                                                                                                                                                                                                                     |
+| `experiments/tether_dynamics/`   | Tether dynamics demos: the halo-orbit tether (`tetherHaloDemo`) and the spring-damper study (`tetherSpringDamperAccelDemo`), with helpers in `+tetherDynamicsSupport`                                                                                                                                                 |
+| `experiments/tether_filter/`     | The tether filter demo, its acceleration comparison, and their configuration and plotting helpers (`+tetherFilterDemoSupport`, with `+plots` and `+reports`)                                                                                                                                                          |
+| `experiments/ephemeris_halo/`    | Single-epoch halo homotopy experiments and their validation helpers                                                                                                                                                                                                                                                   |
+| `experiments/tether_quasi_halo/` | The spinning tether started on the DE440 quasi-halo, with figures of the quasi-halo, the tether motion and the center-of-mass deviation                                                                                                                                                                               |
+| `data/ephemeris_halo/`           | Reusable halo baseline data and coordinate/accuracy notes                                                                                                                                                                                                                                                             |
+| `scripts/`                       | The HTML test report (`test_report.py`; see [`test_report.md`](docs/guides/test_report.md))                                                                                                                                                                                                                           |
+| `external/ephem_integrator/`     | The `emframe` library (Git submodule): ephemeris truth, DE440 loading and frame maps                                                                                                                                                                                                                                  |
+| `.archive/`                      | Local legacy scripts kept for reference (git-ignored, not tracked)                                                                                                                                                                                                                                                    |
 
 ## Quick start
 
@@ -30,11 +35,12 @@ Set-Location coupled_orbit_attitude
 matlab -batch "buildtool"
 ```
 
-`buildtool` adds the repository to the path, runs Code Analyzer on `toolbox/`,
-and runs every test under `tests/`; results and coverage go to `test_results/`.
-Plain `buildtool test` may skip an up-to-date run; use `buildtool clean test` to
-force one. The tests use synthetic ephemerides. `buildtool quick` skips the
-tests tagged `Slow`, for normal commits only (see `CLAUDE.md`).
+`buildtool` puts `toolbox/`, `tests/support/`, the filter experiment and the
+`emframe` toolbox on the path, runs Code Analyzer on `toolbox/`, and runs every
+test under `tests/`; results and coverage go to `test_results/`. Plain
+`buildtool test` may skip an up-to-date run; use `buildtool clean test` to force
+one. The tests use synthetic ephemerides. `buildtool quick` skips the tests
+tagged `Slow`, for normal commits only (see `CLAUDE.md`).
 
 The filter demos need local DE440 files; configure them as described in
 [the ephemeris setup guide](docs/guides/ephemeris_setup.md), then run
@@ -60,21 +66,23 @@ matlab -batch "run(fullfile('experiments', 'tether_quasi_halo', 'tetherQuasiHalo
 
 ## Documentation
 
-| Guide                                                                  | Contents                                                                                                       |
-| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| [`toolbox.md`](docs/guides/toolbox.md)                                 | Using `coa.frame`, `coa.tether`, `coa.sim`, `coa.meas` and `coa.filter`; the filter demo and its plot settings |
-| [`ephemeris_setup.md`](docs/guides/ephemeris_setup.md)                 | The `ephem_integrator` submodule, the truth and filter frame, and DE440 configuration                          |
-| [`ephemeris_halo_homotopy.md`](docs/guides/ephemeris_halo_homotopy.md) | Map from the halo homotopy equations (`docs/derivations/ephemeris_halo_homotopy.tex`) to the code and tests    |
-| [`pulsating_filter_math.md`](docs/guides/pulsating_filter_math.md)     | Map from the pulsating-filter equations (`docs/derivations/pulsating_filter.tex`) to the code                  |
-| [`test_report.md`](docs/guides/test_report.md)                         | The interactive HTML test and coverage report                                                                  |
-| [`developer_setup.md`](docs/guides/developer_setup.md)                 | Git hooks, MISS_HIT, and local checks on Windows                                                               |
-| [`docs/derivations/`](docs/derivations/)                               | LaTeX derivations (`main.tex`)                                                                                 |
+| Guide                                                                  | Contents                                                                                                                       |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| [`toolbox.md`](docs/guides/toolbox.md)                                 | Using `coa.frame`, `coa.shooting`, `coa.tether`, `coa.sim`, `coa.meas` and `coa.filter`; the filter demo and its plot settings |
+| [`ephemeris_setup.md`](docs/guides/ephemeris_setup.md)                 | The `ephem_integrator` submodule, the truth and filter frame, and DE440 configuration                                          |
+| [`ephemeris_halo_homotopy.md`](docs/guides/ephemeris_halo_homotopy.md) | Map from the halo homotopy equations (`docs/derivations/ephemeris_halo_homotopy.tex`) to the code and tests                    |
+| [`pulsating_filter_math.md`](docs/guides/pulsating_filter_math.md)     | Map from the pulsating-filter equations (`docs/derivations/pulsating_filter.tex`) to the code                                  |
+| [`test_report.md`](docs/guides/test_report.md)                         | The interactive HTML test and coverage report                                                                                  |
+| [`developer_setup.md`](docs/guides/developer_setup.md)                 | Git hooks, MISS_HIT, and local checks on Windows                                                                               |
+| [`HOOKS.md`](docs/guides/HOOKS.md)                                     | The git hooks: one-time setup and what each one checks                                                                         |
+| [`COMMIT_CHECKLIST.md`](docs/guides/COMMIT_CHECKLIST.md)               | Pre-commit and pre-push checklist                                                                                              |
+| [`docs/derivations/`](docs/derivations/)                               | LaTeX derivations (`main.tex`)                                                                                                 |
 
 ## Conventions
 
-- Every implemented equation carries a `\label{eq:...}` in `docs/derivations/`
-  and an `% IMPL:` comment pointing to its code; the code cites the label back.
-  `grep -r "eq:name"` finds the equation, its implementation, and its tests.
-- Symbols and their code names are defined in
-  `docs/derivations/nomenclature.tex`.
-- Promote exploratory code into `toolbox/` only with tests.
+- Equations, code and tests cite each other by `eq:...` label, and symbols and
+  their code names are defined in `docs/derivations/nomenclature.tex`: see
+  [Derivation ↔ code traceability](CLAUDE.md#derivation--code-traceability) in
+  `CLAUDE.md`.
+- Tests, docs and CHANGELOG rules for every change are in
+  [Workflow expectations](CLAUDE.md#workflow-expectations) in `CLAUDE.md`.

@@ -13,14 +13,14 @@ function result = lunarApsidesDemo()
     root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
     addpath(fullfile(root, 'toolbox'));
 
-    % Times are in days (time scale 86400 s); perigee at the epoch, apogee
+    % Times are in days (time scale one day in seconds); perigee at the epoch, apogee
     % half a period later.
     period = 10.3;
     epoch = 0.73;
     eccentricity = 0.2;
     parameters.ephemeris = ...
         struct('moon', @(t) ellipseMoon(t, period, epoch, eccentricity), ...
-               'scales', struct('time', 86400));
+               'scales', struct('time', coa.util.secondsPerDay()));
 
     window = [0, 23];
     fprintf('Scanning the synthetic ellipse with a half-day grid...\n');

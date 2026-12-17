@@ -1,13 +1,14 @@
 % Copyright (c) 2026 Andrew Binder
 
-classdef InitialStateTest < matlab.unittest.TestCase
+classdef (SharedTestFixtures = {TestPathFixture}) ...
+        InitialStateTest < matlab.unittest.TestCase
     % Tests for coa.tether.initialState (eq:pf-tether-initial-state)
 
     methods (Test)
 
-        function matchesPreExtractionReference(tc)
-            % Check that it matches reference values recorded before the function was
-            % extracted.
+        function matchesPinnedReference(tc)
+            % Pinned at full precision; the values follow by hand from p1 = c + eta*L*e,
+            % p2 = c - (1 - eta)*L*e and relative velocity (spin - 1) z x L*e + L_dot*e.
             com = [0.2; -0.1; 0.3; 0.04; 0.2; -0.03];
             state = coa.tether.initialState(com, 0.002, 0.27, 1.3, ...
                                             -0.003, [1; 2; 2] / 3);
@@ -21,7 +22,9 @@ classdef InitialStateTest < matlab.unittest.TestCase
         end
 
         function preservesCenterOfMassAndRelativeMotion(tc)
-            % Check that it preserves center of mass and relative motion.
+            % For eta from 0 to 1 and shrinking, fixed and growing lengths: the mass-
+            % weighted mean is the COM, p1 - p2 = L*e, and v1 - v2 is the spin relative
+            % to the rotating frame, (spin - 1) z x L*e, plus the stretch rate L_dot*e.
             com = [0.2; -0.1; 0.3; 0.04; 0.2; -0.03];
             direction = [1; 2; 2] / 3;
             length_nd = 0.002;
@@ -52,14 +55,16 @@ classdef InitialStateTest < matlab.unittest.TestCase
         end
 
         function directionIsNotNormalized(tc)
-            % Check that direction is not normalized.
+            % The direction is used as given: length 2 along [2; 0; 0] puts the bodies
+            % [4; 0; 0] apart.
             state = coa.tether.initialState(zeros(6, 1), 2, 0.5, 1, ...
                                             0, [2; 0; 0]);
             tc.verifyEqual(state(1:3) - state(4:6), [4; 0; 0]);
         end
 
         function invalidInputsAreRejected(tc)
-            % Check that invalid inputs are rejected.
+            % A zero length, a mass fraction of 1.1 and a NaN direction must each raise
+            % an error.
             args = {zeros(6, 1), 1, 0.5, 1, 0, [1; 0; 0]};
             invalid = args;
             invalid{2} = 0;

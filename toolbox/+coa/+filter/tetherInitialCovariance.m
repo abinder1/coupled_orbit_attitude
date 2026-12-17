@@ -1,6 +1,6 @@
 % Copyright (c) 2026 Andrew Binder
 
-function [covariance, factor] = tetherInitialCovariance(mass_2_fraction, sigma)
+function [covariance, factor] = tetherInitialCovariance(eta, sigma)
     % TETHERINITIALCOVARIANCE Covariance with a loose COM and tight relative state.
     %   [P, A] = coa.filter.tetherInitialCovariance(eta, sigma) returns the
     %   18x18 covariance P = A * A' of the state x = [p1; p2; p3; v1; v2; v3]
@@ -21,7 +21,7 @@ function [covariance, factor] = tetherInitialCovariance(mass_2_fraction, sigma)
     %   leaves the separation length and rate unchanged.
     %
     %   Inputs
-    %     mass_2_fraction  eta = m2 / (m1 + m2), scalar in (0, 1).
+    %     eta              m2 / (m1 + m2), scalar in (0, 1).
     %     sigma            Struct of nonnegative scalar standard deviations in
     %                      the units of the state, with fields
     %                        com_position, com_velocity,
@@ -36,18 +36,16 @@ function [covariance, factor] = tetherInitialCovariance(mass_2_fraction, sigma)
     %   Implements eq:pf-initial-error-map, eq:pf-initial-covariance
     %   (docs/derivations/pulsating_filter.tex).
     arguments
-        mass_2_fraction (1, 1) double {mustBeFinite}
+        eta (1, 1) double {mustBeFinite}
         sigma (1, 1) struct
     end
 
-    if ~(mass_2_fraction > 0 && mass_2_fraction < 1)
+    if ~(eta > 0 && eta < 1)
         error("coa:filter:tetherInitialCovariance:InvalidMassFraction", ...
-              "mass_2_fraction must lie strictly between 0 and 1.");
+              "eta must lie strictly between 0 and 1.");
     end
 
-    names = ["com_position", "com_velocity", "relative_position", ...
-             "relative_velocity", "payload_position", "payload_velocity"];
-    for name = names
+    for name = coa.filter.initialSigmaFields()
         if ~isfield(sigma, name)
             error("coa:filter:tetherInitialCovariance:MissingField", ...
                   "sigma is missing the field '%s'.", name);
@@ -65,8 +63,8 @@ function [covariance, factor] = tetherInitialCovariance(mass_2_fraction, sigma)
     eye_3 = eye(3);
     zero_3 = zeros(3);
     % Rows are [p1; p2; p3]; columns are [c; r; p3].
-    to_bodies = [eye_3, -mass_2_fraction * eye_3, zero_3; ...
-                 eye_3, (1 - mass_2_fraction) * eye_3, zero_3; ...
+    to_bodies = [eye_3, -eta * eye_3, zero_3; ...
+                 eye_3, (1 - eta) * eye_3, zero_3; ...
                  zero_3, zero_3, eye_3];
 
     % kron repeats each sigma once per axis.

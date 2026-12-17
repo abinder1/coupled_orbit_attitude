@@ -1,6 +1,8 @@
 % Copyright (c) 2026 Andrew Binder
 
-% Perigee-only Step 10; the eight-epoch sweep is deferred to Step 12.
+% Continue the CR3BP halo to DE440 at one start epoch, the perigee. Other
+% start epochs are subsampled from the saved eight-revolution baseline in
+% data/ephemeris_halo/ rather than continued here one by one.
 clear;
 clc;
 close('all');

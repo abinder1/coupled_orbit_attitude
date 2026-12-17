@@ -17,11 +17,10 @@ function result = haloCorrectionDemo()
     config = coa.sim.ScenarioConfig();
     % JPL's published Earth-Moon mass ratio, and the one from the DE440 GMs
     % (km^3/s^2) that the ephemeris dynamics use.
-    mu_jpl = 0.012150585609624;
-    earth_gm = 398600.435507;
-    moon_gm = 4902.800118;
-    mu_de440 = moon_gm / (earth_gm + moon_gm);
-    period_guess = 2.78261469;
+    mu_jpl = coa.orbit.earthMoonMassRatio();
+    de440_gm = struct('earth_gm', 398600.435507, 'moon_gm', 4902.800118);
+    mu_de440 = coa.orbit.massRatio(de440_gm);
+    period_guess = config.halo_period;
     solver_options = odeset('AbsTol', 1e-13, 'RelTol', 1e-13);
     jpl = correctAndPropagate(config.halo_state, period_guess, mu_jpl, ...
                               solver_options);
@@ -31,6 +30,40 @@ function result = haloCorrectionDemo()
     reportCase('JPL', jpl);
     reportCase('DE440', de440);
 
+    plotComparison(jpl, de440, mu_jpl);
+
+    result = struct('jpl', jpl, 'de440', de440);
+end
+
+function case_result = correctAndPropagate(guess, period_guess, mu, solver_options)
+    % Correct the seed at one mass ratio and propagate one full period to measure the
+    % return error.
+    [state_0, period, info] = ...
+        coa.orbit.correctHalo(guess, period_guess, mu);
+    rhs = @(time, state) [state(4:6); coa.orbit.cr3bp(state, mu)];
+    solution = ode113(rhs, [0, period], state_0, solver_options);
+    sample_times = linspace(0, period, 1000);
+    orbit = deval(solution, sample_times);
+    return_error = norm(orbit(:, end) - state_0, Inf);
+    case_result = struct('mu', mu, 'state_0', state_0, 'period', period, ...
+                         'info', info, 'return_error', return_error, ...
+                         'orbit', orbit, 'sample_times', sample_times);
+end
+
+function reportCase(label, case_result)
+    % Print one mass ratio's correction summary.
+    fprintf([ ...
+             '%s mu = %.12f, period = %.12f, iterations = %d, ' ...
+             'symmetry residual = %.3e, return error = %.3e\n'], ...
+            label, case_result.mu, case_result.period, ...
+            case_result.info.iterations, case_result.info.final_residual, ...
+            case_result.return_error);
+end
+
+function plotComparison(jpl, de440, mu_jpl)
+    % PLOTCOMPARISON Plot both cases' residual histories and corrected orbits.
+    % jpl and de440 are correctAndPropagate results; mu_jpl places the
+    % reference Earth and Moon markers.
     jpl_color = [0.000, 0.447, 0.698];
     de440_color = [0.835, 0.369, 0.000];
     figure('Name', 'CR3BP halo correction: JPL vs. DE440', 'Color', 'w');
@@ -79,31 +112,4 @@ function result = haloCorrectionDemo()
     title(orbit_axes, 'Corrected full-period orbits');
     legend(orbit_axes, 'Location', 'best');
     title(layout, 'Halo correction at JPL and DE440 mu values');
-
-    result = struct('jpl', jpl, 'de440', de440);
-end
-
-function case_result = correctAndPropagate(guess, period_guess, mu, solver_options)
-    % Correct the seed at one mass ratio and propagate one full period to measure the
-    % return error.
-    [state_0, period, info] = ...
-        coa.orbit.correctHalo(guess, period_guess, mu);
-    rhs = @(time, state) [state(4:6); coa.orbit.cr3bp(state, mu)];
-    solution = ode113(rhs, [0, period], state_0, solver_options);
-    sample_times = linspace(0, period, 1000);
-    orbit = deval(solution, sample_times);
-    return_error = norm(orbit(:, end) - state_0, Inf);
-    case_result = struct('mu', mu, 'state_0', state_0, 'period', period, ...
-                         'info', info, 'return_error', return_error, ...
-                         'orbit', orbit, 'sample_times', sample_times);
-end
-
-function reportCase(label, case_result)
-    % Print one mass ratio's correction summary.
-    fprintf([ ...
-             '%s mu = %.12f, period = %.12f, iterations = %d, ' ...
-             'symmetry residual = %.3e, return error = %.3e\n'], ...
-            label, case_result.mu, case_result.period, ...
-            case_result.info.iterations, case_result.info.final_residual, ...
-            case_result.return_error);
 end

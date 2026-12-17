@@ -1,31 +1,18 @@
 % Copyright (c) 2026 Andrew Binder
 
-classdef FilterRunTest < matlab.unittest.TestCase
+classdef (SharedTestFixtures = {TestPathFixture}) ...
+        FilterRunTest < matlab.unittest.TestCase
     % Tests for the coa.sim filter, measurement update, reporting and Monte Carlo
     % (eq:pf-simulated-measurement, eq:pf-reporting-map, eq:pf-dimensional-reporting)
-    methods (TestMethodSetup)
-
-        function addDependencyPaths(tc)
-            % Put the code under test on the path for this class.
-            root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
-            original_path = path;
-            addpath(fullfile(root, 'toolbox'));
-            addpath(fullfile(root, 'tests', 'support'));
-            addpath(fullfile(root, 'external', 'ephem_integrator', 'toolbox'));
-            addpath(fullfile(root, 'external', 'ephem_integrator', 'tests', 'support'));
-            tc.addTeardown(@path, original_path);
-        end
-
-    end
-
     methods (Test)
 
         function pulsatingEstimateAndFilterUseScaledFrame(tc)
-            % Check that pulsating estimate and filter use scaled frame.
+            % The initial estimate must map to the rotating one through the three-body
+            % Jacobian J, and the filter RHS must give the payload the pulsating CR3BP.
             import coa.sim.makeInitialEstimate
-            import coa.sim.internal.calibratedProcessNoise
-            import coa.sim.internal.filterDynamicsFunction
-            import coa.sim.internal.initialCovariance
+            import coa.sim.internal.estimate.calibratedProcessNoise
+            import coa.sim.internal.estimate.filterDynamicsFunction
+            import coa.sim.internal.initial.initialCovariance
 
             % The pulsating covariance maps back to the rotating one through J,
             % with position-velocity cross terms from the separation rate.
@@ -57,11 +44,12 @@ classdef FilterRunTest < matlab.unittest.TestCase
         end
 
         function pulsatingMeasurementUpdateAndStatisticsAreFrameInvariant(tc)
-            % Check that pulsating measurement update and statistics are frame
-            % invariant.
-            import coa.sim.internal.measurementUpdate
-            import coa.sim.internal.reportingJacobian
-            import coa.sim.internal.reportingUpdate
+            % A pulsating-coordinate update mapped back must equal an EKF update done in
+            % rotating coordinates with the same noise draw (fixedFrameUpdate), and NEES
+            % must not depend on the frame.
+            import coa.sim.internal.estimate.measurementUpdate
+            import coa.sim.internal.report.reportingJacobian
+            import coa.sim.internal.report.reportingUpdate
 
             % A rotating prior and covariance, expressed in pulsating terms.
             [parameters, config, rotating_truth] = syntheticEphemerisInputs();
@@ -73,17 +61,15 @@ classdef FilterRunTest < matlab.unittest.TestCase
             rotating_P = 1e-5 * (A * A');
             covariances = coa.meas.covariances(1, 1);
 
-            % The same seed gives both updates the same measurement noise.
-            initial_rng = rng;
-            tc.addTeardown(@rng, initial_rng);
-            rng(12);
-            update = measurementUpdate(J \ rotating_prior, ...
-                                       (J \ rotating_P) / J', ...
-                                       J \ rotating_truth, ...
+            % Replaying one stream gives both updates the same measurement noise.
+            stream = useSeededGlobalStream(tc, 12);
+            prior = coa.filter.packStateCovariance(J \ rotating_prior, ...
+                                                   (J \ rotating_P) / J');
+            update = measurementUpdate(prior, J \ rotating_truth, ...
                                        covariances, config, parameters, time);
-            rng(12);
-            fixed = fixedFrameUpdate(rotating_prior, rotating_P, rotating_truth, ...
-                                     covariances, config);
+            reset(stream);
+            fixed = fixedFrameUpdate(stream, rotating_prior, rotating_P, ...
+                                     rotating_truth, covariances, config);
             reported = reportingUpdate(update, time, parameters);
 
             tc.verifyEqual(reported.posterior_state, fixed.posterior_state, ...
@@ -117,21 +103,20 @@ classdef FilterRunTest < matlab.unittest.TestCase
         end
 
         function reportingUsesCompleteTimeDependentCovariance(tc)
-            % Check that reporting uses complete time dependent covariance.
+            % Reported errors and sigmas must be J times the error and J P J' with the
+            % full time-dependent J, in km and m/s; a wrong sample count is an error.
             import coa.sim.reportingStates
-            import coa.sim.internal.appendPredictionHistory
-            import coa.sim.internal.emptyHistory
-            import coa.sim.internal.reportingJacobian
+            import coa.sim.internal.report.appendPredictionHistory
+            import coa.sim.internal.report.emptyHistory
+            import coa.sim.internal.report.reportingJacobian
 
             % A fully correlated covariance, so dropping cross terms would show.
             [parameters, config, state] = syntheticEphemerisInputs();
-            config.length_scale = 384400;
-            config.time_scale = 375190.258892627;
             times = [0, 0.12];
             A = eye(18) + reshape(sin(1:324), 18, 18) / 10;
             P = A * A';
-            error = (1:18)' / 100;
-            packed = repmat([state + error; P(:)], 1, 2);
+            state_error = (1:18)' / 100;
+            packed = repmat([state + state_error; P(:)], 1, 2);
             truth = repmat(state, 1, 2);
             history = appendPredictionHistory(emptyHistory(), times, ...
                                               packed, truth, config, parameters);
@@ -139,7 +124,7 @@ classdef FilterRunTest < matlab.unittest.TestCase
 
             for k = 1:2
                 J = reportingJacobian(times(k), parameters);
-                rot_error = J * error;
+                rot_error = J * state_error;
                 rot_P = J * P * J';
 
                 tc.verifyEqual(rotating(:, k), J * state, 'AbsTol', 1e-14);
@@ -171,25 +156,26 @@ classdef FilterRunTest < matlab.unittest.TestCase
         % Slow: skipped by the quick command for normal commits (CLAUDE.md).
 
         function pulsatingFilterAndMonteCarloRunEndToEnd(tc)
-            % Check that pulsating filter and Monte Carlo run end to end.
+            % A two-run Monte Carlo with two updates must give finite NEES of the right
+            % size, no NIS fields, and update truths equal to J times the propagation.
             import coa.sim.makeInitialEstimate
             import coa.sim.propagateScenario
             import coa.sim.runFilter
             import coa.sim.runMonteCarlo
-            import coa.sim.internal.reportingJacobian
+            import coa.sim.internal.report.reportingJacobian
 
             [parameters, config] = syntheticScenarioInputs();
             config.measurement_sensors = ["dsn_range_rate", "gnss_position"];
             config.ekf_iterations = 1;
             config.measurement_times = [0.001, 0.002];
-            initial_rng = rng;
-            tc.addTeardown(@rng, initial_rng);
-            rng(11);
+            useSeededGlobalStream(tc, 11);
             [state, covariance, factor] = makeInitialEstimate(config, parameters);
             scenario = propagateScenario(state, config, parameters);
-            run = runFilter(scenario, state, covariance, config, parameters, ...
-                            'samples_per_interval', 3);
-            result = runMonteCarlo(scenario, state, covariance, factor, run, config, ...
+            filter_run = runFilter(scenario, state, covariance, config, parameters, ...
+                                   'samples_per_interval', 3);
+            initial = struct('state', state, 'covariance', covariance, ...
+                             'factor', factor);
+            result = runMonteCarlo(scenario, initial, filter_run, config, ...
                                    parameters, 'run_count', 2);
             tc.verifySize(result.errors, [2, 2, 18]);
             tc.verifyTrue(all(isfinite(result.nees), 'all'));
@@ -201,7 +187,7 @@ classdef FilterRunTest < matlab.unittest.TestCase
                 J = reportingJacobian(time, parameters);
                 expected_truth = J * deval(scenario.truth_solution, time);
 
-                tc.verifyEqual(run.updates(k).truth_state, expected_truth, ...
+                tc.verifyEqual(filter_run.updates(k).truth_state, expected_truth, ...
                                'AbsTol', 1e-12);
             end
         end
@@ -209,19 +195,29 @@ classdef FilterRunTest < matlab.unittest.TestCase
     end
 end
 
-function update = fixedFrameUpdate(prior_state, prior_covariance, truth_state, ...
-                                   covariances, config)
+function stream = useSeededGlobalStream(tc, seed)
+    % Make a seeded stream the global one until the test ends. The coa.sim
+    % code under test draws its noise from the global stream.
+    stream = RandStream("mt19937ar", "Seed", seed);
+    previous = RandStream.setGlobalStream(stream);
+    tc.addTeardown(@RandStream.setGlobalStream, previous);
+end
+
+function update = fixedFrameUpdate(stream, prior_state, prior_covariance, ...
+                                   truth_state, covariances, config)
     % measurementUpdate with the sensors applied directly to fixed-scale
-    % rotating states, as the former fixed-frame demo option did.
+    % rotating states, a reference for the pulsating-coordinate update. The
+    % noise is drawn from stream.
     sensors = config.measurement_sensors;
     model = @(state) coa.meas.models(state, sensors, covariances);
     [true_measurement, ~, noise_covariance] = model(truth_state);
     noise_chol = chol(noise_covariance, 'lower');
-    observation = true_measurement + noise_chol * randn(size(true_measurement));
+    observation = true_measurement + noise_chol * randn(stream, size(true_measurement));
     [~, angle_rows] = coa.meas.groups(sensors);
     [posterior_state, posterior_covariance, update] = ...
         coa.filter.ekfUpdate(prior_state, prior_covariance, observation, model, ...
-                             angle_rows, config.ekf_iterations);
+                             "angle_rows", angle_rows, ...
+                             "max_iterations", config.ekf_iterations);
     update.posterior_state = posterior_state;
     update.posterior_covariance = posterior_covariance;
 end

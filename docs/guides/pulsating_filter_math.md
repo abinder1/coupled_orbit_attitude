@@ -6,16 +6,14 @@ derived in
 [`docs/derivations/pulsating_filter.tex`](../derivations/pulsating_filter.tex),
 which is the single source of truth. Build it in `docs/derivations/`: first the
 standalone papers it cites (`latexmk -pdf ekf_equations.tex` and
-`iekf_notes.tex`; `main.tex` links all seven with the `xr` package, which reads
-their `.aux` files), then `latexmk -pdf main.tex`. To build in VS Code instead,
-see [Building the derivations](developer_setup.md#building-the-derivations).
+`iekf_notes.tex`; `main.tex` links both with the `xr` package, which reads their
+`.aux` files), then `latexmk -pdf main.tex`. To build in VS Code instead, see
+[Building the derivations](developer_setup.md#building-the-derivations).
 
-This page maps each equation label to the code that implements it. In the LaTeX
-each equation is followed by `% IMPL:` lines naming the same files, and the
-implementing functions cite the label in their help, so
-`grep -r "eq:pf-kepler-rate"` finds the equation, its code and its tests. When
-an implemented equation changes, update all three, and add new symbols to
-[`nomenclature.tex`](../derivations/nomenclature.tex).
+This page maps each equation label to the code that implements it; the `% IMPL:`
+lines in the LaTeX name the same files.
+[`CLAUDE.md`](../../CLAUDE.md#derivation--code-traceability) gives the rule that
+links equations, code and tests.
 
 Equations with no implementation listed are definitions or identities used in
 the derivation.
@@ -39,9 +37,9 @@ the derivation.
 
 ### 2.2 The Kepler time scale
 
-| Label               | Implementation                                                                       |
-| ------------------- | ------------------------------------------------------------------------------------ |
-| `eq:pf-kepler-rate` | [`coa.frame.pulsatingFrameScales`](../../toolbox/+coa/+frame/pulsatingFrameScales.m) |
+| Label               | Implementation                                                                                                                                       |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `eq:pf-kepler-rate` | [`coa.frame.pulsatingFrameScales`](../../toolbox/+coa/+frame/pulsatingFrameScales.m), [`coa.orbit.massRatio`](../../toolbox/+coa/+orbit/massRatio.m) |
 
 ### 2.3 Physical and solver-scaled frame quantities
 
@@ -81,15 +79,15 @@ the derivation.
 
 ## 5. Tether geometry and radial law
 
-| Label                             | Implementation                                                                            |
-| --------------------------------- | ----------------------------------------------------------------------------------------- |
-| `eq:pf-tether-geometry`           | [`coa.tether.correction`](../../toolbox/+coa/+tether/correction.m)                        |
-| `eq:pf-tether-dimensional-length` | [`coa.tether.radialTarget`](../../toolbox/+coa/+tether/radialTarget.m)                    |
-| `eq:pf-radial-identity`           | [`coa.tether.correction`](../../toolbox/+coa/+tether/correction.m)                        |
-| `eq:pf-spring-damper-target`      | [`coa.tether.radialTarget`](../../toolbox/+coa/+tether/radialTarget.m)                    |
-| `eq:pf-pulsating-radial-target`   | [`coa.tether.correction`](../../toolbox/+coa/+tether/correction.m)                        |
-| `eq:pf-reference-length`          | [`coa.sim.internal.tetherReference`](../../toolbox/+coa/+sim/+internal/tetherReference.m) |
-| `eq:pf-scaled-tether`             | [`coa.tether.radialTarget`](../../toolbox/+coa/+tether/radialTarget.m)                    |
+| Label                             | Implementation                                                                                                                                                                           |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `eq:pf-tether-geometry`           | [`coa.tether.correction`](../../toolbox/+coa/+tether/correction.m)                                                                                                                       |
+| `eq:pf-tether-dimensional-length` | [`coa.tether.radialTarget`](../../toolbox/+coa/+tether/radialTarget.m)                                                                                                                   |
+| `eq:pf-radial-identity`           | [`coa.tether.correction`](../../toolbox/+coa/+tether/correction.m)                                                                                                                       |
+| `eq:pf-spring-damper-target`      | [`coa.tether.radialTarget`](../../toolbox/+coa/+tether/radialTarget.m)                                                                                                                   |
+| `eq:pf-pulsating-radial-target`   | [`coa.tether.correction`](../../toolbox/+coa/+tether/correction.m)                                                                                                                       |
+| `eq:pf-reference-length`          | [`coa.tether.linearReference`](../../toolbox/+coa/+tether/linearReference.m), [`coa.sim.internal.initial.tetherReference`](../../toolbox/+coa/+sim/+internal/+initial/tetherReference.m) |
+| `eq:pf-scaled-tether`             | [`coa.tether.radialTarget`](../../toolbox/+coa/+tether/radialTarget.m)                                                                                                                   |
 
 ## 6. Central correction and its complete Jacobians
 
@@ -127,9 +125,9 @@ the derivation.
 
 ### 8.1 Tether and payload
 
-| Label                        | Implementation                                                                                                                                                          |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `eq:pf-tether-initial-state` | [`coa.tether.initialState`](../../toolbox/+coa/+tether/initialState.m), [`coa.sim.internal.initialTetherState`](../../toolbox/+coa/+sim/+internal/initialTetherState.m) |
+| Label                        | Implementation                                                                                                                                                                           |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `eq:pf-tether-initial-state` | [`coa.tether.initialState`](../../toolbox/+coa/+tether/initialState.m), [`coa.sim.internal.initial.initialTetherState`](../../toolbox/+coa/+sim/+internal/+initial/initialTetherState.m) |
 
 ### 8.2 Initial covariance and sampling factor
 
@@ -151,21 +149,21 @@ the derivation.
 
 ### 9.2 Transform diffusion and propagate covariance
 
-| Label                                   | Implementation                                                                                          |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `eq:pf-covariance-propagation`          | [`coa.filter.propagate`](../../toolbox/+coa/+filter/propagate.m)                                        |
-| `eq:pf-covariance-propagation-physical` | [`coa.filter.propagate`](../../toolbox/+coa/+filter/propagate.m)                                        |
-| `eq:pf-transformed-dynamics`            | —                                                                                                       |
-| `eq:pf-psd-scaling`                     | [`coa.sim.internal.calibratedProcessNoise`](../../toolbox/+coa/+sim/+internal/calibratedProcessNoise.m) |
+| Label                                   | Implementation                                                                                                             |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `eq:pf-covariance-propagation`          | [`coa.filter.propagate`](../../toolbox/+coa/+filter/propagate.m)                                                           |
+| `eq:pf-covariance-propagation-physical` | [`coa.filter.propagate`](../../toolbox/+coa/+filter/propagate.m)                                                           |
+| `eq:pf-transformed-dynamics`            | —                                                                                                                          |
+| `eq:pf-psd-scaling`                     | [`coa.sim.internal.estimate.calibratedProcessNoise`](../../toolbox/+coa/+sim/+internal/+estimate/calibratedProcessNoise.m) |
 
 ### 9.3 Example calibration and its assumptions
 
-| Label                         | Implementation                                                                                          |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `eq:pf-mismatch-combinations` | [`coa.sim.internal.calibratedProcessNoise`](../../toolbox/+coa/+sim/+internal/calibratedProcessNoise.m) |
-| `eq:pf-mismatch-rms-tether`   | [`coa.sim.internal.calibratedProcessNoise`](../../toolbox/+coa/+sim/+internal/calibratedProcessNoise.m) |
-| `eq:pf-mismatch-rms-body`     | [`coa.sim.internal.calibratedProcessNoise`](../../toolbox/+coa/+sim/+internal/calibratedProcessNoise.m) |
-| `eq:pf-calibrated-psd`        | [`coa.sim.internal.calibratedProcessNoise`](../../toolbox/+coa/+sim/+internal/calibratedProcessNoise.m) |
+| Label                         | Implementation                                                                                                             |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `eq:pf-mismatch-combinations` | [`coa.sim.internal.estimate.calibratedProcessNoise`](../../toolbox/+coa/+sim/+internal/+estimate/calibratedProcessNoise.m) |
+| `eq:pf-mismatch-rms-tether`   | [`coa.sim.internal.estimate.calibratedProcessNoise`](../../toolbox/+coa/+sim/+internal/+estimate/calibratedProcessNoise.m) |
+| `eq:pf-mismatch-rms-body`     | [`coa.sim.internal.estimate.calibratedProcessNoise`](../../toolbox/+coa/+sim/+internal/+estimate/calibratedProcessNoise.m) |
+| `eq:pf-calibrated-psd`        | [`coa.sim.internal.estimate.calibratedProcessNoise`](../../toolbox/+coa/+sim/+internal/+estimate/calibratedProcessNoise.m) |
 
 ## 10. Measurement model in the pulsating state
 
@@ -183,9 +181,9 @@ the derivation.
 
 ### 10.3 Measurement covariance and units
 
-| Label                         | Implementation                                                                                |
-| ----------------------------- | --------------------------------------------------------------------------------------------- |
-| `eq:pf-simulated-measurement` | [`coa.sim.internal.measurementUpdate`](../../toolbox/+coa/+sim/+internal/measurementUpdate.m) |
+| Label                         | Implementation                                                                                                   |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `eq:pf-simulated-measurement` | [`coa.sim.internal.estimate.measurementUpdate`](../../toolbox/+coa/+sim/+internal/+estimate/measurementUpdate.m) |
 
 ## 11. Discrete iterated EKF update
 
@@ -195,15 +193,39 @@ the derivation.
 | `eq:pf-iekf-stop`      | [`coa.filter.ekfUpdate`](../../toolbox/+coa/+filter/ekfUpdate.m) |
 | `eq:pf-joseph-update`  | [`coa.filter.ekfUpdate`](../../toolbox/+coa/+filter/ekfUpdate.m) |
 
+With `H` the measurement Jacobian, `R` the measurement noise covariance and `h`
+the measurement model, the single-iteration update is
+
+```text
+nu  = z - h(x^-)                            (innovation)
+S   = H*P^-*H' + R                          (innovation covariance)
+K   = P^-*H'*S^-1                           (gain)
+x^+ = x^- + K*nu
+P^+ = (I - K*H)*P^-*(I - K*H)' + K*R*K'     (Joseph form)
+```
+
+The Joseph form stays symmetric and positive semidefinite under roundoff and for
+suboptimal gains; `P^+` is also symmetrized before return. For iterations
+`i = 1, 2, ...`, with iterate `eta_1 = x^-`, `H` and `R` are evaluated at
+`eta_i` and
+
+```text
+nu_i = z - h(eta_i) - H*(x^- - eta_i),   eta_(i+1) = x^- + K*nu_i
+```
+
+with `S` and `K` built from that `H`. `x^+` is the last iterate; `P^+` uses the
+final `H` and `K`. Iteration stops once `step'*inv(P^-)*step < 1e-6`, a step
+below 1e-3 prior standard deviations.
+
 ## 12. Reporting, error covariance, and consistency
 
-| Label                         | Implementation                                                                                                                                                                           |
-| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `eq:pf-reporting-map`         | [`coa.sim.internal.reportingJacobian`](../../toolbox/+coa/+sim/+internal/reportingJacobian.m), [`coa.sim.internal.reportingUpdate`](../../toolbox/+coa/+sim/+internal/reportingUpdate.m) |
-| `eq:pf-dimensional-reporting` | [`coa.sim.reportingStates`](../../toolbox/+coa/+sim/reportingStates.m), [`coa.sim.internal.appendPredictionHistory`](../../toolbox/+coa/+sim/+internal/appendPredictionHistory.m)        |
-| `eq:pf-nees`                  | [`coa.filter.computeNees`](../../toolbox/+coa/+filter/computeNees.m)                                                                                                                     |
-| `eq:pf-anees`                 | [`coa.filter.computeNees`](../../toolbox/+coa/+filter/computeNees.m)                                                                                                                     |
-| `eq:pf-anees-bounds`          | [`coa.filter.meanChiSquareBounds`](../../toolbox/+coa/+filter/meanChiSquareBounds.m)                                                                                                     |
+| Label                         | Implementation                                                                                                                                                                                                         |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `eq:pf-reporting-map`         | [`coa.sim.internal.report.reportingJacobian`](../../toolbox/+coa/+sim/+internal/+report/reportingJacobian.m), [`coa.sim.internal.report.reportingUpdate`](../../toolbox/+coa/+sim/+internal/+report/reportingUpdate.m) |
+| `eq:pf-dimensional-reporting` | [`coa.sim.reportingStates`](../../toolbox/+coa/+sim/reportingStates.m), [`coa.sim.internal.report.appendPredictionHistory`](../../toolbox/+coa/+sim/+internal/+report/appendPredictionHistory.m)                       |
+| `eq:pf-nees`                  | [`coa.filter.computeNees`](../../toolbox/+coa/+filter/computeNees.m)                                                                                                                                                   |
+| `eq:pf-anees`                 | [`coa.filter.computeNees`](../../toolbox/+coa/+filter/computeNees.m)                                                                                                                                                   |
+| `eq:pf-anees-bounds`          | [`coa.filter.meanChiSquareBounds`](../../toolbox/+coa/+filter/meanChiSquareBounds.m)                                                                                                                                   |
 
 ## Notes not in the equations
 

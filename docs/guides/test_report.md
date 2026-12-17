@@ -31,9 +31,9 @@ report** (starts live mode and runs the tests), or **Test report (live)** and
 
 Notes:
 
-- Plain `buildtool test` skips the run as "up to date" when nothing changed, so
-  no new results are written and the page correctly stays the same. Use
-  `buildtool clean test` to force a fresh run.
+- A run that `buildtool` skips as up to date writes no new results, so the page
+  correctly stays the same; the [README](../../README.md#quick-start) says how
+  to force a fresh run.
 - In live mode an update keeps your current tab and open source file; text typed
   into the test filter box is cleared.
 
@@ -42,7 +42,7 @@ Notes:
 ```powershell
 python scripts/test_report.py              # write report.html once
 python scripts/test_report.py --open       # ...and open it
-python scripts/test_report.py --run --open # run buildtool test, then open
+python scripts/test_report.py --run --open # run buildtool clean test, then open
 ```
 
 Without `--watch`, the page is a snapshot of the results at the time you ran the

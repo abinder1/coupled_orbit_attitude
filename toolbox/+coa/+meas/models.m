@@ -52,18 +52,6 @@ function [h, dh_dstate, noise_cov] = models(state, sensors, meas_covs)
     %                             and r2 - r1 (2 rows)
     %       gnss_position         Lunar PN&T/GNSS position of r1, r2, r3
     %                             (9 rows)
-    %
-    %   Each group is a list of observations in sensorTable below. An
-    %   observation applies one primitive of this package (angles, range,
-    %   rangeRate, angularSize or pnt) to linear selections of the state,
-    %   input_k = S_k * state, so its Jacobian is sum_k dz/dinput_k * S_k; it
-    %   names the meas_covs field of its noise. To add a group, add its
-    %   observations to sensorTable, append its name to coa.meas.sensorNames,
-    %   and add its metadata to coa.meas.groups in the same order.
-    %
-    %   Sensor numbers in the group comments below are the rows of the sensor
-    %   table (tab:sensor_list) in docs/derivations/ekf_equations.tex, which lists
-    %   the groups in this order.
     %   Implements eq:pf-sensor-group-jacobians (docs/derivations/pulsating_filter.tex).
     arguments
         state (18, 1) double {mustBeFinite}
@@ -77,9 +65,16 @@ function [h, dh_dstate, noise_cov] = models(state, sensors, meas_covs)
     end
     compute_jacobian = nargout > 1;
 
-    table = sensorTable();
-    groups = coa.meas.groups(sensors);
+    [h, dh_dstate, noise_cov] = stackGroups(coa.meas.groups(sensors), state, ...
+                                            meas_covs, compute_jacobian);
+end
 
+function [h, dh_dstate, noise_cov] = stackGroups(groups, state, meas_covs, ...
+                                                 compute_jacobian)
+    % STACKGROUPS Stack the selected groups' measurements, Jacobian and noise.
+    %   groups comes from coa.meas.groups; meas_covs is empty when noise is
+    %   not requested, and dh_dstate rows are zero unless compute_jacobian.
+    catalog = sensorTable();
     h = zeros(0, 1);
     dh_dstate = zeros(0, 18);
     noise_cov = zeros(0, 0);
@@ -87,7 +82,7 @@ function [h, dh_dstate, noise_cov] = models(state, sensors, meas_covs)
     % Stack each group's observations and grow the block-diagonal noise.
     for group = groups
         group_size = 0;
-        for observation = table.(group.name)
+        for observation = catalog.(group.name)
             [observation_h, observation_dh] = ...
                 evaluate(observation, state, compute_jacobian);
             h = [h; observation_h]; %#ok<AGROW>
@@ -107,53 +102,59 @@ function [h, dh_dstate, noise_cov] = models(state, sensors, meas_covs)
 end
 
 %% Sensor table
-% Sensor numbers are the rows of tab:sensor_list in
-% docs/derivations/ekf_equations.tex.
+% Each group is a list of observations. An observation applies one primitive
+% of this package (angles, range, rangeRate, angularSize or pnt) to linear
+% selections of the state, input_k = S_k * state, so its Jacobian is
+% sum_k dz/dinput_k * S_k; it names the meas_covs field of its noise. To add
+% a group, add its observations to sensorTable, append its name to
+% coa.meas.sensorNames, and add its metadata to coa.meas.groups in the same
+% order. Sensor numbers in the comments are the rows of tab:sensor_list in
+% docs/derivations/ekf_equations.tex, which lists the groups in this order.
 
-function table = sensorTable()
+function catalog = sensorTable()
     % Observations of each group, in coa.meas.sensorNames order.
     P = @positionSelector;
     V = @velocitySelector;
     angles = @coa.meas.angles;
-    range = @coa.meas.range;
+    slant_range = @coa.meas.range;
     range_rate = @coa.meas.rangeRate;
 
-    table = struct();
+    catalog = struct();
     % Ground optical angles of r1, r2, r3 (eq:measurement-angles, sensors 1-3).
-    table.ground_angles = [observation(angles, 'ground_angles', P(1)), ...
-                           observation(angles, 'ground_angles', P(2)), ...
-                           observation(angles, 'ground_angles', P(3))];
+    catalog.ground_angles = [observation(angles, 'ground_angles', P(1)), ...
+                             observation(angles, 'ground_angles', P(2)), ...
+                             observation(angles, 'ground_angles', P(3))];
     % Onboard camera angles of the catch mechanism seen from the payload,
     % r2 - r3, and star-tracker angles of the tether, r2 - r1 (sensors 4-5).
-    table.onboard_angles = ...
+    catalog.onboard_angles = ...
         [observation(angles, 'camera_angles', P(2) - P(3)), ...
          observation(angles, 'star_tracker_angles', P(2) - P(1))];
     % Angle between the lines of sight from the payload to the tether ends,
     % r1 - r3 and r2 - r3 (eq:measurement-angular-size, sensor 6).
-    table.camera_angular_size = observation(@coa.meas.angularSize, ...
-                                            'camera_angular_size', ...
-                                            P(1) - P(3), P(2) - P(3));
+    catalog.camera_angular_size = observation(@coa.meas.angularSize, ...
+                                              'camera_angular_size', ...
+                                              P(1) - P(3), P(2) - P(3));
     % DSN range and range rate of each body (eq:measurement-range,
     % eq:measurement-range-rate, sensors 7-12).
-    table.dsn_range = [observation(range, 'dsn_range', P(1)), ...
-                       observation(range, 'dsn_range', P(2)), ...
-                       observation(range, 'dsn_range', P(3))];
-    table.dsn_range_rate = [observation(range_rate, 'dsn_range_rate', P(1), V(1)), ...
-                            observation(range_rate, 'dsn_range_rate', P(2), V(2)), ...
-                            observation(range_rate, 'dsn_range_rate', P(3), V(3))];
+    catalog.dsn_range = [observation(slant_range, 'dsn_range', P(1)), ...
+                         observation(slant_range, 'dsn_range', P(2)), ...
+                         observation(slant_range, 'dsn_range', P(3))];
+    catalog.dsn_range_rate = [observation(range_rate, 'dsn_range_rate', P(1), V(1)), ...
+                              observation(range_rate, 'dsn_range_rate', P(2), V(2)), ...
+                              observation(range_rate, 'dsn_range_rate', P(3), V(3))];
     % RF crosslink range and Doppler, payload to catch mechanism (r2 - r3)
     % and catch mechanism to tether end (r2 - r1) (sensors 13-16).
-    table.crosslink_range = ...
-        [observation(range, 'crosslink_range', P(2) - P(3)), ...
-         observation(range, 'crosslink_range', P(2) - P(1))];
-    table.crosslink_range_rate = ...
+    catalog.crosslink_range = ...
+        [observation(slant_range, 'crosslink_range', P(2) - P(3)), ...
+         observation(slant_range, 'crosslink_range', P(2) - P(1))];
+    catalog.crosslink_range_rate = ...
         [observation(range_rate, 'crosslink_range_rate', P(2) - P(3), V(2) - V(3)), ...
          observation(range_rate, 'crosslink_range_rate', P(2) - P(1), V(2) - V(1))];
     % Lunar PN&T/GNSS position fix of each body (eq:measurement-pnt,
     % sensors 17-19).
-    table.gnss_position = [observation(@coa.meas.pnt, 'gnss_position', P(1)), ...
-                           observation(@coa.meas.pnt, 'gnss_position', P(2)), ...
-                           observation(@coa.meas.pnt, 'gnss_position', P(3))];
+    catalog.gnss_position = [observation(@coa.meas.pnt, 'gnss_position', P(1)), ...
+                             observation(@coa.meas.pnt, 'gnss_position', P(2)), ...
+                             observation(@coa.meas.pnt, 'gnss_position', P(3))];
 end
 
 function entry = observation(primitive, covariance, varargin)

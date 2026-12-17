@@ -24,38 +24,20 @@ function result = referenceContinuityDemo(config_path)
     addpath(experiment_folder, fullfile(root, 'toolbox'), ...
             fullfile(root, 'external', 'ephem_integrator', 'toolbox'));
 
-    % Load one revolution of DE440 plus a 5-day margin on each side.
-    base = coa.sim.ScenarioConfig();
-    period_guess = 2.78261469;
-    margin = 5 * 86400;
-    origin = base.ephemeris_start_et - margin;
-    window_seconds = period_guess * base.time_scale + 2 * margin;
-    config = coa.sim.ScenarioConfig('ephemeris_start_et', origin, ...
-                                    'duration_s', window_seconds);
-    parameters = coa.sim.loadEphemeris(config, string(config_path));
-    force = parameters.force;
-    mu = force.moon_gm / (force.earth_gm + force.moon_gm);
-    [halo, period] = coa.orbit.correctHalo(config.halo_state, period_guess, mu);
-
-    start_time = margin / config.time_scale;
-    patches = coa.shooting.discretizeReference(halo, period, 1, 4, ...
-                                               start_time, parameters);
+    [halo, period, start_time, parameters] = correctedRevolution(config_path);
+    revolutions = 1;
+    per_revolution = 4;
+    patches = coa.shooting.discretizeReference(halo, period, revolutions, ...
+                                               per_revolution, start_time, ...
+                                               parameters);
     variables = coa.shooting.packVariables(patches);
     [constraints, jacobian, epsilon_partial] = ...
-        coa.shooting.continuityConstraints(variables, 0, patches, parameters);
+        coa.shooting.continuityConstraints(variables, 0, ...
+                                           struct('template', patches, ...
+                                                  'parameters', parameters));
 
-    % Directional check: Dc * d + dc/d_epsilon * d_epsilon against a central
-    % difference of independent state-only constraints along the same direction.
-    direction = sin((1:numel(variables)).');
-    direction = direction / norm(direction);
-    epsilon_direction = 0.4;
-    step = 1e-5;
-    [plus, ~] = stateOnlyConstraints(variables + step * direction, ...
-                                     step * epsilon_direction, patches, parameters);
-    [minus, ~] = stateOnlyConstraints(variables - step * direction, ...
-                                      -step * epsilon_direction, patches, parameters);
-    numerical = (plus - minus) / (2 * step);
-    predicted = jacobian * direction + epsilon_partial * epsilon_direction;
+    [predicted, numerical] = directionalCheck(variables, patches, parameters, ...
+                                              jacobian, epsilon_partial);
 
     % Each column of defects is one segment: six state rows, then the epoch.
     [~, arcs] = stateOnlyConstraints(variables, 0, patches, parameters);
@@ -73,17 +55,76 @@ function result = referenceContinuityDemo(config_path)
     plotReference(patches, arcs, jacobian, state_defects, epoch_defects, ...
                   predicted, numerical);
 
-    % Perturb the reference and correct it back with the weighted KKT system,
-    % using continueHomotopy's weights (eq:hh-cost).
-    count = size(patches.states, 2);
+    correction = correctPerturbedReference(variables, patches, parameters, ...
+                                           numel(constraints));
+    fprintf('KKT correction: %d iterations, residual %.3e, constraint %.3e\n', ...
+            correction.info.iterations, correction.info.final_residual, ...
+            correction.final_info.constraint_norm);
+    plotCorrection(patches, variables, correction.initial, correction.corrected, ...
+                   correction.kkt_jacobian, correction.info, correction.final_info);
+
+    result = struct('patches', patches, 'variables', variables, ...
+                    'constraints', constraints, 'jacobian', jacobian, ...
+                    'epsilon_partial', epsilon_partial, ...
+                    'predicted_direction', predicted, ...
+                    'numerical_direction', numerical, ...
+                    'directional_error', directional_error, 'arcs', {arcs}, ...
+                    'initial_kkt', correction.initial, ...
+                    'corrected_kkt', correction.corrected, ...
+                    'correction_info', correction.info, ...
+                    'final_kkt_info', correction.final_info);
+end
+
+function [halo, period, start_time, parameters] = correctedRevolution(config_path)
+    % CORRECTEDREVOLUTION Corrected CR3BP halo and DE440 over one revolution.
+    % Loads one revolution of DE440 plus a 5-day margin on each side, and
+    % corrects the default halo at the DE440 mass ratio. period is in Kepler
+    % time; start_time is the revolution's start in solver time.
+    base = coa.sim.ScenarioConfig();
+    period_guess = base.halo_period;
+    margin = 5 * coa.util.secondsPerDay();
+    origin = base.ephemeris_start_et - margin;
+    window_seconds = period_guess * base.time_scale + 2 * margin;
+    config = coa.sim.ScenarioConfig('ephemeris_start_et', origin, ...
+                                    'duration_s', window_seconds);
+    parameters = coa.sim.loadEphemeris(config, string(config_path));
+    mu = coa.orbit.massRatio(parameters.force);
+    [halo, period] = coa.orbit.correctHalo(config.halo_state, period_guess, mu);
+
+    start_time = margin / config.time_scale;
+end
+
+function [predicted, numerical] = directionalCheck(variables, patches, parameters, ...
+                                                   constraint_jacobian, epsilon_partial)
+    % DIRECTIONALCHECK Constraint derivative along one direction, two ways.
+    % predicted is Dc * d + dc/d_epsilon * d_epsilon; numerical is a central
+    % difference of independent state-only constraints along the same
+    % direction. Both are [7 * segments x 1].
+    direction = sin((1:numel(variables)).');
+    direction = direction / norm(direction);
+    epsilon_direction = 0.4;
+    step = 1e-5;
+    [plus, ~] = stateOnlyConstraints(variables + step * direction, ...
+                                     step * epsilon_direction, patches, parameters);
+    [minus, ~] = stateOnlyConstraints(variables - step * direction, ...
+                                      -step * epsilon_direction, patches, parameters);
+    numerical = (plus - minus) / (2 * step);
+    predicted = constraint_jacobian * direction + epsilon_partial * epsilon_direction;
+end
+
+function correction = correctPerturbedReference(variables, patches, parameters, ...
+                                                constraint_count)
+    % CORRECTPERTURBEDREFERENCE Correct a perturbed reference with the KKT system.
+    % Uses continueHomotopy's weights (eq:hh-cost). correction holds the
+    % initial and corrected KKT vectors, newtonCorrect's info, and the final
+    % KKT Jacobian and residual info. Errors if the correction fails.
     variable_count = numel(variables);
-    weights = spdiags([ones(6 * count, 1); zeros(count - 1, 1); ...
-                       1e-3 * ones(count - 1, 1)], 0, variable_count, variable_count);
+    weights = coa.shooting.leastChangeWeights(size(patches.states, 2));
     problem = struct('reference', variables, 'weights', weights, ...
                      'template', patches, 'parameters', parameters, ...
                      'options', struct());
     initial = [variables + 1e-5 * sin((1:variable_count).'); ...
-               zeros(numel(constraints), 1)];
+               zeros(constraint_count, 1)];
     residual_fn = @(z, epsilon) coa.shooting.kktResidual(z, epsilon, problem);
     [corrected, correction_info] = coa.shooting.newtonCorrect(residual_fn, initial, 0);
     if ~correction_info.converged
@@ -92,20 +133,9 @@ function result = referenceContinuityDemo(config_path)
     end
 
     [~, kkt_jacobian, ~, final_info] = residual_fn(corrected, 0);
-    fprintf('KKT correction: %d iterations, residual %.3e, constraint %.3e\n', ...
-            correction_info.iterations, correction_info.final_residual, ...
-            final_info.constraint_norm);
-    plotCorrection(patches, variables, initial, corrected, ...
-                   kkt_jacobian, correction_info, final_info);
-
-    result = struct('patches', patches, 'variables', variables, ...
-                    'constraints', constraints, 'jacobian', jacobian, ...
-                    'epsilon_partial', epsilon_partial, ...
-                    'predicted_direction', predicted, ...
-                    'numerical_direction', numerical, ...
-                    'directional_error', directional_error, 'arcs', {arcs}, ...
-                    'initial_kkt', initial, 'corrected_kkt', corrected, ...
-                    'correction_info', correction_info, 'final_kkt_info', final_info);
+    correction = struct('initial', initial, 'corrected', corrected, ...
+                        'info', correction_info, 'kkt_jacobian', kkt_jacobian, ...
+                        'final_info', final_info);
 end
 
 function [constraints, arcs] = stateOnlyConstraints(variables, epsilon, ...

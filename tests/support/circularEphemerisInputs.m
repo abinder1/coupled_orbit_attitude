@@ -8,7 +8,7 @@ function [parameters, mu] = circularEphemerisInputs()
     %   rate are then 1, so the ephemeris dynamics reduce exactly to the
     %   CR3BP with mass ratio mu, which makes it a closed-form check of the
     %   homotopy code. mu is the JPL Earth-Moon value.
-    mu = 0.012150585609624;
+    mu = coa.orbit.earthMoonMassRatio();
 
     % The force model wants every body ID; only 399 and 301 are gravitating.
     ids = [10, 199, 299, 399, 301, 4:9];
@@ -19,7 +19,8 @@ function [parameters, mu] = circularEphemerisInputs()
     force = emframe.makeForceModel(constants, [399, 301], false);
     ephemeris = struct('moon', @circularMoon, ...
                        'emb', @(~) zeros(3, 3), ...
-                       'body_state', @(id, time) circularBody(id, time, mu), ...
+                       'body_state', @(id, time) ...
+                       testInputs.barycentricBodyState(id, circularMoon(time), mu), ...
                        'earth_acceleration', @(time) ...
                        circularEarthAcceleration(time, mu));
     parameters = struct('force', force, 'ephemeris', ephemeris);
@@ -30,20 +31,6 @@ function relative = circularMoon(time)
     radial = [cos(time); sin(time); 0];
     transverse = [-sin(time); cos(time); 0];
     relative = [radial, transverse, -radial, -transverse];
-end
-
-function state = circularBody(id, time, mu)
-    % Barycentric [r; v] of the Earth (399) or Moon (301).
-    relative = circularMoon(time);
-    if id == 399
-        weight = -mu;
-    elseif id == 301
-        weight = 1 - mu;
-    else
-        error('circularEphemerisInputs:UnknownBody', ...
-              'Unexpected body ID: %d.', id);
-    end
-    state = reshape(weight * relative(:, 1:2), 6, 1);
 end
 
 function acceleration = circularEarthAcceleration(time, mu)

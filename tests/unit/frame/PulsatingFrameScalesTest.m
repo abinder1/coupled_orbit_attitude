@@ -1,75 +1,70 @@
 % Copyright (c) 2026 Andrew Binder
 
-classdef PulsatingFrameScalesTest < matlab.unittest.TestCase
+classdef (SharedTestFixtures = {TestPathFixture}) ...
+        PulsatingFrameScalesTest < matlab.unittest.TestCase
     % Tests for coa.frame.pulsatingFrameScales (eq:pf-kepler-rate)
-    methods (TestMethodSetup)
-
-        function addToolboxPath(tc)
-            % Put the code under test on the path for this class.
-            root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
-            original_path = path;
-            addpath(fullfile(root, 'toolbox'));
-            tc.addTeardown(@path, original_path);
-        end
-
-    end
-
     methods (Test)
 
         function derivativesMatchVaryingSeparation(tc)
-            % Check that the derivatives match a varying separation.
+            % Central differences of the separation along a quadratic Earth-Moon path
+            % must match the analytic separation rate and acceleration and the
+            % Kepler-rate derivative; the rate itself must be sqrt(GM / l^3).
             total_gm = 3.2;
             step = 1e-3;
             scales = @coa.frame.pulsatingFrameScales;
 
             for time = [-0.4, 0, 0.7]
-                [length, length_rate, length_accel, rate, rate_dot] = ...
+                [separation, separation_rate, separation_accel, rate, rate_dot] = ...
                     scales(relativeState(time), total_gm);
-                length_plus = norm(relativeStatePosition(time + step));
-                length_minus = norm(relativeStatePosition(time - step));
-                rate_plus = sqrt(total_gm / length_plus^3);
-                rate_minus = sqrt(total_gm / length_minus^3);
+                separation_plus = norm(relativeStatePosition(time + step));
+                separation_minus = norm(relativeStatePosition(time - step));
+                rate_plus = sqrt(total_gm / separation_plus^3);
+                rate_minus = sqrt(total_gm / separation_minus^3);
 
-                tc.verifyEqual(length_rate, ...
-                               (length_plus - length_minus) / (2 * step), ...
+                tc.verifyEqual(separation_rate, ...
+                               (separation_plus - separation_minus) / (2 * step), ...
                                'AbsTol', 1e-8);
-                tc.verifyEqual(length_accel, ...
-                               (length_plus - 2 * length + length_minus) / step^2, ...
+                tc.verifyEqual(separation_accel, ...
+                               (separation_plus - 2 * separation + ...
+                                separation_minus) / step^2, ...
                                'AbsTol', 1e-8);
-                tc.verifyEqual(rate, sqrt(total_gm / length^3), 'AbsTol', 1e-15);
+                tc.verifyEqual(rate, sqrt(total_gm / separation^3), 'AbsTol', 1e-15);
                 tc.verifyEqual(rate_dot, (rate_plus - rate_minus) / (2 * step), ...
                                'AbsTol', 1e-8);
             end
         end
 
         function fixedAndPhysicalScalesAgree(tc)
-            % Check that fixed and physical scales agree.
+            % Inputs in km and s, with GM scaled to match, must give the nondimensional
+            % outputs times the matching powers of the length and time scales (the
+            % default ScenarioConfig Earth-Moon units).
             relative = relativeState(0.7);
             total_gm = 3.2;
-            length_scale = 384400;
-            time_scale = 375190;
+            config = coa.sim.ScenarioConfig();
+            length_scale = config.length_scale;
+            time_scale = config.time_scale;
             physical_relative = relative .* ...
                 [length_scale, length_scale / time_scale, ...
                  length_scale / time_scale^2];
             physical_gm = total_gm * length_scale^3 / time_scale^2;
-            [length, length_rate, length_accel, rate, rate_dot] = ...
+            [separation, separation_rate, separation_accel, rate, rate_dot] = ...
                 coa.frame.pulsatingFrameScales(relative, total_gm);
             [physical_length, physical_length_rate, physical_length_accel, ...
              physical_rate, physical_rate_dot] = ...
                 coa.frame.pulsatingFrameScales(physical_relative, physical_gm);
 
-            tc.verifyEqual(physical_length, length_scale * length, 'RelTol', 1e-14);
+            tc.verifyEqual(physical_length, length_scale * separation, 'RelTol', 1e-14);
             tc.verifyEqual(physical_length_rate, length_scale / time_scale * ...
-                           length_rate, 'RelTol', 1e-14);
+                           separation_rate, 'RelTol', 1e-14);
             tc.verifyEqual(physical_length_accel, length_scale / time_scale^2 * ...
-                           length_accel, 'RelTol', 1e-14);
+                           separation_accel, 'RelTol', 1e-14);
             tc.verifyEqual(physical_rate, rate / time_scale, 'RelTol', 1e-14);
             tc.verifyEqual(physical_rate_dot, rate_dot / time_scale^2, ...
                            'RelTol', 1e-14);
         end
 
         function rejectsCoincidentPrimaries(tc)
-            % Check that it rejects coincident primaries.
+            % A zero Earth-Moon position must raise emframe's ZeroSeparation error.
             relative = relativeState(0);
             relative(:, 1) = 0;
             scales = @coa.frame.pulsatingFrameScales;
@@ -79,7 +74,7 @@ classdef PulsatingFrameScalesTest < matlab.unittest.TestCase
         end
 
         function rejectsNonpositiveGravity(tc)
-            % Check that it rejects nonpositive gravity.
+            % A zero total GM must fail the mustBePositive validator.
             scales = @coa.frame.pulsatingFrameScales;
 
             tc.verifyError(@() scales(relativeState(0), 0), ...
