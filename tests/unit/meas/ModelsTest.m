@@ -155,11 +155,12 @@ classdef (SharedTestFixtures = {TestPathFixture}) ModelsTest < matlab.unittest.T
         function invalidInputsAreRejected(tc)
             % A NaN direction, a 17-element state and a zero length scale must each be
             % rejected by input validation.
-            tc.verifyError(@() coa.meas.angles([1; 2; NaN]), ?MException);
+            tc.verifyError(@() coa.meas.angles([1; 2; NaN]), ...
+                           'MATLAB:validators:mustBeFinite');
             tc.verifyError(@() coa.meas.models(zeros(17, 1)), ...
-                           ?MException);
+                           'MATLAB:validation:IncompatibleSize');
             tc.verifyError(@() coa.meas.covariances(0, 1), ...
-                           ?MException);
+                           'MATLAB:validators:mustBePositive');
         end
 
     end

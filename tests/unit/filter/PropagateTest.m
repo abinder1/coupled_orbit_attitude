@@ -146,12 +146,14 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             rhs = @coa.filter.propagate;
 
             tc.verifyError(@() rhs(0, [in.state; P(:)], in.eta, in.frame, ...
-                                   in.reference, in.free, in.noise), ?MException);
+                                   in.reference, in.free, in.noise), ...
+                           'MATLAB:propagate:expectedNonnegative');
             in.noise.common_acceleration_psd = 0;
             in.noise.tension_psd = -1;
 
             tc.verifyError(@() rhs(0, [in.state; P(:)], in.eta, in.frame, ...
-                                   in.reference, in.free, in.noise), ?MException);
+                                   in.reference, in.free, in.noise), ...
+                           'MATLAB:processNoise:expectedNonnegative');
             in.noise.tension_psd = 0;
             in.state(4:6) = in.state(1:3);
             process_noise = @coa.filter.processNoise;

@@ -63,21 +63,24 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         end
 
         function invalidInputsAreRejected(tc)
-            % A zero length, a mass fraction of 1.1 and a NaN direction must each raise
-            % an error.
+            % A zero length, a mass fraction of 1.1 and a NaN direction must each fail
+            % its own validator.
             args = {zeros(6, 1), 1, 0.5, 1, 0, [1; 0; 0]};
             invalid = args;
             invalid{2} = 0;
 
-            tc.verifyError(@() coa.tether.initialState(invalid{:}), ?MException);
+            tc.verifyError(@() coa.tether.initialState(invalid{:}), ...
+                           'MATLAB:validators:mustBePositive');
             invalid = args;
             invalid{3} = 1.1;
 
-            tc.verifyError(@() coa.tether.initialState(invalid{:}), ?MException);
+            tc.verifyError(@() coa.tether.initialState(invalid{:}), ...
+                           'MATLAB:validators:mustBeLessThanOrEqual');
             invalid = args;
             invalid{6} = [1; 0; NaN];
 
-            tc.verifyError(@() coa.tether.initialState(invalid{:}), ?MException);
+            tc.verifyError(@() coa.tether.initialState(invalid{:}), ...
+                           'MATLAB:validators:mustBeFinite');
         end
 
     end

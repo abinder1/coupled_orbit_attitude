@@ -10,40 +10,54 @@ classdef (SharedTestFixtures = {TestPathFixture}) Cr3bpTest < matlab.unittest.Te
                  [0.3; 0.2; 0.1; 0.01; -0.03; 0.04], ...
                  [-0.8; 0.5; -0.2; 0.1; 0.2; -0.3], ...
                  [1.1; -0.4; 0.0; 0.0; 0.0; 0.0]}
-        bad_state = {
-                     zeros(5, 1), ...
-                     zeros(7, 1), ...
-                     zeros(6, 2), ...
-                     struct("x", zeros(6, 1)), ...
-                     {zeros(6, 1)}
-                    }
-        bad_mu = {[0.1; 0.2], [0.1, 0.2], [], struct("mu", 0.1), {0.1}}
+        wrong_size_state = {zeros(5, 1), zeros(7, 1), zeros(6, 2)}
+        wrong_type_state = {struct("x", zeros(6, 1)), {zeros(6, 1)}}
+        wrong_size_mu = {[0.1; 0.2], [0.1, 0.2], []}
+        wrong_type_mu = {struct("mu", 0.1), {0.1}}
     end
 
     methods (Test)
 
         % (1) Input validation
 
-        function rejectsInvalidState(tc, bad_state)
-            % States of length 5 or 7, a 6x2 matrix, a struct and a cell must error.
-            tc.verifyError(@() coa.orbit.cr3bp(bad_state, 0.01), ?MException);
+        function rejectsStateOfWrongSize(tc, wrong_size_state)
+            % States of length 5 or 7 and a 6x2 matrix must fail the size check.
+            tc.verifyError(@() coa.orbit.cr3bp(wrong_size_state, 0.01), ...
+                           'MATLAB:validation:IncompatibleSize');
         end
 
-        function rejectsInvalidMu(tc, bad_mu)
-            % mu as a vector, empty, struct or cell must error: it must be a scalar.
+        function rejectsStateOfWrongType(tc, wrong_type_state)
+            % A struct and a cell must fail the conversion to double.
+            tc.verifyError(@() coa.orbit.cr3bp(wrong_type_state, 0.01), ...
+                           'MATLAB:validation:UnableToConvert');
+        end
+
+        function rejectsMuOfWrongSize(tc, wrong_size_mu)
+            % mu as a vector or empty must fail the size check: it must be a scalar.
             x = [0.3; 0.2; 0.1; 0.01; -0.03; 0.04];
 
-            tc.verifyError(@() coa.orbit.cr3bp(x, bad_mu), ?MException);
+            tc.verifyError(@() coa.orbit.cr3bp(x, wrong_size_mu), ...
+                           'MATLAB:validation:IncompatibleSize');
+        end
+
+        function rejectsMuOfWrongType(tc, wrong_type_mu)
+            % mu as a struct or a cell must fail the conversion to double.
+            x = [0.3; 0.2; 0.1; 0.01; -0.03; 0.04];
+
+            tc.verifyError(@() coa.orbit.cr3bp(x, wrong_type_mu), ...
+                           'MATLAB:validation:UnableToConvert');
         end
 
         function rejectsTooFewInputs(tc)
             % Calling without mu must error rather than assume a mass ratio.
-            tc.verifyError(@() coa.orbit.cr3bp([0.3; 0.2; 0.1; 0; 0; 0]), ?MException);
+            tc.verifyError(@() coa.orbit.cr3bp([0.3; 0.2; 0.1; 0; 0; 0]), ...
+                           'MATLAB:minrhs');
         end
 
         function rejectsTooManyInputs(tc)
             % A third input argument must error.
-            tc.verifyError(@() coa.orbit.cr3bp(zeros(6, 1), 0.01, 1), ?MException);
+            tc.verifyError(@() coa.orbit.cr3bp(zeros(6, 1), 0.01, 1), ...
+                           'MATLAB:TooManyInputs');
         end
 
         % (2) Output handling via nargout
@@ -84,7 +98,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) Cr3bpTest < matlab.unittest.Te
 
         function rejectsMoreThanThreeOutputs(tc)
             % Requesting three outputs is valid; four is not.
-            tc.verifyError(@() requestFour(), ?MException);
+            tc.verifyError(@() requestFour(), 'MATLAB:TooManyOutputs');
         end
 
         function velocityPartialIsCoriolisTerm(tc, state, mu)

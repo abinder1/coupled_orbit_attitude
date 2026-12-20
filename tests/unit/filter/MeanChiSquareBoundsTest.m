@@ -36,22 +36,42 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
 
         function invalidInputsAreRejected(tc)
             % Run counts of 0, 1.5 or Inf, empty, zero, negative, fractional or NaN dof,
-            % and confidences of 0, 1, -0.1 or NaN must all error.
-            for count = {0, 1.5, Inf}
-                calculate = @() coa.filter.meanChiSquareBounds(count{1}, 2, 0.95);
+            % and confidences of 0, 1, -0.1 or NaN must each fail the validator named
+            % beside them (transposed, since a for loop steps through columns).
+            bad_counts = {
+                          0, 'mustBePositive'
+                          1.5, 'mustBeInteger'
+                          Inf, 'mustBeFinite'}';
+            for bad_count = bad_counts
+                [count, validator] = bad_count{:};
+                calculate = @() coa.filter.meanChiSquareBounds(count, 2, 0.95);
 
-                tc.verifyError(calculate, ?MException);
+                tc.verifyError(calculate, ['MATLAB:validators:', validator]);
             end
 
-            for dof = {[], 0, [1, -2], 1.5, NaN}
-                tc.verifyError(@() coa.filter.meanChiSquareBounds(1, dof{1}, 0.95), ...
-                               ?MException);
+            bad_dofs = {
+                        [], 'mustBeNonempty'
+                        0, 'mustBePositive'
+                        [1, -2], 'mustBePositive'
+                        1.5, 'mustBeInteger'
+                        NaN, 'mustBeFinite'}';
+            for bad_dof = bad_dofs
+                [dof, validator] = bad_dof{:};
+                calculate = @() coa.filter.meanChiSquareBounds(1, dof, 0.95);
+
+                tc.verifyError(calculate, ['MATLAB:validators:', validator]);
             end
 
-            for confidence = {0, 1, -0.1, NaN}
-                calculate = @() coa.filter.meanChiSquareBounds(1, 2, confidence{1});
+            bad_confidences = {
+                               0, 'mustBeGreaterThan'
+                               1, 'mustBeLessThan'
+                               -0.1, 'mustBeGreaterThan'
+                               NaN, 'mustBeFinite'}';
+            for bad_confidence = bad_confidences
+                [confidence, validator] = bad_confidence{:};
+                calculate = @() coa.filter.meanChiSquareBounds(1, 2, confidence);
 
-                tc.verifyError(calculate, ?MException);
+                tc.verifyError(calculate, ['MATLAB:validators:', validator]);
             end
         end
 
