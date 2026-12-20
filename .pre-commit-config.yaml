@@ -27,8 +27,20 @@ repos:
       - id: check-merge-conflict
         args: [--assume-in-merge]
 
+  - repo: local
+    hooks:
+      - id: jscpd
+        name: jscpd (copied code in Python and MATLAB, a report for branch-checks)
+        entry: bash -c 'rm -rf .git/jscpd && git ls-files -z -- "*.py" "*.m" | xargs -0 -r jscpd "$@"' --
+        args: [--format, "python,matlab", --formats-exts, "python:py;matlab:m",
+               --reporters, json, --output, .git/jscpd, --silent]
+        language: node
+        additional_dependencies: [jscpd@4.0.5]
+        always_run: true
+        pass_filenames: false
+        stages: [pre-push]
   - repo: https://github.com/abinder1/coding-standards
-    rev: 65a0b4edd9fd8a926f8f8b92107387300da61fb7  # v1.21.0
+    rev: 8471efa2eee4f269d7d3512a76eaeb5cb1ce669f  # v1.48.0
     hooks:
       - id: coding-standards
         args: [--whole-files]  # swept clean on Dec 17 2026: old problems in a checked file block too
@@ -37,6 +49,11 @@ repos:
       - id: markdown-lint
       - id: pin-check
       - id: install-check
+      - id: shell-format
+      - id: shell-lint
+      - id: commit-checks
+      - id: gitleaks
+      - id: branch-checks
   - repo: https://github.com/WGUNDERWOOD/tex-fmt
     rev: v0.5.8
     hooks:
@@ -57,3 +74,6 @@ repos:
         pass_filenames: false
         always_run: true
         stages: [post-commit, post-merge, post-checkout, post-rewrite]
+  - repo: meta
+    hooks:
+      - id: check-hooks-apply
