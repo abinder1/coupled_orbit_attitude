@@ -210,7 +210,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             noise.common_acceleration_psd = -1;
 
             tc.verifyError(@() noiseTerm([state; zeros(324, 1)], fn, noise), ...
-                           ?MException);
+                           'MATLAB:processNoise:expectedNonnegative');
         end
 
     end

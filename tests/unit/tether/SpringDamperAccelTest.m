@@ -6,21 +6,22 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
 
     properties (TestParameter)
         eta = {0.1, 0.5, 0.9}
-        bad_gain = {-1, [1; 2], [], "a", NaN}
+        bad_gain = {-1, "a", NaN}
+        nonscalar_gain = {[1; 2], []}
     end
 
     methods (Test)
 
-        function rejectsInvalidInputs(tc, bad_gain)
-            % A negative, nonscalar, empty, text or NaN value for the stiffness or the
-            % damping gain must raise an error.
-            [x1, x2, fn] = defaultInputs();
-            accel = @coa.tether.springDamperAccel;
+        function rejectsInvalidGains(tc, bad_gain)
+            % A negative, text or NaN stiffness or damping gain must fail the
+            % nonnegative check ("a" converts to NaN).
+            verifyGainsRejected(tc, bad_gain, 'MATLAB:validators:mustBeNonnegative');
+        end
 
-            tc.verifyError(@() accel(0, x1, x2, 0.4, 1, 0, bad_gain, 1, fn), ...
-                           ?MException);
-            tc.verifyError(@() accel(0, x1, x2, 0.4, 1, 0, 1, bad_gain, fn), ...
-                           ?MException);
+        function rejectsNonscalarGains(tc, nonscalar_gain)
+            % A vector or empty stiffness or damping gain must fail the size check.
+            verifyGainsRejected(tc, nonscalar_gain, ...
+                                'MATLAB:validation:IncompatibleSize');
         end
 
         function rejectsInvalidEtaAndLength(tc)
@@ -29,8 +30,10 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             [x1, x2, fn] = defaultInputs();
             accel = @coa.tether.springDamperAccel;
 
-            tc.verifyError(@() accel(0, x1, x2, 1.5, 1, 0, 1, 1, fn), ?MException);
-            tc.verifyError(@() accel(0, x1, x2, 0.4, -1, 0, 1, 1, fn), ?MException);
+            tc.verifyError(@() accel(0, x1, x2, 1.5, 1, 0, 1, 1, fn), ...
+                           'MATLAB:validators:mustBeLessThanOrEqual');
+            tc.verifyError(@() accel(0, x1, x2, 0.4, -1, 0, 1, 1, fn), ...
+                           'MATLAB:validators:mustBePositive');
         end
 
         function matchesRigidConstraintWhenOnReference(tc, eta)
@@ -147,6 +150,15 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         end
 
     end
+end
+
+function verifyGainsRejected(tc, gain, error_id)
+    % Verify that the gain raises error_id as the stiffness and as the damping.
+    [x1, x2, fn] = defaultInputs();
+    accel = @coa.tether.springDamperAccel;
+
+    tc.verifyError(@() accel(0, x1, x2, 0.4, 1, 0, gain, 1, fn), error_id);
+    tc.verifyError(@() accel(0, x1, x2, 0.4, 1, 0, 1, gain, fn), error_id);
 end
 
 function [x1, x2, fn] = jacobianInputs()

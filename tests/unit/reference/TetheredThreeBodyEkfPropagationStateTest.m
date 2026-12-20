@@ -18,9 +18,9 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             noise = inputs.noise;
 
             tc.verifyError(@() tetheredEkf(0, zeros(19, 1), 0.3, 0.1, fn, noise), ...
-                           ?MException);
+                           'tetheredThreeBodyEkfPropagation:InvalidPackedState');
             tc.verifyError(@() tetheredEkf(0, zeros(341, 1), 0.3, 0.1, fn, noise), ...
-                           ?MException);
+                           'tetheredThreeBodyEkfPropagation:InvalidPackedState');
         end
 
         function covarianceModeRequiresEveryPsdField(tc)
@@ -34,7 +34,8 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
 
             for field = ["tension_psd", "transverse_psd", "body_3_acceleration_psd"]
                 tc.verifyError(@() tetheredEkf(0, [x; P(:)], 0.3, 0.1, fn, ...
-                                               rmfield(noise, field)), ?MException);
+                                               rmfield(noise, field)), ...
+                               'MATLAB:nonExistentField');
             end
         end
 

@@ -63,8 +63,8 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         end
 
         function rejectsInvalidValues(tc)
-            % Each invalid setting must raise: missing struct fields, unordered times
-            % and unknown sensors with their own ids, the rest any validation error.
+            % Each invalid setting must raise its own id: coa's for missing struct
+            % fields, unordered times and unknown sensors, MATLAB's for the rest.
             tc.verifyError(@() coa.sim.ScenarioConfig('spring_damper', struct()), ...
                            'coa:sim:ScenarioConfig:MissingField');
             sigma = struct('com_position', 1);
@@ -74,17 +74,19 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             tc.verifyError(@() coa.sim.ScenarioConfig('measurement_times', [2, 1]), ...
                            'coa:sim:ScenarioConfig:MeasurementTimes');
             tc.verifyError(@() coa.sim.ScenarioConfig('mass_2_fraction', 1), ...
-                           ?MException);
+                           'MATLAB:validators:mustBeInRange');
             tc.verifyError(@() coa.sim.ScenarioConfig('halo_state', zeros(5, 1)), ...
-                           ?MException);
-            tc.verifyError(@() coa.sim.ScenarioConfig('duration_s', 0), ?MException);
+                           'MATLAB:validation:IncompatibleSize');
+            tc.verifyError(@() coa.sim.ScenarioConfig('duration_s', 0), ...
+                           'MATLAB:validators:mustBePositive');
             tc.verifyError(@() coa.sim.ScenarioConfig('measurement_sensors', ...
                                                       "laser"), ...
                            'coa:meas:groups:UnknownSensor');
             tc.verifyError(@() coa.sim.ScenarioConfig('measurement_sensors', ...
-                                                      strings(1, 0)), ?MException);
+                                                      strings(1, 0)), ...
+                           'MATLAB:validators:mustBeNonempty');
             tc.verifyError(@() coa.sim.ScenarioConfig('unknown_setting', 1), ...
-                           ?MException);
+                           'MATLAB:TooManyInputs');
         end
 
         function simFunctionsRequireScenarioConfig(tc)
@@ -93,7 +95,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             config = struct('length_scale', 1, 'time_scale', 1);
 
             noise_fn = @() coa.sim.internal.estimate.calibratedProcessNoise(config);
-            tc.verifyError(noise_fn, ?MException);
+            tc.verifyError(noise_fn, 'MATLAB:validation:UnableToConvert');
         end
 
     end

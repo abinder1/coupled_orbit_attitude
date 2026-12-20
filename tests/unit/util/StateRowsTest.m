@@ -30,8 +30,9 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
 
         function rejectsUnknownBody(tc)
             % Body numbers outside 1 to 3 (4 and 0) must raise an error.
-            tc.verifyError(@() coa.util.positionRows(4), ?MException);
-            tc.verifyError(@() coa.util.bodyRows(0), ?MException);
+            tc.verifyError(@() coa.util.positionRows(4), ...
+                           'MATLAB:validators:mustBeMember');
+            tc.verifyError(@() coa.util.bodyRows(0), 'MATLAB:validators:mustBeMember');
         end
 
         function splitAndJoinAreInverses(tc)
