@@ -23,12 +23,12 @@
    Do instead: clone with `git clone --recurse-submodules`, or run
    `git submodule update --init --recursive` in a clone that lacks it.
 
-3. **[2026-12-15] pin-check rewrites an older pin in every fresh checkout**
+3. **[2026-12-15] pin-check moves an older pin as soon as a release is out**
 
-   Do instead: commit the pin move first, so `./check.sh` passes on a clean
-   worktree of each later commit. It asks GitHub once a day, and the marker is
-   shared by every worktree of the clone: delete
-   `.git/coding-standards-pin-check` to make it ask again.
+   It asks GitHub at every commit and in `./check.sh`. Do instead: commit the
+   pin move first, so `./check.sh` passes on a clean worktree of each later
+   commit. `.git/coding-standards-pin-check` only caches main's release; leave
+   it alone.
 
 4. **[2026-12-16] mh_metric counts outputs as parameters and help as lines**
 
