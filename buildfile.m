@@ -34,6 +34,16 @@ function setupTask(~)
     % the path, and tests/support, whose TestPathFixture every test class
     % loads.
     root = fileparts(mfilename("fullpath")); % folder holding buildfile (project root)
+
+    % A clone made without --recurse-submodules leaves the emframe submodule
+    % empty, and the tests then fail far from the cause: name it here.
+    emframe = fullfile(root, "external", "ephem_integrator", "toolbox");
+    if ~isfolder(emframe)
+        error("buildfile:missingSubmodule", ...
+              "The emframe submodule is missing (no %s). Run: " + ...
+              "git submodule update --init --recursive", emframe);
+    end
+
     addpath(fullfile(root, "toolbox"), ...
             fullfile(root, "experiments", "tether_filter"), ...
             fullfile(root, "external", "ephem_integrator", "toolbox"), ...
