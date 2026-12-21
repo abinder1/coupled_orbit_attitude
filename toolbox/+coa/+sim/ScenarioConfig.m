@@ -27,7 +27,8 @@ classdef ScenarioConfig
         % Initial tether length [km].
         tether_length_km (1, 1) double {mustBePositive, mustBeFinite} = 200
         % Initial inertial tether spin rate [rad/s].
-        spin_rate (1, 1) double {mustBeFinite} = 2 * pi / (55 * 60)
+        spin_rate (1, 1) double {mustBeFinite} = ...
+            2 * pi / (55 * coa.util.secondsPerMinute())
         % Body 2 (catch mechanism) share of the tether mass [-].
         mass_2_fraction (1, 1) double {mustBeInRange(mass_2_fraction, 0, 1, ...
                                                      'exclusive')} = 0.5
@@ -36,7 +37,7 @@ classdef ScenarioConfig
         % Initial unit direction from body 2 toward body 1 (from the center
         % of mass toward body 1), rotating axes [-].
         tether_direction (3, 1) double {mustBeFinite} = [1; 0; 0]
-        % Tether center-of-mass state at rendezvous, CR3BP rotating
+        % Tether center-of-mass state at scenario time 0, CR3BP rotating
         % [nondimensional].
         halo_state (6, 1) double {mustBeFinite} = ...
             [0.831987145310294; 0; 0.12575552414079; 0; 0.239887839725451; 0]
@@ -106,7 +107,9 @@ classdef ScenarioConfig
             value = config.custom_measurement_times;
             if isempty(value)
                 count = config.measurement_count;
-                last_s = config.duration_s - 60 * config.final_measurement_margin_min;
+                margin_s = coa.util.secondsPerMinute() * ...
+                    config.final_measurement_margin_min;
+                last_s = config.duration_s - margin_s;
 
                 % Evenly spaced from last_s / count to last_s, none at time 0.
                 value = (1:count) * (last_s / count) / config.time_scale;

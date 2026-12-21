@@ -91,6 +91,17 @@ residual evaluations; it does not propagate an ephemeris. The equations are in
 [`ephemeris_halo_homotopy.md`](ephemeris_halo_homotopy.md) maps each label to
 its code and tests.
 
+Three more demos check single pieces. `haloCorrectionDemo()` corrects the
+configured halo seed at the JPL and the DE440 Earth-Moon mass ratios and plots
+both; it needs no ephemeris files. `homotopySegmentDemo(config_path)` propagates
+a DE440 segment at epsilon = 0, 0.5 and 1 and checks its partials against
+central differences. `referenceContinuityDemo(config_path)` discretizes one
+corrected revolution with DE440 frame scales, checks a Jacobian-vector product
+of the continuity constraints against finite differences and corrects a
+perturbed reference. The two DE440 demos need the local files of
+[ephemeris_setup.md](ephemeris_setup.md); `config_path` is optional and defaults
+to the tether filter's DE440 config.
+
 ## Tether and simulation
 
 `coa.tether.radialTarget` and `coa.tether.correction` provide the radial

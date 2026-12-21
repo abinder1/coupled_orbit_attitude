@@ -157,7 +157,8 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
 
         function pulsatingFilterAndMonteCarloRunEndToEnd(tc)
             % A two-run Monte Carlo with two updates must give finite NEES of the right
-            % size, no NIS fields, and update truths equal to J times the propagation.
+            % size, no NIS fields, and update truths equal to J times the propagation;
+            % a one-run Monte Carlo must keep [runs x 18] endpoint errors.
             import coa.sim.makeInitialEstimate
             import coa.sim.propagateScenario
             import coa.sim.runFilter
@@ -185,6 +186,13 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             tc.verifyTrue(all(isfinite(result.nees), 'all'));
             tc.verifyFalse(isfield(result, 'nis'));
             tc.verifyFalse(isfield(result, 'anis'));
+            tc.verifySize(result.endpoints(1).errors, [2, 18]);
+
+            % One run keeps the [runs x 18] endpoint shape the plots multiply by.
+            one_run = runMonteCarlo(stream, scenario, initial, filter_run, config, ...
+                                    parameters, 'run_count', 1);
+            tc.verifySize(one_run.endpoints(1).errors, [1, 18]);
+            tc.verifySize(one_run.endpoints(2).errors, [1, 18]);
 
             for k = 1:numel(config.measurement_times)
                 time = config.measurement_times(k);

@@ -11,7 +11,7 @@ function fig = plotEndpointMotion(tether, span_days)
     zoom_hours = 2;            % Width of the zoomed time window
 
     % Path colors shared by both panels: vermilion for the counterweight (cw)
-    % and blue for the center of mass (cm). The dark green accent marks the
+    % and blue for the catch mechanism (cm). The dark green accent marks the
     % highlight box, the zoom panel's frame and the connectors, so the two
     % panels read as linked.
     colors = struct('cw', [0.835, 0.369, 0.000], 'cm', [0.000, 0.447, 0.698], ...
@@ -86,7 +86,8 @@ function [ax1, zoom_box] = plotFullArc(tl, paths, span_days, colors)
     ylabel(ax1, '$y$ [$10^3$ km]', 'Interpreter', 'latex');
     title(ax1, sprintf('Full %g-Day Arc', span_days), 'Interpreter', 'latex');
     legend(ax1, [h_cw, h_cm, h_0, h_f], ...
-           {'CW', 'CM', '$t = 0$', sprintf('$t = %g$ d', span_days)}, ...
+           {'Counterweight', 'Catch mechanism', '$t = 0$', ...
+            sprintf('$t = %g$ d', span_days)}, ...
            'Interpreter', 'latex', 'Location', 'northwest', 'Box', 'off');
     zoom_box = struct('x', box_x, 'y', box_y);
 end
