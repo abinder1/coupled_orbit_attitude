@@ -2,10 +2,9 @@
 
 function fig = plotTetherGeometry(cases, eta, prop_days)
     % PLOTTETHERGEOMETRY Tether motion about its center of mass, by case.
-    %   fig = tetherDynamicsSupport.halo.plotTetherGeometry(cases, eta,
-    %   prop_days) draws, per case, both endpoints relative to the center
-    %   of mass in the rotating x-y plane [km], with tether snapshots
-    %   colored by elapsed time over prop_days.
+    %   fig = tetherDynamicsSupport.halo.plotTetherGeometry(cases, eta, prop_days)
+    %   draws, per case, both endpoints relative to the center of mass in the rotating
+    %   x-y plane [km], with tether snapshots colored by elapsed time over prop_days.
     n_snapshots = 24;
     cmap = parula(256);
 
@@ -75,7 +74,9 @@ function fig = plotTetherGeometry(cases, eta, prop_days)
     cb.Label.Interpreter = 'latex';
     cb.TickLabelInterpreter = 'latex';
 
-    lg = legend(ax, handles, {'CW path', 'CM path', 'CW at $t=0$', 'CM at $t=0$'}, ...
+    names = {'Counterweight path', 'Catch mechanism path', ...
+             'Counterweight at $t=0$', 'Catch mechanism at $t=0$'};
+    lg = legend(ax, handles, names, ...
                 'Interpreter', 'latex', 'Orientation', 'horizontal', 'Box', 'off');
     lg.Layout.Tile = 'south';
 end

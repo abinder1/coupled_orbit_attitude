@@ -209,7 +209,7 @@ function reportAttempt(event, started, reference, parameters, options)
     fprintf(['Attempt %d: epsilon %.9f, step %.4g, corrections %d, ', ...
              'accepted %d, elapsed %.1f min, %s\n'], ...
             event.attempt, event.epsilon, event.step, event.iterations, ...
-            event.accepted, toc(started) / 60, event.reason);
+            event.accepted, toc(started) / coa.util.secondsPerMinute(), event.reason);
     drawnow;
     if event.accepted && options.save_continuation_frames
         count = numel(coa.shooting.packVariables(reference));
@@ -226,7 +226,8 @@ function reportSegment(event, started)
     elapsed = toc(started);
     if isempty(last_report) || elapsed < last_report || elapsed - last_report >= 30
         fprintf('Working: segment at tau %.6g (duration %.6g), elapsed %.1f min.\n', ...
-                event.start_time, event.duration, elapsed / 60);
+                event.start_time, event.duration, ...
+                elapsed / coa.util.secondsPerMinute());
         last_report = elapsed;
         drawnow;
     end

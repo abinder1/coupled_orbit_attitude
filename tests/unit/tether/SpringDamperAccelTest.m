@@ -2,7 +2,7 @@
 
 classdef (SharedTestFixtures = {TestPathFixture}) ...
         SpringDamperAccelTest < matlab.unittest.TestCase
-    % Tests for coa.tether.springDamperAccel
+    % Tests for coa.tether.springDamperAccel (eq:sd-radial-accel)
 
     properties (TestParameter)
         eta = {0.1, 0.5, 0.9}

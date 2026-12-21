@@ -19,19 +19,41 @@ A Claude Code session runs `pre-commit install` itself when it starts.
 
 ## Hook behavior
 
-- `pre-commit`: runs `.pre-commit-config.yaml` hooks
-  - the coding-standards hooks (abinder1/coding-standards) on every line of
-    staged code files (`--whole-files`): MISS_HIT `mh_style --fix`, `mh_lint`
-    and `mh_metric` on `.m`, ruff and mypy on `.py`, codespell and lessons_check
-    on both
-  - Markdown, LaTeX and the basic file checks, on whole files
-- `commit-msg`: checks the message with gitlint (Chris Beams' seven rules)
-  through the coding-standards `commit-message` hook
-- `pre-push`: runs `./check.sh`, the check script every repo of Andrew's shares:
-  every commit hook on every file, then a fresh MATLAB `buildtool clean test`
-  where MATLAB is installed (it says so where it isn't)
-- `post-commit`, `post-merge`, `post-checkout`, `post-rewrite`: rebuild the
-  mgraph knowledge graph in the background (`mgraph update --background .`)
+Each stage runs these hooks, by their id in `.pre-commit-config.yaml`:
+
+- `pre-commit`, on the staged files:
+  - `coding-standards` (abinder1/coding-standards) on every line of staged code
+    files (`--whole-files`): MISS_HIT `mh_style --fix`, `mh_lint` and
+    `mh_metric` on `.m`, ruff and mypy on `.py`, codespell and lessons_check on
+    both
+  - `markdown-format` (mdformat) and `markdown-lint` (rumdl) on Markdown,
+    `tex-fmt` on LaTeX, `shell-format` (shfmt) and `shell-lint` (shellcheck) on
+    shell scripts
+  - `end-of-file-fixer`, `trailing-whitespace`, `check-yaml`,
+    `check-added-large-files`, `check-json`, `pretty-format-json` and
+    `check-merge-conflict`, the basic file checks
+  - `pin-check`, which moves the coding-standards pin to its newest release, and
+    `install-check`, which brings the files its installer owns (such as
+    `check.sh`) to the pinned release
+  - `commit-checks` on the commit as a whole (a pin move stands alone, no stale
+    names; notes on size and repeated constants) and `gitleaks` for keys and
+    passwords
+  - `check-hooks-apply`, which checks that every hook matches some file
+- `commit-msg`: `commit-message` checks the message with gitlint (Chris Beams'
+  seven rules)
+- `pre-push`:
+  - `jscpd` writes a report of copied Python and MATLAB code, which
+    `branch-checks` reads with the rest of the pushed branch (notes only, it
+    never blocks)
+  - `check-before-push` runs `./check.sh`, the check script every repo of
+    Andrew's shares. It stops on uncommitted or untracked files and on
+    unsquashed `fixup!`/`squash!`/`amend!` commits, runs every commit hook on
+    every file, runs pytest with coverage and needs `diff-cover` to find 100% of
+    the branch's changed Python lines covered, then runs a fresh MATLAB
+    `buildtool clean test` where MATLAB is installed (it says so where it isn't)
+- `post-commit`, `post-merge`, `post-checkout`, `post-rewrite`: `mgraph-update`
+  rebuilds the mgraph knowledge graph in the background
+  (`mgraph update --background .`)
 
 ## Notes
 

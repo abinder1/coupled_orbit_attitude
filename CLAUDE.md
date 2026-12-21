@@ -11,7 +11,7 @@ before changing public behavior.
 | Path                             | Purpose                                                                                                                                                                                                                                                                                   |
 | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `toolbox/+coa/`                  | Production code. Namespaces `coa.frame`, `coa.orbit` (free-body accelerations), `coa.tether` (tether models), `coa.meas`, `coa.filter` (propagation and updates), `coa.shooting` (halo multiple shooting and continuation), `coa.sim`, `coa.util`, `coa.figures` (experiment plot modes). |
-| `tests/unit/<package>/`          | `matlab.unittest` class tests mirroring the toolbox packages (plus `experiments/`).                                                                                                                                                                                                       |
+| `tests/unit/<package>/`          | `matlab.unittest` class tests mirroring the toolbox packages, plus `experiments/`, `reference/` (tests of the reference implementations) and `SharedToolingTest.m` at the root.                                                                                                           |
 | `tests/support/`                 | Shared test fixtures and helpers (e.g. `TestPathFixture`, `syntheticScenarioInputs`, `closeNewFigures`); must be on the path before tests load.                                                                                                                                           |
 | `tests/scripts/`                 | Python tests of `scripts/test_report.py` (pytest; `pytest.ini` keeps pytest to `tests/`).                                                                                                                                                                                                 |
 | `tests/reference/`               | Independent reference implementations that tests compare against (e.g. the fixed-scale `tetheredThreeBodyEkfPropagation`); not used by production code.                                                                                                                                   |
@@ -19,11 +19,11 @@ before changing public behavior.
 | `docs/guides/`                   | Markdown guides: `toolbox.md`, `ephemeris_setup.md`, `pulsating_filter_math.md` and `ephemeris_halo_homotopy.md` (equation-to-code maps for `pulsating_filter.tex` and `ephemeris_halo_homotopy.tex`), `test_report.md`, `developer_setup.md`, `HOOKS.md`, `COMMIT_CHECKLIST.md`.         |
 | `docs/notes/`                    | Research notes and correspondence.                                                                                                                                                                                                                                                        |
 | `experiments/tether_dynamics/`   | `tetherHaloDemo.m` and `tetherSpringDamperAccelDemo.m`, standalone tether dynamics demos; their helpers in `+tetherDynamicsSupport/` (`+halo/` plots, `+springDamper/` configuration, integration, report and plots).                                                                     |
-| `experiments/ephemeris_halo/`    | Halo correction, lunar apsides, homotopy segment and continuation demos, with shared helpers in `+ephemerisHaloSupport/` (plot and report writers in `+output/`).                                                                                                                         |
+| `experiments/ephemeris_halo/`    | Homotopy runs `ephemerisHaloHomotopy`, `ephemerisHaloLongBaseline`; checks `haloCorrectionDemo`, `homotopySegmentDemo`, `referenceContinuityDemo`; synthetic `lunarApsidesDemo`, `circularContinuationDemo`, `pseudoArclengthDemo`; helpers in `+ephemerisHaloSupport/`.                  |
 | `experiments/tether_filter/`     | `tetherFilterDemo.m`, `tetherAccelerationComparison.m`, and their configuration and plotting helpers in `+tetherFilterDemoSupport/` (plots in `+plots/`, printed reports in `+reports/`).                                                                                                 |
 | `experiments/tether_quasi_halo/` | `tetherQuasiHaloDemo.m`: the tether started on the saved quasi-halo at a chosen epoch and spin phase, with publication figures; helpers in `+tetherQuasiHaloSupport/`.                                                                                                                    |
 | `data/ephemeris_halo/`           | Saved DE440 halo baseline (`.mat`) and its field and unit notes.                                                                                                                                                                                                                          |
-| `scripts/`                       | `test_report.py` with its page `test_report_page.html` (HTML test report). (The root `miss_hit.cfg` is shared with emframe; `SharedToolingTest` keeps the two copies identical.)                                                                                                          |
+| `scripts/`                       | `test_report.py` with its page `test_report_page.html` (HTML test report).                                                                                                                                                                                                                |
 | `external/ephem_integrator/`     | The `emframe` library (Git submodule): ephemeris truth, DE440 loading, frame maps; `setupTask` puts its `toolbox/` on the path.                                                                                                                                                           |
 | `test_results/`                  | Generated XML/HTML test outputs (git-ignored).                                                                                                                                                                                                                                            |
 | `CHANGELOG.md`                   | Changelog (`[Unreleased]`).                                                                                                                                                                                                                                                               |
@@ -52,8 +52,8 @@ buildtool quick           % every test not tagged Slow: normal commits only
   must already be on the path: `setupTask` adds them (with
   `experiments/tether_filter/` and `external/ephem_integrator/toolbox/`), and a
   direct `runtests` needs the `addpath` line above first.
-- Results go to `test_results/test-results.xml` and `coverage.xml` (coverage
-  measured on `toolbox/` only). HTML report:
+- Results go to `test_results/test-results.xml` and `test_results/coverage.xml`
+  (coverage measured on `toolbox/` only). HTML report:
   `python scripts/test_report.py --open` (`--watch` for live updates, `--run` to
   run MATLAB first).
 - Python tests: `python -m pytest` (needs `pytest`; `./check.sh` also needs
@@ -68,6 +68,8 @@ buildtool quick           % every test not tagged Slow: normal commits only
   gives the one-time setup and what each hook checks; `pre-push` runs
   `./check.sh`.
 - `mh_style --fix` rewrites files, so re-stage after it runs.
+- The root `miss_hit.cfg` is shared with emframe; `SharedToolingTest` keeps the
+  two copies identical.
 - Hooks are the only automated gate; there is no hosted CI
   ([why](docs/guides/developer_setup.md#ci-strategy-local-only)).
 - Run MISS_HIT locally: `pip install miss_hit==0.9.44`, then
@@ -129,8 +131,9 @@ searching files: `graphify query "..."`, `graphify explain X`,
   `docs/guides/COMMIT_CHECKLIST.md`).
 - `experiments/tether_filter/tetherFilterDemo.m` is configured through
   `options.plot_modes` (`demoOptions`) (`"off"`/`"show"`/`"save"`/`"both"` per
-  plot, the `coa.figures` modes every experiment shares); use `"off"`/`"save"`
-  for batch runs.
+  plot, the `coa.figures` modes it shares with `tetherQuasiHaloDemo` and the
+  ephemeris-halo homotopy; the other experiments have none); use
+  `"off"`/`"save"` for batch runs.
 - Keep commits focused; commit messages are short imperative summaries (e.g.
   "Extract tether-aligned frame construction").
 - Ask before consequential modeling, filter-design, or scientific choices.

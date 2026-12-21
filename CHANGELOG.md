@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+- The Monte Carlo minute axis, the default spin rate, the final measurement
+  margin and the homotopy progress lines read the 60 s per minute from
+  `coa.util.secondsPerMinute` too. Values are unchanged.
+- `tetherHaloDemo`'s endpoint and tether-geometry legends spell out
+  "Counterweight" and "Catch mechanism" (were "CW" and "CM", which read as
+  center of mass), and a comment that called cm the center of mass is fixed.
+- README, CLAUDE.md and `toolbox.md` name every `experiments/ephemeris_halo`
+  entry point; `haloCorrectionDemo`, `homotopySegmentDemo` and
+  `referenceContinuityDemo` were described nowhere.
+- `coa.sim.ScenarioConfig.halo_state`'s comment says it is the tether
+  center-of-mass state at scenario time 0, which is how it is used (it said "at
+  rendezvous", which is the end of the scenario).
+- Fixed `coa.sim.runMonteCarlo` with `'run_count', 1`: the final-update
+  endpoint's `errors` were 18x1 instead of [runs x 18], so the relative-state
+  corner plot and report failed on them. Both endpoints are now [runs x 18].
 - **Breaking:** `coa.sim.runFilter`, `coa.sim.runMonteCarlo` and
   `coa.sim.perturbInitialState` take a `RandStream` as their first input and
   draw every initial error and all measurement noise from it, never from the

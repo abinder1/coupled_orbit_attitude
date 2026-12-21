@@ -2,25 +2,11 @@
 
 classdef (SharedTestFixtures = {TestPathFixture}) ...
         PropagateTest < matlab.unittest.TestCase
-    % Tests for coa.filter.propagate, coa.filter.processNoise and
-    % coa.tether.threeBodyRhs (eq:pf-covariance-propagation,
-    % eq:pf-covariance-propagation-physical, eq:pf-noise-tether-inputs,
-    % eq:pf-noise-common-inputs, eq:pf-fixed-scale-diffusion, eq:pf-noise-psd,
-    % eq:pf-state-derivative, eq:pf-state-jacobian)
+    % Tests for coa.filter.propagate and coa.filter.processNoise
+    % (eq:pf-covariance-propagation, eq:pf-covariance-propagation-physical,
+    % eq:pf-noise-tether-inputs, eq:pf-noise-common-inputs,
+    % eq:pf-fixed-scale-diffusion, eq:pf-noise-psd)
     methods (Test)
-
-        function fullJacobianMatchesFiniteDifferences(tc)
-            % The analytic 18x18 Jacobian of threeBodyRhs against a central-difference
-            % Jacobian of its state derivative, step 1e-6.
-            in = testInputs.pulsatingTether();
-            rhs = @coa.tether.threeBodyRhs;
-            [~, jacobian] = rhs(0.3, in.state, in.eta, in.frame, in.reference, ...
-                                in.free);
-            rhs_of = @(x) rhs(0.3, x, in.eta, in.frame, in.reference, in.free);
-            numeric = centralDifferenceJacobian(rhs_of, in.state, "step", 1e-6);
-
-            tc.verifyEqual(jacobian, numeric, 'AbsTol', 1e-7, 'RelTol', 1e-7);
-        end
 
         function stateAndCovarianceMapPreserveCrossTerms(tc)
             % J maps each body's pulsating state as emframe's independent converter

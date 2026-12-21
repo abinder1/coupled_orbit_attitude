@@ -23,6 +23,7 @@ function [a, da_dp, da_dv, tension] = springDamperAccel(t, x1, x2, eta, ...
     %   which includes the centripetal term (|d_dot|^2 - L_dot^2) / L. Without
     %   that term the spring would have to carry the full spin load and the
     %   system becomes very stiff.
+    %   Implements eq:sd-radial-accel (docs/derivations/ekf_equations.tex).
     %
     %   [a, da_dp, da_dv] = coa.tether.springDamperAccel(...) also returns
     %   the 6x6 partials of [a1; a2] with respect to [p1; p2] and [v1; v2].
