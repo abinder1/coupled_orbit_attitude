@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- `buildtool` stops at its setup step with "The emframe submodule is missing ...
+  Run: git submodule update --init --recursive" in a clone made without
+  `--recurse-submodules`, instead of failing later in the tests with no word of
+  the cause.
 - The Monte Carlo minute axis, the default spin rate, the final measurement
   margin and the homotopy progress lines read the 60 s per minute from
   `coa.util.secondsPerMinute` too. Values are unchanged.

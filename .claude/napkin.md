@@ -16,27 +16,20 @@
    keep the pull request a draft until `buildtool clean test` has passed on the
    laptop.
 
-2. **[2026-12-16] A clone without submodules fails `./check.sh`**
-
-   SharedToolingTest compares `miss_hit.cfg` with emframe's copy in
-   `external/ephem_integrator`, which is empty until the submodule is fetched.
-   Do instead: clone with `git clone --recurse-submodules`, or run
-   `git submodule update --init --recursive` in a clone that lacks it.
-
-3. **[2026-12-15] pin-check moves an older pin as soon as a release is out**
+2. **[2026-12-15] pin-check moves an older pin as soon as a release is out**
 
    It asks GitHub at every commit and in `./check.sh`. Do instead: commit the
    pin move first, so `./check.sh` passes on a clean worktree of each later
    commit. `.git/coding-standards-pin-check` only caches main's release; leave
    it alone.
 
-4. **[2026-12-16] mh_metric counts outputs as parameters and help as lines**
+3. **[2026-12-16] mh_metric counts outputs as parameters and help as lines**
 
    Do instead: count inputs plus outputs against the limit of 7 (name-value
    options count as one input), and count help comments in the 80-line function
    limit; trim help that repeats the `arguments` block before splitting code.
 
-5. **[2026-12-16] Refactor output checks need every figure property**
+4. **[2026-12-16] Refactor output checks need every figure property**
 
    Do instead: snapshot figures with get() of every object (drop graphics
    handles and `*Fcn`/`*Callback`, which change run to run) and compare with
@@ -44,7 +37,7 @@
    pixels, not bytes, and expect the three tetherFilterDemo prediction-history
    PNGs to differ by a few pixels between runs of the same commit.
 
-6. **[2026-12-16] MISS_HIT syntax limits**
+5. **[2026-12-16] MISS_HIT syntax limits**
 
    Do instead: write name-value calls as quoted `"name", value` pairs
    (`mh_style` rejects `name=value`), and put a `%| pragma Justify(metric, ...)`
