@@ -4,7 +4,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         PulsatingCr3bpTest < matlab.unittest.TestCase
     % Tests for coa.orbit.pulsatingCr3bp (eq:pf-pulsating-cr3bp)
     properties (Constant)
-        mu = coa.orbit.earthMoonMassRatio()
+        mu = coa.orbit.jplMassRatio()
         state = [0.83; 0.02; 0.12; 0.01; 0.24; -0.03]
     end
 

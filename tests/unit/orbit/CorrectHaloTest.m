@@ -10,7 +10,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             % full period.
             config = coa.sim.ScenarioConfig();
             guess = config.halo_state;
-            mu = coa.orbit.earthMoonMassRatio();
+            mu = coa.orbit.jplMassRatio();
             period_guess = config.halo_period;
 
             [state_0, period, info] = ...

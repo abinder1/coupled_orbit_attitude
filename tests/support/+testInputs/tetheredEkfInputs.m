@@ -15,7 +15,7 @@ function inputs = tetheredEkfInputs()
     states = testInputs.tetheredStates();
     inputs.state = states{1};
     inputs.covariance = 1e-4 * eye(18);
-    mu = coa.orbit.earthMoonMassRatio();
+    mu = coa.orbit.jplMassRatio();
     inputs.accel_fn = @(~, state) coa.orbit.cr3bp(state, mu);
     inputs.noise = struct("tension_psd", 1e-6, "transverse_psd", 2e-7, ...
                           "body_3_acceleration_psd", 3e-7, ...

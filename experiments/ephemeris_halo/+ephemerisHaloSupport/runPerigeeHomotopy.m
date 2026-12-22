@@ -14,7 +14,7 @@ function runPerigeeHomotopy(options)
     fprintf('Loading DE440 data...\n');
     data = emframe.de440.load(string(options.config_path));
     force = emframe.makeForceModel(emframe.de440.constants(data));
-    mu = coa.orbit.massRatio(force);
+    mu = coa.orbit.massRatioFromGm(force);
     [halo, period, halo_info] = coa.orbit.correctHalo(options.halo_state, ...
                                                       options.period_guess, mu);
     fprintf('Corrected halo: mu %.12g, period %.12g, residual %.3e.\n', ...

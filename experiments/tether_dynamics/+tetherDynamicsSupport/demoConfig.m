@@ -11,7 +11,7 @@ function config = demoConfig()
     scenario = coa.sim.ScenarioConfig();
     config.length_scale = scenario.length_scale;          % [km]
     config.time_scale = scenario.time_scale;              % [s]
-    config.mu = coa.orbit.earthMoonMassRatio();           % Moon's mass fraction
+    config.mu = coa.orbit.jplMassRatio();                 % Moon's mass fraction
 
     config.tether_length_km = scenario.tether_length_km;
     config.spin_rate = scenario.spin_rate;                % Inertial rate [rad/s]

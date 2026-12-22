@@ -16,6 +16,8 @@
   - internal `coa.sim.internal` helpers: `filterDerivative` -> `filterRhs`,
     `truthDerivative` -> `truthRhs`, `truthDynamicsFunction` ->
     `truthRhsFunction`
+  - `coa.orbit.massRatio(force)` -> `coa.orbit.massRatioFromGm(force)`, and
+    `coa.orbit.earthMoonMassRatio()` -> `coa.orbit.jplMassRatio()`
 - Tests that gave both `RelTol` and `AbsTol` (which passes when either holds)
   use `RelTol` alone for nonzero values, and covariance, gain and Jacobian-block
   checks scale `AbsTol` by the matrix's norm: `FilterRunTest`'s 1e-14 on

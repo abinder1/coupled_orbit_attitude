@@ -8,7 +8,7 @@ function [parameters, mu] = circularEphemerisInputs()
     %   Separation and Kepler rate are then 1, so the ephemeris dynamics
     %   reduce exactly to the CR3BP with mass ratio mu, which makes it a
     %   closed-form check of the homotopy code. mu is the JPL Earth-Moon value.
-    mu = coa.orbit.earthMoonMassRatio();
+    mu = coa.orbit.jplMassRatio();
 
     % The force model wants every body ID; only 399 and 301 are gravitating.
     ids = [10, 199, 299, 399, 301, 4:9];

@@ -37,9 +37,9 @@ the derivation.
 
 ### 2.2 The Kepler time scale
 
-| Label               | Implementation                                                                                                                                       |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `eq:pf-kepler-rate` | [`coa.frame.pulsatingFrameScales`](../../toolbox/+coa/+frame/pulsatingFrameScales.m), [`coa.orbit.massRatio`](../../toolbox/+coa/+orbit/massRatio.m) |
+| Label               | Implementation                                                                                                                                                   |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `eq:pf-kepler-rate` | [`coa.frame.pulsatingFrameScales`](../../toolbox/+coa/+frame/pulsatingFrameScales.m), [`coa.orbit.massRatioFromGm`](../../toolbox/+coa/+orbit/massRatioFromGm.m) |
 
 ### 2.3 Physical and solver-scaled frame quantities
 
