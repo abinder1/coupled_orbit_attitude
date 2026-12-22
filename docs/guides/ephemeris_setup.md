@@ -1,34 +1,35 @@
 # Ephemeris truth and setup
 
 The filter demo uses ephemeris truth from the `emframe` library tracked as a Git
-submodule at `external/ephem_integrator`. This repository pins a release tag of
-the library (currently `v0.2.0`); initialize the submodule before running the
-demo. The former CR3BP-truth and fixed-scale ephemeris options were removed;
-they remain at Git tag `pre-reorganization`.
+submodule at `external/ephem_integrator`. The submodule is pinned to a commit on
+emframe's `main` (`git submodule status` shows which); initialize it before
+running the demo. The former CR3BP-truth and fixed-scale ephemeris options were
+removed; they remain at Git tag `pre-reorganization`.
 
 ## Truth and filter frame
 
 The ephemeris truth and filter use Earth–Moon barycentric pulsating rotating
 coordinates: length is scaled by the instantaneous separation, and the state
 velocity is the derivative in the fixed COA solver time, as in `emframe`. The
-CR3BP filter model uses the instantaneous Kepler rate as its time scale; that
-rate is not necessarily the actual ephemeris-frame angular velocity. The filter
-evaluates CR3BP with the DE440 mass ratio, while truth retains the ephemeris
-dynamics; model mismatch remains.
+filter model takes the separation and the frame's rotation from the ephemeris
+and keeps only the Earth's and Moon's point-mass gravity, while truth retains
+the full ephemeris dynamics; the Sun's tide is most of the mismatch that
+remains.
 
 Sensor predictions and all reported states, errors, and covariances are mapped
 at each sample time to fixed-scale rotating coordinates. The velocity map
 includes the separation-rate term. `scenario.truth_solution` itself remains in
-pulsating coordinates. The filter uses the calibrated process-noise PSDs above.
-The initial center-of-mass state is mapped numerically without a frame-rate
-velocity correction. The initial tether spin is specified dimensionally as one
-revolution per 55 minutes about the initial rotating-frame +z axis, converted
-using the fixed time scale, and adjusted for the actual initial frame rate. The
-spin is an initial condition, not a prescribed rate throughout propagation.
+pulsating coordinates. The filter uses the calibrated process-noise PSDs
+described in the [toolbox guide](toolbox.md#tether-and-simulation). The initial
+center-of-mass state is mapped numerically without a frame-rate velocity
+correction. The initial tether spin is specified dimensionally as one revolution
+per 55 minutes about the initial rotating-frame +z axis, converted using the
+fixed time scale, and adjusted for the actual initial frame rate. The spin is an
+initial condition, not a prescribed rate throughout propagation.
 
 The configured truth window starts at ET 850243598.7593319 seconds (2026-12-11
 06:45:29.576 UTC). The ephemeris force model uses all 11 supported attractors
-and solar 1PN. The filter remains CR3BP.
+and solar 1PN. The filter uses the Earth and Moon alone.
 
 In an earlier 24-hour run with the former fixed-scale option and 100 Monte Carlo
 runs, the ephemeris truth case was strongly inconsistent: whole-state ANEES rose
@@ -87,15 +88,17 @@ DE440 ASCII files are not included in either repository. Copy the tracked
 template and edit its two values to point to local files:
 
 ```powershell
-Copy-Item .\experiments\tether_filter\ephemeris-truth-config.example.json `
-          .\experiments\tether_filter\ephemeris-truth-config.json
+Copy-Item .\config\ephemeris-truth-config.example.json `
+          .\config\ephemeris-truth-config.json
 ```
 
 Set `EMFRAME_DE440_HEADER` to the DE440 header file and `EMFRAME_DE440_ASCII` to
-its coefficient-record file. The local
-`experiments/tether_filter/ephemeris-truth-config.json` is Git-ignored; do not
-commit it or the ephemeris data. If that file does not exist, the demos read the
-same two names from environment variables instead; the file wins when both are
-set. The COA unit tests use synthetic ephemerides and do not require these
-files. The ephemeris-truth demo requires DE440 coverage of its configured epoch
-and full propagation window.
+its coefficient-record file. The local `config/ephemeris-truth-config.json` is
+Git-ignored; do not commit it or the ephemeris data. Every experiment finds it
+through `coa.sim.ephemerisConfigPath()`. A copy left at the old place,
+`experiments/tether_filter/ephemeris-truth-config.json`, is no longer read: move
+it to `config/`. If that file does not exist, the demos read the same two names
+from environment variables instead; the file wins when both are set. The COA
+unit tests use synthetic ephemerides and do not require these files. The
+ephemeris-truth demo requires DE440 coverage of its configured epoch and full
+propagation window.

@@ -2,19 +2,20 @@
 
 % tetherAccelerationComparison
 %   Propagate the filter demo's ephemeris truth in pulsating coordinates, map
-%   it to fixed-scale rotating coordinates, and compare the ephemeris and
-%   CR3BP accelerations at the same states and times. CR3BP is evaluated
-%   in instantaneous Earth-Moon pulsating coordinates with DE440 mass ratio
-%   and instantaneous Kepler time scaling, then converted to dimensional
-%   rotating-coordinate acceleration. The comparison includes frame-motion
-%   terms; it is not a comparison of gravitational forces alone.
+%   it to fixed-scale rotating coordinates, and compare the ephemeris with
+%   the filter's model at the same states and times. The filter's model
+%   (coa.orbit.pulsatingEarthMoon) keeps only the Earth's and Moon's
+%   point-mass gravity, in the same moving frame, so the difference is what
+%   the filter leaves out: chiefly the Sun's tide. The accelerations are of
+%   the rotating coordinates, frame-motion terms included, not gravity alone.
 %
 %   Free-body accelerations are shown for each body, their mass-weighted
 %   tether center of mass, and body 2 relative to body 1. The truth trajectory
 %   itself still includes tether coupling.
-%   Differences are ephemeris minus CR3BP, in m/s^2. The script does not
+%   Differences are ephemeris minus filter model, in m/s^2. The script does not
 %   propagate the filter or run Monte Carlo trials. It requires the same local
-%   DE440 configuration as tetherFilterDemo.
+%   DE440 configuration as tetherFilterDemo. The figure follows plot_modes
+%   below; saved, it goes to runs/tether_filter/<timestamp>.
 
 %% Setup and ephemeris truth propagation
 
@@ -26,44 +27,54 @@ root_folder = fullfile(experiment_folder, '..', '..');
 addpath(experiment_folder);
 addpath(fullfile(root_folder, 'toolbox'));
 addpath(fullfile(root_folder, 'external', 'ephem_integrator', 'toolbox'));
-import tetherFilterDemoSupport.*
+import tetherFilterSupport.*
+
+% Each figure is "off", "show" (on screen), "save" (to file, hidden) or "both".
+options.plot_modes = struct('accelerations', "show");
+options.output_folder = coa.figures.outputFolder("tether_filter");
+coa.figures.checkModes(options.plot_modes, fieldnames(options.plot_modes));
 
 % Same truth as tetherFilterDemo, without the filter.
 config = coa.sim.ScenarioConfig();
-local_config = fullfile(experiment_folder, 'ephemeris-truth-config.json');
-ephemeris = coa.sim.loadEphemeris(config, local_config);
-initial_state = coa.sim.makeInitialEstimate(config, ephemeris);
-scenario = coa.sim.propagateScenario(initial_state, config, ephemeris);
+parameters = coa.sim.loadEphemeris(config, coa.sim.ephemerisConfigPath());
+initial_state = coa.sim.makeInitialEstimate(config, parameters);
+scenario = coa.sim.propagateScenario(initial_state, config, parameters);
 
 %% Evaluate both models along the same truth trajectory
 
 % Every other fine-grid sample forms the approximately one-minute grid.
-intervals = ceil(config.duration_s / 60);
+intervals = ceil(config.duration_s / coa.util.secondsPerMinute());
+spacing.coarse_s = config.duration_s / intervals;
+spacing.fine_s = spacing.coarse_s / 2;
 time = linspace(0, config.duration, 2 * intervals + 1);
 truth = coa.sim.reportingStates(time, deval(scenario.truth_solution, time), ...
-                                ephemeris);
+                                parameters);
 sample_count = numel(time);
-comparison = compareAccelerations(config, ephemeris, time, truth);
-fprintf('DE440 mass ratio: %.12g; initial Kepler rate: %.12g rad/s\n', ...
-        comparison.mu, comparison.kepler_rate(1));
+comparison = compareAccelerations(config, parameters, time, truth);
+fprintf('DE440 mass ratio: %.12g\n', comparison.mu);
 
 %% Summarize and plot acceleration differences
 
-% Odd samples form the 60 s grid; all samples form the 30 s grid.
+% Odd samples form the spacing.coarse_s grid; all samples form the
+% spacing.fine_s grid.
 coarse = 1:2:sample_count;
-reportComparison('Free-body', comparison.ephemeris_free, ...
-                 comparison.cr3bp_free, comparison, coarse);
-plotComparison('Free-body', comparison.ephemeris_free, ...
-               comparison.cr3bp_free, comparison, coarse, config);
+reportComparison(comparison.ephemeris_free, comparison.model_free, comparison, ...
+                 coarse, spacing);
+plotComparison(comparison.ephemeris_free, comparison.model_free, comparison, ...
+               coarse, config, options);
 
-function reportComparison(name, ephemeris, cr3bp, comparison, coarse)
-    % Print peak and time-RMS mismatch per group on the 60 s and 30 s grids.
-    % ephemeris and cr3bp are [component, group, sample] in m/s^2.
-    delta = ephemeris - cr3bp;
+function reportComparison(ephemeris, model, comparison, coarse, spacing)
+    % Print peak and time-RMS free-body mismatch per group on the coarse and
+    % fine grids, whose sample spacings in seconds are spacing.coarse_s and
+    % spacing.fine_s. ephemeris and model are [component, group, sample] in m/s^2.
+    delta = ephemeris - model;
     time = comparison.time_seconds;
-    fprintf('\n%s acceleration mismatch (ephemeris - CR3BP) [m/s^2]\n', name);
-    fprintf('%-25s %12s %12s %12s %12s\n', ...
-            'Group', 'Peak 60 s', 'Peak 30 s', 'RMS 60 s', 'RMS 30 s');
+    fprintf('\nFree-body acceleration mismatch (ephemeris - filter model) [m/s^2]\n');
+    coarse_label = sprintf('%.4g s', spacing.coarse_s);
+    fine_label = sprintf('%.4g s', spacing.fine_s);
+    fprintf('%-25s %12s %12s %12s %12s\n', 'Group', ...
+            "Peak " + coarse_label, "Peak " + fine_label, ...
+            "RMS " + coarse_label, "RMS " + fine_label);
     for group = 1:numel(comparison.labels)
         magnitude = vecnorm(reshape(delta(:, group, :), 3, []));
 
@@ -77,19 +88,25 @@ function reportComparison(name, ephemeris, cr3bp, comparison, coarse)
     end
 end
 
-function plotComparison(name, ephemeris, cr3bp, comparison, coarse, config)
-    % Plot signed components (left) and magnitudes (right) per group on the
-    % coarse grid, with dotted lines at the measurement updates.
-    time = comparison.time_seconds(coarse) / 60;
-    updates = config.measurement_times * config.time_scale / 60;
-    fig = figure('Name', name + " acceleration comparison", 'Color', 'w', ...
-                 'Position', [50, 50, 1300, 900]);
+function plotComparison(ephemeris, model, comparison, coarse, config, options)
+    % Plot free-body signed components (left) and magnitudes (right) per
+    % group on the coarse grid, with dotted lines at the measurement updates;
+    % options.plot_modes.accelerations sets the plot mode.
+    if string(options.plot_modes.accelerations) == "off"
+        return
+    end
+    time = comparison.time_seconds(coarse) / coa.util.secondsPerMinute();
+    updates = tetherFilterSupport.toMinutes(config.measurement_times, config);
+    fig = coa.figures.create(options.plot_modes.accelerations, ...
+                             'Name', 'Free-body acceleration comparison', ...
+                             'Color', 'w', 'Position', [50, 50, 1300, 900]);
+    colororder(fig, coa.figures.palette().series);
     layout = tiledlayout(fig, numel(comparison.labels), 2, ...
                          'TileSpacing', 'compact', 'Padding', 'compact');
     for group = 1:numel(comparison.labels)
         eph = reshape(ephemeris(:, group, coarse), 3, []);
-        cr = reshape(cr3bp(:, group, coarse), 3, []);
-        delta = eph - cr;
+        filter_model = reshape(model(:, group, coarse), 3, []);
+        delta = eph - filter_model;
 
         ax = nexttile(layout);
         plot(ax, time, delta');
@@ -103,17 +120,19 @@ function plotComparison(name, ephemeris, cr3bp, comparison, coarse, config)
         end
 
         ax = nexttile(layout);
-        plot(ax, time, vecnorm(eph), time, vecnorm(cr), time, vecnorm(delta));
+        plot(ax, time, vecnorm(eph), time, vecnorm(filter_model), ...
+             time, vecnorm(delta));
         hold(ax, 'on');
         xline(ax, updates, ':', 'HandleVisibility', 'off');
         grid(ax, 'on');
         title(ax, comparison.labels(group) + " magnitudes");
         ylabel(ax, 'Acceleration [m/s^2]');
         if group == 1
-            legend(ax, {'Ephemeris', 'CR3BP', 'Difference'}, 'Location', 'best');
+            legend(ax, {'Ephemeris', 'Filter model', 'Difference'}, 'Location', 'best');
         end
     end
 
     xlabel(layout, 'Time [min]');
-    title(layout, name + " rotating-coordinate accelerations");
+    title(layout, 'Free-body rotating-coordinate accelerations');
+    coa.figures.finish(fig, options, 'accelerations');
 end

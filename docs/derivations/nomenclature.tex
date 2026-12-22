@@ -75,16 +75,24 @@ Bars denote fixed-scaled solver units ($\bar L=L/L_*$, $\bar n=T_*n$, \dots);
     solver & Moon relative to Earth and its derivatives \\
     $C$ & \texttt{emframe.orbit.earthMoonBasis} & -- &
     Rotating-to-inertial axes \\
-    $\omega$ & \texttt{emframe.orbit.earthMoonFrameKinematics} & rad
-    per time & Frame angular velocity \\
+    $\omega,\dot\omega$ & \texttt{frame.angular\_velocity},
+    \texttt{frame.angular\_accel} & rad per time, per time$^2$ & Frame
+    angular velocity and acceleration \\
     $L,\dot L,\ddot L$ & \texttt{frame.separation},
     \texttt{separation\_rate}, \texttt{separation\_accel} & solver &
     Earth--Moon separation and derivatives \\
     $\mu$ & \texttt{mu} & -- & $GM_M/(GM_E+GM_M)$ from
     \texttt{force.moon\_gm}, \texttt{earth\_gm} \\
     $n,\dot n$ & \texttt{frame.rate}, \texttt{frame.rate\_dot} & per
-    time & Instantaneous Kepler rate \\
+    time & Instantaneous Kepler rate; $n^2$ scales gravity \\
     $\lambda$, $u$ & -- & --, -- & Kepler-scaled time; $u=\rho'=v/n$ \\
+    $a_{\mathrm g}$ & \texttt{frame.rate\^{}2 * gravity}
+    (\texttt{coa.orbit.pulsatingEarthMoon}) &
+    solver & Earth and Moon gravity on $\rho$, per separation \\
+    $a_{\mathrm{EM}}$ & \texttt{coa.orbit.pulsatingEarthMoon} & solver &
+    Exact Earth--Moon point-mass $\ddot\rho$, the filter's model \\
+    $\Omega_s$ & \texttt{spin} (\texttt{FilterRhsTest}) & rad per time &
+    Inertial tether spin $d_I\times\dot d_I/D^2$ \\
     $J_*$ & \texttt{coa.frame.pulsatingThreeBodyJacobian} & -- &
     Pulsating-to-fixed-scale state map, $y=J_*x$ \\
     $y$ & \texttt{coa.sim.reportingStates} output & solver &
@@ -95,13 +103,20 @@ Bars denote fixed-scaled solver units ($\bar L=L/L_*$, $\bar n=T_*n$, \dots);
     solver & $\rho_2-\rho_1$, $v_2-v_1$ \\
     $\ell$, $e$ & \texttt{pulsating\_length}, \texttt{direction} &
     --, -- & Pulsating tether length and unit direction \\
-    $D,\dot D$ & \texttt{length}, \texttt{length\_rate}
+    $D,\dot D$ & \texttt{tether\_length}, \texttt{tether\_rate}
     (\texttt{radialTarget}) & solver & Dimensional tether length and rate \\
+    $D_0,\dot D_0$ & \texttt{tether.length}, \texttt{length\_rate}
+    (\texttt{coa.tether.initialState}) & solver & Initial tether length and
+    rate \\
+    $\omega_s$, $\hat d$ & \texttt{tether.spin\_rate}, \texttt{direction}
+    (\texttt{coa.tether.initialState}) & solver, -- & Initial inertial spin
+    about $e_z$; unit vector from the COM toward body 1 \\
     $D_{\mathrm{ref}}$ & \texttt{reference.length}, \texttt{rate},
     \texttt{acceleration} & solver & Reference tether length history \\
     $k$, $c$ & \texttt{config.spring\_damper.stiffness},
-    \texttt{damping} & s$^{-2}$, s$^{-1}$ & Spring-damper gains \\
-    $g$ & -- (\texttt{coa.tether.correction}) & solver & Pulsating
+    \texttt{damping}; \texttt{reference.stiffness}, \texttt{damping} &
+    s$^{-2}$, s$^{-1}$ & Spring-damper gains \\
+    $g$ & -- (\texttt{coa.tether.pulsatingTetherAccel}) & solver & Pulsating
     radial target $\ddot\ell_{\mathrm{des}}$ \\
     $T$ & \texttt{tension} & solver & Signed relative tether acceleration \\
     $\mathcal A_{12},\mathcal B_{12}$ & \texttt{da\_dp},
@@ -114,6 +129,27 @@ Bars denote fixed-scaled solver units ($\bar L=L/L_*$, $\bar n=T_*n$, \dots);
     \texttt{common\_acceleration\_psd} & solver & Process-noise PSDs \\
     $W_*$ & \texttt{coa.filter.processNoise} & solver & Fixed-scale
     diffusion $GQG^{\mathsf T}$ \\
+    $\sigma_\perp$ & -- & solver & One-sigma sideways error of the relative
+    position \\
+    $\dot\ell,\dot e$ & \texttt{length\_rate}, \texttt{direction\_rate} &
+    per $\tau$ & Rates of the pulsating tether length and direction \\
+    $\Pi$ & \texttt{transverse} & -- & Projector across the tether,
+    $I_3-ee^{\mathsf T}$ \\
+    $\mathcal R(\theta)$, $\theta$ & \texttt{turn}
+    (\texttt{tetherErrors.turnedTether}) & --, rad & Rotation of the tether by
+    the direction error; $\theta=e\times\delta e$ \\
+    $\delta$ & -- & solver & First-order error $[\delta d;\delta w]$ of the
+    relative state, truth minus estimate \\
+    $\delta\ell,\delta e,\delta\dot\ell,\delta\dot e$ &
+    \texttt{to\_length}, \texttt{to\_direction}, \texttt{to\_length\_rate},
+    \texttt{to\_direction\_rate}, each times $\delta$ & solver & Errors of the
+    tether coordinates \\
+    $b$, $B_i$ & \texttt{forms(:, :, i)} for $B_i$ & solver & Second-order
+    displacement of $[d;w]$; $b_i=\delta^{\mathsf T}B_i\delta$ \\
+    $P_d$ & \texttt{relative\_covariance} & solver & Covariance of $[d;w]$ \\
+    $G_b$, $G_\eta$ & \texttt{to\_bodies} & -- & Splits $b$ between
+    bodies 1 and 2 by
+    mass \\
     $z$, $h$, $H$, $R$ & \texttt{observation},
     \texttt{measurement\_model} & mixed & Measurement, model,
     Jacobian, noise covariance \\
@@ -181,7 +217,6 @@ Bars denote fixed-scaled solver units ($\bar L=L/L_*$, $\bar n=T_*n$, \dots);
     $P_K$ & \texttt{period} & Kepler time & Corrected CR3BP halo period \\
     $N$, $m$ & \texttt{revolutions}, \texttt{per\_revolution} & -- &
     Padded revolutions and patches per revolution \\
-    \bottomrule
   \end{longtable}
 }
 

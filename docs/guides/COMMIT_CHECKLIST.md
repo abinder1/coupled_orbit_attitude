@@ -4,12 +4,8 @@ Use this as a quick pre-flight list before committing.
 
 ## Automated (when hooks are installed)
 
-- `pre-commit`: the coding-standards hooks on staged files
-- `commit-msg`: gitlint on the commit message
-- `pre-push`: `./check.sh` (every commit hook on every file, then
-  `buildtool clean test`)
-
-[`HOOKS.md`](HOOKS.md) lists what each hook checks.
+The git hooks check every commit, commit message and push;
+[`HOOKS.md`](HOOKS.md) lists what each one checks.
 
 ## Manual checks
 
@@ -20,22 +16,16 @@ Use this as a quick pre-flight list before committing.
 
 ## One-time setup (per clone)
 
-```powershell
-pwsh scripts/install_git_hooks.ps1
-py -m pip install --user pre-commit
-py -m pre_commit run --all-files
-```
+Install the hooks as [`HOOKS.md`](HOOKS.md) describes.
 
 ## Run checks manually (optional)
 
-```powershell
-pwsh -Command "matlab -batch \"buildtool('check')\""
-pwsh -Command "matlab -batch \"buildtool('test')\""
-```
-
-## Emergency bypass
+The Code Analyzer, the tests not tagged `Slow`, and every test from a clean
+build; [`CLAUDE.md`](../../CLAUDE.md#build-and-test) says which tests a commit
+needs.
 
 ```powershell
-git commit -m "..." --no-verify
-git push --no-verify
+matlab -batch "buildtool check"
+matlab -batch "buildtool quick"
+matlab -batch "buildtool clean test"
 ```

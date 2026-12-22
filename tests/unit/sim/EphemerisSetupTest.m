@@ -1,48 +1,48 @@
 % Copyright (c) 2026 Andrew Binder
 
-classdef EphemerisSetupTest < matlab.unittest.TestCase
-    % Tests for coa.sim.loadEphemeris and coa.sim.prepareEphemeris.
-    methods (TestMethodSetup)
-
-        function addDependencyPaths(tc)
-            % Put the code under test on the path for this class.
-            root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
-            original_path = path;
-            addpath(fullfile(root, 'toolbox'));
-            addpath(fullfile(root, 'tests', 'support'));
-            addpath(fullfile(root, 'external', 'ephem_integrator', 'toolbox'));
-            addpath(fullfile(root, 'external', 'ephem_integrator', 'tests', 'support'));
-            tc.addTeardown(@path, original_path);
-        end
-
-    end
-
+classdef (SharedTestFixtures = {TestPathFixture}) ...
+        EphemerisSetupTest < matlab.unittest.TestCase
+    % Tests for coa.sim.loadEphemeris, coa.sim.prepareEphemeris and
+    % coa.sim.ephemerisConfigPath.
     methods (Test)
 
+        function configPathSitsBesideItsTrackedExample(tc)
+            % The local DE440 config is config/ephemeris-truth-config.json,
+            % in the folder of the tracked example it is copied from.
+            config_path = coa.sim.ephemerisConfigPath();
+            [folder, name, extension] = fileparts(config_path);
+
+            tc.verifyEqual(name + extension, "ephemeris-truth-config.json");
+            tc.verifyTrue(isfile(fullfile(folder, ...
+                                          "ephemeris-truth-config.example.json")));
+        end
+
         function preparesScaledDefaultForceFromDeConstants(tc)
-            % Check that it prepares scaled default force from DE constants.
+            % prepareEphemeris must match emframe.prepareScaledDynamics with the
+            % fixture's force model, cover only [0, duration], and raise
+            % MissingDeConstant when a DE constant is dropped.
             import coa.sim.ScenarioConfig
             import coa.sim.prepareEphemeris
 
             fixture = peerFixtureInputs();
             data = addDeConstants(fixture);
-            config = ScenarioConfig('ephemeris_start_et', 0, 'duration_s', 86400, ...
-                                    'length_scale', 384400, ...
-                                    'time_scale', 375190.258892627);
+            config = ScenarioConfig('ephemeris_start_et', 0, ...
+                                    'duration_s', coa.util.secondsPerDay());
             parameters = prepareEphemeris(config, data);
             force = emframe.makeForceModel(fixture.constants);
             scales = struct('length', config.length_scale, 'time', config.time_scale);
-            reference = emframe.prepareScaledDynamics(data, [0, 86400], force, scales);
+            reference = emframe.prepareScaledDynamics(data, [0, config.duration_s], ...
+                                                      force, scales);
             tau = 0.1;
-            state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
+            state = testInputs.cislunarState();
             actual = emframe.dynamics.embRotating(tau, state, parameters);
             expected = emframe.dynamics.embRotating(tau, state, reference);
 
-            tc.verifyEqual(actual, expected, 'RelTol', 1e-12, 'AbsTol', 1e-12);
+            tc.verifyEqual(actual, expected, 'RelTol', 1e-12);
             tc.verifyError(@() parameters.ephemeris.moon(-0.01), ...
                            'emframe:de440:prepareScalar:PreparedOutOfCoverage');
-            tc.verifyError(@() parameters.ephemeris.moon(86400 / config.time_scale + ...
-                                                         1e-6), ...
+            end_tau = config.duration_s / config.time_scale;
+            tc.verifyError(@() parameters.ephemeris.moon(end_tau + 1e-6), ...
                            'emframe:de440:prepareScalar:PreparedOutOfCoverage');
 
             data.constant_names = data.constant_names(2:end);
@@ -59,9 +59,7 @@ classdef EphemerisSetupTest < matlab.unittest.TestCase
 
             data = addDeConstants(peerFixtureInputs());
             config = ScenarioConfig('ephemeris_start_et', 43200.1, ...
-                                    'duration_s', 3600.1, ...
-                                    'length_scale', 384400, ...
-                                    'time_scale', 375190.258892627);
+                                    'duration_s', 3600.1);
             start = config.ephemeris_start_et;
 
             tc.assertLessThan((start + config.duration_s) - start, config.duration_s);
@@ -94,15 +92,16 @@ classdef EphemerisSetupTest < matlab.unittest.TestCase
                         "    assert(strcmp(ascii, stored.ascii));", ...
                         "    data = stored.data;", ...
                         "end"], fullfile(reader_folder, 'readAscii.m'));
-            addpath(folder.Folder);
+            tc.applyFixture(matlab.unittest.fixtures.PathFixture(folder.Folder));
             config_path = fullfile(folder.Folder, 'config.json');
             writelines(jsonencode(struct('EMFRAME_DE440_HEADER', header, ...
                                          'EMFRAME_DE440_ASCII', ascii)), config_path);
-            config = ScenarioConfig('ephemeris_start_et', 0, 'duration_s', 86400);
+            config = ScenarioConfig('ephemeris_start_et', 0, ...
+                                    'duration_s', coa.util.secondsPerDay());
 
             parameters = loadEphemeris(config, config_path);
             reference = prepareEphemeris(config, data);
-            state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
+            state = testInputs.cislunarState();
 
             tc.verifyEqual(emframe.dynamics.embRotating(0.1, state, parameters), ...
                            emframe.dynamics.embRotating(0.1, state, reference));
@@ -120,7 +119,8 @@ function data = addDeConstants(fixture)
     au = 149597870.7;
     data.constant_names = {'GMS', 'GM1', 'GM2', 'GMB', 'GM4', 'GM5', ...
                            'GM6', 'GM7', 'GM8', 'GM9', 'AU', 'EMRAT'};
-    data.constant_values = [combined_gm * 86400^2 / au^3, au, gm(4) / gm(5)];
+    day = coa.util.secondsPerDay();
+    data.constant_values = [combined_gm * day^2 / au^3, au, gm(4) / gm(5)];
 end
 
 function clearDe440Environment(tc)

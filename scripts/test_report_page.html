@@ -2,6 +2,8 @@
 <html lang="en"><head><meta charset="utf-8">
 <title>Test and coverage report</title>
 <style>
+/* The status colors are defined only here; the script's coverage bars use
+   them through var(--pass), var(--skip) and var(--fail). */
 :root { --pass:#2e7d32; --fail:#c62828; --skip:#ef6c00; --bg:#fafafa;
         --line:#e0e0e0; --muted:#666; }
 * { box-sizing:border-box; }
@@ -60,12 +62,24 @@ pre.detail { margin:0; padding:8px 12px; background:#fff3f3; color:#7a1010;
 <button id="tab-cov">Code coverage</button></nav>
 <main id="view"></main>
 <script>
+/* Page state. html_report.py fills in the results and the watch flag;
+   in watch mode the results are replaced as new ones arrive. */
 let DATA = __DATA__;
 const WATCH = __WATCH__;
 let currentFile;
 const view = document.getElementById('view');
 const sortState = {};
 
+/* Coverage bands: a file at or above GOOD_COVERAGE draws green, at or above
+   FAIR_COVERAGE orange, below it red (fractions of executable lines run). */
+const GOOD_COVERAGE = 0.9;
+const FAIR_COVERAGE = 0.75;
+const SLOWEST_SHOWN = 10;      // rows in the "Slowest tests" table
+const POLL_INTERVAL_MS = 2000; // how often watch mode rereads report_data.js
+
+/* Small builders shared by both tabs. el(tag, attrs, ...children) makes a
+   DOM node: "class" sets the class, "on..." attributes add listeners, and
+   string children become text nodes (so no result text is parsed as HTML). */
 function el(tag, attrs, ...children) {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(attrs || {})) {
@@ -80,8 +94,8 @@ function el(tag, attrs, ...children) {
   return node;
 }
 const pct = value => (100 * value).toFixed(1) + '%';
-const color = rate => rate >= 0.9 ? '#2e7d32' : rate >= 0.75 ? '#ef6c00'
-                                                             : '#c62828';
+const color = rate => rate >= GOOD_COVERAGE ? 'var(--pass)'
+  : rate >= FAIR_COVERAGE ? 'var(--skip)' : 'var(--fail)';
 function card(value, label) {
   return el('div', {class: 'card'}, el('b', {}, value), el('span', {}, label));
 }
@@ -96,9 +110,12 @@ function bar(rate) {
     `width:${100 * rate}%;background:${color(rate)}`}));
 }
 
+/* Unit tests tab: summary cards, a text and status filter over the suites
+   (a suite with a failure, or any active filter, opens expanded), and the
+   slowest tests. */
 function renderTests() {
   const suites = DATA.tests;
-  if (!suites) return el('p', {}, 'No test-results.xml found. Run buildtool test.');
+  if (!suites) return el('p', {}, 'No test-results.xml found. Run buildtool clean test.');
   const all = suites.flatMap(s => s.cases.map(c => ({...c, suite: s.name})));
   const count = status => all.filter(c => c.status === status).length;
   const bad = count('failed') + count('error');
@@ -145,7 +162,8 @@ function renderTests() {
     }
     if (!list.children.length) list.append(el('p', {class: 'muted'}, 'No matches.'));
   }
-  const slowest = [...all].sort((a, b) => b.time - a.time).slice(0, 10);
+  const slowest = [...all].sort((a, b) => b.time - a.time)
+    .slice(0, SLOWEST_SHOWN);
   slow.append(el('table', {}, slowest.map(c => el('tr', {},
     el('td', {}, c.suite), el('td', {}, c.name),
     el('td', {}, c.time.toFixed(3) + ' s')))));
@@ -155,9 +173,12 @@ function renderTests() {
   return root;
 }
 
+/* Code coverage tab: summary cards and a table of files, sortable by any
+   column (clicking the sorted column again reverses it); clicking a file
+   opens its source. */
 function renderCoverage(selected) {
   const files = DATA.coverage;
-  if (!files) return el('p', {}, 'No coverage.xml found. Run buildtool test.');
+  if (!files) return el('p', {}, 'No coverage.xml found. Run buildtool clean test.');
   if (selected !== undefined) return renderSource(files[selected]);
   const stats = files.map(fileStats);
   const covered = stats.reduce((a, s) => a + s.covered, 0);
@@ -195,6 +216,8 @@ function renderCoverage(selected) {
   return root;
 }
 
+/* One file's source, each executable line shaded by whether the tests ran
+   it and labelled with its hit count. */
 function renderSource(file) {
   const stats = fileStats(file);
   const root = el('div');
@@ -218,6 +241,8 @@ function renderSource(file) {
   return root;
 }
 
+/* Tab switching. show() redraws the current tab; on the coverage tab,
+   file is the index of the file whose source to show (undefined: the list). */
 let current = 'tests';
 function show(file) {
   currentFile = file;
@@ -236,11 +261,12 @@ function updateMeta() {
 updateMeta();
 show();
 
-// In watch mode, reload report_data.js (a script tag works over file://)
-// and redraw in place when the results change.
+/* Watch mode: reload report_data.js (a script tag works over file://, where
+   fetch does not) and redraw in place when the results change, staying on
+   the open file while it still exists. */
 function poll() {
   const script = document.createElement('script');
-  const next = () => { script.remove(); setTimeout(poll, 2000); };
+  const next = () => { script.remove(); setTimeout(poll, POLL_INTERVAL_MS); };
   script.src = 'report_data.js?' + Date.now();
   script.onload = () => {
     const fresh = window.REPORT_DATA;

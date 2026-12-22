@@ -13,7 +13,26 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd \"$CLAUDE_PROJECT_DIR\" || exit 0; if command -v pre-commit >/dev/null; then pre-commit install --hook-type pre-commit --hook-type commit-msg --hook-type pre-push >/dev/null 2>&1; pre-commit install-hooks >/dev/null 2>&1; else echo 'note: pre-commit is not installed, so edits and commits are not checked (pip install pre-commit)'; fi; echo 'Coding standards (abinder1/coding-standards): load the coding-standards skill before writing code; its Lessons are binding. pre-commit checks every Edit, Write and commit: ruff, mypy, MISS_HIT, codespell and lessons_check on code (fix what they report on lines you changed), mdformat and rumdl on Markdown, tex-fmt on LaTeX (80 columns); a formatter that rewrote a file means re-read it. Offer Andrew #lesson tags after each finished piece of work and at the end of the session (TAGS.md).'"
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" || exit 0; if [ -f .claude/session_start.sh ]; then . .claude/session_start.sh; else echo 'WARNING: NO COMMIT CHECKS THIS SESSION. .claude/session_start.sh is missing, so pre-commit was not set up; tell Andrew (run the coding-standards installer on this repo)'; fi  # coding-standards: set up pre-commit and the test tools (the script says how)",
+            "timeout": 600
+          }
+        ]
+      },
+      {
+        "matcher": "startup|resume|clear",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" || exit 0; if command -v mgraph >/dev/null && command -v graphify >/dev/null; then mgraph update --background . >/dev/null 2>&1; echo 'Code graph (abinder1/mgraph): graphify-out/graph.json maps the functions and classes in this repo and the calls between them; it is rebuilding in the background (log: graphify-out/mgraph.log). Ask it before Grep, Glob or Read: `graphify def|callers|callees|outline|tests NAME` prints file:line; `graphify query \"question\"`, `graphify explain NAME` and `graphify path A B` orient. Follow Ask the code graph first in the coding-standards skill, and put it in every subagent prompt.'; else echo 'WARNING: NO CODE GRAPH THIS SESSION. mgraph or graphify is not on PATH, so Claude falls back to grepping and reading whole files, at many times the tokens. Tell Andrew. Install both once: `pipx install --include-deps <path to the abinder1/mgraph clone>` (its README), then start a new session.'; fi  # coding-standards: the code graph (mgraph)"
+          }
+        ]
+      },
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" || exit 0; command -v mgraph >/dev/null || exit 0; mgraph nudge compact || exit 0  # coding-standards: restate the code graph after compaction"
           }
         ]
       }
@@ -24,7 +43,36 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd \"$CLAUDE_PROJECT_DIR\" || exit 0; command -v pre-commit >/dev/null || exit 0; P=python3; command -v python3 >/dev/null || P=python; file=$($P -c 'import json, os, sys; path = json.load(sys.stdin).get(\"tool_input\", {}).get(\"file_path\", \"\"); print(os.path.relpath(path) if path else \"\")'); [ -f \"$file\" ] || exit 0; case \"$file\" in ../*) exit 0;; esac; pre-commit run --files \"$file\" >&2 || exit 2  # coding-standards: every hook on the edited file"
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" || exit 0; command -v pre-commit >/dev/null || exit 0; P=python3; command -v python3 >/dev/null || P=python; file=$($P -c 'import json, os, sys; path = json.load(sys.stdin).get(\"tool_input\", {}).get(\"file_path\", \"\"); print(os.path.relpath(path) if path else \"\")'); [ -f \"$file\" ] || exit 0; case \"$file\" in ../*) exit 0;; esac; SKIP=commit-checks,gitleaks,pin-check pre-commit run --files \"$file\" >&2 || exit 2  # coding-standards: every file hook on the edited file; the whole-commit ones wait for the commit"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Grep",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" || exit 0; command -v mgraph >/dev/null || exit 0; mgraph nudge search --strict || exit 0  # coding-standards: ask the code graph before searching"
+          }
+        ]
+      },
+      {
+        "matcher": "Read|Glob",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" || exit 0; command -v mgraph >/dev/null || exit 0; mgraph nudge read --strict || exit 0  # coding-standards: ask the code graph before reading"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" || exit 0; command -v mgraph >/dev/null || exit 0; mgraph guard  # coding-standards: block graphify commands that wipe an mgraph graph"
           }
         ]
       }

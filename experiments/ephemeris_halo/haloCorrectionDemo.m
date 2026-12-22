@@ -5,6 +5,7 @@ function result = haloCorrectionDemo()
     %   result = haloCorrectionDemo() corrects and propagates the configured
     %   halo seed for both mass ratios, plots their residual histories and
     %   full-period orbits, and returns both correction results.
+    %   Figures follow plot_modes below; saved ones go to runs/ephemeris_halo/.
     %   Clears its local workspace and command window and closes open figures.
     clear;
     clc;
@@ -14,14 +15,18 @@ function result = haloCorrectionDemo()
     root_folder = fileparts(fileparts(experiment_folder));
     addpath(fullfile(root_folder, 'toolbox'));
 
+    % Each figure is "off", "show" (on screen), "save" (to file, hidden) or "both".
+    options.plot_modes = struct('comparison', "show");
+    options.output_folder = coa.figures.outputFolder("ephemeris_halo");
+    coa.figures.checkModes(options.plot_modes, fieldnames(options.plot_modes));
+
     config = coa.sim.ScenarioConfig();
     % JPL's published Earth-Moon mass ratio, and the one from the DE440 GMs
     % (km^3/s^2) that the ephemeris dynamics use.
-    mu_jpl = 0.012150585609624;
-    earth_gm = 398600.435507;
-    moon_gm = 4902.800118;
-    mu_de440 = moon_gm / (earth_gm + moon_gm);
-    period_guess = 2.78261469;
+    mu_jpl = coa.orbit.jplMassRatio();
+    de440_gm = struct('earth_gm', 398600.435507, 'moon_gm', 4902.800118);
+    mu_de440 = coa.orbit.massRatioFromGm(de440_gm);
+    period_guess = config.halo_period;
     solver_options = odeset('AbsTol', 1e-13, 'RelTol', 1e-13);
     jpl = correctAndPropagate(config.halo_state, period_guess, mu_jpl, ...
                               solver_options);
@@ -31,10 +36,50 @@ function result = haloCorrectionDemo()
     reportCase('JPL', jpl);
     reportCase('DE440', de440);
 
-    jpl_color = [0.000, 0.447, 0.698];
-    de440_color = [0.835, 0.369, 0.000];
-    figure('Name', 'CR3BP halo correction: JPL vs. DE440', 'Color', 'w');
-    layout = tiledlayout(1, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
+    plotComparison(jpl, de440, mu_jpl, options);
+
+    result = struct('jpl', jpl, 'de440', de440);
+end
+
+function case_result = correctAndPropagate(guess, period_guess, mu, solver_options)
+    % Correct the seed at one mass ratio and propagate one full period to measure the
+    % return error.
+    [state_0, period, info] = ...
+        coa.orbit.correctHalo(guess, period_guess, mu);
+    rhs = @(time, state) [state(4:6); coa.orbit.cr3bp(state, mu)];
+    solution = ode113(rhs, [0, period], state_0, solver_options);
+    sample_times = linspace(0, period, 1000);
+    orbit = deval(solution, sample_times);
+    return_error = norm(orbit(:, end) - state_0, Inf);
+    case_result = struct('mu', mu, 'state_0', state_0, 'period', period, ...
+                         'info', info, 'return_error', return_error, ...
+                         'orbit', orbit, 'sample_times', sample_times);
+end
+
+function reportCase(label, case_result)
+    % Print one mass ratio's correction summary.
+    fprintf([ ...
+             '%s mu = %.12f, period = %.12f, iterations = %d, ' ...
+             'symmetry residual = %.3e, return error = %.3e\n'], ...
+            label, case_result.mu, case_result.period, ...
+            case_result.info.iterations, case_result.info.final_residual, ...
+            case_result.return_error);
+end
+
+function plotComparison(jpl, de440, mu_jpl, options)
+    % PLOTCOMPARISON Plot both cases' residual histories and corrected orbits.
+    % jpl and de440 are correctAndPropagate results; mu_jpl places the
+    % reference Earth and Moon markers.
+    if string(options.plot_modes.comparison) == "off"
+        return
+    end
+    series = coa.figures.palette().series;
+    jpl_color = series(1, :);
+    de440_color = series(2, :);
+    fig = coa.figures.create(options.plot_modes.comparison, ...
+                             'Name', 'CR3BP halo correction: JPL vs. DE440', ...
+                             'Color', 'w');
+    layout = tiledlayout(fig, 1, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
 
     residual_axes = nexttile(layout);
     hold(residual_axes, 'on');
@@ -44,6 +89,8 @@ function result = haloCorrectionDemo()
     semilogy(residual_axes, 0:de440.info.iterations, ...
              max(de440.info.residual_history, realmin), '-s', ...
              'Color', de440_color, 'LineWidth', 1.4, 'DisplayName', 'DE440 mu');
+    % hold on keeps the axes linear, even for semilogy.
+    set(residual_axes, 'YScale', 'log');
     grid(residual_axes, 'on');
     xlabel(residual_axes, 'Newton iteration');
     ylabel(residual_axes, 'Symmetry residual, infinity norm');
@@ -79,31 +126,5 @@ function result = haloCorrectionDemo()
     title(orbit_axes, 'Corrected full-period orbits');
     legend(orbit_axes, 'Location', 'best');
     title(layout, 'Halo correction at JPL and DE440 mu values');
-
-    result = struct('jpl', jpl, 'de440', de440);
-end
-
-function case_result = correctAndPropagate(guess, period_guess, mu, solver_options)
-    % Correct the seed at one mass ratio and propagate one full period to measure the
-    % return error.
-    [state_0, period, info] = ...
-        coa.orbit.correctHalo(guess, period_guess, mu);
-    rhs = @(time, state) [state(4:6); coa.orbit.cr3bp(state, mu)];
-    solution = ode113(rhs, [0, period], state_0, solver_options);
-    sample_times = linspace(0, period, 1000);
-    orbit = deval(solution, sample_times);
-    return_error = norm(orbit(:, end) - state_0, Inf);
-    case_result = struct('mu', mu, 'state_0', state_0, 'period', period, ...
-                         'info', info, 'return_error', return_error, ...
-                         'orbit', orbit, 'sample_times', sample_times);
-end
-
-function reportCase(label, case_result)
-    % Print one mass ratio's correction summary.
-    fprintf([ ...
-             '%s mu = %.12f, period = %.12f, iterations = %d, ' ...
-             'symmetry residual = %.3e, return error = %.3e\n'], ...
-            label, case_result.mu, case_result.period, ...
-            case_result.info.iterations, case_result.info.final_residual, ...
-            case_result.return_error);
+    coa.figures.finish(fig, options, 'comparison');
 end

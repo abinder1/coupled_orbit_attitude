@@ -42,7 +42,7 @@ Three-Body System:\\ A Method Comparison and a Full Account of the Run}
   the transient ($\le$104 dynamics evaluations, $2\times10^{-7}\sigma$),
   and the covariance form with \texttt{ode45} in steady state is 20--70
   times cheaper than any implicit-solver run at equal or better accuracy.
-  These two are now the defaults of \texttt{coa.filter.kalmanBucyFilter}.
+  These two are now the defaults of \texttt{coa.filter.kalmanBucy.runFilter}.
   The linear-fractional form must not be paired with an implicit solver in
   the transient (errors up to $2.7\times10^{3}\sigma$), Euler--Maruyama
   cannot pass the transient at all and in steady state runs ahead of the
@@ -102,7 +102,7 @@ joined by the critically damped spring-damper tether model of
 \texttt{coa.tether.threeBodyRhs}; body~3, a free payload, is placed to
 meet body~2 at the end of a 30\,min run (\texttt{tetherFilterDemo}'s
 rendezvous geometry about the $L_1$ halo state). Process noise is the
-calibrated acceleration PSD of \texttt{coa.sim.ScenarioConfig}
+calibrated acceleration PSD of \texttt{kalmanBucySupport.demoOptions}
 (body~3: $q = 2.986\times10^{-6}$\,m$^2$/s$^3$). The state has 18
 components, positions then velocities of the three bodies. Truth and
 filter use the same model, so any inconsistency is a filter or
@@ -155,7 +155,7 @@ $|\tilde{\bm z}|$ reaches $2.1\times10^{8}$\,m\,s while the truth drifts
     \bottomrule
 \end{longtable}}
 
-The ODE forms run in \texttt{coa.filter.kalmanBucyFilter}: a transient
+The ODE forms run in \texttt{coa.filter.kalmanBucy.runFilter}: a transient
 phase in the chosen form and solver until
 $\lambda_{\max}(\Hm\Pm\Hm^\top\Rm^{-1})$ falls to 1\,s$^{-1}$ (a terminal
 event), then a steady phase. The solver restarts at every 1\,s record
@@ -624,11 +624,11 @@ Implementation effort, from the toolbox: the covariance and information
 right-hand sides are about 40 lines each, the square-root and
 linear-fractional forms need extra restart logic (repacking at each
 breakpoint), and the fixed-step methods need their own step grid and
-record quadrature (\texttt{+internal/kalmanBucyStepGrid}).
+record quadrature (\texttt{+internal/stepGrid}).
 
 \section{Defaults, recommendations and open items}
 \label{sec:defaults}
-\paragraph{Defaults} \orig. \texttt{coa.filter.kalmanBucyFilter} now
+\paragraph{Defaults} \orig. \texttt{coa.filter.kalmanBucy.runFilter} now
 defaults to the information form with \texttt{ode45} for the transient and
 the covariance form with \texttt{ode45} after, switching at
 $\lambda_{\max}=1$\,s$^{-1}$, with MaxStep and breakpoints at the record
@@ -664,7 +664,7 @@ R2024a or later:
 
 \noindent Output goes to \texttt{runs/kalmanBucyDemo/<timestamp>/}. The
 figures here are copies from \texttt{runs/kalmanBucyDemo/20261210\_202033}.
-Unit tests: \texttt{tests/unit/filter/KalmanBucyTest.m}.
+Unit tests: \texttt{tests/unit/filter/KalmanBucy*Test.m}.
 
 \printbibliography
 \end{document}

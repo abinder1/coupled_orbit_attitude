@@ -1,21 +1,9 @@
 % Copyright (c) 2026 Andrew Binder
 
-classdef QuasiHaloReferenceTest < matlab.unittest.TestCase
+classdef (SharedTestFixtures = {TestPathFixture}) ...
+        QuasiHaloReferenceTest < matlab.unittest.TestCase
     % Tests for coa.sim.quasiHaloReference on a two-segment quasi-halo built
     % from the circular fixture (numerical; no derivation equation).
-    methods (TestMethodSetup)
-
-        function addDependencyPaths(tc)
-            % Put the code under test on the path for this class.
-            root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
-            original_path = path;
-            addpath(fullfile(root, 'toolbox'), fullfile(root, 'tests', 'support'), ...
-                    fullfile(root, 'external', 'ephem_integrator', 'toolbox'));
-            tc.addTeardown(@path, original_path);
-        end
-
-    end
-
     methods (Test)
 
         function referenceFollowsTheSegmentContainingEachTime(tc)
@@ -58,7 +46,7 @@ function [halo, config, parameters, segment_1, segment_2] = twoSegmentHalo()
 
     % Two segments of one propagation, with the second start nudged by the
     % defect so the patch shows as a jump.
-    [parameters, ~] = circularEphemerisInputs();
+    [parameters, ~] = testInputs.circularEphemerisInputs();
     rhs = @(time, state) emframe.dynamics.pulsatingRotating(time, state, parameters);
     ode_options = odeset('RelTol', 1e-13, 'AbsTol', 1e-13);
     segment_1 = ode113(rhs, [0, 0.2], [0.83; 0; 0.12; 0; 0.24; 0], ode_options);

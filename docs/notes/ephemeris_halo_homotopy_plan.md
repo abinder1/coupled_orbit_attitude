@@ -51,6 +51,9 @@ path than the old plan's, and it reuses code the filter already tests. The cost
 is that f_C now depends on τ, so the epoch partial is nonzero at ε = 0. D3
 handles that.
 
+The tether filter has since moved to `coa.orbit.pulsatingEarthMoon`; f_C stays
+`coa.orbit.pulsatingCr3bp`, where the CR3BP halo is an exact trajectory.
+
 Under D3, emframe evaluates A_P analytically at fixed epoch, including the solar
 1PN terms. The segment integrates the STM and epsilon sensitivity and computes
 the start-epoch partial as f_f − Φ f_0. These formulas are analytic; their
@@ -62,19 +65,19 @@ ______________________________________________________________________
 
 ## 1. What changed since the old plan
 
-| Old plan says                                                                                                      | Now                                                                                                                                                                                                                                           |
-| ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ephem_integrator` functions `pulsatingRotatingDerivative`, `+interp/prepareScalarDe440`, `prepareDe440BodyStates` | Namespace `emframe`: `emframe.dynamics.pulsatingRotating`, `emframe.de440.prepareScalar`, `emframe.de440.prepareBodyStates`, `emframe.de440.prepareDynamicsEphemeris`                                                                         |
-| Plumbing missing: coa → emframe dependency, DE440 paths                                                            | Done. The submodule is at `external/ephem_integrator`, and `buildfile` adds it to the path. DE440 is read through `emframe.de440.load(config_path)` with a JSON config (see `experiments/tether_filter/ephemeris-truth-config.example.json`). |
-| "Freeze and pin the submodule" step                                                                                | Normal submodule pin; emframe v0.4.0 supplies the analytic state Jacobian                                                                                                                                                                     |
-| Moon at nd = 3 is the evaluator's cap                                                                              | Still true; the state Jacobian and epoch identity need no higher time derivatives                                                                                                                                                             |
-| `examples/ephemerisHaloHomotopy.m`                                                                                 | coa has no `examples/`. Experiments live in `experiments/<topic>/`, with support packages `+<topic>Support/`, and outputs go to the git-ignored `runs/`.                                                                                      |
-| τ₁ = 0 at the start epoch                                                                                          | `prepareScaledDynamics` puts τ = 0 at `window(1)`. With a margin before ET₀, τ₁ = (ET₀ − window(1))/T\*.                                                                                                                                      |
-| f_C autonomous in τ                                                                                                | D2: the Kepler-rate model the filter already uses                                                                                                                                                                                             |
-| 54 equations per segment (state, STM, λ, epoch)                                                                    | 48 (state, STM, ε). The epoch partial follows from the flow identity.                                                                                                                                                                         |
-| Synthetic circular ephemeris helper in emframe                                                                     | coa test fixture built from function handles. emframe's `prepared` struct is just handles, so emframe needs no change.                                                                                                                        |
-| Symbols λ, ν, T_i, W, F, t, G                                                                                      | Clash with `nomenclature.tex` (Kepler time λ, innovation ν, tension T, diffusion W\_\*, filter Jacobian F, time t). New symbols are in §2.                                                                                                    |
-| BFGS/L-BFGS, fidelity staging, epoch-jump formula, fourth-order evaluator                                          | Deferred (D3–D6)                                                                                                                                                                                                                              |
+| Old plan says                                                                                                      | Now                                                                                                                                                                                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ephem_integrator` functions `pulsatingRotatingDerivative`, `+interp/prepareScalarDe440`, `prepareDe440BodyStates` | Namespace `emframe`: `emframe.dynamics.pulsatingRotating`, `emframe.de440.prepareScalar`, `emframe.de440.prepareBodyStates`, `emframe.de440.prepareDynamicsEphemeris`                                                                                   |
+| Plumbing missing: coa → emframe dependency, DE440 paths                                                            | Done. The submodule is at `external/ephem_integrator`, and `buildfile` adds it to the path. DE440 is read through `emframe.de440.readConfigured(config_path)` with a JSON config (see `experiments/tether_filter/ephemeris-truth-config.example.json`). |
+| "Freeze and pin the submodule" step                                                                                | Normal submodule pin; emframe v0.4.0 supplies the analytic state Jacobian                                                                                                                                                                               |
+| Moon at nd = 3 is the evaluator's cap                                                                              | Still true; the state Jacobian and epoch identity need no higher time derivatives                                                                                                                                                                       |
+| `examples/ephemerisHaloHomotopy.m`                                                                                 | coa has no `examples/`. Experiments live in `experiments/<topic>/`, with support packages `+<topic>Support/`, and outputs go to the git-ignored `runs/`.                                                                                                |
+| τ₁ = 0 at the start epoch                                                                                          | `prepareScaledDynamics` puts τ = 0 at `window(1)`. With a margin before ET₀, τ₁ = (ET₀ − window(1))/T\*.                                                                                                                                                |
+| f_C autonomous in τ                                                                                                | D2: the Kepler-rate model the filter already uses                                                                                                                                                                                                       |
+| 54 equations per segment (state, STM, λ, epoch)                                                                    | 48 (state, STM, ε). The epoch partial follows from the flow identity.                                                                                                                                                                                   |
+| Synthetic circular ephemeris helper in emframe                                                                     | coa test fixture built from function handles. emframe's `prepared` struct is just handles, so emframe needs no change.                                                                                                                                  |
+| Symbols λ, ν, T_i, W, F, t, G                                                                                      | Clash with `nomenclature.tex` (Kepler time λ, innovation ν, tension T, diffusion W\_\*, filter Jacobian F, time t). New symbols are in §2.                                                                                                              |
+| BFGS/L-BFGS, fidelity staging, epoch-jump formula, fourth-order evaluator                                          | Deferred (D3–D6)                                                                                                                                                                                                                                        |
 
 Still valid, and carried forward: the KKT formulation (cost, constraints,
 Gauss–Newton), pseudo-arclength (tangent, bordered corrector, landing at ε = 1),
@@ -143,7 +146,7 @@ experiment folder.
 ```text
 toolbox/+coa/+orbit/correctHalo.m                  (new)
 toolbox/+coa/+frame/lunarApsides.m                 (new)
-toolbox/+coa/+shooting/homotopyDynamics.m
+toolbox/+coa/+shooting/homotopyRhs.m
 toolbox/+coa/+shooting/propagateSegment.m
 toolbox/+coa/+shooting/discretizeReference.m
 toolbox/+coa/+shooting/packVariables.m
@@ -153,12 +156,12 @@ toolbox/+coa/+shooting/kktResidual.m
 toolbox/+coa/+shooting/newtonCorrect.m             (generic in the residual)
 toolbox/+coa/+shooting/pseudoArclength.m           (generic in the residual)
 toolbox/+coa/+shooting/continueHomotopy.m          (wires the pieces for one epoch)
-tests/support/circularEphemerisInputs.m            (new fixture)
+tests/support/+testInputs/circularEphemerisInputs.m (new fixture)
 experiments/ephemeris_halo/ephemerisHaloHomotopy.m
 experiments/ephemeris_halo/+ephemerisHaloSupport/homotopyOptions.m
 experiments/ephemeris_halo/+ephemerisHaloSupport/prepareEpochParameters.m
 experiments/ephemeris_halo/+ephemerisHaloSupport/validateResult.m
-experiments/ephemeris_halo/+ephemerisHaloSupport/plotHomotopy.m
+experiments/ephemeris_halo/+ephemerisHaloSupport/+plots/plotHomotopy.m
 docs/derivations/ephemeris_halo_homotopy.tex
 docs/guides/ephemeris_halo_homotopy.md             (usage + label → code map)
 ```
@@ -209,11 +212,11 @@ unless stated. Each function's help ends with
 
 - The second output is the analytic 6-by-6 state Jacobian at fixed `time`, in
   the call's units; it is computed only when requested.
-- `coa.shooting.homotopyDynamics` implements `eq:hh-ephemeris-jacobian`.
+- `coa.shooting.homotopyRhs` implements `eq:hh-ephemeris-jacobian`.
 - **Test** in `tests/unit/orbit/EphemerisPulsatingAccelerationTest.m`, extended:
-  - On `circularEphemerisInputs`, it equals the `coa.orbit.pulsatingCr3bp`
-    acceleration Jacobian to 1e-12. Independent state-derivative checks are also
-    provided by emframe.
+  - On `testInputs.circularEphemerisInputs`, it equals the
+    `coa.orbit.pulsatingCr3bp` acceleration Jacobian to 1e-12. Independent
+    state-derivative checks are also provided by emframe.
 
 ### 5.3 `coa.frame.lunarApsides`
 
@@ -229,14 +232,14 @@ unless stated. Each function's help ends with
   ephemeris in a handle fixture, built inline in the test, gives the known apsis
   times to 1e-8.
 
-### 5.4 `coa.shooting.homotopyDynamics`
+### 5.4 `coa.shooting.homotopyRhs`
 
 ```text
-[derivative, jacobian, d_depsilon] = coa.shooting.homotopyDynamics(time, state, epsilon, parameters)
+[derivative, jacobian, d_depsilon] = coa.shooting.homotopyRhs(time, state, epsilon, parameters)
 ```
 
 - `frame = coa.frame.scales(time, parameters)` supplies n̄, n̄_τ and μ, exactly
-  as in `coa.sim.internal.filterDerivative`. f_C = \[v; pulsatingCr3bp(state,
+  as in `coa.sim.internal.estimate.filterRhs`. f_C = \[v; pulsatingCr3bp(state,
   mu, frame.rate, frame.rate_dot)\], and f_P =
   `emframe.dynamics.pulsatingRotating(time, state, parameters)`.
 - `jacobian` (6×6) is computed when `nargout > 1`; `d_depsilon` = f_P − f_C is
@@ -244,8 +247,8 @@ unless stated. Each function's help ends with
 - Requires 0 ≤ ε ≤ 1, except that `pseudoArclength` may evaluate slightly past
   1\. Validate `epsilon` as real and finite only.
 - Implements `eq:hh-dynamics`, `eq:hh-jacobian`.
-- **Test** `tests/unit/shooting/HomotopyDynamicsTest.m`:
-  - ε = 0 equals `filterDerivative`'s free-body model and ε = 1 equals
+- **Test** `tests/unit/shooting/HomotopyRhsTest.m`:
+  - ε = 0 equals `filterRhs`'s free-body model and ε = 1 equals
     `pulsatingRotating`.
   - `d_depsilon` = f_P − f_C, and the Jacobian matches central differences.
   - On the circular fixture f_C = f_P.
@@ -264,7 +267,7 @@ segment = coa.shooting.propagateSegment(start_time, duration, state_0, epsilon, 
   at the end) and `d_dstart`.
 - Implements `eq:hh-variational`, `eq:hh-segment-partials`.
 - **Test** `tests/unit/shooting/PropagateSegmentTest.m` on
-  `syntheticEphemerisInputs`, ε = 0.5:
+  `testInputs.syntheticEphemerisInputs`, ε = 0.5:
   - Every partial matches finite differences of `final_state`.
   - On the circular fixture at ε = 0, `d_dstart` ≈ 0 (f_C is autonomous when ℓ
     is constant).
@@ -304,7 +307,7 @@ patches = coa.shooting.unpackVariables(variables, template)
 ### 5.8 `coa.shooting.continuityConstraints`
 
 ```text
-[constraints, constraint_jacobian, d_depsilon] = coa.shooting.continuityConstraints(variables, epsilon, template, parameters, options)
+[constraints, constraint_jacobian, d_depsilon] = coa.shooting.continuityConstraints(variables, epsilon, problem)
 ```
 
 - Calls `propagateSegment` for each segment. Use a `for` loop; a `parfor` swap
@@ -316,7 +319,7 @@ patches = coa.shooting.unpackVariables(variables, template)
 - **Test** `tests/unit/shooting/ContinuityConstraintsTest.m`:
   - At the reference with ε = 0 the constraints are ≤ 1e-10.
   - The Jacobian and `d_depsilon` match finite differences with 4 patches on
-    `syntheticEphemerisInputs`.
+    `testInputs.syntheticEphemerisInputs`.
 
 ### 5.9 `coa.shooting.kktResidual`
 
@@ -393,7 +396,8 @@ patches = coa.shooting.unpackVariables(variables, template)
   and retry behavior in §8.4–8.5; keep `"fixed"` mode and the progress callback.
   Adaptive mode becomes the default only in that step, after the Step 8
   fixed-step gate.
-- **Test** `tests/unit/shooting/PseudoArclengthTest.m`:
+- **Test** `tests/unit/shooting/PseudoArclengthTest.m` (since split into
+  `PseudoArclengthPathTest.m` and `PseudoArclengthStepControlTest.m`):
   - The scalar fold toy 𝒢(z, ε) = ε − 4z(1−z), started at (0, 0) with target −1,
     is traversed. With the specified positive-ε initial tangent, the path passes
     the fold at z = ½, continues when ψ_ε changes sign, and lands on ε = −1.
@@ -414,12 +418,12 @@ result = coa.shooting.continueHomotopy(patches, parameters, Name=Value)
   Otherwise error `coa:shooting:continueHomotopy:BadReference`.
 - Runs `pseudoArclength` to ε = 1, then unpacks the final patches.
 - `result` fields: `patches`, `multipliers`, `path`, `log`, `converged`,
-  `reason`, `start_correction`, `options`. `options` holds the weights
-  (`epoch_weight` w_τ = 1e-3), tolerances, the pseudo-arclength options and the
-  segment options. Options are `arguments`-block name-value pairs;
-  `continuation` and `segment` are structs of the pseudoArclength and
-  propagateSegment name-value options, and `continuityConstraints` takes the
-  segment struct.
+  `reason`, `start_correction`, `options`. `options` holds the weights (w_τ =
+  1e-3, now fixed in `coa.shooting.leastChangeWeights` and no longer an option),
+  tolerances, the pseudo-arclength options and the segment options. Options are
+  `arguments`-block name-value pairs; `continuation` and `segment` are structs
+  of the pseudoArclength and propagateSegment name-value options, and
+  `continuityConstraints` reads the segment struct from `problem.options`.
 - **Test** `tests/unit/shooting/ContinueHomotopyTest.m`:
   - On the circular fixture (f_P = f_C), the patches stay at the reference for
     every ε (max deviation ≤ 1e-9) and ε = 1 is reached in ≤ 10 steps using a
@@ -429,10 +433,10 @@ result = coa.shooting.continueHomotopy(patches, parameters, Name=Value)
     of the same invariance and target landing, including its step count and
     total residual evaluations.
 
-### 5.13 `tests/support/circularEphemerisInputs.m`
+### 5.13 `tests/support/+testInputs/circularEphemerisInputs.m`
 
 ```text
-[parameters, mu] = circularEphemerisInputs()
+[parameters, mu] = testInputs.circularEphemerisInputs()
 ```
 
 - An **unscaled, nondimensional** `parameters` struct, so that
@@ -471,14 +475,13 @@ result = coa.shooting.continueHomotopy(patches, parameters, Name=Value)
 - The folder already holds the halo correction, apsides, segment,
   reference-continuity, circular-continuation and scalar-fold demos, and
   `+ephemerisHaloSupport/propagate.m`, which integrates
-  `coa.shooting.homotopyDynamics` with `ode113` and errors on early stops.
+  `coa.shooting.homotopyRhs` with `ode113` and errors on early stops.
 - `+ephemerisHaloSupport/homotopyOptions.m`: modeled on
-  `tetherFilterDemoSupport.demoOptions`, it returns a struct with:
-  - `config_path` (reuse
-    `experiments/tether_filter/ephemeris-truth-config.json`), `search_start_et`,
-    `length_scale` and `time_scale` (the filter's values), the halo seed and
-    period, `revolutions` 4, `per_revolution` 1, `retained_revolutions` 2,
-    `epoch_margin_days` 5;
+  `tetherFilterSupport.demoOptions`, it returns a struct with:
+  - `config_path` (reuse the shared `config/ephemeris-truth-config.json`, from
+    `coa.sim.ephemerisConfigPath`), `search_start_et`, `length_scale` and
+    `time_scale` (the filter's values), the halo seed and period, `revolutions`
+    4, `per_revolution` 1, `retained_revolutions` 2, `epoch_margin_days` 5;
   - the continuation and ODE options, `plot_modes` and `output_folder`
     (`runs/ephemeris_halo/<timestamp>`).
 - `prepareEpochParameters(data, start_et, span_s, options)`: window = \[start_et
@@ -520,9 +523,9 @@ One commit per step, each with its tests; stop at each gate.
 | Step | Work                                                                                                                                                                                                                                                                                      | Gate                                                                                                                                                                          |
 | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1    | LaTeX section, nomenclature subsection, `main.tex` input                                                                                                                                                                                                                                  | `latexmk -pdf main.tex` builds; user reviews the math                                                                                                                         |
-| 2    | `circularEphemerisInputs` + analytic emframe Jacobian                                                                                                                                                                                                                                     | 5.2 tests pass                                                                                                                                                                |
+| 2    | `testInputs.circularEphemerisInputs` + analytic emframe Jacobian                                                                                                                                                                                                                          | 5.2 tests pass                                                                                                                                                                |
 | 3    | `correctHalo`                                                                                                                                                                                                                                                                             | 5.1 tests pass                                                                                                                                                                |
-| 4    | `homotopyDynamics` + `propagateSegment`                                                                                                                                                                                                                                                   | 5.4, 5.5 tests pass. **Benchmark one 1.4-day segment on real DE440 at ε = 1 and report seconds.** If it takes more than about 30 s, stop and ask (go to Step 13 or `parfor`). |
+| 4    | `homotopyRhs` + `propagateSegment`                                                                                                                                                                                                                                                        | 5.4, 5.5 tests pass. **Benchmark one 1.4-day segment on real DE440 at ε = 1 and report seconds.** If it takes more than about 30 s, stop and ask (go to Step 13 or `parfor`). |
 | 5    | `discretizeReference`, pack/unpack, `continuityConstraints`                                                                                                                                                                                                                               | 5.6–5.8 tests pass                                                                                                                                                            |
 | 6    | `kktResidual`, `newtonCorrect`                                                                                                                                                                                                                                                            | 5.9, 5.10 tests pass                                                                                                                                                          |
 | 7    | `pseudoArclength`                                                                                                                                                                                                                                                                         | The fold toy is traversed                                                                                                                                                     |
@@ -708,7 +711,7 @@ attempt, including landing and rejected attempts.
   preserve progress reporting on accepted and rejected attempts. Keep the
   existing predictor and corrected-point crossing checks for landing.
 
-### 8.6 Tests (in `PseudoArclengthTest.m`)
+### 8.6 Tests (in `PseudoArclengthTest.m`, since split in two)
 
 - **Circular-style flat path** (a linear toy requiring zero or one correction):
   the step doubles each time up to `max_step`, and the path lands exactly on the

@@ -10,6 +10,14 @@ function [tangent, reason] = landingTangent(jacobian, partial, previous, metric,
     %   reason is '' on success. settings holds the coa.shooting.pseudoArclength
     %   options; in fixed step control a zero tangent norm is an error.
     %   Implements eq:hh-tangent (docs/derivations/ephemeris_halo_homotopy.tex).
+    arguments
+        jacobian (:, :) double
+        partial (:, 1) double
+        previous (:, 1) double
+        metric (:, 1) double
+        settings (1, 1) struct
+    end
+
     bordered = [jacobian, sparse(partial); sparse((metric .* previous).')];
     tangent = [];
     reason = '';

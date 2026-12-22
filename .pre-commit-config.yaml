@@ -1,5 +1,16 @@
 minimum_pre_commit_version: "3.0.0"
 
+# Every git hook stage the hooks below use, so a plain `pre-commit install`
+# installs them all (docs/guides/HOOKS.md).
+default_install_hook_types:
+  - pre-commit
+  - commit-msg
+  - pre-push
+  - post-commit
+  - post-merge
+  - post-checkout
+  - post-rewrite
+
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v5.0.0
@@ -13,16 +24,36 @@ repos:
       - id: pretty-format-json
         args: [--autofix, --indent, "2", --no-sort-keys, --no-ensure-ascii]
         exclude: (^|/)\.(vscode|devcontainer)/
+      - id: check-merge-conflict
+        args: [--assume-in-merge]
 
+  - repo: local
+    hooks:
+      - id: jscpd
+        name: jscpd (copied code in Python and MATLAB, a report for branch-checks)
+        entry: bash -c 'rm -rf .git/jscpd && git ls-files -z -- "*.py" "*.m" | xargs -0 -r jscpd "$@"' --
+        args: [--format, "python,matlab", --formats-exts, "python:py;matlab:m",
+               --reporters, json, --output, .git/jscpd, --silent]
+        language: node
+        additional_dependencies: [jscpd@4.0.5]
+        always_run: true
+        pass_filenames: false
+        stages: [pre-push]
   - repo: https://github.com/abinder1/coding-standards
-    rev: 964ed2b2ce68811b9e8f3e5f84bf6401d8640003  # v1.15.2
+    rev: d0a314e0d1bed05bcb9ed061217bcc56adcc0594  # v1.57.0
     hooks:
       - id: coding-standards
+        args: [--whole-files]  # swept clean on Dec 17 2026: old problems in a checked file block too
       - id: commit-message
       - id: markdown-format
       - id: markdown-lint
       - id: pin-check
-      - id: skill-check
+      - id: install-check
+      - id: shell-format
+      - id: shell-lint
+      - id: commit-checks
+      - id: gitleaks
+      - id: branch-checks
   - repo: https://github.com/WGUNDERWOOD/tex-fmt
     rev: v0.5.8
     hooks:
@@ -43,3 +74,6 @@ repos:
         pass_filenames: false
         always_run: true
         stages: [post-commit, post-merge, post-checkout, post-rewrite]
+  - repo: meta
+    hooks:
+      - id: check-hooks-apply

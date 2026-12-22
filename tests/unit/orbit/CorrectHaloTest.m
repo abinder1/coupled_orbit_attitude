@@ -1,19 +1,8 @@
 % Copyright (c) 2026 Andrew Binder
 
-classdef CorrectHaloTest < matlab.unittest.TestCase
+classdef (SharedTestFixtures = {TestPathFixture}) ...
+        CorrectHaloTest < matlab.unittest.TestCase
     % Tests for coa.orbit.correctHalo (eq:hh-halo-correction).
-    methods (TestMethodSetup)
-
-        function addToolboxPath(tc)
-            % Put the toolbox on the path for this class.
-            root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
-            original_path = path;
-            addpath(fullfile(root, 'toolbox'));
-            tc.addTeardown(@path, original_path);
-        end
-
-    end
-
     methods (Test)
 
         function correctsScenarioHaloAndClosesFullPeriod(tc)
@@ -21,8 +10,8 @@ classdef CorrectHaloTest < matlab.unittest.TestCase
             % full period.
             config = coa.sim.ScenarioConfig();
             guess = config.halo_state;
-            mu = 0.012150585609624;
-            period_guess = 2.78261469;
+            mu = coa.orbit.jplMassRatio();
+            period_guess = config.halo_period;
 
             [state_0, period, info] = ...
                 coa.orbit.correctHalo(guess, period_guess, mu);
@@ -33,12 +22,31 @@ classdef CorrectHaloTest < matlab.unittest.TestCase
             tc.verifyEqual(info.residual_history(end), info.final_residual);
             tc.verifyLessThan(abs(period - period_guess), 1e-6);
 
-            solver_options = odeset('AbsTol', 1e-13, 'RelTol', 1e-13);
-            solution = ode113(@(time, state) ...
-                              cr3bpStateDerivative(time, state, mu), ...
-                              [0, period], state_0, solver_options);
+            solution = cr3bpReferenceSolution(state_0, mu, period);
             return_error = norm(solution.y(:, end) - state_0, Inf);
             tc.verifyLessThan(return_error, 1e-10);
+        end
+
+        function rejectsSeveralRevolutionsAndEquilibria(tc)
+            % Two, three and four periods, and the L1 point at rest, all cross the
+            % xz-plane perpendicularly at the half-period, but are not one halo.
+            config = coa.sim.ScenarioConfig();
+            mu = coa.orbit.jplMassRatio();
+            [halo, period] = coa.orbit.correctHalo(config.halo_state, ...
+                                                   config.halo_period, mu);
+            id = 'coa:orbit:correctHalo:NotOneRevolution';
+            for revolutions = 2:4
+                tc.verifyError(@() coa.orbit.correctHalo(halo, revolutions * period, ...
+                                                         mu), id);
+            end
+
+            equilibrium = haloInputs.equilibrium(mu);
+            tc.verifyError(@() coa.orbit.correctHalo(equilibrium, 2, mu), id);
+
+            % A planar orbit 1e-5 (4 km) from the point is small, but real.
+            nearby = equilibrium + [-1e-5; 0; 0; 0; 8e-5; 0];
+            [state_0, ~] = coa.orbit.correctHalo(nearby, 2.7, mu);
+            tc.verifyGreaterThan(state_0(5), 1e-5);
         end
 
         function convergesAtDe440MassRatio(tc)
@@ -48,17 +56,11 @@ classdef CorrectHaloTest < matlab.unittest.TestCase
             moon_gm = 4902.800118;
             mu_de440 = moon_gm / (earth_gm + moon_gm);
             guess = config.halo_state;
-            period_guess = 2.78261469;
+            period_guess = config.halo_period;
             [~, ~, info] = coa.orbit.correctHalo(guess, period_guess, mu_de440);
 
             tc.verifyLessThan(info.final_residual, 1e-12);
         end
 
     end
-end
-
-function derivative = cr3bpStateDerivative(time, state, mu)
-    %#ok<INUSD>
-    acceleration = coa.orbit.cr3bp(state, mu);
-    derivative = [state(4:6); acceleration];
 end
