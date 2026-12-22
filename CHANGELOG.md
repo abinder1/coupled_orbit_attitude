@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- The two `tetheredThreeBodyEkfPropagation` reference tests call it directly
+  with a model struct from `testInputs.tetheredEkfInputs().model`; the
+  `tests/support/tetheredEkf` wrapper, which took five positional inputs and an
+  optional noise struct, is gone.
 - `pseudoArclengthDemo` puts `tests/support` on the path and uses
   `toys.foldToy`, dropping its own copy of the fold toy: demos may use
   `tests/support`, as `circularContinuationDemo` already did. Output is
