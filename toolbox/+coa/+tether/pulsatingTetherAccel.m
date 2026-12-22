@@ -50,11 +50,12 @@ function [acceleration, da_dp, da_du, tension] = ...
     % Desired dimensional length acceleration, converted to the pulsating
     % length: L * ell_ddot = desired - L_ddot * ell - 2 L_dot ell_dot.
     relative = state_2 - state_1;
-    target = @coa.tether.radialTarget;
-    [desired, ~, ~, ell, direction, ell_rate] = ...
-        target(relative, L, L_dot, reference.length, reference.rate, ...
-               reference.acceleration, reference.stiffness, reference.damping);
-    desired_pulsating = (desired - L_ddot * ell - 2 * L_dot * ell_rate) / L;
+    target = coa.tether.radialTarget(relative, frame, reference);
+    direction = target.direction;
+    ell = target.pulsating_length;
+    ell_rate = target.pulsating_rate;
+    desired_pulsating = (target.desired_accel - L_ddot * ell - ...
+                         2 * L_dot * ell_rate) / L;
 
     % Centripetal part of ell_ddot: (|w|^2 - ell_dot^2) / ell.
     w = relative(4:6);
