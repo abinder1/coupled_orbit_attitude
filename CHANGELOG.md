@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- The residual and defect panels of `haloCorrectionDemo`,
+  `referenceContinuityDemo` and the continuation frames have the logarithmic
+  y-axes they were meant to have: `hold on` before `semilogy` kept them linear.
 - `coa.filter.ekfUpdate`'s `info` has `converged`, false when an iterated update
   used all its iterations without settling. `coa.sim.runMonteCarlo` keeps it for
   every run and update, and `tetherFilterDemo` prints how many did not converge
