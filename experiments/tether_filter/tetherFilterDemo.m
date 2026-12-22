@@ -50,8 +50,7 @@ options = demoOptions();
 % so a run repeats exactly; the seed is printed with the results.
 stream = RandStream("mt19937ar", "Seed", options.random_seed);
 fprintf('Random seed: %d (mt19937ar)\n', options.random_seed);
-local_config = fullfile(experiment_folder, 'ephemeris-truth-config.json');
-parameters = coa.sim.loadEphemeris(config, local_config);
+parameters = coa.sim.loadEphemeris(config, coa.sim.ephemerisConfigPath());
 preparePlotOutput(options);
 
 %% Initialize and propagate the shared truth

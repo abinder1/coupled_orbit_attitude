@@ -22,8 +22,7 @@ function options = demoOptions()
     % Inputs, located from this file's place in the repository.
     experiment_folder = fileparts(fileparts(mfilename('fullpath')));
     root = fileparts(fileparts(experiment_folder));
-    options.config_path = fullfile(root, 'experiments', 'tether_filter', ...
-                                   'ephemeris-truth-config.json');
+    options.config_path = coa.sim.ephemerisConfigPath();
     options.halo_path = fullfile(root, 'data', 'ephemeris_halo', ...
                                  'de440_perigee_20261224_8rev_2pad.mat');
 

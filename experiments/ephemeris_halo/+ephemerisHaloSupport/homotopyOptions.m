@@ -7,8 +7,7 @@ function options = homotopyOptions()
     base = coa.sim.ScenarioConfig();
     experiment_folder = fileparts(fileparts(mfilename('fullpath')));
     root = fileparts(fileparts(experiment_folder));
-    options.config_path = fullfile(root, 'experiments', 'tether_filter', ...
-                                   'ephemeris-truth-config.json');
+    options.config_path = coa.sim.ephemerisConfigPath();
     % Perigee search: from the scenario's ephemeris start, ET TDB seconds past
     % J2000, over search_days days, longer than the 27.55-day anomalistic
     % month so the window holds a perigee.

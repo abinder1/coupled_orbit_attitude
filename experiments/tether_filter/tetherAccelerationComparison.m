@@ -30,8 +30,7 @@ import tetherFilterSupport.*
 
 % Same truth as tetherFilterDemo, without the filter.
 config = coa.sim.ScenarioConfig();
-local_config = fullfile(experiment_folder, 'ephemeris-truth-config.json');
-parameters = coa.sim.loadEphemeris(config, local_config);
+parameters = coa.sim.loadEphemeris(config, coa.sim.ephemerisConfigPath());
 initial_state = coa.sim.makeInitialEstimate(config, parameters);
 scenario = coa.sim.propagateScenario(initial_state, config, parameters);
 

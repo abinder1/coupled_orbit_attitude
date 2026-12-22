@@ -88,15 +88,17 @@ DE440 ASCII files are not included in either repository. Copy the tracked
 template and edit its two values to point to local files:
 
 ```powershell
-Copy-Item .\experiments\tether_filter\ephemeris-truth-config.example.json `
-          .\experiments\tether_filter\ephemeris-truth-config.json
+Copy-Item .\config\ephemeris-truth-config.example.json `
+          .\config\ephemeris-truth-config.json
 ```
 
 Set `EMFRAME_DE440_HEADER` to the DE440 header file and `EMFRAME_DE440_ASCII` to
-its coefficient-record file. The local
-`experiments/tether_filter/ephemeris-truth-config.json` is Git-ignored; do not
-commit it or the ephemeris data. If that file does not exist, the demos read the
-same two names from environment variables instead; the file wins when both are
-set. The COA unit tests use synthetic ephemerides and do not require these
-files. The ephemeris-truth demo requires DE440 coverage of its configured epoch
-and full propagation window.
+its coefficient-record file. The local `config/ephemeris-truth-config.json` is
+Git-ignored; do not commit it or the ephemeris data. Every experiment finds it
+through `coa.sim.ephemerisConfigPath()`. A copy left at the old place,
+`experiments/tether_filter/ephemeris-truth-config.json`, is no longer read: move
+it to `config/`. If that file does not exist, the demos read the same two names
+from environment variables instead; the file wins when both are set. The COA
+unit tests use synthetic ephemerides and do not require these files. The
+ephemeris-truth demo requires DE440 coverage of its configured epoch and full
+propagation window.

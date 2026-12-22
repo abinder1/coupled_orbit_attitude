@@ -27,6 +27,11 @@
   the truth tolerances (RelTol 1e-10, AbsTol 1e-12, was 1e-10 for both), from
   one `coa.sim.internal.truth.odeOptions` that `propagateTruth` shares, so the
   payload meets the catch as accurately as the truth is integrated.
+- The local DE440 configuration moves to `config/ephemeris-truth-config.json`
+  (its tracked template to `config/ephemeris-truth-config.example.json`), and
+  `coa.sim.ephemerisConfigPath()` is the one place that names it; the six
+  experiments that hard-coded `experiments/tether_filter/` call it. Move an
+  existing local copy from `experiments/tether_filter/` to `config/`.
 - `coa.figures.checkModes(plot_modes, expected_keys)` also checks the plot
   names: an unknown or missing key fails with
   `coa:figures:checkModes:PlotModeKeys`. The tether filter demo, the quasi-halo

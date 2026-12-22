@@ -126,8 +126,7 @@ run is:
 ```matlab
 addpath('toolbox', fullfile('external', 'ephem_integrator', 'toolbox'))
 config = coa.sim.ScenarioConfig();   % or ScenarioConfig('duration_s', 7200, ...)
-parameters = coa.sim.loadEphemeris( ...
-    config, fullfile('experiments', 'tether_filter', 'ephemeris-truth-config.json'));
+parameters = coa.sim.loadEphemeris(config, coa.sim.ephemerisConfigPath());
 initial = coa.sim.makeInitialEstimate(config, parameters);
 scenario = coa.sim.propagateScenario(initial, config, parameters);
 ```

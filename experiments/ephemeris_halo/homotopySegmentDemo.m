@@ -2,7 +2,8 @@
 
 function result = homotopySegmentDemo(config_path)
     % HOMOTOPYSEGMENTDEMO Visualize a real-DE440 segment and its partials.
-    %   result = homotopySegmentDemo() loads the tether-filter DE440 config,
+    %   result = homotopySegmentDemo() loads the local DE440 config
+    %   (coa.sim.ephemerisConfigPath),
     %   propagates one segment, segment_days long, at epsilon = 0, 0.5 and 1,
     %   and compares the epsilon = 1 segment sensitivities with independent
     %   state-only central differences. Pass a DE440 JSON config path to
@@ -16,12 +17,11 @@ function result = homotopySegmentDemo(config_path)
 
     experiment_folder = fileparts(mfilename('fullpath'));
     root = fileparts(fileparts(experiment_folder));
-    if nargin < 1
-        config_path = fullfile(root, 'experiments', 'tether_filter', ...
-                               'ephemeris-truth-config.json');
-    end
     addpath(experiment_folder, fullfile(root, 'toolbox'), ...
             fullfile(root, 'external', 'ephem_integrator', 'toolbox'));
+    if nargin < 1
+        config_path = coa.sim.ephemerisConfigPath();
+    end
 
     % The margin covers the independent shifted-epoch validation integrations.
     segment_days = 1.4;

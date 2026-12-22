@@ -7,7 +7,8 @@ function result = referenceContinuityDemo(config_path)
     %   patches, continuity defects and sparse Jacobian, compares a
     %   Jacobian-vector product with independent state-only finite differences,
     %   and corrects a perturbed reference with the Gauss-Newton KKT system.
-    %   Pass a DE440 JSON config path to override the tether-filter default.
+    %   Pass a DE440 JSON config path to override the default,
+    %   coa.sim.ephemerisConfigPath().
     %   Requires the local DE440 files described in docs/guides/ephemeris_setup.md.
     %   Clears its local workspace except config_path and the command window,
     %   and closes open figures.
@@ -17,12 +18,11 @@ function result = referenceContinuityDemo(config_path)
 
     experiment_folder = fileparts(mfilename('fullpath'));
     root = fileparts(fileparts(experiment_folder));
-    if nargin < 1
-        config_path = fullfile(root, 'experiments', 'tether_filter', ...
-                               'ephemeris-truth-config.json');
-    end
     addpath(experiment_folder, fullfile(root, 'toolbox'), ...
             fullfile(root, 'external', 'ephem_integrator', 'toolbox'));
+    if nargin < 1
+        config_path = coa.sim.ephemerisConfigPath();
+    end
 
     [halo, period, start_time, parameters] = correctedRevolution(config_path);
     revolutions = 1;
