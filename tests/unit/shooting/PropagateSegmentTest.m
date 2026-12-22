@@ -103,7 +103,7 @@ end
 
 function final = finalState(start_time, duration, state, epsilon, parameters)
     % Final state of a plain ode113 propagation of the homotopy dynamics.
-    rhs = @(time, x) coa.shooting.homotopyDynamics(time, x, epsilon, parameters);
+    rhs = @(time, x) coa.shooting.homotopyRhs(time, x, epsilon, parameters);
     tolerance = referenceOdeTolerance();
     options = odeset('RelTol', tolerance, 'AbsTol', tolerance);
     solution = ode113(rhs, [start_time, start_time + duration], state, options);

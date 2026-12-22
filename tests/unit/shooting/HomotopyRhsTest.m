@@ -1,8 +1,8 @@
 % Copyright (c) 2026 Andrew Binder
 
 classdef (SharedTestFixtures = {TestPathFixture}) ...
-        HomotopyDynamicsTest < matlab.unittest.TestCase
-    % Tests for coa.shooting.homotopyDynamics (eq:hh-dynamics, eq:hh-jacobian).
+        HomotopyRhsTest < matlab.unittest.TestCase
+    % Tests for coa.shooting.homotopyRhs (eq:hh-dynamics, eq:hh-jacobian).
     methods (Test)
 
         function endpointsAndEpsilonPartialMatchModels(tc)
@@ -18,14 +18,14 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
                      coa.orbit.pulsatingCr3bp(state, mu, frame.rate, frame.rate_dot)];
             ephemeris = emframe.dynamics.pulsatingRotating(time, state, parameters);
             [blended, ~, partial] = ...
-                coa.shooting.homotopyDynamics(time, state, 0.5, parameters);
-            first = coa.shooting.homotopyDynamics(time, state, 0, parameters);
-            last = coa.shooting.homotopyDynamics(time, state, 1, parameters);
+                coa.shooting.homotopyRhs(time, state, 0.5, parameters);
+            first = coa.shooting.homotopyRhs(time, state, 0, parameters);
+            last = coa.shooting.homotopyRhs(time, state, 1, parameters);
             tc.verifyEqual(first, cr3bp, 'AbsTol', 1e-14);
             tc.verifyEqual(last, ephemeris, 'AbsTol', 1e-14);
             tc.verifyEqual(partial, ephemeris - cr3bp, 'AbsTol', 1e-14);
             tc.verifyEqual(blended, (cr3bp + ephemeris) / 2, 'AbsTol', 1e-14);
-            extrapolated = coa.shooting.homotopyDynamics(time, state, 1.01, parameters);
+            extrapolated = coa.shooting.homotopyRhs(time, state, 1.01, parameters);
             tc.verifyEqual(extrapolated, 1.01 * ephemeris - 0.01 * cr3bp, ...
                            'AbsTol', 1e-14);
         end
@@ -37,12 +37,12 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             state = testInputs.cislunarState();
             for epsilon = [0, 0.5, 1, 1.01]
                 [flow, actual] = ...
-                    coa.shooting.homotopyDynamics(time, state, epsilon, parameters);
+                    coa.shooting.homotopyRhs(time, state, epsilon, parameters);
                 flow_only = ...
-                    coa.shooting.homotopyDynamics(time, state, epsilon, parameters);
+                    coa.shooting.homotopyRhs(time, state, epsilon, parameters);
                 tc.verifyEqual(flow_only, flow, 'AbsTol', 1e-14);
-                flow_of = @(x) coa.shooting.homotopyDynamics(time, x, epsilon, ...
-                                                             parameters);
+                flow_of = @(x) coa.shooting.homotopyRhs(time, x, epsilon, ...
+                                                        parameters);
                 verifyCentralDifferenceJacobian(tc, actual, flow_of, state, ...
                                                 "step", 1e-5);
             end
@@ -54,8 +54,8 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             [parameters, ~] = testInputs.circularEphemerisInputs();
             state = testInputs.cislunarState();
             [cr3bp, ~, partial] = ...
-                coa.shooting.homotopyDynamics(0.3, state, 0, parameters);
-            ephemeris = coa.shooting.homotopyDynamics(0.3, state, 1, parameters);
+                coa.shooting.homotopyRhs(0.3, state, 0, parameters);
+            ephemeris = coa.shooting.homotopyRhs(0.3, state, 1, parameters);
             tc.verifyEqual(cr3bp, ephemeris, 'AbsTol', 1e-12);
             tc.verifyEqual(partial, zeros(6, 1), 'AbsTol', 1e-12);
         end

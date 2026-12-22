@@ -102,7 +102,7 @@ end
 function derivative = referenceDerivative(time, augmented, parameters)
     % The epsilon = 0 flow plus d(Kepler time)/dt = Kepler rate.
     frame = coa.frame.scales(time, parameters);
-    flow = coa.shooting.homotopyDynamics(time, augmented(1:6), 0, parameters);
+    flow = coa.shooting.homotopyRhs(time, augmented(1:6), 0, parameters);
     derivative = [flow; frame.rate];
 end
 

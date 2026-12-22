@@ -54,7 +54,7 @@ function constraints = stateOnlyConstraints(variables, epsilon, template, parame
     tolerance = referenceOdeTolerance();
     options = odeset('RelTol', tolerance, 'AbsTol', tolerance);
     rhs = @(time, state) ...
-        coa.shooting.homotopyDynamics(time, state, epsilon, parameters);
+        coa.shooting.homotopyRhs(time, state, epsilon, parameters);
     for k = 1:count - 1
         start_time = patches.epochs(k);
         end_time = start_time + patches.durations(k);

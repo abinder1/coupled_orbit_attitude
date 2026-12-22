@@ -1,9 +1,9 @@
 % Copyright (c) 2026 Andrew Binder
 
 function [derivative, jacobian, d_depsilon] = ...
-        homotopyDynamics(time, state, epsilon, parameters)
-    % HOMOTOPYDYNAMICS Blend Kepler-rate CR3BP and ephemeris dynamics.
-    %   [derivative, jacobian, d_depsilon] = coa.shooting.homotopyDynamics(
+        homotopyRhs(time, state, epsilon, parameters)
+    % HOMOTOPYRHS Blend Kepler-rate CR3BP and ephemeris dynamics.
+    %   [derivative, jacobian, d_depsilon] = coa.shooting.homotopyRhs(
     %   time, state, epsilon, parameters) evaluates the blended derivative
     %   (1 - epsilon) * f_CR3BP + epsilon * f_ephemeris of the 6-by-1
     %   pulsating state [rho; v], its 6-by-6 state Jacobian and its 6-by-1
