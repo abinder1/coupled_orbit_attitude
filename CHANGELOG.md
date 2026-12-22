@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- The help of every `tetherFilterDemoSupport` helper, and of
+  `ephemerisHaloSupport.output.plotContinuationStep`, starts with its fully
+  qualified usage line.
 - The help of eighteen `coa.sim.internal` helpers now starts with its fully
   qualified usage line and gives its inputs' and outputs' sizes.
 - Twelve functions that had no input validation get `arguments` blocks: nine

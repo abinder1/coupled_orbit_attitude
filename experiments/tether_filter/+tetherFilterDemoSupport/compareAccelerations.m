@@ -2,6 +2,8 @@
 
 function comparison = compareAccelerations(config, parameters, time, truth)
     % COMPAREACCELERATIONS Compare free-body models at the supplied truth states.
+    %   comparison = tetherFilterDemoSupport.compareAccelerations(config, ...
+    %       parameters, time, truth)
     % parameters is coa.sim.loadEphemeris output, time is nondimensional and
     % truth has one 18-element state per column.
     % CR3BP uses Earth-Moon separation and instantaneous Kepler time scaling.

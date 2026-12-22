@@ -2,6 +2,8 @@
 
 function plotTruthTrajectory(scenario, config, parameters, options)
     % PLOTTRUTHTRAJECTORY Plot the nominal truth paths, range and inbound speed.
+    %   tetherFilterDemoSupport.plots.plotTruthTrajectory(scenario, config, ...
+    %       parameters, options)
     % The range and inbound speed are payload to catch mechanism. Positions
     % are in km in fixed-scale rotating coordinates.
     import tetherFilterDemoSupport.plots.*

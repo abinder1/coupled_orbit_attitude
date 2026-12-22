@@ -2,6 +2,7 @@
 
 function reportFilterRun(filter_run, config)
     % REPORTFILTERRUN Print prior and posterior errors at every measurement.
+    %   tetherFilterDemoSupport.reports.reportFilterRun(filter_run, config)
     % Error norms are over all three bodies, in km and m/s.
     updates = filter_run.updates;
     fprintf(['EKF demonstration: %.0f-second propagation with %d evenly ' ...

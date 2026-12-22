@@ -2,6 +2,7 @@
 
 function reportRelativeState(monte_carlo, config)
     % REPORTRELATIVESTATE Print predicted and sample relative-state spread.
+    %   tetherFilterDemoSupport.reports.reportRelativeState(monte_carlo, config)
     % The relative state is expressed in the tether frame. A ratio of sample
     % RMS to predicted sd above 1 means the filter is overconfident.
     import tetherFilterDemoSupport.relativeStateDistribution
