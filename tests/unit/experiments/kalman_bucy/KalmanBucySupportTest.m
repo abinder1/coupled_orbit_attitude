@@ -2,8 +2,8 @@
 
 classdef (SharedTestFixtures = {TestPathFixture}) ...
         KalmanBucySupportTest < matlab.unittest.TestCase
-    % Tests for kalmanBucySupport: runDifferences, the scenario it feeds, and
-    % runMonteCarlo's checkpoint.
+    % Tests for kalmanBucySupport: runDifferences, the scenario it feeds,
+    % runMonteCarlo's checkpoint, and the GPS cases' sigma metrics.
 
     methods (Test)
 
@@ -26,6 +26,40 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             tc.verifyEqual(d.final_m, 50, 'AbsTol', 1e-12);
             tc.verifyEqual(d.covariance, 4 / (4 * sqrt(18)), 'RelTol', 1e-14);
             tc.verifyEqual(d.min_eigenvalue, 0.5, 'RelTol', 1e-14);
+        end
+
+        function timeToStayBelowIgnoresBriefDips(tc)
+            % 8 dips under 10 at t = 1, rises, and is under 10 for good at t = 3;
+            % the last value, 4, is never under 3; all of it is under 100.
+            times = kalmanBucySupport.timeToStayBelow(0:4, [50, 8, 20, 10, 4], ...
+                                                      [100, 10, 5, 3]);
+            tc.verifyEqual(times, [0, 3, 4, NaN]);
+
+            % A NaN sigma is not below any limit.
+            tc.verifyEqual(kalmanBucySupport.timeToStayBelow(0:2, [1, NaN, 1], 5), 2);
+        end
+
+        function gpsMetricsListEveryBodyAndAxis(tc)
+            % One case whose sigmas halve from 80 m to 40 m, so body 3 ends at
+            % twice its 20 m analytic limit and passes 50 m at the last sample.
+            folder = tc.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
+            options = struct('output_folder', folder.Folder, 'duration_s', 10);
+            results.case_info = struct('label', "Case A", 'sigma_m', [3, 2, 2]);
+            results.cases.steady_sigma_m = [20, 20, 20];
+            results.cases.analysis = struct('time_s', [0, 10], ...
+                                            'position_sigma_m', ...
+                                            repmat([80, 40], 9, 1), ...
+                                            'position_error_m', ...
+                                            [zeros(9, 1), (1:9)']);
+
+            file = kalmanBucySupport.reports.writeGpsMetrics(results, options);
+
+            rows = splitlines(string(fileread(file)));
+            rows = rows(contains(rows, regexpPattern("^[123] [xyz]")));
+            tc.verifyNumElements(rows, 9);
+            columns = split(strip(regexprep(rows(9), "\s+", " ")))';
+            tc.verifyEqual(columns, ["3", "z", "40", "9", "2.000", "|", "0", ...
+                                     "0", "0", "0", "10", "NaN", "NaN", "NaN"]);
         end
 
         function shortScenarioRunsThroughTheFilter(tc)
