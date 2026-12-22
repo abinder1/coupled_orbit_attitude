@@ -5,6 +5,7 @@ function result = haloCorrectionDemo()
     %   result = haloCorrectionDemo() corrects and propagates the configured
     %   halo seed for both mass ratios, plots their residual histories and
     %   full-period orbits, and returns both correction results.
+    %   Figures follow plot_modes below; saved ones go to runs/ephemeris_halo/.
     %   Clears its local workspace and command window and closes open figures.
     clear;
     clc;
@@ -13,6 +14,11 @@ function result = haloCorrectionDemo()
     experiment_folder = fileparts(mfilename('fullpath'));
     root_folder = fileparts(fileparts(experiment_folder));
     addpath(fullfile(root_folder, 'toolbox'));
+
+    % Each figure is "off", "show" (on screen), "save" (to file, hidden) or "both".
+    options.plot_modes = struct('comparison', "show");
+    options.output_folder = coa.figures.outputFolder("ephemeris_halo");
+    coa.figures.checkModes(options.plot_modes, fieldnames(options.plot_modes));
 
     config = coa.sim.ScenarioConfig();
     % JPL's published Earth-Moon mass ratio, and the one from the DE440 GMs
@@ -30,7 +36,7 @@ function result = haloCorrectionDemo()
     reportCase('JPL', jpl);
     reportCase('DE440', de440);
 
-    plotComparison(jpl, de440, mu_jpl);
+    plotComparison(jpl, de440, mu_jpl, options);
 
     result = struct('jpl', jpl, 'de440', de440);
 end
@@ -60,14 +66,20 @@ function reportCase(label, case_result)
             case_result.return_error);
 end
 
-function plotComparison(jpl, de440, mu_jpl)
+function plotComparison(jpl, de440, mu_jpl, options)
     % PLOTCOMPARISON Plot both cases' residual histories and corrected orbits.
     % jpl and de440 are correctAndPropagate results; mu_jpl places the
     % reference Earth and Moon markers.
-    jpl_color = [0.000, 0.447, 0.698];
-    de440_color = [0.835, 0.369, 0.000];
-    figure('Name', 'CR3BP halo correction: JPL vs. DE440', 'Color', 'w');
-    layout = tiledlayout(1, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
+    if string(options.plot_modes.comparison) == "off"
+        return
+    end
+    series = coa.figures.palette().series;
+    jpl_color = series(1, :);
+    de440_color = series(2, :);
+    fig = coa.figures.create(options.plot_modes.comparison, ...
+                             'Name', 'CR3BP halo correction: JPL vs. DE440', ...
+                             'Color', 'w');
+    layout = tiledlayout(fig, 1, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
 
     residual_axes = nexttile(layout);
     hold(residual_axes, 'on');
@@ -112,4 +124,5 @@ function plotComparison(jpl, de440, mu_jpl)
     title(orbit_axes, 'Corrected full-period orbits');
     legend(orbit_axes, 'Location', 'best');
     title(layout, 'Halo correction at JPL and DE440 mu values');
+    coa.figures.finish(fig, options, 'comparison');
 end

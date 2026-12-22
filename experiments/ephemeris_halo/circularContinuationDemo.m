@@ -8,6 +8,7 @@ function result = circularContinuationDemo()
     %   It prints the fixed continuation step and segment tolerance it uses;
     %   the independent endpoint arcs use tighter tolerances.
     %   This uses the synthetic circular test fixture, not DE440.
+    %   Figures follow plot_modes below; saved ones go to runs/ephemeris_halo/.
     %   Clears its local workspace and the command window, and closes figures.
     clear;
     clc;
@@ -18,6 +19,11 @@ function result = circularContinuationDemo()
     addpath(experiment_folder, fullfile(root, 'toolbox'), ...
             fullfile(root, 'tests', 'support'), ...
             fullfile(root, 'external', 'ephem_integrator', 'toolbox'));
+    % Each figure is "off", "show" (on screen), "save" (to file, hidden) or "both".
+    options.plot_modes = struct('continuation', "show");
+    options.output_folder = coa.figures.outputFolder("ephemeris_halo");
+    coa.figures.checkModes(options.plot_modes, fieldnames(options.plot_modes));
+
     fprintf('Preparing the circular-fixture halo reference...\n');
     [parameters, mu] = testInputs.circularEphemerisInputs();
     config = coa.sim.ScenarioConfig();
@@ -61,7 +67,7 @@ function result = circularContinuationDemo()
             result.path(end).epsilon);
     fprintf('Maximum shooting-variable deviation %.3e; arc difference %.3e\n', ...
             max(deviation), arc_difference);
-    plotContinuation(reference, result, reference_arc, final_arc, deviation);
+    plotContinuation(reference, result, reference_arc, final_arc, deviation, options);
 
     result.reference = reference;
     result.reference_arc = reference_arc;
@@ -90,9 +96,14 @@ function arc = propagateArc(state, times, epsilon, parameters)
     arc = deval(solution, times);
 end
 
-function plotContinuation(reference, result, reference_arc, final_arc, deviation)
+function plotContinuation(reference, result, reference_arc, final_arc, deviation, ...
+                          options)
     % Reference and final arcs, the epsilon path, and the deviation per step.
-    fig = figure('Name', 'Circular-fixture continuation', 'Color', 'w');
+    if string(options.plot_modes.continuation) == "off"
+        return
+    end
+    fig = coa.figures.create(options.plot_modes.continuation, ...
+                             'Name', 'Circular-fixture continuation', 'Color', 'w');
     layout = tiledlayout(fig, 2, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
     ax = nexttile(layout);
     hold(ax, 'on');
@@ -143,4 +154,5 @@ function plotContinuation(reference, result, reference_arc, final_arc, deviation
     ylabel(ax, 'Corrector residual infinity norm');
     title(ax, 'KKT and arclength residual');
     title(layout, 'Synthetic circular fixture: one halo revolution');
+    coa.figures.finish(fig, options, 'continuation');
 end

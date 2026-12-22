@@ -10,6 +10,7 @@ function result = pseudoArclengthDemo()
     %   epsilon = -1; this is not an ephemeris run. Counts include rejected
     %   attempts and landing evaluations, but exclude the initial residual
     %   evaluation.
+    %   Figures follow plot_modes below; saved ones go to runs/ephemeris_halo/.
     %   Clears its local workspace and the command window, and closes figures.
     clear;
     clc;
@@ -17,6 +18,10 @@ function result = pseudoArclengthDemo()
 
     root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
     addpath(fullfile(root, 'toolbox'), fullfile(root, 'tests', 'support'));
+    % Each figure is "off", "show" (on screen), "save" (to file, hidden) or "both".
+    options.plot_modes = struct('fold', "show");
+    options.output_folder = coa.figures.outputFolder("ephemeris_halo");
+    coa.figures.checkModes(options.plot_modes, fieldnames(options.plot_modes));
 
     modes = {'fixed', 'adaptive'};
     results = cell(1, 2);
@@ -38,7 +43,7 @@ function result = pseudoArclengthDemo()
     end
 
     result = struct('fixed', results{1}, 'adaptive', results{2});
-    plotFold(result);
+    plotFold(result, options);
 end
 
 function reportProgress(event, mode)
@@ -51,9 +56,13 @@ function reportProgress(event, mode)
     end
 end
 
-function plotFold(result)
+function plotFold(result, options)
     % Both paths over the fold curve, and the step size per attempt.
-    fig = figure('Name', 'Fixed and adaptive pseudo-arclength fold', 'Color', 'w');
+    if string(options.plot_modes.fold) == "off"
+        return
+    end
+    fig = coa.figures.create(options.plot_modes.fold, 'Name', ...
+                             'Fixed and adaptive pseudo-arclength fold', 'Color', 'w');
     layout = tiledlayout(fig, 2, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
     ax = nexttile(layout);
     hold(ax, 'on');
@@ -107,4 +116,5 @@ function plotFold(result)
     title(ax, 'Measured work including retries');
     legend(ax, 'Location', 'best');
     title(layout, 'Pseudo-arclength continuation: scalar fold');
+    coa.figures.finish(fig, options, 'fold');
 end

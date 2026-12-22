@@ -10,6 +10,7 @@ function result = referenceContinuityDemo(config_path)
     %   Pass a DE440 JSON config path to override the default,
     %   coa.sim.ephemerisConfigPath().
     %   Requires the local DE440 files described in docs/guides/ephemeris_setup.md.
+    %   Figures follow plot_modes below; saved ones go to runs/ephemeris_halo/.
     %   Clears its local workspace except config_path and the command window,
     %   and closes open figures.
     clearvars -except config_path;
@@ -23,6 +24,11 @@ function result = referenceContinuityDemo(config_path)
     if nargin < 1
         config_path = coa.sim.ephemerisConfigPath();
     end
+
+    % Each figure is "off", "show" (on screen), "save" (to file, hidden) or "both".
+    options.plot_modes = struct('reference', "show", 'correction', "show");
+    options.output_folder = coa.figures.outputFolder("ephemeris_halo");
+    coa.figures.checkModes(options.plot_modes, fieldnames(options.plot_modes));
 
     [halo, period, start_time, parameters] = correctedRevolution(config_path);
     revolutions = 1;
@@ -52,16 +58,16 @@ function result = referenceContinuityDemo(config_path)
             max(state_defects), max(epoch_defects));
     fprintf('Constraint directional derivative error (infinity norm): %.3e\n', ...
             directional_error);
-    plotReference(patches, arcs, jacobian, state_defects, epoch_defects, ...
-                  predicted, numerical);
+    defects = struct('state', state_defects, 'epoch', epoch_defects);
+    direction = struct('predicted', predicted, 'numerical', numerical);
+    plotReference(patches, arcs, jacobian, defects, direction, options);
 
     correction = correctPerturbedReference(variables, patches, parameters, ...
                                            numel(constraints));
     fprintf('KKT correction: %d iterations, residual %.3e, constraint %.3e\n', ...
             correction.info.iterations, correction.info.final_residual, ...
             correction.final_info.constraint_norm);
-    plotCorrection(patches, variables, correction.initial, correction.corrected, ...
-                   correction.kkt_jacobian, correction.info, correction.final_info);
+    plotCorrection(patches, variables, correction, options);
 
     result = struct('patches', patches, 'variables', variables, ...
                     'constraints', constraints, 'jacobian', jacobian, ...
@@ -161,10 +167,15 @@ function [constraints, arcs] = stateOnlyConstraints(variables, epsilon, ...
     end
 end
 
-function plotReference(patches, arcs, jacobian, state_defects, epoch_defects, ...
-                       predicted, numerical)
+function plotReference(patches, arcs, jacobian, defects, direction, options)
     % Patches and arcs, defects, the sparse Jacobian pattern, and the directional check.
-    fig = figure('Name', 'Multiple shooting reference', 'Color', 'w');
+    % defects holds the per-segment state and epoch defects; direction the
+    % predicted and numerical directional derivatives.
+    if string(options.plot_modes.reference) == "off"
+        return
+    end
+    fig = coa.figures.create(options.plot_modes.reference, ...
+                             'Name', 'Multiple shooting reference', 'Color', 'w');
     layout = tiledlayout(fig, 2, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
     ax = nexttile(layout);
     hold(ax, 'on');
@@ -185,10 +196,10 @@ function plotReference(patches, arcs, jacobian, state_defects, epoch_defects, ..
 
     ax = nexttile(layout);
     hold(ax, 'on');
-    floor_value = max(realmin, max([state_defects, epoch_defects]) * 1e-3);
-    state_plot = state_defects;
+    floor_value = max(realmin, max([defects.state, defects.epoch]) * 1e-3);
+    state_plot = defects.state;
     state_plot(state_plot == 0) = floor_value;
-    epoch_plot = epoch_defects;
+    epoch_plot = defects.epoch;
     epoch_plot(epoch_plot == 0) = floor_value;
     semilogy(ax, 1:numel(arcs), state_plot, '-o', ...
              'DisplayName', 'State defect (2-norm)');
@@ -209,24 +220,31 @@ function plotReference(patches, arcs, jacobian, state_defects, epoch_defects, ..
 
     ax = nexttile(layout);
     hold(ax, 'on');
-    plot(ax, predicted, '-o', 'DisplayName', 'Jacobian product');
-    plot(ax, numerical, '--x', 'DisplayName', 'State-only finite difference');
+    plot(ax, direction.predicted, '-o', 'DisplayName', 'Jacobian product');
+    plot(ax, direction.numerical, '--x', 'DisplayName', 'State-only finite difference');
     grid(ax, 'on');
     xlabel(ax, 'Constraint component');
     ylabel(ax, 'Directional derivative');
     title(ax, 'Constraint derivative verification');
     legend(ax, 'Location', 'best');
     title(layout, 'DE440-timed CR3BP multiple-shooting reference');
+    coa.figures.finish(fig, options, 'reference');
 end
 
-function plotCorrection(patches, reference, initial, corrected, jacobian, info, final)
+function plotCorrection(patches, reference, correction, options)
     % Perturbed and corrected patches, the KKT sparsity pattern, and the residual
-    % history.
+    % history, from the correctPerturbedReference result correction.
+    if string(options.plot_modes.correction) == "off"
+        return
+    end
+    info = correction.info;
+    final = correction.final_info;
     count = size(patches.states, 2);
     state_columns = coa.shooting.internal.variableLayout(count).states;
-    initial_states = initial(state_columns) - reference(state_columns);
-    corrected_states = corrected(state_columns) - reference(state_columns);
-    fig = figure('Name', 'Multiple shooting KKT correction', 'Color', 'w');
+    initial_states = correction.initial(state_columns) - reference(state_columns);
+    corrected_states = correction.corrected(state_columns) - reference(state_columns);
+    fig = coa.figures.create(options.plot_modes.correction, ...
+                             'Name', 'Multiple shooting KKT correction', 'Color', 'w');
     layout = tiledlayout(fig, 2, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
     ax = nexttile(layout);
     semilogy(ax, 0:info.iterations, max(info.residual_history, realmin), '-o');
@@ -249,7 +267,7 @@ function plotCorrection(patches, reference, initial, corrected, jacobian, info, 
 
     ax = nexttile(layout);
     axes(ax);
-    spy(jacobian);
+    spy(correction.kkt_jacobian);
     xlabel(ax, 'KKT unknown');
     ylabel(ax, 'KKT residual');
     title(ax, 'Sparse Gauss-Newton KKT matrix');
@@ -263,4 +281,5 @@ function plotCorrection(patches, reference, initial, corrected, jacobian, info, 
     ylabel(ax, 'Infinity norm');
     title(ax, sprintf('Final cost %.3e', final.cost));
     title(layout, 'Fixed-epsilon multiple-shooting KKT correction');
+    coa.figures.finish(fig, options, 'correction');
 end

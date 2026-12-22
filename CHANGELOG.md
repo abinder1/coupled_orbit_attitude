@@ -27,6 +27,13 @@
   the truth tolerances (RelTol 1e-10, AbsTol 1e-12, was 1e-10 for both), from
   one `coa.sim.internal.truth.odeOptions` that `propagateTruth` shares, so the
   payload meets the catch as accurately as the truth is integrated.
+- The six standalone ephemeris-halo demos (`circularContinuationDemo`,
+  `haloCorrectionDemo`, `homotopySegmentDemo`, `lunarApsidesDemo`,
+  `pseudoArclengthDemo`, `referenceContinuityDemo`) and
+  `tetherAccelerationComparison` follow the `coa.figures` contract: each sets
+  `plot_modes` (all `"show"`, as before) and a new
+  `runs/<experiment>/<timestamp>` output folder near its top, so any figure can
+  be saved. Their two- and three-series colors come from `coa.figures.palette`.
 - `tetherHaloDemo` and `tetherSpringDamperAccelDemo` follow the `coa.figures`
   contract: `plot_modes` (in the script and in `demoConfig`) and a new
   `runs/tether_dynamics/<timestamp>` output folder. `tetherHaloDemo` no longer

@@ -14,7 +14,8 @@
 %   itself still includes tether coupling.
 %   Differences are ephemeris minus CR3BP, in m/s^2. The script does not
 %   propagate the filter or run Monte Carlo trials. It requires the same local
-%   DE440 configuration as tetherFilterDemo.
+%   DE440 configuration as tetherFilterDemo. The figure follows plot_modes
+%   below; saved, it goes to runs/tether_filter/<timestamp>.
 
 %% Setup and ephemeris truth propagation
 
@@ -27,6 +28,11 @@ addpath(experiment_folder);
 addpath(fullfile(root_folder, 'toolbox'));
 addpath(fullfile(root_folder, 'external', 'ephem_integrator', 'toolbox'));
 import tetherFilterSupport.*
+
+% Each figure is "off", "show" (on screen), "save" (to file, hidden) or "both".
+options.plot_modes = struct('accelerations', "show");
+options.output_folder = coa.figures.outputFolder("tether_filter");
+coa.figures.checkModes(options.plot_modes, fieldnames(options.plot_modes));
 
 % Same truth as tetherFilterDemo, without the filter.
 config = coa.sim.ScenarioConfig();
@@ -56,7 +62,7 @@ coarse = 1:2:sample_count;
 reportComparison(comparison.ephemeris_free, comparison.cr3bp_free, comparison, ...
                  coarse, spacing);
 plotComparison(comparison.ephemeris_free, comparison.cr3bp_free, comparison, ...
-               coarse, config);
+               coarse, config, options);
 
 function reportComparison(ephemeris, cr3bp, comparison, coarse, spacing)
     % Print peak and time-RMS free-body mismatch per group on the coarse and
@@ -83,13 +89,19 @@ function reportComparison(ephemeris, cr3bp, comparison, coarse, spacing)
     end
 end
 
-function plotComparison(ephemeris, cr3bp, comparison, coarse, config)
+function plotComparison(ephemeris, cr3bp, comparison, coarse, config, options)
     % Plot free-body signed components (left) and magnitudes (right) per
-    % group on the coarse grid, with dotted lines at the measurement updates.
+    % group on the coarse grid, with dotted lines at the measurement updates;
+    % options.plot_modes.accelerations sets the plot mode.
+    if string(options.plot_modes.accelerations) == "off"
+        return
+    end
     time = comparison.time_seconds(coarse) / coa.util.secondsPerMinute();
     updates = toMinutes(config.measurement_times, config);
-    fig = figure('Name', 'Free-body acceleration comparison', 'Color', 'w', ...
-                 'Position', [50, 50, 1300, 900]);
+    fig = coa.figures.create(options.plot_modes.accelerations, ...
+                             'Name', 'Free-body acceleration comparison', ...
+                             'Color', 'w', 'Position', [50, 50, 1300, 900]);
+    colororder(fig, coa.figures.palette().series);
     layout = tiledlayout(fig, numel(comparison.labels), 2, ...
                          'TileSpacing', 'compact', 'Padding', 'compact');
     for group = 1:numel(comparison.labels)
@@ -122,4 +134,5 @@ function plotComparison(ephemeris, cr3bp, comparison, coarse, config)
 
     xlabel(layout, 'Time [min]');
     title(layout, 'Free-body rotating-coordinate accelerations');
+    coa.figures.finish(fig, options, 'accelerations');
 end

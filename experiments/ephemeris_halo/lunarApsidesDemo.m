@@ -5,6 +5,7 @@ function result = lunarApsidesDemo()
     %   result = lunarApsidesDemo() scans an analytic ellipse and plots the
     %   radial signal, separation and detected points against exact apsides.
     %   This illustration is not a real ephemeris or a Kepler-time model.
+    %   Figures follow plot_modes below; saved ones go to runs/ephemeris_halo/.
     %   Clears its local workspace and command window and closes figures.
     clear;
     clc;
@@ -12,6 +13,10 @@ function result = lunarApsidesDemo()
 
     root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
     addpath(fullfile(root, 'toolbox'));
+    % Each figure is "off", "show" (on screen), "save" (to file, hidden) or "both".
+    options.plot_modes = struct('apsides', "show");
+    options.output_folder = coa.figures.outputFolder("ephemeris_halo");
+    coa.figures.checkModes(options.plot_modes, fieldnames(options.plot_modes));
 
     % Times are in days (time scale one day in seconds); perigee at the epoch, apogee
     % half a period later.
@@ -36,7 +41,7 @@ function result = lunarApsidesDemo()
     error_max = max(abs([perigee - expected_perigee, apogee - expected_apogee]));
     fprintf('Detected %d perigees and %d apogees; maximum time error %.3g days.\n', ...
             numel(perigee), numel(apogee), error_max);
-    plotApsides(parameters.ephemeris.moon, window, perigee, apogee);
+    plotApsides(parameters.ephemeris.moon, window, perigee, apogee, options);
 
     result = struct('perigee', perigee, 'apogee', apogee, ...
                     'maximum_time_error', error_max);
@@ -54,9 +59,12 @@ function relative = ellipseMoon(time, period, epoch, eccentricity)
     relative = [position, velocity, acceleration];
 end
 
-function plotApsides(moon_fn, window, perigee, apogee)
+function plotApsides(moon_fn, window, perigee, apogee, options)
     % Orbit, separation and radial rate over the window, with detected and exact
     % apsides.
+    if string(options.plot_modes.apsides) == "off"
+        return
+    end
     times = linspace(window(1), window(2), 800);
     separation = zeros(size(times));
     radial = zeros(size(times));
@@ -69,7 +77,8 @@ function plotApsides(moon_fn, window, perigee, apogee)
     end
     perigee_state = moon_fn(perigee(1));
     apogee_state = moon_fn(apogee(1));
-    fig = figure('Name', 'Synthetic lunar apsides', 'Color', 'w');
+    fig = coa.figures.create(options.plot_modes.apsides, ...
+                             'Name', 'Synthetic lunar apsides', 'Color', 'w');
     layout = tiledlayout(fig, 1, 3, 'TileSpacing', 'compact', 'Padding', 'compact');
     ax = nexttile(layout);
     plot(ax, positions(1, :), positions(2, :), 'k-', ...
@@ -104,6 +113,7 @@ function plotApsides(moon_fn, window, perigee, apogee)
     ylabel(ax, 'R^T V');
     title(ax, 'Radial sign crossings');
     title(layout, 'Lunar apsides: analytic synthetic ephemeris');
+    coa.figures.finish(fig, options, 'apsides');
 end
 
 function markEpochs(ax, perigee, apogee)
