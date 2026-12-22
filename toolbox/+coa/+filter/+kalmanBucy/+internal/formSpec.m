@@ -8,7 +8,15 @@ function spec = formSpec(form, n, record, dynamics, measurement_model, ...
     % Handles for one form: rhs (the right-hand side), pack (x-hat, P, z~ to
     % the packed vector), covariance_of (packed vector to P), tolerance
     % (default AbsTol for a piece starting at a packed vector), and repack
-    % (applied at each solver restart).
+    % (applied at each solver restart). Inputs:
+    %   form                  "covariance", "information", "square_root" or
+    %                         "hamiltonian".
+    %   n                     State length.
+    %   record                [z~, z~_dot] = record(t), the measurement record.
+    %   dynamics, measurement_model
+    %                         Handles as coa.filter.kalmanBucy.rate takes them.
+    %   measurement_jacobian  m-by-n H, constant over the run.
+    %   noise_density         m-by-m R, a power spectral density.
     %| pragma Justify(metric, "parameters", "filter inputs");
     weighted_jacobian = (noise_density \ measurement_jacobian)';
     robust = @(x, P, z) x - (noise_density \ (measurement_jacobian * P))' * z;

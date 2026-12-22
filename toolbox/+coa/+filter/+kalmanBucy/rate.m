@@ -10,7 +10,7 @@ function [state_rate, covariance_rate, gain] = ...
     %       covariance_rate = F P + P F' + G Q G' - P H' R^-1 H P   (Riccati)
     %   The full estimate equation also has the stochastic innovation term
     %   K (dz - h dt), which is driven by the measurement record and so is
-    %   applied by coa.filter.kalmanBucy.splitStep, not here.
+    %   applied by coa.filter.kalmanBucy.eulerMaruyama, not here.
     %
     %   [___, gain] = coa.filter.kalmanBucy.rate(___) also returns the
     %   Kalman-Bucy gain K = P H' R^-1.
