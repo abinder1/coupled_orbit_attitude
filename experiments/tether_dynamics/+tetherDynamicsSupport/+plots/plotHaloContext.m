@@ -1,13 +1,19 @@
 % Copyright (c) 2026 Andrew Binder
 
-function fig = plotHaloContext(cases, halo_xyz, mu, l_star)
+function plotHaloContext(cases, halo_xyz, mu, l_star, options)
     % PLOTHALOCONTEXT Tether center of mass along the halo orbit.
-    %   fig = tetherDynamicsSupport.plots.plotHaloContext(cases, halo_xyz,
-    %   mu, l_star) draws the halo orbit (3 x n [km]), each case's center
+    %   tetherDynamicsSupport.plots.plotHaloContext(cases, halo_xyz,
+    %   mu, l_star, options) draws the halo orbit (3 x n [km]), each case's center
     %   of mass, the start and the Moon in thousands of km.
+    %   options.plot_modes.halo_context says whether it is drawn,
+    %   shown and saved (coa.figures.finish).
+    if string(options.plot_modes.halo_context) == "off"
+        return
+    end
     scale = 1e3;  % Plot in thousands of km
 
-    fig = figure('Units', 'inches', 'Position', [1, 1, 5.5, 4.6], 'Color', 'w');
+    fig = coa.figures.create(options.plot_modes.halo_context, 'Units', 'inches', ...
+                             'Position', [1, 1, 5.5, 4.6], 'Color', 'w');
     ax = axes(fig);
     hold(ax, 'on');
 
@@ -35,10 +41,10 @@ function fig = plotHaloContext(cases, halo_xyz, mu, l_star)
 
     axis(ax, 'equal');
     view(ax, 3);
-    styleAxes(ax);
     xlabel(ax, '$x$ [$10^3$ km]', 'Interpreter', 'latex');
     ylabel(ax, '$y$ [$10^3$ km]', 'Interpreter', 'latex');
     zlabel(ax, '$z$ [$10^3$ km]', 'Interpreter', 'latex');
     title(ax, 'Tether Center of Mass Along the Halo Orbit', 'Interpreter', 'latex');
     legend(ax, 'Interpreter', 'latex', 'Location', 'northeast', 'Box', 'off');
+    coa.figures.finish(fig, options, 'halo_context');
 end

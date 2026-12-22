@@ -27,6 +27,14 @@
   the truth tolerances (RelTol 1e-10, AbsTol 1e-12, was 1e-10 for both), from
   one `coa.sim.internal.truth.odeOptions` that `propagateTruth` shares, so the
   payload meets the catch as accurately as the truth is integrated.
+- `tetherHaloDemo` and `tetherSpringDamperAccelDemo` follow the `coa.figures`
+  contract: `plot_modes` (in the script and in `demoConfig`) and a new
+  `runs/tether_dynamics/<timestamp>` output folder. `tetherHaloDemo` no longer
+  writes PDFs into `experiments/tether_dynamics/figures/` (its `save_figures`
+  flag is gone; set a mode to `"save"` or `"both"` for vector PDFs), and
+  `demoConfig`'s `show_plots` gives way to per-plot modes. The halo plots take
+  `options` and return nothing; `styleAxes` and `plots.exportFigures` are gone,
+  and their colors come from `coa.figures.palette`.
 - `coa.figures.style` sets the light theme, so experiment figures stay legible
   where MATLAB draws in a dark theme (its ink-colored legends were unreadable
   there).
@@ -65,10 +73,9 @@
   helpers at the top. `tetherDynamicsSupport` drops its `+halo` and
   `+springDamper` subpackages (`demoConfig`, `makeProblem`, `runCases` and
   `theoryError` move to the top, `printComparison` to `+reports`), and
-  `tetherHaloDemo`'s local functions become
-  `tetherDynamicsSupport.haloTetherRhs` and
-  `tetherDynamicsSupport.plots.exportFigures`. `ephemerisHaloSupport.output`
-  splits into `.plots` (`plotContinuationStep`, `plotHomotopy`) and `.reports`
+  `tetherHaloDemo`'s local `tetherDynamics` becomes
+  `tetherDynamicsSupport.haloTetherRhs`. `ephemerisHaloSupport.output` splits
+  into `.plots` (`plotContinuationStep`, `plotHomotopy`) and `.reports`
   (`writeReport`, `writeFailureReport`); `tetherQuasiHaloSupport`'s plots and
   figure helpers move to `.plots`. Behavior is unchanged.
 - `+tetherFilterDemoSupport` is now `+tetherFilterSupport`, like its

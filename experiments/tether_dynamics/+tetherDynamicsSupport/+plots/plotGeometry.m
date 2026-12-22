@@ -4,6 +4,11 @@ function plotGeometry(config, runs)
     % PLOTGEOMETRY Separation vector in the x-y plane of the rotating frame.
     %   tetherDynamicsSupport.plots.plotGeometry(config, runs)
     %   config comes from demoConfig and runs from runCases.
+    %   config.plot_modes.geometry says whether it is drawn, shown and saved
+    %   (coa.figures.finish).
+    if string(config.plot_modes.geometry) == "off"
+        return
+    end
     [uncorrected, critical] = selectedRuns(config, runs);
     style = plotStyle();
     early = critical.hours <= config.early_hours;
@@ -11,7 +16,8 @@ function plotGeometry(config, runs)
     reference_km = config.tether_length_km;
 
     % Left: the first early_hours; right: the last early_hours.
-    figure('Name', 'Separation vector geometry');
+    fig = coa.figures.create(config.plot_modes.geometry, ...
+                             'Name', 'Separation vector geometry');
     layout = tiledlayout(1, 2, 'TileSpacing', 'compact');
     title(layout, sprintf('Prescribed Ldot = %g m/s', config.plot_length_rate_mps));
 
@@ -31,7 +37,6 @@ function plotGeometry(config, runs)
     title(sprintf('First %g h (dotted: L_0)', config.early_hours));
     legend('L_0 circle', 'no spring/damper', 'critically damped', 'start', ...
            'Location', 'northeast');
-    grid on;
 
     nexttile;
     duration_hours = config.duration_s / coa.util.secondsPerHour();
@@ -47,5 +52,5 @@ function plotGeometry(config, runs)
     xlabel('x [km]');
     ylabel('y [km]');
     title(sprintf('Last %g h (dotted: L_0, not L_{ref}(t))', config.early_hours));
-    grid on;
+    coa.figures.finish(fig, config, 'geometry');
 end

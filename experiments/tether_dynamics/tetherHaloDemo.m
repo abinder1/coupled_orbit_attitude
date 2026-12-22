@@ -18,8 +18,9 @@
 %     3. Context: the tether's center of mass along the halo orbit.
 %     4. Endpoint paths of the fixed-length tether over the first day, with a
 %        zoom on the first two hours.
-%   Set save_figures below to export them as PDFs under figures/. The plot
-%   functions are in +tetherDynamicsSupport/+plots.
+%   Set options.plot_modes below to "save" or "both" to export them as vector
+%   PDFs to runs/tether_dynamics/<timestamp>. The plot functions are in
+%   +tetherDynamicsSupport/+plots.
 %
 %   State convention (nondimensional, CR3BP rotating frame):
 %     sv = [p_cw; p_cm; v_cw; v_cm], with CW = counterweight, CM = catch mechanism.
@@ -33,7 +34,13 @@ experiment_folder = fileparts(mfilename('fullpath'));
 addpath(experiment_folder, fullfile(experiment_folder, '..', '..', 'toolbox'));
 import tetherDynamicsSupport.plots.*
 
-save_figures = false;  % Set true to export each figure as a vector PDF
+% Each figure is "off", "show" (on screen), "save" (to file, hidden) or "both";
+% saved figures are vector PDFs in a new run folder (coa.figures.finish).
+options.plot_modes = struct('length_history', "show", 'tether_geometry', "show", ...
+                            'halo_context', "show", 'endpoint_motion', "show");
+options.output_folder = coa.figures.outputFolder("tether_dynamics");
+options.plot_formats = "pdf";
+coa.figures.checkModes(options.plot_modes, fieldnames(options.plot_modes));
 
 ode_opts = odeset('AbsTol', 1e-10, 'RelTol', 1e-10);
 
@@ -66,10 +73,9 @@ n_samples = 3000;
 
 %% Case definitions
 
-% Colorblind-safe palette (Okabe-Ito)
-colors = [0.835, 0.369, 0.000; ...  % vermilion: reeling in
-          0.000, 0.447, 0.698; ...  % blue: fixed length
-          0.000, 0.619, 0.451];     % green: reeling out
+% Colorblind-safe coa.figures.palette series: blue, orange and aqua for
+% reeling in, fixed length and reeling out.
+colors = coa.figures.palette().series;
 labels = ["Reel in, $\dot{L} = -0.5$ m/s", ...
           "Fixed length, $\dot{L} = 0$", ...
           "Reel out, $\dot{L} = +0.5$ m/s"];
@@ -136,13 +142,7 @@ halo_xyz = halo_xyz(1:3, :);
 %% Figures
 
 % Figure 4 shows only the fixed-length case.
-figs = [plotLengthHistory(cases, ode_opts), ...
-        plotTetherGeometry(cases, eta, prop_days), ...
-        plotHaloContext(cases, halo_xyz, mu, L_star), ...
-        plotEndpointMotion(cases(rates_ms == 0), 1)];
-
-if save_figures
-    out_dir = fullfile(experiment_folder, 'figures');
-    exportFigures(figs, out_dir, ["tetherLength", "tetherGeometry", ...
-                                  "tetherHalo", "tetherEndpoints"]);
-end
+plotLengthHistory(cases, ode_opts, options);
+plotTetherGeometry(cases, eta, prop_days, options);
+plotHaloContext(cases, halo_xyz, mu, L_star, options);
+plotEndpointMotion(cases(rates_ms == 0), 1, options);

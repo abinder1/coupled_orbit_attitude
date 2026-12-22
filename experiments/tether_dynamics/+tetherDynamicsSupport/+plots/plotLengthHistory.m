@@ -1,12 +1,18 @@
 % Copyright (c) 2026 Andrew Binder
 
-function fig = plotLengthHistory(cases, ode_opts)
+function plotLengthHistory(cases, ode_opts, options)
     % PLOTLENGTHHISTORY Tether length and constraint residual versus time.
-    %   fig = tetherDynamicsSupport.plots.plotLengthHistory(cases, ode_opts)
+    %   tetherDynamicsSupport.plots.plotLengthHistory(cases, ode_opts, options)
     %   draws each case's length over its prescribed L0 + Ldot * t (top)
     %   and the residual [m] on a log axis (bottom), labeled with the
     %   solver tolerances in ode_opts.
-    fig = figure('Units', 'inches', 'Position', [1, 1, 6.5, 5.2], 'Color', 'w');
+    %   options.plot_modes.length_history says whether it is drawn,
+    %   shown and saved (coa.figures.finish).
+    if string(options.plot_modes.length_history) == "off"
+        return
+    end
+    fig = coa.figures.create(options.plot_modes.length_history, 'Units', 'inches', ...
+                             'Position', [1, 1, 6.5, 5.2], 'Color', 'w');
     tl = tiledlayout(fig, 2, 1, 'TileSpacing', 'compact', 'Padding', 'compact');
 
     % Top: wide gray prescribed lengths under the propagated lengths.
@@ -24,7 +30,6 @@ function fig = plotLengthHistory(cases, ode_opts)
         handles(k) = plot(ax1, cases(k).t_days, cases(k).length, '-', ...
                           'Color', cases(k).color, 'LineWidth', 1.8);
     end
-    styleAxes(ax1);
     ylabel(ax1, 'Tether length [km]', 'Interpreter', 'latex');
     title(ax1, 'Tether Length Follows the Prescribed Schedule', ...
           'Interpreter', 'latex');
@@ -42,7 +47,6 @@ function fig = plotLengthHistory(cases, ode_opts)
                  'Color', cases(k).color, 'LineWidth', 1.4);
     end
     ax2.YScale = 'log';
-    styleAxes(ax2);
     xlabel(ax2, 'Elapsed time [days]', 'Interpreter', 'latex');
     ylabel(ax2, 'Constraint residual [m]', 'Interpreter', 'latex');
     title(ax2, ['Constraint Residual ', ...
@@ -57,6 +61,7 @@ function fig = plotLengthHistory(cases, ode_opts)
          'HorizontalAlignment', 'right', 'VerticalAlignment', 'bottom', ...
          'BackgroundColor', [0.97, 0.97, 0.97], 'EdgeColor', [0.6, 0.6, 0.6], ...
          'LineWidth', 0.75, 'Margin', 5);
+    coa.figures.finish(fig, options, 'length_history');
 end
 
 function s = latexSci(v)

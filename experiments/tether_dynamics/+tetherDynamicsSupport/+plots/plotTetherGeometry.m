@@ -1,24 +1,26 @@
 % Copyright (c) 2026 Andrew Binder
 
-function fig = plotTetherGeometry(cases, eta, prop_days)
+function plotTetherGeometry(cases, eta, prop_days, options)
     % PLOTTETHERGEOMETRY Tether motion about its center of mass, by case.
-    %   fig = tetherDynamicsSupport.plots.plotTetherGeometry(cases, eta, prop_days)
-    %   draws, per case, both endpoints relative to the center of mass in the rotating
-    %   x-y plane [km], with tether snapshots colored by elapsed time over prop_days.
+    %   tetherDynamicsSupport.plots.plotTetherGeometry(cases, eta, prop_days,
+    %   options) draws, per case, both endpoints relative to the center of mass in
+    %   the rotating x-y plane [km], with tether snapshots colored by elapsed time
+    %   over prop_days. options.plot_modes.tether_geometry sets the plot mode.
+    if string(options.plot_modes.tether_geometry) == "off"
+        return
+    end
     n_snapshots = 24;
-    cmap = parula(256);
+    cmap = coa.figures.palette().sequential;
 
-    fig = figure('Units', 'inches', 'Position', [1, 1, 7.0, 3.3], 'Color', 'w');
+    fig = coa.figures.create(options.plot_modes.tether_geometry, 'Units', 'inches', ...
+                             'Position', [1, 1, 7.0, 3.3], 'Color', 'w');
     tl = tiledlayout(fig, 1, numel(cases), 'TileSpacing', 'compact', ...
                      'Padding', 'compact');
 
     % Common axis limits so the three panels can be compared directly
-    lim = 0;
-    for k = 1:numel(cases)
-        rel = [cases(k).cw - cases(k).com, cases(k).cm - cases(k).com];
-        lim = max(lim, max(abs(rel(1:2, :)), [], 'all'));
-    end
-    lim = 1.08 * lim;
+    rel = arrayfun(@(c) [c.cw - c.com, c.cm - c.com], cases, 'UniformOutput', false);
+    rel = [rel{:}];
+    lim = 1.08 * max(abs(rel(1:2, :)), [], 'all');
 
     handles = gobjects(1, 4);
     for k = 1:numel(cases)
@@ -54,7 +56,6 @@ function fig = plotTetherGeometry(cases, eta, prop_days)
         ylim(ax, [-lim, lim]);
         colormap(ax, cmap);
         clim(ax, [0, prop_days]);
-        styleAxes(ax);
         xlabel(ax, '$x - x_{\mathrm{COM}}$ [km]', 'Interpreter', 'latex');
         if k == 1
             ylabel(ax, '$y - y_{\mathrm{COM}}$ [km]', 'Interpreter', 'latex');
@@ -68,15 +69,14 @@ function fig = plotTetherGeometry(cases, eta, prop_days)
                        '($\\eta = %.1f$, rotating frame)'], eta), ...
           'Interpreter', 'latex');
 
-    cb = colorbar(ax);
+    cb = colorbar(ax, 'TickLabelInterpreter', 'latex');
     cb.Layout.Tile = 'east';
-    cb.Label.String = 'Elapsed time [days]';
-    cb.Label.Interpreter = 'latex';
-    cb.TickLabelInterpreter = 'latex';
+    ylabel(cb, 'Elapsed time [days]', 'Interpreter', 'latex');
 
     names = {'Counterweight path', 'Catch mechanism path', ...
              'Counterweight at $t=0$', 'Catch mechanism at $t=0$'};
     lg = legend(ax, handles, names, ...
                 'Interpreter', 'latex', 'Orientation', 'horizontal', 'Box', 'off');
     lg.Layout.Tile = 'south';
+    coa.figures.finish(fig, options, 'tether_geometry');
 end

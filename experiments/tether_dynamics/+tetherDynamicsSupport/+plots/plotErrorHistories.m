@@ -3,15 +3,19 @@
 function plotErrorHistories(config, problem, runs)
     % PLOTERRORHISTORIES Length and rate errors of both tethers versus theory.
     %   tetherDynamicsSupport.plots.plotErrorHistories(config, problem, runs)
-    %   config comes from demoConfig, problem from makeProblem and runs from
-    %   runCases.
+    %   config comes from demoConfig (its plot_modes.error_histories sets the
+    %   plot mode), problem from makeProblem and runs from runCases.
+    if string(config.plot_modes.error_histories) == "off"
+        return
+    end
     [uncorrected, critical] = selectedRuns(config, runs);
     style = plotStyle();
     early = critical.hours <= config.early_hours;
     rates = config.length_rate_values_mps;
     colors = lines(numel(rates));
 
-    figure('Name', 'Length and rate error');
+    fig = coa.figures.create(config.plot_modes.error_histories, ...
+                             'Name', 'Length and rate error');
     layout = tiledlayout(2, 2, 'TileSpacing', 'compact');
     title(layout, sprintf('Prescribed Ldot = %g m/s (initial error %g km, %g m/s)', ...
                           config.plot_length_rate_mps, ...
@@ -31,7 +35,6 @@ function plotErrorHistories(config, problem, runs)
     title('Length error, early (dots: exact theory)');
     legend('no spring/damper', 'critically damped', 'theory', ...
            'Location', 'east');
-    grid on;
 
     nexttile;
     plot(uncorrected.hours(early), uncorrected.rate_error_mps(early), ...
@@ -41,7 +44,6 @@ function plotErrorHistories(config, problem, runs)
     xlabel('time [h]');
     ylabel('Ldot - Ldot_{ref} [m/s]');
     title('Length-rate error, early');
-    grid on;
 
     nexttile;
     for r = 1:numel(rates)
@@ -56,7 +58,6 @@ function plotErrorHistories(config, problem, runs)
     xlabel('time [h]');
     ylabel('|L - L_{ref}| [m]');
     title('Length error, full day (dashed: no spring/damper)');
-    grid on;
     colormap(gca, colors);
     colorbar('Ticks', linspace(0, 1, numel(rates)), ...
              'TickLabels', compose('%+g', rates));
@@ -75,5 +76,5 @@ function plotErrorHistories(config, problem, runs)
     title('Tether length against the prescription');
     legend('L_{ref}(t)', 'no spring/damper', 'critically damped', ...
            'Location', 'northwest');
-    grid on;
+    coa.figures.finish(fig, config, 'error_histories');
 end

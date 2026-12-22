@@ -1,22 +1,26 @@
 % Copyright (c) 2026 Andrew Binder
 
-function fig = plotEndpointMotion(tether, span_days)
+function plotEndpointMotion(tether, span_days, options)
     % PLOTENDPOINTMOTION Endpoint paths of one tether, with a zoom.
-    %   fig = tetherDynamicsSupport.plots.plotEndpointMotion(tether,
-    %   span_days) draws both endpoints of one case in the rotating x-y
+    %   tetherDynamicsSupport.plots.plotEndpointMotion(tether, span_days,
+    %   options) draws both endpoints of one case in the rotating x-y
     %   plane over the first span_days. At full scale the tether
     %   (coa.sim.ScenarioConfig's tether_length_km) is far smaller than the
     %   path, so the left panel shows the whole arc and the right panel zooms
     %   in on the highlighted window, where the spin of the two masses about
-    %   their center of mass becomes visible.
+    %   their center of mass becomes visible. options.plot_modes.endpoint_motion
+    %   says whether it is drawn, shown and saved (coa.figures.finish).
+    if string(options.plot_modes.endpoint_motion) == "off"
+        return
+    end
     zoom_hours = 2;            % Width of the zoomed time window
 
-    % Path colors shared by both panels: vermilion for the counterweight (cw)
-    % and blue for the catch mechanism (cm). The dark green accent marks the
-    % highlight box, the zoom panel's frame and the connectors, so the two
-    % panels read as linked.
-    colors = struct('cw', [0.835, 0.369, 0.000], 'cm', [0.000, 0.447, 0.698], ...
-                    'accent', [0.000, 0.350, 0.150]);
+    % Path colors shared by both panels, from coa.figures.palette: orange for
+    % the counterweight (cw) and blue for the catch mechanism (cm). The aqua
+    % accent marks the highlight box, the zoom panel's frame and the
+    % connectors, so the two panels read as linked.
+    series = coa.figures.palette().series;
+    colors = struct('cw', series(2, :), 'cm', series(1, :), 'accent', series(3, :));
 
     % tether is one element of cases; keep the first span_days. Times t are in
     % days, endpoint paths cw and cm are 3 x n [km], and in_zoom flags the
@@ -26,7 +30,8 @@ function fig = plotEndpointMotion(tether, span_days)
     paths = struct('t', t, 'cw', tether.cw(:, keep), 'cm', tether.cm(:, keep), ...
                    'in_zoom', t <= zoom_hours / 24);
 
-    fig = figure('Units', 'inches', 'Position', [1, 1, 7.0, 3.5], 'Color', 'w');
+    fig = coa.figures.create(options.plot_modes.endpoint_motion, 'Units', 'inches', ...
+                             'Position', [1, 1, 7.0, 3.5], 'Color', 'w');
     tl = tiledlayout(fig, 1, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
 
     [ax1, zoom_box] = plotFullArc(tl, paths, span_days, colors);
@@ -45,6 +50,7 @@ function fig = plotEndpointMotion(tether, span_days)
         annotation(fig, 'line', [p1(1, k), p2(1, k)], [p1(2, k), p2(2, k)], ...
                    'Color', colors.accent, 'LineWidth', 1.2);
     end
+    coa.figures.finish(fig, options, 'endpoint_motion');
 end
 
 function [ax1, zoom_box] = plotFullArc(tl, paths, span_days, colors)
@@ -82,7 +88,6 @@ function [ax1, zoom_box] = plotFullArc(tl, paths, span_days, colors)
     patch(ax1, box_x, box_y, colors.accent, 'FaceAlpha', 0.25, ...
           'EdgeColor', colors.accent, 'LineWidth', 1.8);
     axis(ax1, 'equal');
-    styleAxes(ax1);
     xlabel(ax1, '$x$ [$10^3$ km]', 'Interpreter', 'latex');
     ylabel(ax1, '$y$ [$10^3$ km]', 'Interpreter', 'latex');
     title(ax1, sprintf('Full %g-Day Arc', span_days), 'Interpreter', 'latex');
@@ -99,7 +104,7 @@ function ax2 = plotZoom(tl, paths, zoom_hours, colors)
     %   paths.cm over the samples flagged paths.in_zoom, relative to the
     %   counterweight's start [km], with the frame in colors.accent.
     n_snapshots = 7;
-    cmap = jet(256);
+    cmap = coa.figures.palette().sequential;
     t = paths.t;
     cw = paths.cw;
     cm = paths.cm;
@@ -132,7 +137,6 @@ function ax2 = plotZoom(tl, paths, zoom_hours, colors)
     ylim(ax2, [zoom_lo(2) - margin, zoom_hi(2) + margin]);
     colormap(ax2, cmap);
     clim(ax2, [0, zoom_hours]);
-    styleAxes(ax2);
     % The window is tall and narrow, so thin the x ticks to keep labels legible
     x_step = 200;
     x_lim = xlim(ax2);

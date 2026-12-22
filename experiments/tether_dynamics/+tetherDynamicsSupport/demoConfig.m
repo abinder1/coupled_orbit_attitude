@@ -3,7 +3,8 @@
 function config = demoConfig()
     % DEMOCONFIG Settings for tetherSpringDamperAccelDemo.
     %   config = tetherDynamicsSupport.demoConfig() returns the
-    %   physical, numerical and comparison parameters.
+    %   physical, numerical and comparison parameters, and the figure
+    %   settings plot_modes and output_folder (coa.figures.finish).
 
     % Earth-Moon CR3BP scales, tether and halo of the filter scenario
     % (coa.sim.ScenarioConfig), as in tetherHaloDemo, with JPL's mass ratio.
@@ -38,5 +39,11 @@ function config = demoConfig()
 
     % Case drawn in the single-Ldot panels.
     config.plot_length_rate_mps = 0.5;
-    config.show_plots = true;
+
+    % Each plot is "off", "show" (on screen), "save" (to file, hidden) or
+    % "both"; saved plots go to a new runs/tether_dynamics/<timestamp>.
+    config.plot_modes = struct('error_histories', "show", 'forces', "show", ...
+                               'trajectory_difference', "show", ...
+                               'geometry', "show", 'cost', "show");
+    config.output_folder = coa.figures.outputFolder("tether_dynamics");
 end

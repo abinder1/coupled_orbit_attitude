@@ -4,12 +4,18 @@ function plotTrajectoryDifference(config, runs)
     % PLOTTRAJECTORYDIFFERENCE Trajectory and spin drift caused by the correction.
     %   tetherDynamicsSupport.plots.plotTrajectoryDifference(config, runs)
     %   config comes from demoConfig and runs from runCases.
+    %   config.plot_modes.trajectory_difference says whether it is drawn,
+    %   shown and saved (coa.figures.finish).
+    if string(config.plot_modes.trajectory_difference) == "off"
+        return
+    end
     [uncorrected, critical] = selectedRuns(config, runs);
     style = plotStyle();
     rates = config.length_rate_values_mps;
     colors = lines(numel(rates));
 
-    figure('Name', 'Trajectory difference');
+    fig = coa.figures.create(config.plot_modes.trajectory_difference, ...
+                             'Name', 'Trajectory difference');
     layout = tiledlayout(2, 2, 'TileSpacing', 'compact');
     title(layout, sprintf('Critically damped minus uncorrected, Ldot = %g m/s', ...
                           config.plot_length_rate_mps));
@@ -26,7 +32,6 @@ function plotTrajectoryDifference(config, runs)
     ylabel('position difference [km]');
     title('Mass and center-of-mass position');
     legend('m_1', 'm_2', 'center of mass', 'Location', 'northwest');
-    grid on;
 
     nexttile;
     for r = 1:numel(rates)
@@ -39,7 +44,6 @@ function plotTrajectoryDifference(config, runs)
     ylabel('center-of-mass difference [km]');
     title('Center of mass for every Ldot');
     legend(compose('Ldot = %+g m/s', rates), 'Location', 'northwest');
-    grid on;
 
     nexttile;
     plot(uncorrected.hours, uncorrected.spin_ratio, style.uncorrected{:});
@@ -49,7 +53,6 @@ function plotTrajectoryDifference(config, runs)
     ylabel('spin rate / prescribed spin');
     title('Inertial spin rate about z');
     legend('no spring/damper', 'critically damped', 'Location', 'best');
-    grid on;
 
     % Angle between the two separation vectors.
     nexttile;
@@ -59,5 +62,5 @@ function plotTrajectoryDifference(config, runs)
     xlabel('time [h]');
     ylabel('angle [deg]');
     title('Angle between the two tether directions');
-    grid on;
+    coa.figures.finish(fig, config, 'trajectory_difference');
 end
