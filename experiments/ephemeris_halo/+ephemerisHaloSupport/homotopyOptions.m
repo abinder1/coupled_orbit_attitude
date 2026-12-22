@@ -40,8 +40,8 @@ function options = homotopyOptions()
     % are arclength in the unknowns and epsilon. A 1.1 first step with a
     % contraction guard of 1.5 (above the 0.5 default, so a first correction
     % may grow) landed on epsilon = 1 in one accepted step, the fastest
-    % passing run (results note). Corrector iteration limit 8 and
-    % target 4 per step.
+    % passing run (results note). The corrector iteration limit 8 and
+    % target 4 were found by trial; no derivation.
     options.continuation = struct('initial_step', 1.1, ...
                                   'max_step', 1.1, ...
                                   'max_corrector_iterations', 8, ...

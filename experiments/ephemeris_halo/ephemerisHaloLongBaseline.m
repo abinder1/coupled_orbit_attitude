@@ -23,8 +23,7 @@ options.enforce_frame_check = false;
 % Saves a frame image and patch data per accepted attempt.
 options.save_continuation_frames = true;
 
-% Smaller steps than the four-revolution run's single 1.1 landing, with a
-% step-control target matched to the corrector effort on this longer arc.
+% Found by trial; no derivation.
 options.continuation.initial_step = 0.1;
 options.continuation.max_step = 0.12;
 options.continuation.target_iterations = 5;
