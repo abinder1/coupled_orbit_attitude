@@ -29,10 +29,3 @@ matlab -batch "buildtool check"
 matlab -batch "buildtool quick"
 matlab -batch "buildtool clean test"
 ```
-
-## Emergency bypass
-
-```powershell
-git commit -m "..." --no-verify
-git push --no-verify
-```
