@@ -138,10 +138,12 @@ scenario = coa.sim.propagateScenario(initial, config, parameters);
 ```
 
 `coa.sim.ScenarioConfig` holds the validated scenario, tether, and filter
-settings with their units and defaults (see `help coa.sim.ScenarioConfig`). The
-nondimensional duration, the measurement times, the spring-damper parameters,
-and the process noise are derived from the other settings unless set explicitly.
-The loaded DE440 dynamics are not part of the configuration: pass
+settings with their units and defaults (see `help coa.sim.ScenarioConfig`). It
+rejects a `tether_direction` that is not a unit vector; measurement times
+outside the scenario are an error when set or, past its end, when first read.
+The nondimensional duration, the measurement times, the spring-damper
+parameters, and the process noise are derived from the other settings unless set
+explicitly. The loaded DE440 dynamics are not part of the configuration: pass
 `loadEphemeris` output as the `parameters` argument.
 `coa.sim.makeInitialEstimate` also returns a pulsating covariance and sampling
 factor; `coa.sim.runFilter` and `coa.sim.runMonteCarlo` run the EKF against the

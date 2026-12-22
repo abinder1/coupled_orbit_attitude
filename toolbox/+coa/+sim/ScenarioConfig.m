@@ -36,7 +36,7 @@ classdef ScenarioConfig
         tether_length_rate (1, 1) double {mustBeFinite} = 0
         % Initial unit direction from body 2 toward body 1 (from the center
         % of mass toward body 1), rotating axes [-].
-        tether_direction (3, 1) double {mustBeFinite} = [1; 0; 0]
+        tether_direction (3, 1) double {mustBeUnitVector} = [1; 0; 0]
         % Tether center-of-mass state at scenario time 0, CR3BP rotating
         % [nondimensional].
         halo_state (6, 1) double {mustBeFinite} = ...
@@ -70,6 +70,7 @@ classdef ScenarioConfig
         duration
         % Update times [nondimensional]; by default measurement_count evenly
         % spaced times ending final_measurement_margin_min before rendezvous.
+        % All must lie after time 0 and no later than duration.
         measurement_times
         % Spring-damper tether model with fields initial_length,
         % stiffness, and damping [nondimensional]; by default critically
@@ -104,22 +105,38 @@ classdef ScenarioConfig
         end
 
         function value = get.measurement_times(config)
+            % The last time is checked here, not when set, because duration_s
+            % may be set after the times.
             value = config.custom_measurement_times;
+            if ~isempty(value) && value(end) > config.duration
+                error('coa:sim:ScenarioConfig:MeasurementTimes', ...
+                      ['The last measurement time, %.6g, is past the scenario ' ...
+                       'end, %.6g (nondimensional).'], value(end), config.duration);
+            end
             if isempty(value)
                 count = config.measurement_count;
                 margin_s = coa.util.secondsPerMinute() * ...
                     config.final_measurement_margin_min;
                 last_s = config.duration_s - margin_s;
+                if last_s <= 0
+                    error('coa:sim:ScenarioConfig:MeasurementTimes', ...
+                          ['The default measurement times need duration_s ' ...
+                           '(%g s) longer than final_measurement_margin_min ' ...
+                           '(%g min).'], config.duration_s, ...
+                          config.final_measurement_margin_min);
+                end
 
                 % Evenly spaced from last_s / count to last_s, none at time 0.
                 value = (1:count) * (last_s / count) / config.time_scale;
+                % Rounding must not put the last one past the end.
+                value(end) = last_s / config.time_scale;
             end
         end
 
         function config = set.measurement_times(config, value)
             arguments
                 config
-                value (1, :) double {mustBeFinite, mustBeNonnegative, ...
+                value (1, :) double {mustBeFinite, mustBePositive, ...
                                      mustBeNonempty}
             end
             if any(diff(value) <= 0)
@@ -132,13 +149,13 @@ classdef ScenarioConfig
         function value = get.spring_damper(config)
             value = config.custom_spring_damper;
             if isempty(value)
-                % k = wn^2 and c = 2 wn (zeta = 1), with wn the spin rate
-                % in nondimensional time.
+                % k = wn^2 and c = 2 |wn| (zeta = 1), with wn the spin rate
+                % in nondimensional time, negative for a spin about -z.
                 natural_frequency = config.spin_rate * config.time_scale;
                 value = struct('initial_length', ...
                                config.tether_length_km / config.length_scale, ...
                                'stiffness', natural_frequency^2, ...
-                               'damping', 2 * natural_frequency);
+                               'damping', 2 * abs(natural_frequency));
             end
         end
 
@@ -165,6 +182,17 @@ classdef ScenarioConfig
             config.custom_process_noise = value;
         end
 
+    end
+end
+
+function mustBeUnitVector(value)
+    % Unit 2-norm to rounding: a direction is used as given, so any other
+    % length would scale the initial tether.
+    ROUNDING = 1e-12;  % far above a normalized vector's few eps
+    if ~(abs(norm(value) - 1) <= ROUNDING)
+        error('coa:sim:ScenarioConfig:TetherDirection', ...
+              'tether_direction must be a unit vector; its norm is %.15g.', ...
+              norm(value));
     end
 end
 

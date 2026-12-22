@@ -14,6 +14,12 @@ function inertial = embInertialStates(times, pulsating, parameters)
         parameters (1, 1) struct
     end
 
+    if numel(times) ~= size(pulsating, 2)
+        error('coa:frame:embInertialStates:SampleCount', ...
+              'times has %d entries but pulsating has %d columns.', ...
+              numel(times), size(pulsating, 2));
+    end
+
     inertial = zeros(size(pulsating));
     convert = @emframe.orbit.pulsatingToEmbInertial;
     for k = 1:numel(times)
