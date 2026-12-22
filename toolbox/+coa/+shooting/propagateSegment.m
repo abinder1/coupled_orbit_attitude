@@ -31,7 +31,11 @@ function segment = propagateSegment(start_time, duration, state_0, epsilon, ...
         validateattributes(options.progress_fn, {'function_handle'}, {'scalar'}, ...
                            mfilename, 'progress_fn');
     end
-    ode_options = odeset('RelTol', 1e-12, 'AbsTol', 1e-12);
+    % Default: a decade below the correctors' default 1e-11 residual
+    % tolerance (coa.shooting.internal.defaultTolerance), so a converged
+    % residual is not integration error. Experiments loosen it for speed.
+    default_tolerance = 1e-12;
+    ode_options = odeset('RelTol', default_tolerance, 'AbsTol', default_tolerance);
     if ~isempty(fieldnames(options.ode))
         ode_options = odeset(ode_options, options.ode);
     end

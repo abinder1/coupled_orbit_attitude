@@ -79,7 +79,11 @@ function [state_half, stm_half] = propagateHalfPeriod(state_0, half_period, mu)
     % PROPAGATEHALFPERIOD CR3BP state and 6x6 STM at the half-period.
     %   state_0 is the 6-by-1 rotating initial state; returns the state and
     %   state transition matrix after half_period (nondimensional).
-    solver_options = odeset('AbsTol', 1e-13, 'RelTol', 1e-13);
+    % The half-period residual can fall no lower than the integration error,
+    % so integrate a decade below the default 1e-12 residual tolerance.
+    integration_tolerance = 1e-13;
+    solver_options = odeset('AbsTol', integration_tolerance, ...
+                            'RelTol', integration_tolerance);
     augmented_initial = [state_0; reshape(eye(6), [], 1)];
     solution = ode113(@(time, augmented) ...
                       stateAndStmDerivative(time, augmented, mu), ...

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- `coa.orbit.correctHalo`, `coa.shooting.discretizeReference` and
+  `coa.shooting.propagateSegment` name their ODE tolerances and say why each
+  sits where it does. Values are unchanged.
 - The payload's backward rendezvous leg (`propagateSingleBody`) integrates at
   the truth tolerances (RelTol 1e-10, AbsTol 1e-12, was 1e-10 for both), from
   one `coa.sim.internal.truth.odeOptions` that `propagateTruth` shares, so the
