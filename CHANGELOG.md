@@ -12,6 +12,10 @@
   `coa:sim:quasiHaloReference:IncompletePropagation` and
   `coa:shooting:propagateSegment:IncompletePropagation`). The internal
   `propagateFilter`, which only repeated it, is deleted.
+- The ephemeris-halo experiments call `coa.util.integrateToEnd`, which replaces
+  `ephemerisHaloSupport.integrateToEnd`; an early stop there now raises
+  `coa:util:integrateToEnd:IncompletePropagation` (was
+  `ephemerisHaloSupport:integrateToEnd:IncompletePropagation`).
 - `coa.filter.processNoise` places its noise shapes with
   `coa.util.velocityRows`, and `tetherHaloDemo` and the spring-damper demo's
   `runCases` split and join their 12-element tether states with

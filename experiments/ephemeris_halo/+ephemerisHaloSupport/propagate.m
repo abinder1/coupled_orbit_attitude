@@ -8,8 +8,8 @@ function solution = propagate(time_span, state, epsilon, parameters, ode_options
     %   state is the 6-by-1 pulsating state [rho; v] at time_span(1), epsilon the
     %   homotopy parameter, parameters the prepared scenario parameters, and
     %   ode_options an odeset struct. Returns the ode113 solution struct, for
-    %   deval. Errors (ephemerisHaloSupport.integrateToEnd) if the
+    %   deval. Errors (coa.util.integrateToEnd) if the
     %   integration stops before time_span(2).
     rhs = @(time, x) coa.shooting.homotopyDynamics(time, x, epsilon, parameters);
-    solution = ephemerisHaloSupport.integrateToEnd(rhs, time_span, state, ode_options);
+    solution = coa.util.integrateToEnd(rhs, time_span, state, ode_options);
 end
