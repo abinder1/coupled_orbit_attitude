@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Tests that gave both `RelTol` and `AbsTol` (which passes when either holds)
+  use `RelTol` alone for nonzero values, and covariance, gain and Jacobian-block
+  checks scale `AbsTol` by the matrix's norm: `FilterRunTest`'s 1e-14 on
+  variances near 1e-7 checked little. Touched: `EkfUpdateTest`, `FilterRunTest`,
+  `TetheredThreeBodyEkfPropagationCovarianceTest`,
+  `EphemerisPulsatingAccelerationTest`, `EphemerisSetupTest`.
 - The 13 test files that compare an analytic Jacobian with
   `centralDifferenceJacobian` take their tolerance from the new
   `tests/support/centralDifferenceTolerance`, derived from the step, the size of

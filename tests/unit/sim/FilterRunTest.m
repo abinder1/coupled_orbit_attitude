@@ -29,9 +29,16 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             jacobian = @coa.frame.pulsatingThreeBodyJacobian;
             J = jacobian(frame.separation, frame.separation_rate);
 
-            tc.verifyEqual(J * covariance * J', rotating_covariance, 'AbsTol', 1e-14);
-            tc.verifyEqual(J * factor, rotating_factor, 'AbsTol', 1e-14);
-            tc.verifyEqual(covariance, factor * factor', 'AbsTol', 1e-14);
+            % Variances here are about 1e-7 in nondimensional units, so the
+            % tolerance scales with each matrix's norm: 100 eps covers the
+            % rounding of a few 18x18 products.
+            rounding = 100 * eps;
+            tc.verifyEqual(J * covariance * J', rotating_covariance, ...
+                           'AbsTol', rounding * norm(rotating_covariance));
+            tc.verifyEqual(J * factor, rotating_factor, ...
+                           'AbsTol', rounding * norm(rotating_factor));
+            tc.verifyEqual(covariance, factor * factor', ...
+                           'AbsTol', rounding * norm(covariance));
             tc.verifyGreaterThan(norm(covariance(1:9, 10:18), 'fro'), 1e-15);
 
             % The payload rows of the filter RHS are the pulsating CR3BP.

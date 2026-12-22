@@ -102,8 +102,10 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             d = tetheredThreeBodyEkfPropagation(0, [state; covariance(:)], model);
             covariance_derivative = reshape(d(19:end), [18, 18]);
 
+            % 100 eps of the matrix's norm covers the rounding of F*P + P*F'.
+            rounding = 100 * eps;
             tc.verifyEqual(covariance_derivative, covariance_derivative', ...
-                           "AbsTol", 1e-12);
+                           "AbsTol", rounding * norm(covariance_derivative));
         end
 
         function zeroCovarianceGivesProcessNoiseOnly(tc, state, mass_2_fraction)
@@ -186,8 +188,11 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             transverse_basis = null(tether_direction');
             body_1_noise = noise_covariance(10:12, 10:12);
 
+            % 100 eps of the noise block's norm covers the rounding of the
+            % projection, whatever the size of the configured PSDs.
+            rounding = 100 * eps;
             tc.verifyEqual(transverse_basis' * body_1_noise * transverse_basis, ...
-                           zeros(2), "AbsTol", 1e-14);
+                           zeros(2), "AbsTol", rounding * norm(body_1_noise));
         end
 
         function body3NoiseOnlyEntersBody3Velocity(tc, state)
