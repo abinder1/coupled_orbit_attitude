@@ -39,11 +39,21 @@ function covariance = processNoise(state, eta, process_noise)
 
     % Noise enters the velocity rows. An internal tether force F gives body 1
     % F / m1 and body 2 -F / m2; with unit total mass, m1 = 1 - eta and m2 = eta.
-    radial_shape = [zeros(9, 1); direction / (1 - eta); -direction / eta; zeros(3, 1)];
-    transverse_shape = [zeros(9, 3); transverse / (1 - eta); ...
-                        -transverse / eta; zeros(3, 3)];
-    payload_shape = [zeros(15, 3); eye(3)];
-    common_shape = [zeros(9, 3); eye(3); eye(3); zeros(3)];
+    % Common noise is the same acceleration on both tether endpoints, and the
+    % payload noise acts on body 3 alone.
+    body_1 = coa.util.velocityRows(1);
+    body_2 = coa.util.velocityRows(2);
+    body_3 = coa.util.velocityRows(3);
+    radial_shape = zeros(numel(state), 1);
+    radial_shape(body_1) = direction / (1 - eta);
+    radial_shape(body_2) = -direction / eta;
+    transverse_shape = zeros(numel(state), 3);
+    transverse_shape(body_1, :) = transverse / (1 - eta);
+    transverse_shape(body_2, :) = -transverse / eta;
+    payload_shape = zeros(numel(state), 3);
+    payload_shape(body_3, :) = eye(3);
+    common_shape = zeros(numel(state), 3);
+    common_shape([body_1, body_2], :) = [eye(3); eye(3)];
 
     radial_covariance = process_noise.tension_psd * (radial_shape * radial_shape');
     transverse_covariance = process_noise.transverse_psd * ...

@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- `coa.filter.processNoise` places its noise shapes with
+  `coa.util.velocityRows`, and `tetherHaloDemo` and the spring-damper demo's
+  `runCases` split and join their 12-element tether states with
+  `coa.util.splitState` and `joinState`, instead of hand-written index ranges.
+  Results are unchanged.
 - **Breaking:** `coa.filter.processNoise` requires `common_acceleration_psd`
   like the other three PSDs (set it to 0 to turn the common channel off); it was
   optional there but required by `coa.filter.propagate`, which no longer checks

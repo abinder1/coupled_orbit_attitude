@@ -63,12 +63,16 @@ function result = sampleHistory(result, config, problem, times, states, case_arg
     length_value = zeros(1, sample_count);
     tension = zeros(1, sample_count);
     spin = zeros(1, sample_count);
+    [position_1, position_2] = deal(zeros(3, sample_count));
 
     for k = 1:sample_count
         % Length and length-rate errors against the reference L(t).
         state = states(:, k);
-        separation = state(4:6) - state(1:3);
-        relative_velocity = state(10:12) - state(7:9);
+        [positions, velocities] = coa.util.splitState(state);
+        position_1(:, k) = positions(:, 1);
+        position_2(:, k) = positions(:, 2);
+        separation = positions(:, 2) - positions(:, 1);
+        relative_velocity = velocities(:, 2) - velocities(:, 1);
         length_value(k) = norm(separation);
         line_of_sight = separation / length_value(k);
         reference = problem.length + case_args.rate * times(k);
@@ -85,11 +89,11 @@ function result = sampleHistory(result, config, problem, times, states, case_arg
     % Histories in hours, km, m, m/s and m/s^2.
     result.hours = times * config.time_scale / coa.util.secondsPerHour();
     result.length_km = length_value * config.length_scale;
-    result.separation_km = (states(4:6, :) - states(1:3, :)) * config.length_scale;
-    result.position_1_km = states(1:3, :) * config.length_scale;
-    result.position_2_km = states(4:6, :) * config.length_scale;
-    result.center_km = ((1 - problem.eta) * states(1:3, :) + ...
-                        problem.eta * states(4:6, :)) * config.length_scale;
+    result.separation_km = (position_2 - position_1) * config.length_scale;
+    result.position_1_km = position_1 * config.length_scale;
+    result.position_2_km = position_2 * config.length_scale;
+    result.center_km = ((1 - problem.eta) * position_1 + ...
+                        problem.eta * position_2) * config.length_scale;
     result.spin_ratio = spin / problem.spin_rate;
     result.length_error_m = length_error * config.length_scale * ...
                             coa.util.metersPerKilometer();
@@ -135,8 +139,9 @@ function [state_derivative, tension] = springDamperDynamics(t, state, problem, .
                                                             case_args)
     % Dynamics of [p1; p2; v1; v2] with the spring-damper tether.
     % Also returns the tension, for sampleHistory.
-    body_1 = [state(1:3); state(7:9)];
-    body_2 = [state(4:6); state(10:12)];
+    [positions, velocities] = coa.util.splitState(state);
+    body_1 = [positions(:, 1); velocities(:, 1)];
+    body_2 = [positions(:, 2); velocities(:, 2)];
 
     % Four outputs also run the Jacobian work; the demo is not cost-critical.
     [acceleration, ~, ~, tension] = ...
@@ -144,7 +149,7 @@ function [state_derivative, tension] = springDamperDynamics(t, state, problem, .
                                      problem.length, case_args.rate, ...
                                      case_args.stiffness, case_args.damping, ...
                                      problem.accel_fn);
-    state_derivative = [state(7:12); acceleration];
+    state_derivative = coa.util.joinState(velocities, reshape(acceleration, 3, 2));
 end
 
 function state = initialState(config, problem, rate)

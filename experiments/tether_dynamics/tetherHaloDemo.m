@@ -102,9 +102,14 @@ for k = 1:numel(cases)
     sol = ode113(ode_func, [t_eval(1), t_eval(end)], sv_0, ode_opts);
     sv = deval(sol, t_eval);
 
-    % Dimensional positions [km]; the center of mass weights the CM by eta.
-    cw = sv(1:3, :) * L_star;
-    cm = sv(4:6, :) * L_star;
+    % Dimensional positions [km], one column per sample time; the center of
+    % mass weights the CM by eta.
+    [cw, cm] = deal(zeros(3, numel(t_eval)));
+    for j = 1:numel(t_eval)
+        positions = coa.util.splitState(sv(:, j)) * L_star;
+        cw(:, j) = positions(:, 1);
+        cm(:, j) = positions(:, 2);
+    end
 
     cases(k).label = labels(k);
     cases(k).color = colors(k, :);
@@ -148,8 +153,9 @@ function sv_dot = tetherDynamics(t, sv, eta, length_dot, accel_fn, spring_damper
     % spring-damper.
 
     % Per-mass [position; velocity] from the stacked state.
-    x_cw = sv([1:3, 7:9]);
-    x_cm = sv([4:6, 10:12]);
+    [positions, velocities] = coa.util.splitState(sv);
+    x_cw = [positions(:, 1); velocities(:, 1)];
+    x_cm = [positions(:, 2); velocities(:, 2)];
 
     a = coa.tether.springDamperAccel(t, x_cw, x_cm, eta, ...
                                      spring_damper.initial_length, ...
@@ -157,7 +163,7 @@ function sv_dot = tetherDynamics(t, sv, eta, length_dot, accel_fn, spring_damper
                                      spring_damper.stiffness, ...
                                      spring_damper.damping, accel_fn);
 
-    sv_dot = [sv(7:12); a];
+    sv_dot = coa.util.joinState(velocities, reshape(a, 3, 2));
 end
 
 function exportFigures(figs, out_dir, names)
