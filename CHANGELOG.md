@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- `coa.orbit.correctHalo` rejects a solution that is an equilibrium point or
+  two, three or four revolutions of the orbit; it used to return them as
+  converged.
 - `coa.figures.finish` errors on an unknown plot mode, and on empty
   `plot_formats` in a mode that writes files; both used to write nothing.
 - `coa.filter.computeNees` errors on a covariance block that is not positive
