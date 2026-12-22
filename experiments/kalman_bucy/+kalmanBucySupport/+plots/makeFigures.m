@@ -66,7 +66,7 @@ function file = errorFigure(results, options, kind)
     legend(nexttile(layout, 1), {'|error|', '3\sigma', 'solver switch'}, ...
            'Location', 'southwest');
     title(layout, sprintf('Kalman-Bucy %s errors (one run)', kind));
-    file = saveFigure(fig, options, kind + "_errors");
+    file = kalmanBucySupport.plots.saveFigure(fig, options, kind + "_errors");
 end
 
 function file = transientFigure(results, options)
@@ -100,7 +100,7 @@ function file = transientFigure(results, options)
     ylabel(ax, 'RSS position 1\sigma [m]');
     legend(ax, 'Location', 'southwest');
     title(ax, 'Transient: position uncertainty collapse');
-    file = saveFigure(fig, options, "transient_sigma");
+    file = kalmanBucySupport.plots.saveFigure(fig, options, "transient_sigma");
 end
 
 function file = workPrecisionFigure(results, options, arc)
@@ -152,7 +152,7 @@ function file = workPrecisionFigure(results, options, arc)
                        options.transient_window_s + options.steady_window_s);
     end
     title(layout, sprintf('Work-precision, %s arc (%s)', arc, span));
-    file = saveFigure(fig, options, arc + "_work_precision");
+    file = kalmanBucySupport.plots.saveFigure(fig, options, arc + "_work_precision");
 end
 
 function [style, color] = lineStyle(form, solver, forms, colors)
@@ -205,7 +205,7 @@ function file = innovationFigure(results, options)
     title(ax, 'Whiteness (dotted: 95% band per axis)');
     title(layout, sprintf('Innovations after %g s (one run, 9 axes)', ...
                           results.settle_s));
-    file = saveFigure(fig, options, "innovations");
+    file = kalmanBucySupport.plots.saveFigure(fig, options, "innovations");
 end
 
 function file = neesFigure(results, options)
@@ -241,7 +241,7 @@ function file = neesFigure(results, options)
     legend(ax, 'Location', 'northeast');
     title(layout, sprintf('Monte Carlo consistency, %d runs (dashed: 95%% bounds)', ...
                           runs));
-    file = saveFigure(fig, options, "anees");
+    file = kalmanBucySupport.plots.saveFigure(fig, options, "anees");
 end
 
 function sigma = rssSigma(covariances, rows)
@@ -250,12 +250,4 @@ function sigma = rssSigma(covariances, rows)
     for k = 1:size(covariances, 3)
         sigma(k) = sqrt(trace(covariances(rows, rows, k)));
     end
-end
-
-function file = saveFigure(fig, options, name)
-    % 300-dpi PNG plus .fig in the output folder.
-    file = string(fullfile(options.output_folder, name + ".png"));
-    exportgraphics(fig, file, 'Resolution', 300);
-    savefig(fig, fullfile(options.output_folder, name + ".fig"));
-    close(fig);
 end

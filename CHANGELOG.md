@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- The Kalman-Bucy experiments draw their figures in `coa.figures.style`, so they
+  are light even where MATLAB uses its dark theme.
 - `kalmanBucyGpsCases` survives a crash: its Monte Carlo is saved after every
   run (`checkpoint_file` in `kalmanBucySupport.runMonteCarlo`), and running the
   script again continues after the last finished run. It also writes

@@ -53,7 +53,8 @@ function file = errorFigure(results, options, k)
     legend(nexttile(layout, 1), 'Location', 'northeast');
     title(layout, sprintf('%s: position error (dashed: \\pm1\\sigma)', ...
                           results.case_info(k).label));
-    file = saveFigure(fig, options, "errors_" + results.case_info(k).name);
+    name = "errors_" + results.case_info(k).name;
+    file = kalmanBucySupport.plots.saveFigure(fig, options, name);
 end
 
 function file = neesFigure(results, options)
@@ -103,13 +104,5 @@ function file = neesFigure(results, options)
     end
     title(layout, sprintf(['Monte Carlo consistency, %d runs per case ', ...
                            '(dashed: 95%% bounds)'], options.monte_carlo_runs));
-    file = saveFigure(fig, options, "anees");
-end
-
-function file = saveFigure(fig, options, name)
-    % 300-dpi PNG plus .fig in the output folder.
-    file = string(fullfile(options.output_folder, name + ".png"));
-    exportgraphics(fig, file, 'Resolution', 300);
-    savefig(fig, fullfile(options.output_folder, name + ".fig"));
-    close(fig);
+    file = kalmanBucySupport.plots.saveFigure(fig, options, "anees");
 end

@@ -40,13 +40,11 @@ function file = gpsSigmaFigure(results, options)
         title(ax, titles(axis_index));
         if axis_index == 1
             ylabel(ax, 'Position 1\sigma [m]');
-            legend(ax, 'Location', 'southwest');
+            key = legend(ax, 'NumColumns', 2);
+            key.Layout.Tile = 'south';  % below both panels, clear of the curves
         end
     end
     title(layout, ['One realization: solid body 3 (free), dashed body 1 ', ...
                    '(tethered), dotted analytic steady state of body 3']);
-    file = string(fullfile(options.output_folder, "sigma_history.png"));
-    exportgraphics(fig, file, 'Resolution', 300);
-    savefig(fig, fullfile(options.output_folder, "sigma_history.fig"));
-    close(fig);
+    file = kalmanBucySupport.plots.saveFigure(fig, options, "sigma_history");
 end
