@@ -18,6 +18,9 @@
 %   through the transient, covariance form and ode45 after).
 %   Output: figures (300-dpi PNG and .fig), report.md and results.mat in
 %   runs/kalmanBucyGpsCases/<timestamp>/.
+%   If a run is cut short, run the script again: it repeats section 1 (a few
+%   minutes) and continues section 2 after the last finished Monte Carlo run,
+%   kept in runs/kalmanBucyGpsCases/checkpoint.mat until results.mat is saved.
 
 %% Setup
 clear;
@@ -111,7 +114,9 @@ end
 
 say('== 2. Monte Carlo (%d runs x %d cases) ==', options.monte_carlo_runs, ...
     numel(cases));
-results.monte_carlo = runMonteCarlo(scenarios, options, [cases.label]);
+checkpoint_file = fullfile(fileparts(options.output_folder), 'checkpoint.mat');
+results.monte_carlo = runMonteCarlo(scenarios, options, [cases.label], ...
+                                    checkpoint_file);
 for k = 1:numel(cases)
     say('Case %d, %s: %d failed runs, filter time %.1f s mean', k, ...
         cases(k).label, numel(results.monte_carlo(k).failures), ...
@@ -122,7 +127,10 @@ end
 
 say('== Figures and report ==');
 results.figures = kalmanBucySupport.plots.makeGpsFigures(results, options);
+results.figures(end + 1) = ...
+    kalmanBucySupport.plots.gpsSigmaFigure(results, options);
 report = kalmanBucySupport.reports.writeGpsReport(results, options);
 save(fullfile(options.output_folder, 'results.mat'), 'results', 'options', '-v7.3');
+delete(checkpoint_file);
 say('Report: %s', report);
 say('kalmanBucyGpsCases done in %.1f min', toc(demo_timer) / 60);

@@ -2,7 +2,8 @@
 
 classdef (SharedTestFixtures = {TestPathFixture}) ...
         KalmanBucySupportTest < matlab.unittest.TestCase
-    % Tests for kalmanBucySupport: runDifferences, and the scenario it feeds.
+    % Tests for kalmanBucySupport: runDifferences, the scenario it feeds, and
+    % runMonteCarlo's checkpoint.
 
     methods (Test)
 
@@ -57,5 +58,71 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             tc.verifyGreaterThan(min(eig(covariances(:, :, end))), 0);
         end
 
+        function resumedMonteCarloMatchesUninterruptedOne(tc)
+            % Stop a 3-run, 2-case Monte Carlo in its second run, resume it, and
+            % compare with one that never stopped.
+            [scenarios, options] = shortMonteCarlo();
+            folder = tc.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
+            file = fullfile(folder.Folder, "checkpoint.mat");
+            rng(options.seed, 'twister');
+            expected = kalmanBucySupport.runMonteCarlo(scenarios, options);
+
+            % The truth's noise factor is asked for once per run plus once per
+            % rate evaluation, so a limit just past the first run's count stops
+            % the second run partway.
+            calls = containers.Map({'count'}, {0});
+            counted = scenarios;
+            counted(1).noise_factor = @(x) countedFactor(scenarios(1), x, calls, Inf);
+            one_run = options;
+            one_run.monte_carlo_runs = 1;
+            rng(options.seed, 'twister');
+            kalmanBucySupport.runMonteCarlo(counted, one_run);
+            limit = calls('count') + 5;
+            calls('count') = 0;
+            counted(1).noise_factor = @(x) countedFactor(scenarios(1), x, calls, limit);
+            rng(options.seed, 'twister');
+            tc.verifyError(@() kalmanBucySupport.runMonteCarlo(counted, options, ...
+                                                               "run", file), ...
+                           'test:Stopped');
+            tc.verifyEqual(load(file).finished, 1);
+
+            rng(options.seed, 'twister');
+            resumed = kalmanBucySupport.runMonteCarlo(scenarios, options, "run", file);
+            tc.verifyEqual(rmfield(resumed, 'seconds'), rmfield(expected, 'seconds'));
+            tc.verifyTrue(all(isfinite([resumed.seconds]), 'all'));
+        end
+
+        function checkpointOfAnotherSetupIsRefused(tc)
+            % A checkpoint must not be continued from another rng state.
+            [scenarios, options] = shortMonteCarlo();
+            options.monte_carlo_runs = 1;
+            folder = tc.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
+            file = fullfile(folder.Folder, "checkpoint.mat");
+            run = @() kalmanBucySupport.runMonteCarlo(scenarios, options, "run", file);
+            rng(options.seed, 'twister');
+            run();
+            rng(options.seed + 1, 'twister');
+            tc.verifyError(run, 'kalmanBucySupport:runMonteCarlo:CheckpointMismatch');
+        end
+
     end
+end
+
+function [scenarios, options] = shortMonteCarlo()
+    % Three 5 s runs of two noise cases.
+    options = kalmanBucySupport.demoOptions();
+    options.duration_s = 5;
+    options.monte_carlo_runs = 3;
+    scenarios = kalmanBucySupport.makeScenario(options);
+    options.noise_sigma_m = [30, 20, 20];
+    scenarios(2) = kalmanBucySupport.makeScenario(options);
+end
+
+function [density, factor] = countedFactor(scenario, x, calls, limit)
+    % The scenario's noise factor, until it has been asked for limit times.
+    calls('count') = calls('count') + 1;
+    if calls('count') > limit
+        error('test:Stopped', 'Stopped partway through a run.');
+    end
+    [density, factor] = scenario.noise_factor(x);
 end

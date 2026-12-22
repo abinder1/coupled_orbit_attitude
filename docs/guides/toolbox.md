@@ -335,7 +335,9 @@ Settings are in `kalmanBucySupport.demoOptions`; output (figures, `report.md`,
 and the Monte Carlo with anisotropic position-fix noise for an Earth-Moon L1
 user (`kalmanBucySupport.gpsCases`: GPS only, and GPS plus lunar PNT under one
 clock, each at the best and worst end of its range), every case on the same
-truths and noise draws; output in `runs/kalmanBucyGpsCases/<timestamp>/`.
+truths and noise draws; output in `runs/kalmanBucyGpsCases/<timestamp>/`. Its
+Monte Carlo is saved after every run: after a crash, run the script again and it
+continues after the last finished run.
 
 Run `experiments/tether_filter/tetherFilterDemo.m` in MATLAB for an example that
 propagates the tethered three-body estimate and covariance over the scenario
