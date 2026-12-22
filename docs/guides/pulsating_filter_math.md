@@ -169,8 +169,8 @@ the derivation.
 
 | Label                          | Implementation                                                                                                     |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| `eq:pf-measurement-chain-rule` | [`coa.meas.pulsatingMeasurementModels`](../../toolbox/+coa/+meas/pulsatingMeasurementModels.m)                     |
-| `eq:pf-relative-scaled-state`  | [`coa.meas.pulsatingMeasurementModels`](../../toolbox/+coa/+meas/pulsatingMeasurementModels.m)                     |
+| `eq:pf-measurement-chain-rule` | [`coa.meas.pulsatingModels`](../../toolbox/+coa/+meas/pulsatingModels.m)                                           |
+| `eq:pf-relative-scaled-state`  | [`coa.meas.pulsatingModels`](../../toolbox/+coa/+meas/pulsatingModels.m)                                           |
 | `eq:pf-range-partials`         | [`coa.meas.range`](../../toolbox/+coa/+meas/range.m), [`coa.meas.rangeRate`](../../toolbox/+coa/+meas/rangeRate.m) |
 
 ### 10.2 Stacked sensor groups

@@ -1,11 +1,10 @@
 % Copyright (c) 2026 Andrew Binder
 
 function [measurement, jacobian, covariance] = ...
-        pulsatingMeasurementModels(state, rotating_jacobian, sensors, meas_covs)
-    % PULSATINGMEASUREMENTMODELS Evaluate fixed-scale sensors on a pulsating state.
-    %   [measurement, jacobian, covariance] = ...
-    %       coa.meas.pulsatingMeasurementModels(state, rotating_jacobian, ...
-    %       sensors, meas_covs)
+        pulsatingModels(state, rotating_jacobian, sensors, meas_covs)
+    % PULSATINGMODELS Evaluate fixed-scale sensors on a pulsating state.
+    %   [measurement, jacobian, covariance] = coa.meas.pulsatingModels( ...
+    %       state, rotating_jacobian, sensors, meas_covs)
     % rotating_jacobian maps the 18-state to fixed-scale rotating coordinates
     % at the measurement epoch. sensors selects sensor groups by name, as in
     % coa.meas.models (default: all). Measurement values and

@@ -795,7 +795,7 @@ not of $x$ directly. At the measurement epoch $\tau_k$, the adapter uses
   h_x(x)=h_y(J_*x),\qquad
   H_x=\frac{\partial h_x}{\partial x}=H_yJ_*.
 \end{equation}
-% IMPL: toolbox/+coa/+meas/pulsatingMeasurementModels.m
+% IMPL: toolbox/+coa/+meas/pulsatingModels.m
 The measurement covariance $R$ remains in measurement space and does not
 undergo the state-coordinate transform. In particular, range rate must use
 $\bar v_i=\bar L_\tau\rho_i+\bar L\,d\rho_i/d\tau$, including the scale-rate
@@ -805,8 +805,8 @@ term. For two bodies,
   \bar v_i-\bar v_j=\bar L_\tau(\rho_i-\rho_j)
   +\bar L\,\frac{d(\rho_i-\rho_j)}{d\tau}.
 \end{equation}
-% IMPL: toolbox/+coa/+meas/pulsatingMeasurementModels.m
-\texttt{pulsatingMeasurementModels}
+% IMPL: toolbox/+coa/+meas/pulsatingModels.m
+\texttt{pulsatingModels}
 implements this chain rule. The following subsections point to the existing
 measurement functions and their fixed-scale Jacobians; applying $J_*$ then
 gives their pulsating-state Jacobians.

@@ -33,7 +33,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ModelsTest < matlab.unittest.T
             % range rate must gain l_dot times each body's pulsating radius.
             J = coa.frame.pulsatingThreeBodyJacobian(1.3, 0.08);
             covariances = coa.meas.covariances(1, 1);
-            adapter = @coa.meas.pulsatingMeasurementModels;
+            adapter = @coa.meas.pulsatingModels;
             rotating_model = @coa.meas.models;
             names = coa.meas.sensorNames();
             selections = [{strings(1, 0)}, num2cell(names), {names}];
