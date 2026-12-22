@@ -1,10 +1,10 @@
 # CLAUDE.md — coupled_orbit_attitude
 
 MATLAB simulation code and LaTeX derivations for coupled orbit-attitude
-dynamics: a tethered three-body system in the CR3BP, its measurement models, and
-an (iterated) EKF with consistency diagnostics. README.md and the guides in
-`docs/guides/` (chiefly `toolbox.md`) are the user-facing reference; read them
-before changing public behavior.
+dynamics: a tethered three-body system in the Earth-Moon frame, its measurement
+models, and an (iterated) EKF with consistency diagnostics. README.md and the
+guides in `docs/guides/` (chiefly `toolbox.md`) are the user-facing reference;
+read them before changing public behavior.
 
 ## Layout
 

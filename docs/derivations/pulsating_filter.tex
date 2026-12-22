@@ -1142,6 +1142,32 @@ initial spin described above. See
 \texttt{coa.sim.ScenarioConfig}
 and \texttt{demoOptions}.
 
+With 100 runs (seed 1) at each of the five calibration start times, the
+filter's whole-state ANEES at the six updates, and at the end, after the
+30-minute coast, the RMS error of the tether vector (body 2 relative to body
+1) beside its predicted one-sigma size, are:
+
+\begin{center}
+  \begin{tabular}{lrrrrrrrr}
+    \toprule
+    Start & \multicolumn{6}{c}{ANEES at update} & Tether & Predicted \\
+    (days) & 1 & 2 & 3 & 4 & 5 & 6 & RMS (m) & sigma (m) \\
+    \midrule
+    0 & 17.27 & 14.52 & 15.28 & 14.03 & 14.29 & 14.94 & 7.10 & 10.57 \\
+    3.5 & 17.27 & 14.67 & 15.33 & 14.07 & 14.29 & 14.95 & 7.10 & 10.58 \\
+    6.9 & 17.25 & 13.89 & 14.94 & 13.70 & 13.89 & 14.64 & 7.12 & 10.58 \\
+    10 & 17.26 & 15.42 & 15.52 & 14.32 & 14.51 & 15.23 & 7.14 & 10.60 \\
+    14 & 17.27 & 14.34 & 15.21 & 13.93 & 14.22 & 14.83 & 7.15 & 10.60 \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+
+The nominal 95\% bounds are $[16.84,19.19]$. No value exceeds the upper one;
+after the first update all lie below the lower one, so the filter is somewhat
+cautious. With the CR3BP model and its own noise, a 30-run prototype gave
+ANEES up to 605 at day 6.9. The seed is the same at every start, so the rows
+are not independent.
+
 The former \texttt{examples/tetherFilterComparison.m}, removed from
 the repository
 but kept at Git tag \texttt{pre-reorganization}, ran 100 paired
@@ -1150,7 +1176,8 @@ for ephemeris truth with pulsating and fixed-scale filters, plus a matched
 CR3BP truth/filter control. Both filters used the CR3BP: the pulsating one was
 that of Section~\ref{sec:pf-cr3bp-model}, not today's Earth--Moon model. It
 used the same
-calibrated physical noise channels, initial physical state and covariance,
+physical noise channels, those calibrated for that model, initial
+physical state and covariance,
 and measurement schedule. The control's initial velocity and its covariance
 were adjusted for the initial frame-rate difference; its final state need
 not rendezvous. At the six update epochs, the independently propagated
@@ -1181,7 +1208,7 @@ scenario-specific and subject to the noise and nonlinearity caveats above;
 they are not a proof of consistency or a comparison with an earlier 24-hour
 scenario.
 
-Along the ephemeris truth, the RMS/peak magnitude of the free-body
+Along the ephemeris truth of that run, the RMS/peak magnitude of the free-body
 ephemeris-minus-pulsating-CR3BP acceleration mismatch, including frame-motion
 terms, was respectively $4.20/5.77$, $4.09/5.76$, $5.21/5.21$, $3.33/3.36$,
 and $4.95/4.98$, all times $10^{-5}\ \mathrm{m/s^2}$, for body 1, body 2,
@@ -1207,6 +1234,9 @@ The focused checks in the repository include:
   \item Measurement values, chain-rule Jacobians, range rates,
     reporting transformations, and state-error NEES invariance.
   \item Synthetic ephemeris truth and rendezvous without DE440.
+  \item The modeled tether's inertial spin under a changing separation and
+    a tilting frame.
+  \item The process-noise calibration on a mismatch worked out by hand.
 \end{itemize}
 
 See the unit tests under \texttt{tests/unit} and the
