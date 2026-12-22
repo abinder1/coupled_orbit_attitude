@@ -5,7 +5,10 @@
 - The Kalman-Bucy experiments set their own process-noise PSDs
   (`process_noise_psd` in `kalmanBucySupport.demoOptions`), the values their
   report was computed with. `coa.sim.ScenarioConfig`'s defaults have since been
-  recalibrated for the pulsating-frame filter.
+  recalibrated for the pulsating-frame filter. The payload's starting position
+  moves by 6e-8 m, because `rendezvousState` now integrates more tightly.
+- `coa.filter.kalmanBucy.runFilter` reports times that don't increase as
+  `coa:filter:kalmanBucy:Times` (was `coa:filter:kalmanBucyFilter:Times`).
 - `tetherFilterDemo`'s corner plots print the runs' correlation in each upper
   cell, with the mismatch (sample minus predicted) below it in parentheses. They
   printed only the mismatch. The color still shows the mismatch.

@@ -20,6 +20,16 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
 
     methods (Test)
 
+        function rejectsTimesThatDoNotIncrease(tc)
+            % Repeated output times would leave a segment of zero length.
+            record = @(~) deal(0, 0);
+            dynamics = @(~, ~) deal(0, 0, 1);
+            model = @(x) deal(x, 1, 1);
+            run = @() coa.filter.kalmanBucy.runFilter([0, 1, 1], 0, 1, record, ...
+                                                      dynamics, model, 1);
+            tc.verifyError(run, 'coa:filter:kalmanBucy:Times');
+        end
+
         function scalarCovarianceMatchesAnalyticRiccati(tc, transient)
             % p-dot = q - p^2 / r from a large prior, through the solver switch,
             % with the same form in both phases.
