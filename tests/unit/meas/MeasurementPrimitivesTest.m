@@ -16,41 +16,24 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             rho_2 = [-0.2; 0.8; 0.5];
             rho_dot = [0.1; 0.2; -0.3];
 
-            [~, angles_jacobian] = coa.meas.angles(rho);
-            angles_fd = centralDifferenceJacobian(@(x) coa.meas.angles(x), rho);
+            verify = @(jacobian, f, x) ...
+                verifyCentralDifferenceJacobian(tc, jacobian, f, x, "step", 1e-6);
 
-            tc.verifyEqual(angles_jacobian, angles_fd, ...
-                           "AbsTol", 1e-7, "RelTol", 1e-7);
+            [~, angles_jacobian] = coa.meas.angles(rho);
+            verify(angles_jacobian, @(x) coa.meas.angles(x), rho);
 
             [~, size_jacobian_1, size_jacobian_2] = ...
                 coa.meas.angularSize(rho, rho_2);
-            size_of_1 = @(x) coa.meas.angularSize(x, rho_2);
-            size_of_2 = @(x) coa.meas.angularSize(rho, x);
-            size_fd_1 = centralDifferenceJacobian(size_of_1, rho);
-            size_fd_2 = centralDifferenceJacobian(size_of_2, rho_2);
-
-            tc.verifyEqual(size_jacobian_1, size_fd_1, ...
-                           "AbsTol", 1e-7, "RelTol", 1e-7);
-            tc.verifyEqual(size_jacobian_2, size_fd_2, ...
-                           "AbsTol", 1e-7, "RelTol", 1e-7);
+            verify(size_jacobian_1, @(x) coa.meas.angularSize(x, rho_2), rho);
+            verify(size_jacobian_2, @(x) coa.meas.angularSize(rho, x), rho_2);
 
             [~, range_jacobian] = coa.meas.range(rho);
-            range_fd = centralDifferenceJacobian(@(x) coa.meas.range(x), rho);
-
-            tc.verifyEqual(range_jacobian, range_fd, ...
-                           "AbsTol", 1e-7, "RelTol", 1e-7);
+            verify(range_jacobian, @(x) coa.meas.range(x), rho);
 
             [~, rate_jacobian, rate_velocity_jacobian] = ...
                 coa.meas.rangeRate(rho, rho_dot);
-            rate_of_position = @(x) coa.meas.rangeRate(x, rho_dot);
-            rate_of_velocity = @(x) coa.meas.rangeRate(rho, x);
-            rate_fd = centralDifferenceJacobian(rate_of_position, rho);
-            rate_velocity_fd = centralDifferenceJacobian(rate_of_velocity, rho_dot);
-
-            tc.verifyEqual(rate_jacobian, rate_fd, ...
-                           "AbsTol", 1e-7, "RelTol", 1e-7);
-            tc.verifyEqual(rate_velocity_jacobian, rate_velocity_fd, ...
-                           "AbsTol", 1e-7, "RelTol", 1e-7);
+            verify(rate_jacobian, @(x) coa.meas.rangeRate(x, rho_dot), rho);
+            verify(rate_velocity_jacobian, @(x) coa.meas.rangeRate(rho, x), rho_dot);
 
             [~, pnt_jacobian] = coa.meas.pnt(rho);
 

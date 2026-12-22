@@ -25,7 +25,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             model = inputs.model;
             model.mass_2_fraction = mass_2_fraction;
             model.tether_length_rate = tether_length_rate;
-            jacobian_fd = recoverDynamicsJacobian(state, model);
+            [jacobian_fd, tolerance] = recoverDynamicsJacobian(state, model);
 
             % With P = I and no process noise, P_dot = F + F'.
             packed = [state; reshape(eye(18), [], 1)];
@@ -33,30 +33,33 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             d = tetheredThreeBodyEkfPropagation(0, packed, model);
             covariance_derivative = reshape(d(19:end), [18, 18]);
 
+            % F + F' adds two finite-difference errors.
             tc.verifyEqual(covariance_derivative, jacobian_fd + jacobian_fd', ...
-                           "AbsTol", 1e-6, "RelTol", 1e-6);
+                           "AbsTol", 2 * tolerance);
         end
 
         function dynamicsJacobianHasKinematicStructure(tc, state)
             % Top-right 9x9 block of F is I, top-left is 0: positions are
             % driven only by velocities.
             inputs = testInputs.tetheredEkfInputs();
-            jacobian = recoverDynamicsJacobian(state, inputs.model);
+            [jacobian, tolerance] = recoverDynamicsJacobian(state, inputs.model);
 
-            tc.verifyEqual(jacobian(1:9, 1:9), zeros(9), "AbsTol", 1e-8);
-            tc.verifyEqual(jacobian(1:9, 10:18), eye(9), "AbsTol", 1e-8);
+            tc.verifyEqual(jacobian(1:9, 1:9), zeros(9), "AbsTol", tolerance);
+            tc.verifyEqual(jacobian(1:9, 10:18), eye(9), "AbsTol", tolerance);
         end
 
         function dynamicsJacobianDecouplesBody3(tc, state)
             % Body 3 is not on the tether, so the central-difference F must have zero
             % blocks between body 3's rows and those of bodies 1 and 2, both ways.
             inputs = testInputs.tetheredEkfInputs();
-            jacobian = recoverDynamicsJacobian(state, inputs.model);
+            [jacobian, tolerance] = recoverDynamicsJacobian(state, inputs.model);
             body_3 = [7:9, 16:18];
             tethered = [1:6, 10:15];
 
-            tc.verifyEqual(jacobian(body_3, tethered), zeros(6, 12), "AbsTol", 1e-8);
-            tc.verifyEqual(jacobian(tethered, body_3), zeros(12, 6), "AbsTol", 1e-8);
+            tc.verifyEqual(jacobian(body_3, tethered), zeros(6, 12), ...
+                           "AbsTol", tolerance);
+            tc.verifyEqual(jacobian(tethered, body_3), zeros(12, 6), ...
+                           "AbsTol", tolerance);
         end
 
         % (5) Covariance propagation
@@ -78,13 +81,15 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             d = tetheredThreeBodyEkfPropagation(0, [state; covariance(:)], model);
             covariance_derivative = reshape(d(19:end), [18, 18]);
 
-            jacobian = recoverDynamicsJacobian(state, model);
+            [jacobian, tolerance] = recoverDynamicsJacobian(state, model);
             expected = jacobian * covariance + covariance * jacobian' + ...
                        independentNoiseCovariance(state, mass_2_fraction, noise);
 
-            % Tolerance reflects the finite-difference error in F.
+            % An error of about tolerance in each entry of F moves an entry of
+            % F*P, and of P*F', by about tolerance times P's largest absolute
+            % column sum (norm(P, 1)).
             tc.verifyEqual(covariance_derivative, expected, ...
-                           "AbsTol", 1e-8, "RelTol", 1e-6);
+                           "AbsTol", 2 * tolerance * norm(covariance, 1));
         end
 
         function covarianceDerivativeIsSymmetric(tc, state)
@@ -97,8 +102,10 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             d = tetheredThreeBodyEkfPropagation(0, [state; covariance(:)], model);
             covariance_derivative = reshape(d(19:end), [18, 18]);
 
+            % 100 eps of the matrix's norm covers the rounding of F*P + P*F'.
+            rounding = 100 * eps;
             tc.verifyEqual(covariance_derivative, covariance_derivative', ...
-                           "AbsTol", 1e-12);
+                           "AbsTol", rounding * norm(covariance_derivative));
         end
 
         function zeroCovarianceGivesProcessNoiseOnly(tc, state, mass_2_fraction)
@@ -181,8 +188,11 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             transverse_basis = null(tether_direction');
             body_1_noise = noise_covariance(10:12, 10:12);
 
+            % 100 eps of the noise block's norm covers the rounding of the
+            % projection, whatever the size of the configured PSDs.
+            rounding = 100 * eps;
             tc.verifyEqual(transverse_basis' * body_1_noise * transverse_basis, ...
-                           zeros(2), "AbsTol", 1e-14);
+                           zeros(2), "AbsTol", rounding * norm(body_1_noise));
         end
 
         function body3NoiseOnlyEntersBody3Velocity(tc, state)
@@ -228,11 +238,14 @@ function covariance = randomCovariance()
     covariance = 1e-3 * (factor * factor' + 18 * eye(18));
 end
 
-function jacobian = recoverDynamicsJacobian(state, model)
+function [jacobian, tolerance] = recoverDynamicsJacobian(state, model)
     % F by central differences of the state-only derivative, independent of
-    % the analytic Jacobians used in the covariance path.
+    % the analytic Jacobians used in the covariance path, and the error
+    % bound of each entry (centralDifferenceTolerance).
     f = @(x) tetheredThreeBodyEkfPropagation(0, x, model);
-    jacobian = centralDifferenceJacobian(f, state);
+    step = 1e-6;
+    jacobian = centralDifferenceJacobian(f, state, "step", step);
+    tolerance = centralDifferenceTolerance(f, state, "step", step);
 end
 
 function noise_covariance = independentNoiseCovariance(state, mass_2_fraction, noise)

@@ -14,10 +14,9 @@ function solution = cr3bpReferenceSolution(state, mu, end_time)
         end_time (1, 1) double
     end
 
-    % One tolerance near the floor of double precision, the value the three
-    % callers each used before, so the reference adds as little error as
-    % ode113 allows to their 1e-10 and 1e-8 checks.
-    reference_tolerance = 1e-13;
+    % referenceOdeTolerance adds as little error as ode113 allows to the
+    % callers' 1e-10 and 1e-8 checks.
+    reference_tolerance = referenceOdeTolerance();
 
     options = odeset('RelTol', reference_tolerance, 'AbsTol', reference_tolerance);
     derivative = @(~, x) [x(4:6); coa.orbit.cr3bp(x, mu)];

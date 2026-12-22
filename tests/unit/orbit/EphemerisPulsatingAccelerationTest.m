@@ -45,9 +45,8 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
                                                           physical_parameters);
 
                 tc.verifyGreaterThan(abs(separation_rate), 1e-8);
-                tc.verifyEqual(actual, expected, 'RelTol', 1e-12, 'AbsTol', 1e-12);
-                tc.verifyEqual(physical * time_scale^2, actual, ...
-                               'RelTol', 1e-12, 'AbsTol', 1e-12);
+                tc.verifyEqual(actual, expected, 'RelTol', 1e-12);
+                tc.verifyEqual(physical * time_scale^2, actual, 'RelTol', 1e-12);
             end
         end
 
@@ -65,8 +64,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
                                                             parameters);
                     expected = coa.orbit.pulsatingCr3bp(states(:, k), mu, 1, 0);
 
-                    tc.verifyEqual(actual, expected, ...
-                                   'RelTol', 1e-12, 'AbsTol', 1e-12);
+                    tc.verifyEqual(actual, expected, 'RelTol', 1e-12);
                 end
             end
         end
@@ -86,10 +84,12 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
                     [~, expected_rho, expected_v] = ...
                         pulsatingCr3bp(states(:, k), mu, 1, 0);
 
+                    % The Jacobian blocks hold exact zeros, so the tolerance
+                    % scales with each block's norm instead.
                     tc.verifyEqual(actual(4:6, 1:3), expected_rho, ...
-                                   'RelTol', 1e-12, 'AbsTol', 1e-12);
+                                   'AbsTol', 1e-12 * norm(expected_rho));
                     tc.verifyEqual(actual(4:6, 4:6), expected_v, ...
-                                   'RelTol', 1e-12, 'AbsTol', 1e-12);
+                                   'AbsTol', 1e-12 * norm(expected_v));
                 end
             end
         end

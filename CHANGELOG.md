@@ -2,6 +2,31 @@
 
 ## [Unreleased]
 
+- Tests that gave both `RelTol` and `AbsTol` (which passes when either holds)
+  use `RelTol` alone for nonzero values, and covariance, gain and Jacobian-block
+  checks scale `AbsTol` by the matrix's norm: `FilterRunTest`'s 1e-14 on
+  variances near 1e-7 checked little. Touched: `EkfUpdateTest`, `FilterRunTest`,
+  `TetheredThreeBodyEkfPropagationCovarianceTest`,
+  `EphemerisPulsatingAccelerationTest`, `EphemerisSetupTest`.
+- The 13 test files that compare an analytic Jacobian with
+  `centralDifferenceJacobian` take their tolerance from the new
+  `tests/support/centralDifferenceTolerance`, derived from the step, the size of
+  f and its third derivative, and the evaluation noise (eps, or the reference
+  ODE tolerance), instead of fixed 1e-9 to 1e-5 values with `RelTol` beside
+  them; `verifyCentralDifferenceJacobian` runs the comparison. The tolerances
+  are about 1e-10 to 1e-7, with observed errors at most a quarter of them.
+  `tests/unit/support/CentralDifferenceToleranceTest` checks the bound on `sin`
+  and that a Jacobian off by one part in a million fails. The 1e-13 reference
+  ODE tolerance is one `tests/support/referenceOdeTolerance`.
+  `centralDifferenceJacobian` now always takes its `"step"`. The Lyapunov check
+  scales its tolerance by the covariance's norm.
+- `coa.orbit.correctHalo`, `coa.shooting.discretizeReference` and
+  `coa.shooting.propagateSegment` name their ODE tolerances and say why each
+  sits where it does. Values are unchanged.
+- The payload's backward rendezvous leg (`propagateSingleBody`) integrates at
+  the truth tolerances (RelTol 1e-10, AbsTol 1e-12, was 1e-10 for both), from
+  one `coa.sim.internal.truth.odeOptions` that `propagateTruth` shares, so the
+  payload meets the catch as accurately as the truth is integrated.
 - `TetheredThreeBodyEkfPropagationStateTest` checks that covariance propagation
   fails without `common_acceleration_psd` too, as it does for the other three
   PSDs.

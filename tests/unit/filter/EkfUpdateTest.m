@@ -59,11 +59,17 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             expected_covariance = A * prior_covariance * A' + K * R * K';
             expected_covariance = (expected_covariance + expected_covariance') / 2;
 
-            tc.verifyEqual(x_post, prior + K * nu, "RelTol", 1e-10, "AbsTol", 1e-12);
+            % Both sides take the same Kalman and Joseph steps and agree to the
+            % last bit today; 1e-10 is the test's earlier value, kept, not
+            % derived. Every state entry is nonzero, so RelTol alone. The
+            % covariance and gain have entries near zero, so their tolerance
+            % scales with their norms.
+            reordering = 1e-10;
+            tc.verifyEqual(x_post, prior + K * nu, "RelTol", reordering);
             tc.verifyEqual(p_post, expected_covariance, ...
-                           "RelTol", 1e-10, "AbsTol", 1e-14);
+                           "AbsTol", reordering * norm(expected_covariance));
             tc.verifyEqual(info.innovation, nu, "AbsTol", 1e-12);
-            tc.verifyEqual(info.gain, K, "RelTol", 1e-10, "AbsTol", 1e-12);
+            tc.verifyEqual(info.gain, K, "AbsTol", reordering * norm(K));
         end
 
         function posteriorCovarianceIsSymmetricPositiveDefinite(tc)

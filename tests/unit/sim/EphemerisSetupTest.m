@@ -26,7 +26,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             actual = emframe.dynamics.embRotating(tau, state, parameters);
             expected = emframe.dynamics.embRotating(tau, state, reference);
 
-            tc.verifyEqual(actual, expected, 'RelTol', 1e-12, 'AbsTol', 1e-12);
+            tc.verifyEqual(actual, expected, 'RelTol', 1e-12);
             tc.verifyError(@() parameters.ephemeris.moon(-0.01), ...
                            'emframe:de440:prepareScalar:PreparedOutOfCoverage');
             end_tau = config.duration_s / config.time_scale;

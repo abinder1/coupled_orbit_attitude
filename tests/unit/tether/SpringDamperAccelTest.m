@@ -128,11 +128,11 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             args = {eta, 0.1, 1e-3, 3, 4, fn};
             [~, da_dp, da_dv] = coa.tether.springDamperAccel(0.2, x1, x2, ...
                                                              args{:});
-            [numeric_dp, numeric_dv] = finiteDifferenceJacobians(x1, x2, args);
-            scale = max(abs([numeric_dp(:); numeric_dv(:)]));
+            [numeric_dp, numeric_dv, tolerance] = ...
+                finiteDifferenceJacobians(x1, x2, args);
 
-            tc.verifyEqual(da_dp, numeric_dp, 'AbsTol', 1e-5 * scale);
-            tc.verifyEqual(da_dv, numeric_dv, 'AbsTol', 1e-5 * scale);
+            tc.verifyEqual(da_dp, numeric_dp, 'AbsTol', tolerance);
+            tc.verifyEqual(da_dv, numeric_dv, 'AbsTol', tolerance);
         end
 
         function jacobiansMatchFiniteDifferencesWithZeroGains(tc)
@@ -142,11 +142,11 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             args = {0.4, 0.1, 1e-3, 0, 0, fn};
             [~, da_dp, da_dv] = coa.tether.springDamperAccel(0.2, x1, x2, ...
                                                              args{:});
-            [numeric_dp, numeric_dv] = finiteDifferenceJacobians(x1, x2, args);
-            scale = max(abs([numeric_dp(:); numeric_dv(:)]));
+            [numeric_dp, numeric_dv, tolerance] = ...
+                finiteDifferenceJacobians(x1, x2, args);
 
-            tc.verifyEqual(da_dp, numeric_dp, 'AbsTol', 1e-5 * scale);
-            tc.verifyEqual(da_dv, numeric_dv, 'AbsTol', 1e-5 * scale);
+            tc.verifyEqual(da_dp, numeric_dp, 'AbsTol', tolerance);
+            tc.verifyEqual(da_dv, numeric_dv, 'AbsTol', tolerance);
         end
 
     end
@@ -168,11 +168,13 @@ function [x1, x2, fn] = jacobianInputs()
     fn = @(~, x) coa.orbit.cr3bp(x, coa.orbit.earthMoonMassRatio());
 end
 
-function [da_dp, da_dv] = finiteDifferenceJacobians(x1, x2, args)
+function [da_dp, da_dv, tolerance] = finiteDifferenceJacobians(x1, x2, args)
     % Central differences of the stacked acceleration with respect to
-    % [p1; p2] and [v1; v2].
+    % [p1; p2] and [v1; v2], and their centralDifferenceTolerance.
     accel = @(x) stackedAccel(x, args);
-    numeric = centralDifferenceJacobian(accel, [x1; x2], "step", 1e-6);
+    step = 1e-6;
+    numeric = centralDifferenceJacobian(accel, [x1; x2], "step", step);
+    tolerance = centralDifferenceTolerance(accel, [x1; x2], "step", step);
     % x is ordered [p1; v1; p2; v2].
     da_dp = numeric(:, [1:3, 7:9]);
     da_dv = numeric(:, [4:6, 10:12]);

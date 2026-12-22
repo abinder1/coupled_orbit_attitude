@@ -96,9 +96,8 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
                 [~, da_dp, da_du] = tether(0.3, x1, x2, in.eta, in.frame, ...
                                            in.reference, in.free);
                 accel = @(p) packedAcceleration(p, in);
-                numeric = centralDifferenceJacobian(accel, packed, "step", 1e-6);
-
-                tc.verifyEqual([da_dp, da_du], numeric, 'AbsTol', 1e-7, 'RelTol', 1e-7);
+                verifyCentralDifferenceJacobian(tc, [da_dp, da_du], accel, packed, ...
+                                                "step", 1e-6);
             end
         end
 
