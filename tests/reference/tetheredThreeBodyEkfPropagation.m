@@ -35,7 +35,7 @@ function packed_derivative = tetheredThreeBodyEkfPropagation(normalized_time, ..
     %     process_noise       Optional; required for a 342-element
     %                         packed_state. Spectral densities tension_psd,
     %                         transverse_psd, body_3_acceleration_psd and
-    %                         optional common_acceleration_psd (see
+    %                         common_acceleration_psd (see
     %                         coa.filter.processNoise).
     arguments
         normalized_time (1, 1) double
@@ -122,13 +122,9 @@ function covariance_derivative = covarianceRate(packed_state, model, dynamics_ja
 
     %% Process noise: G*Q*G'
 
-    process_noise = struct();
-    if isfield(model, 'process_noise')
-        process_noise = model.process_noise;
-    end
     process_noise_covariance = coa.filter.processNoise(packed_state(1:18), ...
                                                        model.mass_2_fraction, ...
-                                                       process_noise);
+                                                       model.process_noise);
 
     %% Covariance propagation: P_dot = F*P + P*F' + G*Q*G' (eq:lyapunov)
 

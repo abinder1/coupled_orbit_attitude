@@ -149,7 +149,8 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             inputs = tetheredEkfInputs();
             fn = inputs.accel_fn;
             only_transverse = struct("tension_psd", 0, "transverse_psd", 1, ...
-                                     "body_3_acceleration_psd", 0);
+                                     "body_3_acceleration_psd", 0, ...
+                                     "common_acceleration_psd", 0);
             noise_covariance = noiseTerm([state; zeros(324, 1)], fn, only_transverse);
 
             tether_direction = state(4:6) - state(1:3);
@@ -168,7 +169,8 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             inputs = tetheredEkfInputs();
             fn = inputs.accel_fn;
             only_tension = struct("tension_psd", 1, "transverse_psd", 0, ...
-                                  "body_3_acceleration_psd", 0);
+                                  "body_3_acceleration_psd", 0, ...
+                                  "common_acceleration_psd", 0);
             noise_covariance = noiseTerm([state; zeros(324, 1)], fn, only_tension);
 
             tether_direction = state(4:6) - state(1:3);
@@ -186,7 +188,8 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             inputs = tetheredEkfInputs();
             fn = inputs.accel_fn;
             only_body_3 = struct("tension_psd", 0, "transverse_psd", 0, ...
-                                 "body_3_acceleration_psd", 2);
+                                 "body_3_acceleration_psd", 2, ...
+                                 "common_acceleration_psd", 0);
             noise_covariance = noiseTerm([state; zeros(324, 1)], fn, only_body_3);
 
             expected = zeros(18);
