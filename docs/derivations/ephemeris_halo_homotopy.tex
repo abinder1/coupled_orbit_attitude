@@ -282,7 +282,8 @@ that test. When the denominator of $\omega_{\mathrm p}$ vanishes, log it
 as unavailable and use $f_{\mathrm{iter}}=1$, retaining the angle guard.
 For a valid zero ratio, use the limiting power value. Nonfinite metric
 calculations reject the attempt. The landing correction is not included in
-$k$; its Newton iterations are counted separately in the total.
+$k$; its Newton iterations are counted separately in the total, and it may
+use a tighter residual tolerance than the steps before it.
 % IMPL: toolbox/+coa/+shooting/pseudoArclength.m
 % IMPL: toolbox/+coa/+shooting/+internal/correctBordered.m
 % IMPL: toolbox/+coa/+shooting/+internal/adaptiveStepFactor.m

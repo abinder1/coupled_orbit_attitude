@@ -100,6 +100,26 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             tc.verifyGreaterThan(points(end).epsilon, 1);
         end
 
+        function landingToleranceTightensOnlyTheLanding(tc)
+            % Loose corrections leave accepted points off the curve; the landing
+            % one, corrected to landing_tolerance, is on it. A landing tolerance
+            % looser than the residual tolerance changes nothing.
+            options = struct('residual_tolerance', 1e-3, 'step_tolerance', 1e-2, ...
+                             'initial_step', 0.05, 'target', 0.5);
+            on_curve = @(point) abs(toys.foldToy(point.unknowns, point.epsilon));
+            loose = pseudoArclengthWithOptions(@toys.foldToy, 0, 0, options);
+            tc.assertGreaterThan(on_curve(loose(end)), 1e-10);
+
+            options.landing_tolerance = 1e-12;
+            points = pseudoArclengthWithOptions(@toys.foldToy, 0, 0, options);
+            tc.verifyLessThan(on_curve(points(end)), options.landing_tolerance);
+            tc.verifyEqual(points(1:end - 1), loose(1:end - 1));
+
+            options.landing_tolerance = 1;
+            tc.verifyEqual(pseudoArclengthWithOptions(@toys.foldToy, 0, 0, options), ...
+                           loose);
+        end
+
         function failedLandingEvaluationIsLoggedAndStops(tc)
             % An evaluation that fails at the landing epsilon rejects the landing
             % and keeps the accepted points.

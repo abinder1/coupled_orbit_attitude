@@ -5,7 +5,8 @@ function outcome = polishLanding(outcome, old_tangent, evaluator, metric, settin
     %   outcome = coa.shooting.internal.polishLanding(outcome, old_tangent,
     %   evaluator, metric, settings) runs coa.shooting.newtonCorrect from
     %   the corrected point of a correctBordered result at the target
-    %   epsilon, then recomputes the unit tangent there, bordered by
+    %   epsilon, to settings.landing_tolerance where that is tighter than
+    %   settings.residual_tolerance, then recomputes the unit tangent there, bordered by
     %   old_tangent. evaluator.raw is the residual and evaluator.checked its
     %   checked form (coa.shooting.internal.checkedResidual). The landing
     %   iterations are added to outcome.iterations and residual_norm becomes
@@ -20,7 +21,8 @@ function outcome = polishLanding(outcome, old_tangent, evaluator, metric, settin
     end
 
     target = settings.target;
-    tolerances = {'residual_tolerance', settings.residual_tolerance, ...
+    residual_tolerance = min(settings.residual_tolerance, settings.landing_tolerance);
+    tolerances = {'residual_tolerance', residual_tolerance, ...
                   'step_tolerance', settings.step_tolerance};
     try
         [landed, landing_info] = ...

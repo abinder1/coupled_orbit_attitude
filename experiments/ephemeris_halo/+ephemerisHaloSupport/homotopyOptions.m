@@ -48,8 +48,9 @@ function options = homotopyOptions()
                                   'target_iterations', 4, ...
                                   'max_contraction', 1.5);
 
-    % Continuation ode113 tolerance: 3e-7 was the fastest passing setting,
-    % its segment defect within about 9% of the 1e-7 gate (results note).
+    % Continuation ode113 tolerance: 3e-7 was the fastest passing setting
+    % (results note). The run's segment defect is now 6.17e-8, against the
+    % 1e-7 gate.
     options.segment = struct('ode', odeset('RelTol', 3e-7, 'AbsTol', 3e-7));
 
     % Independent validation: the frame check failed the 1e-7 gate at looser

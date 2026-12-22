@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- `ephemerisHaloLongBaseline` corrects its epsilon-one point to 2e-8, with the
+  new `landing_tolerance` option of `coa.shooting.pseudoArclength`. Its maximum
+  segment defect falls from 2.46e-7 to 4.33e-8 and meets the 1e-7 gate, for 13
+  more residual evaluations (42 instead of 29). The cause was the 3e-5 residual
+  tolerance, not the integration tolerance. `ephemerisHaloHomotopy` is
+  unchanged.
 - `coa.shooting.pseudoArclength`:
   - it starts toward its target. A target below the starting epsilon used to
     walk away until the steps ran out; `'start_direction', 'increasing'` keeps

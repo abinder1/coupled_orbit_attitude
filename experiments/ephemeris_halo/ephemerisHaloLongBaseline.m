@@ -25,8 +25,11 @@ options.continuation.initial_step = 0.1;
 options.continuation.max_step = 0.12;
 options.continuation.target_iterations = 5;
 
-% 2e-7, not 3e-7: on the two-revolution run it halved the segment defect
-% (4.7e-8 against the 1e-7 gate) for about 4.5 s more (results note,
-% docs/notes/ephemeris_halo_perigee_results.md).
+% The loose 3e-5 residual tolerance of homotopyOptions, not the integration
+% tolerance below, set this run's segment defect: 2.46e-7 against the 1e-7
+% gate. Correct the epsilon = 1 point to below the gate; earlier points stay
+% loose, for speed (results note, docs/notes/ephemeris_halo_perigee_results.md).
+options.continuation.landing_tolerance = 2e-8;
+
 options.segment.ode = odeset('RelTol', 2e-7, 'AbsTol', 2e-7);
 ephemerisHaloSupport.runWithFailureReport(options);

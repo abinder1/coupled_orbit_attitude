@@ -11,6 +11,7 @@ function [points, attempts, info] = pseudoArclength(residual_fn, unknowns, epsil
     %     step_control     'adaptive', or 'fixed' at initial_step until landing
     %     target           final epsilon
     %     start_direction  'target', or 'increasing' (target behind a fold)
+    %     landing_tolerance  residual tolerance at the target, if tighter
     %     max_corrector_iterations, max_steps, residual_tolerance,
     %     step_tolerance, and the adaptive settings min_step, max_step,
     %     target_iterations, nominal_angle and max_contraction
@@ -32,6 +33,7 @@ function [points, attempts, info] = pseudoArclength(residual_fn, unknowns, epsil
         options.target (1, 1) double {mustBeReal, mustBeFinite} = 1
         options.start_direction {mustBeMember(options.start_direction, ...
                                               {'target', 'increasing'})} = 'target'
+        options.landing_tolerance (1, 1) double {mustBePositive} = Inf
         options.max_corrector_iterations (1, 1) double ...
             {mustBeInteger, mustBePositive} = 6
         options.max_steps (1, 1) double {mustBeInteger, mustBePositive} = 1000
