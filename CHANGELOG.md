@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- The simulated observation of eq:pf-simulated-measurement (truth measurement
+  plus noise drawn from the run's stream) has its own internal helper and test,
+  `coa.sim.internal.estimate.simulateObservation`. Results are unchanged.
 - The internal `filterDynamicsFunction`, a one-line closure over
   `filterDerivative`, is folded into `coa.sim.internal.estimate.filterPass`.
 - `coa.util.integrateToEnd` runs ode113 and errors with

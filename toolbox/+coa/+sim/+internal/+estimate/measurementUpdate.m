@@ -8,8 +8,8 @@ function update = measurementUpdate(stream, packed_prior, truth_state, ...
     % [x; P(:)] from coa.filter.packStateCovariance. update is the ekfUpdate
     % info struct plus the truth, prior and posterior states, the posterior
     % covariance and the noise Cholesky factor. The noise comes from stream,
-    % a RandStream; the global stream is never touched.
-    %   Implements eq:pf-simulated-measurement (docs/derivations/pulsating_filter.tex).
+    % a RandStream; the global stream is never touched
+    % (coa.sim.internal.estimate.simulateObservation).
     arguments
         stream (1, 1) RandStream
         packed_prior (342, 1) double
@@ -29,10 +29,8 @@ function update = measurementUpdate(stream, packed_prior, truth_state, ...
     adapter = @coa.meas.pulsatingMeasurementModels;
     model = @(state) adapter(state, J, sensors, measurement_covariances);
 
-    % Truth measurement plus noise L * randn, so that cov = L * L' = R.
-    [true_measurement, ~, noise_covariance] = model(truth_state);
-    noise_chol = chol(noise_covariance, 'lower');
-    observation = true_measurement + noise_chol * randn(stream, size(true_measurement));
+    [observation, noise_chol] = ...
+        coa.sim.internal.estimate.simulateObservation(stream, model, truth_state);
     [~, angle_rows] = coa.meas.groups(sensors);
 
     [posterior_state, posterior_covariance, info] = ...
