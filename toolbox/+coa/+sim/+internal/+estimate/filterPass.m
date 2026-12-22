@@ -37,10 +37,11 @@ function pass = filterPass(stream, scenario, initial_state, initial_covariance, 
     abs_tolerance = [1e-10 * ones(18, 1); 1e-24 * ones(324, 1)];
     filter_options = odeset('RelTol', 1e-9, 'AbsTol', abs_tolerance);
 
-    % Sensor noise in the configuration's length and speed units.
-    measurement_covariances = ...
-        coa.meas.covariances(config.length_scale, ...
-                             config.length_scale / config.time_scale);
+    % Sensor noise in the configuration's length and speed units, and the
+    % angular rows the update wraps: both fixed over the run.
+    sensing.covariances = coa.meas.covariances(config.length_scale, ...
+                                               config.length_scale / config.time_scale);
+    [~, sensing.angle_rows] = coa.meas.groups(config.measurement_sensors);
 
     times = config.measurement_times;
     pass.segments = cell(1, numel(times) + 1);
@@ -55,8 +56,7 @@ function pass = filterPass(stream, scenario, initial_state, initial_covariance, 
         % posterior.
         truth_state = deval(scenario.truth_solution, time);
         update = measurementUpdate(stream, solution.y(:, end), truth_state, ...
-                                   measurement_covariances, config, parameters, ...
-                                   time);
+                                   sensing, config, parameters, time);
         pass.segments{k} = solution;
         pass.updates(k, 1) = update;
         pass.reported(k, 1) = reportingUpdate(update, time, parameters);

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- The filter finds the angular measurement rows once per run instead of at every
+  update: `coa.sim.internal.estimate.measurementUpdate` takes a `sensing` struct
+  (`covariances`, `angle_rows`) in place of the covariances alone. Results are
+  unchanged.
 - The simulated observation of eq:pf-simulated-measurement (truth measurement
   plus noise drawn from the run's stream) has its own internal helper and test,
   `coa.sim.internal.estimate.simulateObservation`. Results are unchanged.

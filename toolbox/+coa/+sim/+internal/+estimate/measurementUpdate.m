@@ -1,20 +1,22 @@
 % Copyright (c) 2026 Andrew Binder
 
-function update = measurementUpdate(stream, packed_prior, truth_state, ...
-                                    measurement_covariances, config, ...
-                                    parameters, time)
+function update = measurementUpdate(stream, packed_prior, truth_state, sensing, ...
+                                    config, parameters, time)
     % MEASUREMENTUPDATE Simulate one noisy observation and apply the EKF update.
     % States are pulsating at nondimensional time. packed_prior is the prior
     % [x; P(:)] from coa.filter.packStateCovariance. update is the ekfUpdate
     % info struct plus the truth, prior and posterior states, the posterior
     % covariance and the noise Cholesky factor. The noise comes from stream,
     % a RandStream; the global stream is never touched
-    % (coa.sim.internal.estimate.simulateObservation).
+    % (coa.sim.internal.estimate.simulateObservation). sensing holds what
+    % stays fixed over a run: covariances, the sensor noise struct of
+    % coa.meas.covariances, and angle_rows, the angular rows of the stacked
+    % measurement (coa.meas.groups).
     arguments
         stream (1, 1) RandStream
         packed_prior (342, 1) double
         truth_state (18, 1) double
-        measurement_covariances (1, 1) struct
+        sensing (1, 1) struct
         config (1, 1) coa.sim.ScenarioConfig
         parameters (1, 1) struct
         time (1, 1) double
@@ -27,15 +29,14 @@ function update = measurementUpdate(stream, packed_prior, truth_state, ...
     sensors = config.measurement_sensors;
     J = reportingJacobian(time, parameters);
     adapter = @coa.meas.pulsatingMeasurementModels;
-    model = @(state) adapter(state, J, sensors, measurement_covariances);
+    model = @(state) adapter(state, J, sensors, sensing.covariances);
 
     [observation, noise_chol] = ...
         coa.sim.internal.estimate.simulateObservation(stream, model, truth_state);
-    [~, angle_rows] = coa.meas.groups(sensors);
 
     [posterior_state, posterior_covariance, info] = ...
         coa.filter.ekfUpdate(prior_state, prior_covariance, observation, ...
-                             model, "angle_rows", angle_rows, ...
+                             model, "angle_rows", sensing.angle_rows, ...
                              "max_iterations", config.ekf_iterations);
 
     update = info;
