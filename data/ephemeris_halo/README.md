@@ -32,9 +32,9 @@ specified DE440 data and a compatible force model.
   the retained-start perigee epoch fixed (`halo.correction_description`), and
   the result was saved in this layout. The script for that last step and the
   repackaging is not in the repository, so the field names here differ from the
-  `data_product` that `ephemerisHaloSupport.runPerigee` writes (for example
-  `patch_et_tdb_s` here, `patch_et` there, and per-segment samples here instead
-  of its dense `dense_*` arrays).
+  `data_product` that `ephemerisHaloSupport.runPerigeeHomotopy` writes (for
+  example `patch_et_tdb_s` here, `patch_et` there, and per-segment samples here
+  instead of its dense `dense_*` arrays).
 
 ## Fields and units
 

@@ -34,7 +34,7 @@ docs/derivations/*.pdf
 external/*
 !external/ephem_integrator/
 .archive/
-experiments/tether_filter/ephemeris-truth-config.json
+config/ephemeris-truth-config.json
 
 # Python bytecode, pytest's cache, and the coverage check.sh measures for the
 # tests in tests/scripts/

@@ -20,9 +20,10 @@
 %     - how far apart the two trajectories, spin rates, and orientations drift,
 %     - the separation vector in the plane, and
 %     - solver cost (ode113 steps, function evaluations, wall time).
-%   Settings are in +tetherDynamicsSupport/+springDamper/demoConfig.m; set
-%   show_plots = false there for the printed table only. The integration,
-%   report and plots are in the same package.
+%   Settings are in +tetherDynamicsSupport/demoConfig.m; set its plot_modes
+%   to "off" for the printed table only, or "save" to write the figures to
+%   runs/tether_dynamics/<timestamp>. The integration, report and plots are in
+%   the same package (+reports, +plots).
 
 %% Run the comparison
 
@@ -31,16 +32,17 @@ clc;
 close('all');
 experiment_folder = fileparts(mfilename('fullpath'));
 addpath(experiment_folder, fullfile(experiment_folder, '..', '..', 'toolbox'));
-import tetherDynamicsSupport.springDamper.*
+import tetherDynamicsSupport.*
+import tetherDynamicsSupport.plots.*
+import tetherDynamicsSupport.reports.*
 
 config = demoConfig();
+coa.figures.checkModes(config.plot_modes, fieldnames(config.plot_modes));
 problem = makeProblem(config);
 runs = runCases(config, problem);
 printComparison(config, problem, runs);
-if config.show_plots
-    plotErrorHistories(config, problem, runs);
-    plotForces(config, runs);
-    plotTrajectoryDifference(config, runs);
-    plotGeometry(config, runs);
-    plotCost(config, runs);
-end
+plotErrorHistories(config, problem, runs);
+plotForces(config, runs);
+plotTrajectoryDifference(config, runs);
+plotGeometry(config, runs);
+plotCost(config, runs);

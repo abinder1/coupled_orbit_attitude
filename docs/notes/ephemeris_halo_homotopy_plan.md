@@ -158,7 +158,7 @@ experiments/ephemeris_halo/ephemerisHaloHomotopy.m
 experiments/ephemeris_halo/+ephemerisHaloSupport/homotopyOptions.m
 experiments/ephemeris_halo/+ephemerisHaloSupport/prepareEpochParameters.m
 experiments/ephemeris_halo/+ephemerisHaloSupport/validateResult.m
-experiments/ephemeris_halo/+ephemerisHaloSupport/+output/plotHomotopy.m
+experiments/ephemeris_halo/+ephemerisHaloSupport/+plots/plotHomotopy.m
 docs/derivations/ephemeris_halo_homotopy.tex
 docs/guides/ephemeris_halo_homotopy.md             (usage + label → code map)
 ```
@@ -474,12 +474,11 @@ result = coa.shooting.continueHomotopy(patches, parameters, Name=Value)
   `+ephemerisHaloSupport/propagate.m`, which integrates
   `coa.shooting.homotopyDynamics` with `ode113` and errors on early stops.
 - `+ephemerisHaloSupport/homotopyOptions.m`: modeled on
-  `tetherFilterDemoSupport.demoOptions`, it returns a struct with:
-  - `config_path` (reuse
-    `experiments/tether_filter/ephemeris-truth-config.json`), `search_start_et`,
-    `length_scale` and `time_scale` (the filter's values), the halo seed and
-    period, `revolutions` 4, `per_revolution` 1, `retained_revolutions` 2,
-    `epoch_margin_days` 5;
+  `tetherFilterSupport.demoOptions`, it returns a struct with:
+  - `config_path` (reuse the shared `config/ephemeris-truth-config.json`, from
+    `coa.sim.ephemerisConfigPath`), `search_start_et`, `length_scale` and
+    `time_scale` (the filter's values), the halo seed and period, `revolutions`
+    4, `per_revolution` 1, `retained_revolutions` 2, `epoch_margin_days` 5;
   - the continuation and ODE options, `plot_modes` and `output_folder`
     (`runs/ephemeris_halo/<timestamp>`).
 - `prepareEpochParameters(data, start_et, span_s, options)`: window = \[start_et

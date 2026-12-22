@@ -25,8 +25,8 @@
 %   filter from an estimate sampled from the initial covariance.
 %
 %   Settings: the scenario is coa.sim.ScenarioConfig; Monte Carlo and plot
-%   settings are in tetherFilterDemoSupport.demoOptions. Saved plots go to
-%   runs/tetherFilterDemo.
+%   settings are in tetherFilterSupport.demoOptions. Saved plots go to
+%   runs/tether_filter/<timestamp>.
 
 %% Setup
 clear;
@@ -39,9 +39,9 @@ root_folder = fullfile(experiment_folder, '..', '..');
 addpath(experiment_folder);
 addpath(fullfile(root_folder, 'toolbox'));
 addpath(fullfile(root_folder, 'external', 'ephem_integrator', 'toolbox'));
-import tetherFilterDemoSupport.*
-import tetherFilterDemoSupport.plots.*
-import tetherFilterDemoSupport.reports.*
+import tetherFilterSupport.*
+import tetherFilterSupport.plots.*
+import tetherFilterSupport.reports.*
 
 config = coa.sim.ScenarioConfig();
 options = demoOptions();
@@ -50,9 +50,8 @@ options = demoOptions();
 % so a run repeats exactly; the seed is printed with the results.
 stream = RandStream("mt19937ar", "Seed", options.random_seed);
 fprintf('Random seed: %d (mt19937ar)\n', options.random_seed);
-local_config = fullfile(experiment_folder, 'ephemeris-truth-config.json');
-parameters = coa.sim.loadEphemeris(config, local_config);
-preparePlotOutput(options);
+parameters = coa.sim.loadEphemeris(config, coa.sim.ephemerisConfigPath());
+coa.figures.checkModes(options.plot_modes, fieldnames(demoOptions().plot_modes));
 
 %% Initialize and propagate the shared truth
 

@@ -136,19 +136,19 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             validation = validate(result, parameters, options);
             validation.cost = ephemerisHaloSupport.validateCost(result, patches, ...
                                                                 options.cost_limit);
-            ephemerisHaloSupport.output.plotHomotopy(result, patches, validation, ...
-                                                     options, parameters);
+            ephemerisHaloSupport.plots.plotHomotopy(result, patches, validation, ...
+                                                    options, parameters);
             metadata = runMetadata();
-            ephemerisHaloSupport.output.writeReport(result, patches, validation, ...
-                                                    metadata, options);
+            ephemerisHaloSupport.reports.writeReport(result, patches, validation, ...
+                                                     metadata, options);
             report = fileread(fullfile(options.output_folder, 'report.md'));
             tc.verifySubstring(report, 'patches, dense trajectories');
             tc.verifySubstring(report, '| Segment | End patch | State infinity norm');
 
             options.enforce_cost_limit = false;
             validation.cost.passed = false;
-            ephemerisHaloSupport.output.writeReport(result, patches, validation, ...
-                                                    metadata, options);
+            ephemerisHaloSupport.reports.writeReport(result, patches, validation, ...
+                                                     metadata, options);
             report = fileread(fullfile(options.output_folder, 'report.md'));
             tc.verifySubstring(report, 'cost is a benchmark, not a gate');
             tc.verifySubstring(report, 'Overall validation: **true**');
@@ -165,7 +165,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             [parameters, options, patches] = paddedFixture(tc);
             snapshot = patches;
             snapshot.states(4:6, :) = repmat([0.01; 0.02; 0.03], 1, 9);
-            plot_step = @ephemerisHaloSupport.output.plotContinuationStep;
+            plot_step = @ephemerisHaloSupport.plots.plotContinuationStep;
             plot_step(snapshot, snapshot, 0, 0, options, parameters);
             modified = snapshot;
             modified.states(1, 2) = modified.states(1, 2) + 1e-4;
@@ -213,7 +213,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             save(fullfile(options.output_folder, 'continuation.mat'), ...
                  'result', 'metadata');
             problem = MException('test:Stall', 'Synthetic continuation stopped.');
-            ephemerisHaloSupport.output.writeFailureReport(problem, options);
+            ephemerisHaloSupport.reports.writeFailureReport(problem, options);
             report = fileread(fullfile(options.output_folder, 'report.md'));
             tc.verifySubstring(report, 'The perigee run did not pass');
             tc.verifySubstring(report, 'synthetic stall');

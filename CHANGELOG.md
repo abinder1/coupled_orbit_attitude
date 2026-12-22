@@ -27,6 +27,66 @@
   the truth tolerances (RelTol 1e-10, AbsTol 1e-12, was 1e-10 for both), from
   one `coa.sim.internal.truth.odeOptions` that `propagateTruth` shares, so the
   payload meets the catch as accurately as the truth is integrated.
+- The six standalone ephemeris-halo demos (`circularContinuationDemo`,
+  `haloCorrectionDemo`, `homotopySegmentDemo`, `lunarApsidesDemo`,
+  `pseudoArclengthDemo`, `referenceContinuityDemo`) and
+  `tetherAccelerationComparison` follow the `coa.figures` contract: each sets
+  `plot_modes` (all `"show"`, as before) and a new
+  `runs/<experiment>/<timestamp>` output folder near its top, so any figure can
+  be saved. Their two- and three-series colors come from `coa.figures.palette`.
+- `tetherHaloDemo` and `tetherSpringDamperAccelDemo` follow the `coa.figures`
+  contract: `plot_modes` (in the script and in `demoConfig`) and a new
+  `runs/tether_dynamics/<timestamp>` output folder. `tetherHaloDemo` no longer
+  writes PDFs into `experiments/tether_dynamics/figures/` (its `save_figures`
+  flag is gone; set a mode to `"save"` or `"both"` for vector PDFs), and
+  `demoConfig`'s `show_plots` gives way to per-plot modes. The halo plots take
+  `options` and return nothing; `styleAxes` and `plots.exportFigures` are gone,
+  and their colors come from `coa.figures.palette`.
+- `coa.figures.style` sets the light theme, so experiment figures stay legible
+  where MATLAB draws in a dark theme (its ink-colored legends were unreadable
+  there).
+- One figure contract in `coa.figures`: experiment options carry `plot_modes`
+  and `output_folder`, a new `runs/<experiment>/<timestamp>` folder from
+  `coa.figures.outputFolder`. `coa.figures.finish(fig, options, key)` (was
+  `finish(fig, mode, files)`) applies `coa.figures.style`, the quasi-halo demo's
+  9-point Arial publication style, to every figure, then writes saved figures as
+  png at 150 dpi unless `options.plot_formats` or `options.plot_resolution` say
+  otherwise, creating the folder. The quasi-halo colorblind-safe palette is now
+  `coa.figures.palette`. The tether filter demo saves to
+  `runs/tether_filter/<timestamp>` (was `runs/tetherFilterDemo`) and drops
+  `plot_output_folder`, `plot_file_format`, `plot_resolution` and
+  `preparePlotOutput`; the quasi-halo demo (fig and 600 dpi png) and the
+  ephemeris-halo homotopy (png at 300 dpi and pdf) set their formats in their
+  options, and lose their own finishing helpers and styles. Plots of three
+  series take the palette's colors.
+- The local DE440 configuration moves to `config/ephemeris-truth-config.json`
+  (its tracked template to `config/ephemeris-truth-config.example.json`), and
+  `coa.sim.ephemerisConfigPath()` is the one place that names it; the six
+  experiments that hard-coded `experiments/tether_filter/` call it. Move an
+  existing local copy from `experiments/tether_filter/` to `config/`.
+- `coa.figures.checkModes(plot_modes, expected_keys)` also checks the plot
+  names: an unknown or missing key fails with
+  `coa:figures:checkModes:PlotModeKeys`. The tether filter demo, the quasi-halo
+  demo and the ephemeris-halo homotopy pass their default options' keys;
+  `preparePlotOutput`'s own key list and check are gone.
+- `ephemerisHaloSupport.runExperiment` is now `runWithFailureReport` and
+  `runPerigee` is now `runPerigeeHomotopy`, naming what each does; their error
+  IDs follow. The error IDs of the moved experiment helpers give their full
+  package path: `ephemerisHaloSupport:plots:plotContinuationStep:*`,
+  `ephemerisHaloSupport:reports:writeReport:*` and `:writeFailureReport:*`.
+  `tetherFilterDemo:PlotModeKeys` is now `coa:figures:checkModes:PlotModeKeys`.
+- The four experiment support packages share one layout: figures in `+plots`,
+  printed or written reports in `+reports`, and configuration, compute and run
+  helpers at the top. `tetherDynamicsSupport` drops its `+halo` and
+  `+springDamper` subpackages (`demoConfig`, `makeProblem`, `runCases` and
+  `theoryError` move to the top, `printComparison` to `+reports`), and
+  `tetherHaloDemo`'s local `tetherDynamics` becomes
+  `tetherDynamicsSupport.haloTetherRhs`. `ephemerisHaloSupport.output` splits
+  into `.plots` (`plotContinuationStep`, `plotHomotopy`) and `.reports`
+  (`writeReport`, `writeFailureReport`); `tetherQuasiHaloSupport`'s plots and
+  figure helpers move to `.plots`. Behavior is unchanged.
+- `+tetherFilterDemoSupport` is now `+tetherFilterSupport`, like its
+  `<folder>Support` siblings; call its helpers as `tetherFilterSupport.<name>`.
 - `TetheredThreeBodyEkfPropagationStateTest` checks that covariance propagation
   fails without `common_acceleration_psd` too, as it does for the other three
   PSDs.

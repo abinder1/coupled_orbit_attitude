@@ -2,12 +2,12 @@
 
 classdef (SharedTestFixtures = {TestPathFixture}) ...
         PlotPredictionHistoryTest < matlab.unittest.TestCase
-    % Tests for tetherFilterDemoSupport.plots.plotPredictionHistory.
+    % Tests for tetherFilterSupport.plots.plotPredictionHistory.
     methods (Test)
 
         function disabledHistoryDoesNotCreateFigures(tc)
             % With the plot mode "off" no figure may open, even for empty inputs.
-            import tetherFilterDemoSupport.plots.*
+            import tetherFilterSupport.plots.*
 
             existing = watchFigures(tc);
             options.plot_modes.prediction_history = "off";
@@ -24,7 +24,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         function savesAndClosesHistoryFigures(tc)
             % In "save" mode it must write one nonempty PNG per body and leave no new
             % figure open.
-            import tetherFilterDemoSupport.plots.*
+            import tetherFilterSupport.plots.*
 
             folder = tc.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
             history.time = [0, 1];
@@ -36,8 +36,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             config.measurement_times = 1;
             options.body_names = ["Test body 1", "Test body 2", "Test body 3"];
             options.plot_modes.prediction_history = "save";
-            options.plot_output_folder = folder.Folder;
-            options.plot_file_format = "png";
+            options.output_folder = folder.Folder;
             options.plot_resolution = 50;
 
             existing = watchFigures(tc);
@@ -54,7 +53,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             % Each body's six log-scale tiles must plot |error| and the 3-sigma bound of
             % that component, shade below the bound down to the axis floor, and set
             % limits that cover every nonzero error, for inputs spanning many decades.
-            import tetherFilterDemoSupport.plots.*
+            import tetherFilterSupport.plots.*
 
             history.time = [0, 1, 1, 2];
             history.position_error = (1:9)' * [-1e4, -1, 0, 1e-5];

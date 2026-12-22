@@ -2,7 +2,7 @@
 
 classdef (SharedTestFixtures = {TestPathFixture}) ...
         PlotTruthTrajectoryTest < matlab.unittest.TestCase
-    % Tests for tetherFilterDemoSupport.plots.plotTruthTrajectory.
+    % Tests for tetherFilterSupport.plots.plotTruthTrajectory.
     methods (Test)
 
         function marksMeasurementTimesOnRangePlot(tc)
@@ -65,8 +65,8 @@ function [fig, scenario, config, parameters] = drawTrajectory(tc, state, length_
     options.body_names = ["Body 1", "Body 2", "Body 3"];
     existing = watchFigures(tc);
 
-    tetherFilterDemoSupport.plots.plotTruthTrajectory(scenario, config, ...
-                                                      parameters, options);
+    tetherFilterSupport.plots.plotTruthTrajectory(scenario, config, ...
+                                                  parameters, options);
     fig = newFigures(existing);
 
     tc.assertNumElements(fig, 1);

@@ -2,8 +2,20 @@
 
 classdef (SharedTestFixtures = {TestPathFixture}) ...
         EphemerisSetupTest < matlab.unittest.TestCase
-    % Tests for coa.sim.loadEphemeris and coa.sim.prepareEphemeris.
+    % Tests for coa.sim.loadEphemeris, coa.sim.prepareEphemeris and
+    % coa.sim.ephemerisConfigPath.
     methods (Test)
+
+        function configPathSitsBesideItsTrackedExample(tc)
+            % The local DE440 config is config/ephemeris-truth-config.json,
+            % in the folder of the tracked example it is copied from.
+            config_path = coa.sim.ephemerisConfigPath();
+            [folder, name, extension] = fileparts(config_path);
+
+            tc.verifyEqual(name + extension, "ephemeris-truth-config.json");
+            tc.verifyTrue(isfile(fullfile(folder, ...
+                                          "ephemeris-truth-config.example.json")));
+        end
 
         function preparesScaledDefaultForceFromDeConstants(tc)
             % prepareEphemeris must match emframe.prepareScaledDynamics with the

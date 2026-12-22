@@ -2,12 +2,12 @@
 
 function result = homotopySegmentDemo(config_path)
     % HOMOTOPYSEGMENTDEMO Visualize a real-DE440 segment and its partials.
-    %   result = homotopySegmentDemo() loads the tether-filter DE440 config,
-    %   propagates one segment, segment_days long, at epsilon = 0, 0.5 and 1,
-    %   and compares the epsilon = 1 segment sensitivities with independent
-    %   state-only central differences. Pass a DE440 JSON config path to
-    %   override the default.
+    %   result = homotopySegmentDemo() loads the local DE440 config
+    %   (coa.sim.ephemerisConfigPath; pass a path to override it), propagates one
+    %   segment, segment_days long, at epsilon = 0, 0.5 and 1, and compares the
+    %   epsilon = 1 segment sensitivities with state-only central differences.
     %   Requires the local DE440 files described in docs/guides/ephemeris_setup.md.
+    %   Figures follow plot_modes below; saved ones go to runs/ephemeris_halo/.
     %   Clears its local workspace except config_path and the command window,
     %   and closes open figures.
     clearvars -except config_path;
@@ -16,12 +16,15 @@ function result = homotopySegmentDemo(config_path)
 
     experiment_folder = fileparts(mfilename('fullpath'));
     root = fileparts(fileparts(experiment_folder));
-    if nargin < 1
-        config_path = fullfile(root, 'experiments', 'tether_filter', ...
-                               'ephemeris-truth-config.json');
-    end
     addpath(experiment_folder, fullfile(root, 'toolbox'), ...
             fullfile(root, 'external', 'ephem_integrator', 'toolbox'));
+    if nargin < 1
+        config_path = coa.sim.ephemerisConfigPath();
+    end
+    % Each figure is "off", "show" (on screen), "save" (to file, hidden) or "both".
+    options.plot_modes = struct('segment', "show");
+    options.output_folder = coa.figures.outputFolder("ephemeris_halo");
+    coa.figures.checkModes(options.plot_modes, fieldnames(options.plot_modes));
 
     % The margin covers the independent shifted-epoch validation integrations.
     segment_days = 1.4;
@@ -67,7 +70,8 @@ function result = homotopySegmentDemo(config_path)
     fprintf('Partial errors (2-norm): STM max %.3e, epsilon %.3e, ', ...
             max(errors(1:6)), errors(7));
     fprintf('duration %.3e, start epoch %.3e\n', errors(8), errors(9));
-    plotComparison(trajectories, epsilons, computed, numerical, errors, segment_days);
+    plotComparison(trajectories, epsilons, computed, numerical, errors, ...
+                   segment_days, options);
 
     result = struct('segment', segment, 'state_0', state_0, ...
                     'start_time', start_time, 'duration', duration, ...
@@ -126,14 +130,18 @@ function solution = integrateState(start_time, duration, state, epsilon, ...
 end
 
 function plotComparison(trajectories, epsilons, computed, numerical, errors, ...
-                        segment_days)
+                        segment_days, options)
     % Trajectories at three epsilons, the computed and numerical partials, and their
     % column errors. trajectories(:, :, k) is the propagation at epsilons(k), over
     % a segment segment_days long.
+    if string(options.plot_modes.segment) == "off"
+        return
+    end
     labels = {'x0', 'y0', 'z0', 'vx0', 'vy0', 'vz0', 'epsilon', 'duration', 'epoch'};
     state_labels = {'x', 'y', 'z', 'vx', 'vy', 'vz'};
-    colors = [0, 0.447, 0.698; 0, 0.619, 0.451; 0.835, 0.369, 0];
-    fig = figure('Name', 'Real-DE440 homotopy segment', 'Color', 'w');
+    colors = coa.figures.palette().series;
+    fig = coa.figures.create(options.plot_modes.segment, ...
+                             'Name', 'Real-DE440 homotopy segment', 'Color', 'w');
     layout = tiledlayout(fig, 2, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
     ax = nexttile(layout);
     hold(ax, 'on');
@@ -169,6 +177,7 @@ function plotComparison(trajectories, epsilons, computed, numerical, errors, ...
     ylabel(ax, '2-norm of difference');
     title(ax, 'Sensitivity agreement by column');
     title(layout, 'Homotopy segment and finite-difference verification');
+    coa.figures.finish(fig, options, 'segment');
 end
 
 function labelMatrix(ax, labels, state_labels, plot_title)

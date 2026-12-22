@@ -2,7 +2,7 @@
 
 classdef (SharedTestFixtures = {TestPathFixture}) ...
         CompareAccelerationsTest < matlab.unittest.TestCase
-    % Tests for tetherFilterDemoSupport.compareAccelerations.
+    % Tests for tetherFilterSupport.compareAccelerations.
     methods (Test)
 
         function comparesAccelerationsAtTruthStates(tc)
@@ -10,7 +10,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             % CR3BP values an independent second difference via pulsating
             % coordinates; columns 4 and 5 must be the mass-weighted mean and the
             % difference.
-            import tetherFilterDemoSupport.*
+            import tetherFilterSupport.*
 
             % Three nearby states on a synthetic ephemeris.
             [parameters, config, times, states] = comparisonInputs();
@@ -67,13 +67,13 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
 
         function rejectsTimeAndStateCountMismatch(tc)
             % Two states for three times must raise the SampleCount error.
-            import tetherFilterDemoSupport.*
+            import tetherFilterSupport.*
             [parameters, config, times, states] = comparisonInputs();
 
             compare = @() compareAccelerations(config, parameters, times, ...
                                                states(:, 1:2));
             tc.verifyError(compare, ...
-                           'tetherFilterDemoSupport:compareAccelerations:SampleCount');
+                           'tetherFilterSupport:compareAccelerations:SampleCount');
         end
 
     end

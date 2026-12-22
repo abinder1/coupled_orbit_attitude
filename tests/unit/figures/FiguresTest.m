@@ -1,8 +1,8 @@
 % Copyright (c) 2026 Andrew Binder
 
 classdef (SharedTestFixtures = {TestPathFixture}) FiguresTest < matlab.unittest.TestCase
-    % Tests for the coa.figures plot-mode helpers: checkModes, writesFiles,
-    % create and finish.
+    % Tests for the coa.figures experiment figure contract: checkModes,
+    % writesFiles, create, finish (with style), outputFolder and palette.
     methods (TestMethodSetup)
 
         function closeFiguresAfterEachTest(tc)
@@ -17,18 +17,36 @@ classdef (SharedTestFixtures = {TestPathFixture}) FiguresTest < matlab.unittest.
         function checkModesAcceptsEveryMode(tc)
             % Each of the four modes passes, as a string or a char vector.
             modes = struct('a', "off", 'b', 'show', 'c', "save", 'd', 'both');
+            keys = ["a", "b", "c", "d"];
 
-            tc.verifyWarningFree(@() coa.figures.checkModes(modes));
+            tc.verifyWarningFree(@() coa.figures.checkModes(modes, keys));
+        end
+
+        function checkModesNamesUnknownAndMissingKeys(tc)
+            % A key the experiment lacks, or a plot left out, fails before the
+            % run, and the message names both.
+            modes = struct('kept', "show", 'typo', "off");
+
+            tc.verifyError(@() coa.figures.checkModes(modes, ["kept", "missed"]), ...
+                           'coa:figures:checkModes:PlotModeKeys');
+            try
+                coa.figures.checkModes(modes, {'kept'; 'missed'});
+            catch problem
+                tc.verifySubstring(problem.message, 'typo');
+                tc.verifySubstring(problem.message, 'missed');
+            end
         end
 
         function checkModesNamesTheInvalidPlot(tc)
             % A mistyped mode fails, and the message names its plot.
             modes = struct('good', "show", 'typo', "draw");
 
-            tc.verifyError(@() coa.figures.checkModes(modes), ...
+            keys = fieldnames(modes);
+
+            tc.verifyError(@() coa.figures.checkModes(modes, keys), ...
                            'coa:figures:checkModes:InvalidMode');
             try
-                coa.figures.checkModes(modes);
+                coa.figures.checkModes(modes, keys);
             catch problem
                 tc.verifySubstring(problem.message, 'typo');
             end
@@ -53,41 +71,78 @@ classdef (SharedTestFixtures = {TestPathFixture}) FiguresTest < matlab.unittest.
         end
 
         function finishWritesEachFormatAndKeepsBoth(tc)
-            % "both" writes every file and leaves the figure open.
+            % "both" writes key.<format> for every format the options name,
+            % creating the run folder, and leaves the figure open.
             folder = tc.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
-            files = fullfile(folder.Folder, ["plot.png", "plot.pdf", "plot.fig"]);
+            options = plotOptions(fullfile(folder.Folder, "run"), "both");
+            options.plot_formats = ["png", "pdf", "fig"];
+            options.plot_resolution = 50;
             fig = coa.figures.create("both");
             plot(axes(fig), 1:3);
 
-            coa.figures.finish(fig, "both", files, "resolution", 50);
+            coa.figures.finish(fig, options, 'plot');
 
+            files = fullfile(options.output_folder, "plot." + options.plot_formats);
             tc.verifyTrue(all(arrayfun(@isfile, files)));
             tc.verifyTrue(isvalid(fig));
         end
 
         function finishClosesSavedFigure(tc)
-            % "save" writes the file and closes the hidden figure.
+            % "save" writes the default png, under the given name, and closes
+            % the hidden figure.
             folder = tc.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
-            file = fullfile(folder.Folder, "plot.png");
+            options = plotOptions(folder.Folder, "save");
             fig = coa.figures.create("save");
 
-            coa.figures.finish(fig, "save", file, "resolution", 50);
+            coa.figures.finish(fig, options, 'plot', "name", "plot_detail");
 
-            tc.verifyTrue(isfile(file));
+            tc.verifyTrue(isfile(fullfile(folder.Folder, "plot_detail.png")));
             tc.verifyFalse(isvalid(fig));
         end
 
-        function finishLeavesShownFigureUnsaved(tc)
-            % "show" writes nothing and leaves the figure open.
+        function finishStylesShownFigureWithoutSaving(tc)
+            % "show" writes nothing and leaves the figure open, but still
+            % applies the shared style.
             folder = tc.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
-            file = fullfile(folder.Folder, "plot.png");
+            options = plotOptions(folder.Folder, "show");
             fig = coa.figures.create("show");
+            ax = axes(fig);
 
-            coa.figures.finish(fig, "show", file);
+            coa.figures.finish(fig, options, 'plot');
 
-            tc.verifyFalse(isfile(file));
+            tc.verifyEmpty(dir(fullfile(folder.Folder, "*.png")));
             tc.verifyTrue(isvalid(fig));
+            tc.verifyEqual(string(ax.FontName), "Arial");
+            tc.verifyEqual(ax.FontSize, 9);
+        end
+
+        function outputFolderIsATimestampedRunFolder(tc)
+            % Each run gets runs/<experiment>/<timestamp> at the repository
+            % root, not yet created.
+            folder = coa.figures.outputFolder("demo_experiment");
+            [parent, timestamp] = fileparts(folder);
+            [runs, experiment] = fileparts(parent);
+            [~, runs_name] = fileparts(runs);
+
+            tc.verifyEqual([runs_name, experiment], ["runs", "demo_experiment"]);
+            tc.verifyNotEmpty(regexp(timestamp, '^\d{8}_\d{6}_\d{3}$', 'once'));
+            tc.verifyFalse(isfolder(folder));
+        end
+
+        function paletteSeriesAreDistinctRgbRows(tc)
+            % Three distinct categorical colors and a 256-step colormap.
+            colors = coa.figures.palette();
+
+            tc.verifySize(colors.series, [3, 3]);
+            tc.verifySize(unique(colors.series, 'rows'), [3, 3]);
+            tc.verifySize(colors.sequential, [256, 3]);
         end
 
     end
+end
+
+function options = plotOptions(output_folder, mode)
+    % Options with one plot, 'plot', in mode, written to output_folder.
+    options.plot_modes = struct('plot', mode);
+    options.output_folder = output_folder;
 end
