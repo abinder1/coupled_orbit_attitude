@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- Labels that say what is shown: `reportFilterRun` prints the normalized
+  innovation squared per measurement row instead of a norm over radians, ranges
+  and range rates; the post-fit residual figure counts the points whose
+  predicted sigma is raised to its floor (19 of 180 in the default run);
+  `tetherQuasiHaloDemo`'s panel (c) is the integration error in the tether's
+  length, not stretch; and `reportRelativeState` says its RMS includes the mean
+  error.
 - `ephemerisHaloLongBaseline` reports its frame check instead of gating on it
   (new `enforce_frame_check` option, true by default), and now passes
   validation. The halo's unstable multiplier is about 267 per revolution, so

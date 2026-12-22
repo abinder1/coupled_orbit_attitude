@@ -2,8 +2,8 @@
 
 classdef (SharedTestFixtures = {TestPathFixture}) ...
         MonteCarloPlotsTest < matlab.unittest.TestCase
-    % Tests for the Monte Carlo plots tetherFilterSupport.plots.plotRmse and
-    % tetherFilterSupport.plots.plotRelativeCorner.
+    % Tests for the Monte Carlo plots tetherFilterSupport.plots.plotRmse,
+    % plotMeasurementHistory and plotRelativeCorner.
     methods (Test)
 
         function rmseUsesLogarithmicYAxes(tc)
@@ -54,6 +54,29 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
                 tc.verifyEqual(rmse_line.YData, expected_rmse * scale);
                 tc.verifyEqual(sigma_line.YData, ones(1, 3) * scale);
             end
+        end
+
+        function measurementHistorySaysWhereSigmaIsFloored(tc)
+            % Of the three DSN range-rate sigmas below, one falls under a tenth
+            % of its sensor sigma, and the figure must count it; without one the
+            % title is a single line.
+            update = struct('residual', [0; 0; 0], ...
+                            'residual_covariance', diag([1, 0.25, 0.001]), ...
+                            'noise_chol', eye(3));
+            monte_carlo = struct('reference_updates', update, ...
+                                 'residuals', zeros(2, 1, 3), ...
+                                 'time_minutes', 1, 'run_count', 2);
+            config = struct('measurement_sensors', "dsn_range_rate");
+            options = struct('residual_sigma_floor', 0.1, ...
+                             'plot_modes', struct('residuals', "show"));
+
+            shown_title = residualTitle(tc, monte_carlo, config, options);
+            tc.verifyNumElements(shown_title, 2);
+            tc.verifySubstring(shown_title(2), '0.1 of the sensor');
+            tc.verifySubstring(shown_title(2), '1 of 3');
+
+            monte_carlo.reference_updates.residual_covariance = eye(3);
+            tc.verifyNumElements(residualTitle(tc, monte_carlo, config, options), 1);
         end
 
         function rmsePlotsOneUpdate(tc)
@@ -132,4 +155,15 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         end
 
     end
+end
+
+function shown_title = residualTitle(tc, monte_carlo, config, options)
+    % The layout title of plotMeasurementHistory's post-fit figure, by line.
+    existing = watchFigures(tc);
+    tetherFilterSupport.plots.plotMeasurementHistory(monte_carlo, config, options, ...
+                                                     'residual', ...
+                                                     'residual_covariance', ...
+                                                     "Post-fit residuals");
+    layout = findall(newFigures(existing), 'Type', 'tiledlayout');
+    shown_title = string(layout.Title.String);
 end
