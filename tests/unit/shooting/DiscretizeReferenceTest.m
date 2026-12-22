@@ -8,7 +8,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         function circularReferenceMatchesCr3bpAndContinuity(tc)
             % On the circular fixture the patches match a plain CR3BP propagation and
             % satisfy the epsilon = 0 constraints.
-            [parameters, mu] = circularEphemerisInputs();
+            [parameters, mu] = testInputs.circularEphemerisInputs();
             config = coa.sim.ScenarioConfig();
             [halo, period] = coa.orbit.correctHalo(config.halo_state, ...
                                                    config.halo_period, mu);
@@ -22,9 +22,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             tc.verifyEqual(patches.durations, diff(patches.epochs));
             tc.verifyEqual(patches.kepler_times(end), period, 'AbsTol', 1e-10);
 
-            rhs = @(~, state) cr3bpDerivative(state, mu);
-            ode_options = odeset('RelTol', 1e-13, 'AbsTol', 1e-13);
-            solution = ode113(rhs, [0, max(patches.kepler_times)], halo, ode_options);
+            solution = cr3bpReferenceSolution(halo, mu, max(patches.kepler_times));
             expected = deval(solution, patches.kepler_times);
             tc.verifyLessThan(max(abs(patches.states - expected), [], 'all'), 1e-10);
             variables = coa.shooting.packVariables(patches);
@@ -36,7 +34,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         function syntheticReferenceMaintainsContinuity(tc)
             % On the synthetic ephemeris the first velocity is rate-scaled and the
             % patches stay continuous.
-            [parameters, ~, ~] = syntheticEphemerisInputs();
+            [parameters, ~, ~] = testInputs.syntheticEphemerisInputs();
             state = testInputs.cislunarState();
             discretize = @coa.shooting.discretizeReference;
             patches = discretize(state, 0.08, 1, 3, 0.12, parameters);
@@ -53,7 +51,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         function extendsIntegrationWhenKeplerRateDecreases(tc)
             % A slowing Kepler rate (tau = log(1 + t)) forces extra integration passes
             % before the target.
-            [parameters, mu] = circularEphemerisInputs();
+            [parameters, mu] = testInputs.circularEphemerisInputs();
             parameters.ephemeris.moon = @expandingMoon;
             parameters.ephemeris.body_state = @(id, time) ...
                 testInputs.barycentricBodyState(id, expandingMoon(time), mu);

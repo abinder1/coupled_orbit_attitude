@@ -6,16 +6,17 @@ function result = pseudoArclengthDemo()
     %   fixed and adaptive step control, prints accepted and rejected attempts
     %   and residual evaluations, plots both paths, and returns result.fixed
     %   and result.adaptive with each path, log and info. The scalar toy
-    %   epsilon = 4z(1-z) is followed to epsilon = -1; this is not an
-    %   ephemeris run. Counts include rejected attempts and
-    %   landing evaluations, but exclude the initial residual evaluation.
+    %   epsilon = 4z(1-z) (toys.foldToy from tests/support) is followed to
+    %   epsilon = -1; this is not an ephemeris run. Counts include rejected
+    %   attempts and landing evaluations, but exclude the initial residual
+    %   evaluation.
     %   Clears its local workspace and the command window, and closes figures.
     clear;
     clc;
     close('all');
 
     root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
-    addpath(fullfile(root, 'toolbox'));
+    addpath(fullfile(root, 'toolbox'), fullfile(root, 'tests', 'support'));
 
     modes = {'fixed', 'adaptive'};
     results = cell(1, 2);
@@ -23,8 +24,9 @@ function result = pseudoArclengthDemo()
         fprintf('Starting %s fold continuation...\n', modes{k});
         progress_fn = @(event) reportProgress(event, modes{k});
         [points, attempts, info] = ...
-            coa.shooting.pseudoArclength(@foldToy, 0, 0, 'step_control', modes{k}, ...
-                                         'target', -1, 'progress_fn', progress_fn);
+            coa.shooting.pseudoArclength(@toys.foldToy, 0, 0, ...
+                                         'step_control', modes{k}, 'target', -1, ...
+                                         'progress_fn', progress_fn);
         if ~info.converged
             error('pseudoArclengthDemo:NotConverged', ...
                   '%s fold continuation stopped: %s.', modes{k}, info.reason);
@@ -47,14 +49,6 @@ function reportProgress(event, mode)
                 event.accepted, event.reason);
         drawnow;
     end
-end
-
-function [residual, jacobian, partial] = foldToy(z, epsilon)
-    % epsilon = 4z(1 - z): a fold at z = 1/2, epsilon = 1. A copy of
-    % tests/support/foldToy, which experiments do not put on the path.
-    residual = epsilon - 4 * z * (1 - z);
-    jacobian = sparse(-4 + 8 * z);
-    partial = 1;
 end
 
 function plotFold(result)

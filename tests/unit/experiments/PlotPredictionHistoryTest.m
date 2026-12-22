@@ -9,7 +9,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             % With the plot mode "off" no figure may open, even for empty inputs.
             import tetherFilterDemoSupport.plots.*
 
-            existing = findall(groot, 'Type', 'figure');
+            existing = watchFigures(tc);
             options.plot_modes.prediction_history = "off";
             plotPredictionHistory(struct(), struct(), options);
 
@@ -40,8 +40,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             options.plot_file_format = "png";
             options.plot_resolution = 50;
 
-            existing = findall(groot, 'Type', 'figure');
-            tc.addTeardown(@closeNewFigures, existing);
+            existing = watchFigures(tc);
             plotPredictionHistory(history, config, options);
 
             tc.verifyEqual(findall(groot, 'Type', 'figure'), existing);
@@ -67,10 +66,9 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             options.body_names = ["Test body 1", "Test body 2", "Test body 3"];
             options.plot_modes.prediction_history = "show";
 
-            existing = findall(groot, 'Type', 'figure');
-            tc.addTeardown(@closeNewFigures, existing);
+            existing = watchFigures(tc);
             plotPredictionHistory(history, config, options);
-            figures = setdiff(findall(groot, 'Type', 'figure'), existing);
+            figures = newFigures(existing);
 
             tc.assertNumElements(figures, 3);
 

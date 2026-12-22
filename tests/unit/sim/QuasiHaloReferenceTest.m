@@ -46,7 +46,7 @@ function [halo, config, parameters, segment_1, segment_2] = twoSegmentHalo()
 
     % Two segments of one propagation, with the second start nudged by the
     % defect so the patch shows as a jump.
-    [parameters, ~] = circularEphemerisInputs();
+    [parameters, ~] = testInputs.circularEphemerisInputs();
     rhs = @(time, state) emframe.dynamics.pulsatingRotating(time, state, parameters);
     ode_options = odeset('RelTol', 1e-13, 'AbsTol', 1e-13);
     segment_1 = ode113(rhs, [0, 0.2], [0.83; 0; 0.12; 0; 0.24; 0], ode_options);

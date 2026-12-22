@@ -2,6 +2,33 @@
 
 ## [Unreleased]
 
+- `TetheredThreeBodyEkfPropagationStateTest` checks that covariance propagation
+  fails without `common_acceleration_psd` too, as it does for the other three
+  PSDs.
+- Plot tests track their figures with `existing = watchFigures(tc)`, which
+  registers the teardown that closes new figures, and `newFigures(existing)`;
+  they replace `closeNewFigures` and the bookkeeping pasted into seven tests.
+  `PlotPredictionHistoryTest`'s "off" test now closes any figure it opens.
+- `CorrectHaloTest`, `DiscretizeReferenceTest` and `EphemerisHaloSupportTest`
+  integrate their plain-CR3BP reference with the shared
+  `tests/support/cr3bpReferenceSolution` (one 1e-13 tolerance, with its reason),
+  which replaces `tests/reference/cr3bpDerivative` and the three pasted `ode113`
+  setups.
+- The two `tetheredThreeBodyEkfPropagation` reference tests call it directly
+  with a model struct from `testInputs.tetheredEkfInputs().model`; the
+  `tests/support/tetheredEkf` wrapper, which took five positional inputs and an
+  optional noise struct, is gone.
+- `pseudoArclengthDemo` puts `tests/support` on the path and uses
+  `toys.foldToy`, dropping its own copy of the fold toy: demos may use
+  `tests/support`, as `circularContinuationDemo` already did. Output is
+  unchanged.
+- The continuation test toys `foldToy` and `linearToy` moved into
+  `tests/support/+toys`; tests pass them as `@toys.foldToy` and
+  `@toys.linearToy`.
+- Test fixtures `circularEphemerisInputs`, `syntheticEphemerisInputs`,
+  `syntheticScenarioInputs` and `tetheredEkfInputs` moved into
+  `tests/support/+testInputs`; tests and `circularContinuationDemo` call them as
+  `testInputs.<name>`.
 - `scripts/test_report.py` is now `scripts/html_report.py`, so its name no
   longer looks like a test to pytest; `pytest.ini`, which kept pytest away from
   it, is gone. Run the report with `python scripts/html_report.py`; its guide is

@@ -19,7 +19,7 @@ function result = circularContinuationDemo()
             fullfile(root, 'tests', 'support'), ...
             fullfile(root, 'external', 'ephem_integrator', 'toolbox'));
     fprintf('Preparing the circular-fixture halo reference...\n');
-    [parameters, mu] = circularEphemerisInputs();
+    [parameters, mu] = testInputs.circularEphemerisInputs();
     config = coa.sim.ScenarioConfig();
     [halo, period] = coa.orbit.correctHalo(config.halo_state, config.halo_period, mu);
     % One revolution in three segments, starting at solver time 0.

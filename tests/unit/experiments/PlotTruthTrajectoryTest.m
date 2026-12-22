@@ -63,12 +63,11 @@ function [fig, scenario, config, parameters] = drawTrajectory(tc, state, length_
     options.plot_modes.trajectory = "show";
     options.plot_samples_per_interval = 3;
     options.body_names = ["Body 1", "Body 2", "Body 3"];
-    existing = findall(groot, 'Type', 'figure');
-    tc.addTeardown(@closeNewFigures, existing);
+    existing = watchFigures(tc);
 
     tetherFilterDemoSupport.plots.plotTruthTrajectory(scenario, config, ...
                                                       parameters, options);
-    fig = setdiff(findall(groot, 'Type', 'figure'), existing);
+    fig = newFigures(existing);
 
     tc.assertNumElements(fig, 1);
 end

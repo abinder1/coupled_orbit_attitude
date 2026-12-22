@@ -8,7 +8,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         function invertsEmframeAtEachEpoch(tc)
             % Converting back with emframe's inverse at each column's own
             % epoch recovers every pulsating state.
-            parameters = circularEphemerisInputs();
+            parameters = testInputs.circularEphemerisInputs();
             times = [0, 0.4, 1.3];
             pulsating = [0.8, 0.9, 1.1; 0, 0.1, -0.2; 0.1, 0, 0.05; ...
                          0, 0.02, 0.01; 0.3, 0.2, -0.1; 0, 0.01, 0];

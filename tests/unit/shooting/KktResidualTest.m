@@ -14,7 +14,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         function referenceSatisfiesKkt(tc)
             % The discretized reference with zero multipliers is a KKT point, and the
             % KKT matrix has the [W, Dc'; Dc, 0] form.
-            [parameters, ~] = circularEphemerisInputs();
+            [parameters, ~] = testInputs.circularEphemerisInputs();
             state = testInputs.cislunarState();
             patches = coa.shooting.discretizeReference(state, 0.08, 1, 3, 0, ...
                                                        parameters);
@@ -92,7 +92,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         function perturbedReferenceIsCorrected(tc)
             % A perturbed circular reference corrects back to a KKT point near the
             % reference.
-            [parameters, ~] = circularEphemerisInputs();
+            [parameters, ~] = testInputs.circularEphemerisInputs();
             state = testInputs.cislunarState();
             patches = coa.shooting.discretizeReference(state, 0.08, 1, 3, 0, ...
                                                        parameters);

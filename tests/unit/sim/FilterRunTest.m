@@ -22,7 +22,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
 
             % The pulsating covariance maps back to the rotating one through J,
             % with position-velocity cross terms from the separation rate.
-            [parameters, config] = syntheticScenarioInputs();
+            [parameters, config] = testInputs.syntheticScenarioInputs();
             [state, covariance, factor] = makeInitialEstimate(config, parameters);
             [rotating_covariance, rotating_factor] = initialCovariance(config);
             frame = coa.frame.scales(0, parameters);
@@ -58,7 +58,8 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             import coa.sim.internal.report.reportingUpdate
 
             % A rotating prior and covariance, expressed in pulsating terms.
-            [parameters, config, rotating_truth] = syntheticEphemerisInputs();
+            [parameters, config, rotating_truth] = ...
+                testInputs.syntheticEphemerisInputs();
             config.ekf_iterations = 1;
             time = 0.12;
             J = reportingJacobian(time, parameters);
@@ -119,7 +120,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             import coa.sim.internal.report.reportingJacobian
 
             % A fully correlated covariance, so dropping cross terms would show.
-            [parameters, config, state] = syntheticEphemerisInputs();
+            [parameters, config, state] = testInputs.syntheticEphemerisInputs();
             times = [0, 0.12];
             A = eye(18) + reshape(sin(1:324), 18, 18) / 10;
             P = A * A';
@@ -173,7 +174,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             import coa.sim.runMonteCarlo
             import coa.sim.internal.report.reportingJacobian
 
-            [parameters, config] = syntheticScenarioInputs();
+            [parameters, config] = testInputs.syntheticScenarioInputs();
             config.measurement_sensors = ["dsn_range_rate", "gnss_position"];
             config.ekf_iterations = 1;
             config.measurement_times = [0.001, 0.002];

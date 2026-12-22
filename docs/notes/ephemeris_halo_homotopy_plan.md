@@ -153,7 +153,7 @@ toolbox/+coa/+shooting/kktResidual.m
 toolbox/+coa/+shooting/newtonCorrect.m             (generic in the residual)
 toolbox/+coa/+shooting/pseudoArclength.m           (generic in the residual)
 toolbox/+coa/+shooting/continueHomotopy.m          (wires the pieces for one epoch)
-tests/support/circularEphemerisInputs.m            (new fixture)
+tests/support/+testInputs/circularEphemerisInputs.m (new fixture)
 experiments/ephemeris_halo/ephemerisHaloHomotopy.m
 experiments/ephemeris_halo/+ephemerisHaloSupport/homotopyOptions.m
 experiments/ephemeris_halo/+ephemerisHaloSupport/prepareEpochParameters.m
@@ -211,9 +211,9 @@ unless stated. Each function's help ends with
   the call's units; it is computed only when requested.
 - `coa.shooting.homotopyDynamics` implements `eq:hh-ephemeris-jacobian`.
 - **Test** in `tests/unit/orbit/EphemerisPulsatingAccelerationTest.m`, extended:
-  - On `circularEphemerisInputs`, it equals the `coa.orbit.pulsatingCr3bp`
-    acceleration Jacobian to 1e-12. Independent state-derivative checks are also
-    provided by emframe.
+  - On `testInputs.circularEphemerisInputs`, it equals the
+    `coa.orbit.pulsatingCr3bp` acceleration Jacobian to 1e-12. Independent
+    state-derivative checks are also provided by emframe.
 
 ### 5.3 `coa.frame.lunarApsides`
 
@@ -264,7 +264,7 @@ segment = coa.shooting.propagateSegment(start_time, duration, state_0, epsilon, 
   at the end) and `d_dstart`.
 - Implements `eq:hh-variational`, `eq:hh-segment-partials`.
 - **Test** `tests/unit/shooting/PropagateSegmentTest.m` on
-  `syntheticEphemerisInputs`, ε = 0.5:
+  `testInputs.syntheticEphemerisInputs`, ε = 0.5:
   - Every partial matches finite differences of `final_state`.
   - On the circular fixture at ε = 0, `d_dstart` ≈ 0 (f_C is autonomous when ℓ
     is constant).
@@ -316,7 +316,7 @@ patches = coa.shooting.unpackVariables(variables, template)
 - **Test** `tests/unit/shooting/ContinuityConstraintsTest.m`:
   - At the reference with ε = 0 the constraints are ≤ 1e-10.
   - The Jacobian and `d_depsilon` match finite differences with 4 patches on
-    `syntheticEphemerisInputs`.
+    `testInputs.syntheticEphemerisInputs`.
 
 ### 5.9 `coa.shooting.kktResidual`
 
@@ -430,10 +430,10 @@ result = coa.shooting.continueHomotopy(patches, parameters, Name=Value)
     of the same invariance and target landing, including its step count and
     total residual evaluations.
 
-### 5.13 `tests/support/circularEphemerisInputs.m`
+### 5.13 `tests/support/+testInputs/circularEphemerisInputs.m`
 
 ```text
-[parameters, mu] = circularEphemerisInputs()
+[parameters, mu] = testInputs.circularEphemerisInputs()
 ```
 
 - An **unscaled, nondimensional** `parameters` struct, so that
@@ -521,7 +521,7 @@ One commit per step, each with its tests; stop at each gate.
 | Step | Work                                                                                                                                                                                                                                                                                      | Gate                                                                                                                                                                          |
 | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1    | LaTeX section, nomenclature subsection, `main.tex` input                                                                                                                                                                                                                                  | `latexmk -pdf main.tex` builds; user reviews the math                                                                                                                         |
-| 2    | `circularEphemerisInputs` + analytic emframe Jacobian                                                                                                                                                                                                                                     | 5.2 tests pass                                                                                                                                                                |
+| 2    | `testInputs.circularEphemerisInputs` + analytic emframe Jacobian                                                                                                                                                                                                                          | 5.2 tests pass                                                                                                                                                                |
 | 3    | `correctHalo`                                                                                                                                                                                                                                                                             | 5.1 tests pass                                                                                                                                                                |
 | 4    | `homotopyDynamics` + `propagateSegment`                                                                                                                                                                                                                                                   | 5.4, 5.5 tests pass. **Benchmark one 1.4-day segment on real DE440 at ε = 1 and report seconds.** If it takes more than about 30 s, stop and ask (go to Step 13 or `parfor`). |
 | 5    | `discretizeReference`, pack/unpack, `continuityConstraints`                                                                                                                                                                                                                               | 5.6–5.8 tests pass                                                                                                                                                            |

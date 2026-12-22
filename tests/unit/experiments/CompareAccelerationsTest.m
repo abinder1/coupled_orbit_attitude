@@ -81,7 +81,7 @@ end
 
 function [parameters, config, times, states] = comparisonInputs()
     % Three nearby states on a synthetic ephemeris, with Earth-Moon scales.
-    [parameters, config, state] = syntheticEphemerisInputs();
+    [parameters, config, state] = testInputs.syntheticEphemerisInputs();
     times = [0, 0.12, 0.3];
     states = [state, state + (1:18)' * 1e-4, state - (1:18)' * 1e-4];
 end

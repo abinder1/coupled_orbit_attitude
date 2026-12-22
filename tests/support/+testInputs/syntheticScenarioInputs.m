@@ -2,8 +2,9 @@
 
 function [parameters, config] = syntheticScenarioInputs()
     % SYNTHETICSCENARIOINPUTS Short synthetic scenario for coa.sim tests.
-    % Extends syntheticEphemerisInputs with the scenario fields coa.sim reads.
-    [parameters, config] = syntheticEphemerisInputs();
+    % Extends testInputs.syntheticEphemerisInputs with the scenario fields
+    % coa.sim reads.
+    [parameters, config] = testInputs.syntheticEphemerisInputs();
     config.tether_length_km = 200;
     config.spin_rate = 2 * pi / (55 * 60);
     config.tether_direction = [1; 2; 3] / sqrt(14);
