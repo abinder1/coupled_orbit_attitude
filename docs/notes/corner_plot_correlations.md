@@ -16,10 +16,11 @@ mechanism and 3 the payload.
 
 ## How to read the plots
 
-The ellipses in the lower triangle show the **predicted correlation**. The
-numbers in the upper triangle are the **sample minus the predicted
-correlation**, not the correlation itself. A white cell reading +0.03 can sit
-opposite a correlation of 0.95.
+The ellipses in the lower triangle show the **predicted correlation**. Each cell
+in the upper triangle prints the **correlation of the runs** and, below it in
+parentheses, that **minus the predicted correlation**. The color shows only the
+second number, so a white cell can hold a correlation of 0.95: it means that the
+runs agree with the prediction, not that the errors are independent.
 
 ## How this was tested
 

@@ -10,7 +10,8 @@ function drawCornerPlot(options, key, errors, covariance, appearance)
     % is shown or saved according to options.plot_modes.(key).
     %   Diagonal: marginal histogram vs. the predicted N(0,1).
     %   Lower:    samples with the predicted covariance ellipse.
-    %   Upper:    sample minus predicted correlation (blue/red = under/over).
+    %   Upper:    sample correlation, with sample minus predicted below it
+    %             in parentheses (blue/red = under/over).
     % Name-value arguments (all required): name, labels, colors, title_text.
     arguments
         options (1, 1) struct % plot_modes, corner_ellipse_sigma
@@ -50,8 +51,7 @@ function drawCornerPlot(options, key, errors, covariance, appearance)
                 drawLowerCell(ax, z(:, pair), predicted_corr(pair, pair), ...
                               appearance.colors(i, :), style);
             else
-                drawUpperCell(ax, sample_corr(i, j) - predicted_corr(i, j), ...
-                              style);
+                drawUpperCell(ax, sample_corr(i, j), predicted_corr(i, j), style);
             end
             labelBorder(ax, i, j, appearance, style);
         end
@@ -62,7 +62,7 @@ function drawCornerPlot(options, key, errors, covariance, appearance)
                           appearance.title_text), ...
                   sprintf(['lower: samples with predicted %g\\sigma ' ...
                            'ellipse | diagonal: histogram vs. N(0,1) | ' ...
-                           'upper: correlation mismatch'], ...
+                           'upper: sample correlation (sample - predicted)'], ...
                           style.ellipse_sigma)}, ...
             'FontSize', 10);
     finishFigure(fig, options, key);
@@ -141,16 +141,26 @@ function drawLowerCell(ax, samples, correlation, color, style)
     plot(ax, ellipse(1, :), ellipse(2, :), 'k-', 'LineWidth', 0.7);
 end
 
-function drawUpperCell(ax, difference, style)
-    % DRAWUPPERCELL Color a cell by its clipped correlation mismatch and print it.
-    % difference is the scalar sample minus predicted correlation.
+function drawUpperCell(ax, sample, predicted, style)
+    % DRAWUPPERCELL Print a correlation and its mismatch, colored by the mismatch.
+    % sample and predicted are scalar correlations. The mismatch, sample minus
+    % predicted, is in parentheses; its color is clipped at style.corr_limit.
+    difference = sample - predicted;
     corr_limit = style.corr_limit;
     level = (min(max(difference, -corr_limit), corr_limit) + corr_limit) / ...
             (2 * corr_limit);
     color_index = 1 + round(level * (size(style.cmap, 1) - 1));
-    set(ax, 'Color', style.cmap(color_index, :), 'XTick', [], 'YTick', []);
-    text(ax, 0, 0, sprintf('%+.2f', difference), ...
-         'FontSize', style.font_size, 'HorizontalAlignment', 'center');
+    cell_color = style.cmap(color_index, :);
+    set(ax, 'Color', cell_color, 'XTick', [], 'YTick', []);
+
+    % White text on dark cells: below this relative luminance it has more
+    % contrast than black (WCAG 2; a power of 2.2 approximates sRGB).
+    luminance_limit = 0.179;
+    luminance = [0.2126, 0.7152, 0.0722] * (cell_color.^2.2)';
+    text_color = repmat(double(luminance < luminance_limit), 1, 3);
+    text(ax, 0, 0, {sprintf('%.2f', sample), sprintf('(%+.2f)', difference)}, ...
+         'Color', text_color, 'FontSize', style.font_size, ...
+         'HorizontalAlignment', 'center');
 end
 
 function labelBorder(ax, i, j, appearance, style)
