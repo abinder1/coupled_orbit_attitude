@@ -47,8 +47,7 @@ ignore = [
 [lint.per-file-ignores]
 # Test functions are named for what they check, literal expected values
 # are the point of a test, and pytest is built on assert. Every test file
-# sits under tests/. scripts/test_report.py is not a test, but the
-# template's test_*.py line matches it too; install-check adds that line
+# sits under tests/; install-check adds the template's test_*.py line
 # back if it is removed, so it stays.
 "**/tests/**" = ["D103", "PLR2004", "ARG", "S101", "SIM300", "PLR0917"]
 "**/test_*.py" = ["D103", "PLR2004", "ARG", "S101", "SIM300", "PLR0917"]

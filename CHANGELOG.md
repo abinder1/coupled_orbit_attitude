@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- `scripts/test_report.py` is now `scripts/html_report.py`, so its name no
+  longer looks like a test to pytest; `pytest.ini`, which kept pytest away from
+  it, is gone. Run the report with `python scripts/html_report.py`; its guide is
+  now `docs/guides/html_report.md`.
 - The help of every `tetherFilterDemoSupport` helper, and of
   `ephemerisHaloSupport.output.plotContinuationStep`, starts with its fully
   qualified usage line.

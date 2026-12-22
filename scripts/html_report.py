@@ -6,10 +6,10 @@ third-party packages needed). The page it fills in is
 ``test_report_page.html``, beside this script.
 
 Usage (from the project root):
-    python scripts/test_report.py                 # write report.html
-    python scripts/test_report.py --open          # ...and open it
-    python scripts/test_report.py --run --open    # run buildtool clean test first
-    python scripts/test_report.py --watch --open  # live: the page updates
+    python scripts/html_report.py                 # write report.html
+    python scripts/html_report.py --open          # ...and open it
+    python scripts/html_report.py --run --open    # run buildtool clean test first
+    python scripts/html_report.py --watch --open  # live: the page updates
                                                        # after every test run
 """
 

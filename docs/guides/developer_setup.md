@@ -18,7 +18,7 @@ checks; [`HOOKS.md`](HOOKS.md) lists every hook and what it checks.
 
 Project defaults for MISS_HIT are in `miss_hit.cfg`.
 
-The test/coverage report (`scripts/test_report.py`) needs Python 3 on `PATH` (as
+The test/coverage report (`scripts/html_report.py`) needs Python 3 on `PATH` (as
 `pre-commit` does) and no additional packages. Its `--run` option also needs
 `matlab` on `PATH`.
 
