@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- The internal `filterDynamicsFunction`, a one-line closure over
+  `filterDerivative`, is folded into `coa.sim.internal.estimate.filterPass`.
 - `coa.util.integrateToEnd` runs ode113 and errors with
   `coa:util:integrateToEnd:IncompletePropagation` when the solver stops before
   the end of its span. The filter, truth, single-body, quasi-halo and
