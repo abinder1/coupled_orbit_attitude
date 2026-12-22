@@ -3,10 +3,9 @@
 function monte_carlo = runMonteCarlo(stream, scenario, initial, filter_run, ...
                                      config, parameters, options)
     % RUNMONTECARLO Run the full EKF repeatedly against the shared truth.
-    % Repeat the full EKF against the fixed truth, with a fresh initial estimate
-    % sample and measurement noise per run. Every run integrates its
-    % own covariance and computes its own gains, so ANEES tests the
-    % filter as implemented.
+    % Each run draws a fresh initial estimate sample and measurement noise.
+    % Every run integrates its own covariance and computes its own gains,
+    % so ANEES tests the filter as implemented.
     % monte_carlo = coa.sim.runMonteCarlo(stream, scenario, initial, filter_run,
     %     config, parameters, 'run_count', n, 'nees_confidence', p) runs n
     % trials (default 100) and sets the two-sided ANEES bounds at confidence
@@ -77,12 +76,12 @@ function trials = runTrials(stream, scenario, initial, config, parameters, ...
                             run_count, measurement_count)
     % RUNTRIALS Run the filter run_count times from fresh initial samples.
     %   Initial errors and measurement noise come from stream.
-    %| pragma Justify(metric, "parameters", "random stream input");
     %   trials holds errors [run, update, state] (truth - estimate),
     %   innovations and residuals [run, update, measurement row],
     %   covariances [state, state, update, run] and final_errors
     %   [run, state], the prediction-only error at the end in fixed-scale
     %   rotating units. Progress is printed at each further 10% of the runs.
+    %| pragma Justify(metric, "parameters", "random stream input");
     import coa.sim.internal.estimate.filterPass
     step_count = numel(config.measurement_times);
     state_length = coa.util.stateLength();

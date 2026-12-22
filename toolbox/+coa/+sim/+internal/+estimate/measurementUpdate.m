@@ -3,8 +3,11 @@
 function update = measurementUpdate(stream, packed_prior, truth_state, sensing, ...
                                     config, parameters, time)
     % MEASUREMENTUPDATE Simulate one noisy observation and apply the EKF update.
-    % States are pulsating at nondimensional time. packed_prior is the prior
-    % [x; P(:)] from coa.filter.packStateCovariance. update is the ekfUpdate
+    %   update = coa.sim.internal.estimate.measurementUpdate(stream, ...
+    %       packed_prior, truth_state, sensing, config, parameters, time)
+    % States are pulsating at the scalar nondimensional time. packed_prior is
+    % the 342x1 prior [x; P(:)] from coa.filter.packStateCovariance and
+    % truth_state the 18x1 truth. update is the ekfUpdate
     % info struct plus the truth, prior and posterior states, the posterior
     % covariance and the noise Cholesky factor. The noise comes from stream,
     % a RandStream; the global stream is never touched

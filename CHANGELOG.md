@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- The help of eighteen `coa.sim.internal` helpers now starts with its fully
+  qualified usage line and gives its inputs' and outputs' sizes.
 - Twelve functions that had no input validation get `arguments` blocks: nine
   `coa.shooting.internal` helpers, `coa.sim.internal.truth.rendezvousState`,
   `coa.figures.create` and `coa.figures.writesFiles`. A wrong size or type now

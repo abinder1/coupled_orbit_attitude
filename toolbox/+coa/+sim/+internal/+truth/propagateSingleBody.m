@@ -2,6 +2,8 @@
 
 function state = propagateSingleBody(state_0, time_span, rhs)
     % PROPAGATESINGLEBODY Coast [p; v] between the specified absolute scenario times.
+    %   state = coa.sim.internal.truth.propagateSingleBody(state_0, ...
+    %       time_span, rhs)
     % state_0 is the 6x1 [p; v] at time_span(1); time_span is 1x2,
     % nondimensional, and may run backward. Returns the 6x1 state at
     % time_span(end). Errors as coa.util.integrateToEnd does if the solver

@@ -3,6 +3,10 @@
 function state = rendezvousState(tether_state, duration, ...
                                  tether_rhs, payload_rhs)
     % RENDEZVOUSSTATE Initial state with a payload that meets the catch at duration.
+    %   state = coa.sim.internal.truth.rendezvousState(tether_state, duration, ...
+    %       tether_rhs, payload_rhs)
+    % tether_state is the 12x1 pulsating [p1; p2; v1; v2] at time 0 and
+    % duration the nondimensional end time.
     % Propagates the tether forward to duration, then propagates the catch
     % mechanism's final state backward to time 0 as a free body, both legs in
     % absolute solver times. That gives a payload initial state that meets

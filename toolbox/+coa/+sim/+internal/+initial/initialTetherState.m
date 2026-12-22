@@ -2,6 +2,8 @@
 
 function tether_state = initialTetherState(config, parameters)
     % INITIALTETHERSTATE Initialize the tether in fixed-scale rotating coordinates.
+    %   tether_state = coa.sim.internal.initial.initialTetherState(config, ...
+    %       parameters)
     % tether_state is the 12x1 [p1; p2; v1; v2] at epoch zero, nondimensional,
     % with the velocities corrected from the CR3BP frame rate to the
     % ephemeris frame rate at that epoch.
