@@ -21,6 +21,32 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             tc.verifyLessThan(validation.ballistic_velocity_ms, 1e-6);
         end
 
+        function frameCheckGatesOnlyWhenEnforced(tc)
+            % An inertial arc that drifts from the pulsating one fails validation by
+            % default; with enforce_frame_check off the same error is reported
+            % and the run passes, but a continuity defect still fails it.
+            [parameters, options, patches] = haloInputs.padded(tc);
+            tc.verifyTrue(options.enforce_frame_check);
+            % The equilibrium is at rest in the pulsating frame, so a loose
+            % integration tolerance spoils only the inertial arc.
+            options.validation_ode = odeset('RelTol', 1e-3, 'AbsTol', 1e-3);
+            validate = @ephemerisHaloSupport.validateResult;
+
+            result = haloInputs.convergedResult(patches);
+            gated = validate(result, parameters, options);
+            tc.assertGreaterThan(gated.max_frame_error, options.validation_tolerance);
+            tc.verifyFalse(gated.passed);
+
+            options.enforce_frame_check = false;
+            reported = validate(result, parameters, options);
+            tc.verifyTrue(reported.passed);
+            tc.verifyEqual(reported.max_frame_error, gated.max_frame_error);
+
+            broken = haloInputs.convergedResult(patches);
+            broken.patches.states(1, 2) = broken.patches.states(1, 2) + 1e-4;
+            tc.verifyFalse(validate(broken, parameters, options).passed);
+        end
+
         function validateResultFlagsBrokenPatch(tc)
             % A displaced patch fails validation with the expected position defect.
             [parameters, options, patches] = haloInputs.padded(tc);

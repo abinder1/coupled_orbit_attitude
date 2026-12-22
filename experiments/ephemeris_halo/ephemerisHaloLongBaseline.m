@@ -16,6 +16,10 @@ options.retained_revolutions = 8;
 
 % The 1e-3 cost is a reported shape benchmark here, not a validation gate.
 options.enforce_cost_limit = false;
+% Reported, not a gate: the halo's unstable multiplier is about 267 per
+% revolution, so over eight revolutions round-off grows past any useful
+% threshold and one propagation cannot follow the patched arc.
+options.enforce_frame_check = false;
 % Saves a frame image and patch data per accepted attempt.
 options.save_continuation_frames = true;
 

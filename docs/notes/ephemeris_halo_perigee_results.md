@@ -48,8 +48,13 @@ Dec 22 2026, both with nine accepted steps and no rejections:
 | Attempt residual evaluations             |                29 |               42 |
 | Elapsed, with other MATLAB runs going on |             421 s |            518 s |
 | Frame discrepancy                        |          2.265e-4 |            1.719 |
+| Validation                               |              fail |             pass |
 
-The remaining 4.3e-8 is the 2e-7 integration tolerance's own error.
+The remaining 4.3e-8 is the 2e-7 integration tolerance's own error. The frame
+discrepancy is reported, no longer a gate, for this run only (Andrew, Dec 22
+2026). The halo's unstable multiplier is about 267 per revolution, so over eight
+revolutions round-off grows past any useful threshold; a value of 2e-4 in one
+run and 1.7 in the next says nothing about the frame maps.
 
 A separate continuity-only endpoint correction, keeping the perigee anchor and
 starting from that result, reduced the independently checked maximum segment

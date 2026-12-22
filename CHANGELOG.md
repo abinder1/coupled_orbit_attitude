@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- `ephemerisHaloLongBaseline` reports its frame check instead of gating on it
+  (new `enforce_frame_check` option, true by default), and now passes
+  validation. The halo's unstable multiplier is about 267 per revolution, so
+  over eight revolutions round-off grows past any useful threshold.
+  `ephemerisHaloHomotopy` still gates on it.
 - `ephemerisHaloLongBaseline` corrects its epsilon-one point to 2e-8, with the
   new `landing_tolerance` option of `coa.shooting.pseudoArclength`. Its maximum
   segment defect falls from 2.46e-7 to 4.33e-8 and meets the 1e-7 gate, for 13

@@ -59,6 +59,9 @@ function options = homotopyOptions()
     % continuity, frame agreement and the perigee anchor.
     options.validation_ode = odeset('RelTol', 3e-14, 'AbsTol', 3e-14);
     options.validation_tolerance = 1e-7;
+    % false reports the frame check without gating on it, for an arc too long
+    % for one propagation to follow the unstable halo.
+    options.enforce_frame_check = true;
 
     % Cap on the weighted least-change cost of every accepted point; a run
     % that exceeds it fails validation when enforced.

@@ -11,7 +11,7 @@ function writeReport(result, reference, validation, metadata, options)
     end
     cleanup = onCleanup(@() fclose(file));
     writeOutcome(file, result, reference, validation, metadata, options);
-    writeChecks(file, validation);
+    writeChecks(file, validation, options);
     writeAssessment(file, validation, options);
     writeFigureLinks(file, options);
     writeReproducibility(file, result, metadata, options);
@@ -38,6 +38,9 @@ function writeOutcome(file, result, reference, validation, metadata, options)
     else
         fprintf(file, '(cost is a benchmark, not a gate; ');
     end
+    if ~options.enforce_frame_check
+        fprintf(file, 'the frame cross-check is reported, not a gate; ');
+    end
     fprintf(file, 'independent solver-unit threshold %.1e).\n', ...
             options.validation_tolerance);
     fprintf(file, '- Perigee ET/TDB: `%.9f` s past J2000; anchor error %.6g s.\n', ...
@@ -60,7 +63,7 @@ function writeOutcome(file, result, reference, validation, metadata, options)
             validation.cost.passed);
 end
 
-function writeChecks(file, validation)
+function writeChecks(file, validation, options)
     % WRITECHECKS Independent numerical checks and the per-patch continuity table.
     fprintf(file, '## Independent numerical checks\n\n');
     fprintf(file, '| Measure | Result |\n|---|---:|\n');
@@ -69,8 +72,12 @@ function writeChecks(file, validation)
             validation.max_segment_error);
     fprintf(file, '| Maximum epoch defect (solver time) | %.6e |\n', ...
             validation.max_epoch_error);
-    fprintf(file, '| Inertial-frame cross-check (solver infinity norm) | %.6e |\n', ...
-            validation.max_frame_error);
+    frame_role = 'gate';
+    if ~options.enforce_frame_check
+        frame_role = 'reported, not a gate';
+    end
+    fprintf(file, ['| Inertial-frame cross-check (solver infinity norm; %s) ', ...
+                   '| %.6e |\n'], frame_role, validation.max_frame_error);
     fprintf(file, ['| Ballistic versus shooting maximum position ', ...
                    'deviation | %.6g km |\n'], ...
             validation.ballistic_position_km);
@@ -82,6 +89,14 @@ function writeChecks(file, validation)
                    'a separately integrated EMB-inertial ballistic arc with ', ...
                    'the transformed pulsating ballistic arc. Ballistic drift ', ...
                    'is a measured stability diagnostic, not a pass criterion.\n\n']);
+    if ~options.enforce_frame_check
+        fprintf(file, ['The frame cross-check is not a gate here either. The ', ...
+                       'default halo''s unstable multiplier is about 267 per ', ...
+                       'revolution, so over %d retained revolutions round-off ', ...
+                       'grows past any useful threshold, and two integrations ', ...
+                       'of the same arc separate whatever the frame maps do.\n\n'], ...
+                options.retained_revolutions);
+    end
     fprintf(file, '### Per-patch continuity\n\n');
     fprintf(file, ['Each segment is independently propagated to its end; ', ...
                    'the defect is propagated state minus the next patch at ', ...
@@ -101,10 +116,14 @@ function writeAssessment(file, validation, options)
     % WRITEASSESSMENT Assessment and limitations section.
     fprintf(file, '## Assessment and limitations\n\n');
     if validation.passed
-        fprintf(file, ['The corrected arcs meet the stated coarse continuity and ', ...
-                       'frame-consistency threshold. This checks internal ', ...
+        checked = 'continuity and frame-consistency';
+        if ~options.enforce_frame_check
+            checked = 'continuity';
+        end
+        fprintf(file, ['The corrected arcs meet the stated coarse %s ', ...
+                       'threshold. This checks internal ', ...
                        'numerical consistency, not external ephemeris truth ', ...
-                       'or long-term orbital stability. ']);
+                       'or long-term orbital stability. '], checked);
     else
         fprintf(file, ['One or more configured validation gates failed; ', ...
                        'the run must not be treated as validated. ']);
