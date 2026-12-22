@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- `coa.frame.scales` also returns the Earth-Moon axes' `angular_velocity` and
+  `angular_accel`, so the Moon query it reads must have all four columns (jerk
+  included).
 - `tetherAccelerationComparison` draws its figure again: its plotting local
   function could not see the script's import of `tetherFilterSupport.toMinutes`
   and now calls it by its full name. `TetherAccelerationComparisonTest` runs the

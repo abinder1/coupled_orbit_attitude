@@ -83,9 +83,11 @@ $J_R=C^{\mathsf T}J$, its components and their derivatives are
 \end{equation}
 % IMPL:
 % external/ephem_integrator/toolbox/+emframe/+orbit/earthMoonFrameKinematics.m
+% IMPL: toolbox/+coa/+frame/scales.m
 The actual angular velocity can have an $x$ component because the orbital
 plane moves. These expressions match
-\texttt{earthMoonFrameKinematics}.
+\texttt{earthMoonFrameKinematics}; \texttt{coa.frame.scales} returns them as
+\texttt{frame.angular\_velocity} and \texttt{frame.angular\_accel}.
 
 \subsubsection{The Kepler time scale}\label{sec:pf-kepler-time-scale}
 

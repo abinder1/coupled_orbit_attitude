@@ -36,8 +36,9 @@ Bars denote fixed-scaled solver units ($\bar L=L/L_*$, $\bar n=T_*n$, \dots);
     solver & Moon relative to Earth and its derivatives \\
     $C$ & \texttt{emframe.orbit.earthMoonBasis} & -- &
     Rotating-to-inertial axes \\
-    $\omega$ & \texttt{emframe.orbit.earthMoonFrameKinematics} & rad
-    per time & Frame angular velocity \\
+    $\omega,\dot\omega$ & \texttt{frame.angular\_velocity},
+    \texttt{frame.angular\_accel} & rad per time, per time$^2$ & Frame
+    angular velocity and acceleration \\
     $L,\dot L,\ddot L$ & \texttt{frame.separation},
     \texttt{separation\_rate}, \texttt{separation\_accel} & solver &
     Earth--Moon separation and derivatives \\

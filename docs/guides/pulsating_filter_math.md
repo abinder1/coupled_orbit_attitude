@@ -33,7 +33,7 @@ the derivation.
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `eq:pf-frame-axes`             | [`emframe.orbit.earthMoonBasis`](../../external/ephem_integrator/toolbox/+emframe/+orbit/earthMoonBasis.m), [`emframe.orbit.earthMoonFrameKinematics`](../../external/ephem_integrator/toolbox/+emframe/+orbit/earthMoonFrameKinematics.m) |
 | `eq:pf-separation-derivatives` | [`emframe.orbit.earthMoonSeparation`](../../external/ephem_integrator/toolbox/+emframe/+orbit/earthMoonSeparation.m)                                                                                                                       |
-| `eq:pf-frame-angular-velocity` | [`emframe.orbit.earthMoonFrameKinematics`](../../external/ephem_integrator/toolbox/+emframe/+orbit/earthMoonFrameKinematics.m)                                                                                                             |
+| `eq:pf-frame-angular-velocity` | [`emframe.orbit.earthMoonFrameKinematics`](../../external/ephem_integrator/toolbox/+emframe/+orbit/earthMoonFrameKinematics.m), [`coa.frame.scales`](../../toolbox/+coa/+frame/scales.m)                                                   |
 
 ### 2.2 The Kepler time scale
 
