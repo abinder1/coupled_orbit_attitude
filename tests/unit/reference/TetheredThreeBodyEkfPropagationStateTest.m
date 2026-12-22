@@ -13,7 +13,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         function rejectsPackedLengthOtherThanStateOrStateCovariance(tc)
             % The packed input must hold 18 (state) or 342 (state and covariance)
             % elements, so lengths 19 and 341 must raise an error.
-            inputs = tetheredEkfInputs();
+            inputs = testInputs.tetheredEkfInputs();
             fn = inputs.accel_fn;
             noise = inputs.noise;
 
@@ -26,7 +26,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         function covarianceModeRequiresEveryPsdField(tc)
             % Propagating covariance needs every process-noise PSD, so removing any one
             % of the tension, transverse or body-3 fields must raise an error.
-            inputs = tetheredEkfInputs();
+            inputs = testInputs.tetheredEkfInputs();
             x = inputs.state;
             P = inputs.covariance;
             fn = inputs.accel_fn;
@@ -42,7 +42,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         function stateOnlyModeIgnoresProcessNoise(tc)
             % With an 18-element state no covariance is propagated, so a noise struct
             % lacking every PSD field must be ignored and change nothing.
-            inputs = tetheredEkfInputs();
+            inputs = testInputs.tetheredEkfInputs();
             x = inputs.state;
             fn = inputs.accel_fn;
             without_noise = tetheredEkf(0, x, 0.3, 0.1, fn);
@@ -56,7 +56,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         function outputSizes(tc, state, mass_2_fraction, tether_length_rate)
             % The derivative has the input's size: 18 for the state alone, 342 for the
             % state with its column-stacked 18x18 covariance.
-            inputs = tetheredEkfInputs();
+            inputs = testInputs.tetheredEkfInputs();
             P = inputs.covariance;
             fn = inputs.accel_fn;
             noise = inputs.noise;
@@ -71,7 +71,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
                                                   tether_length_rate)
             % The first 18 rows of the packed derivative must equal the state-only
             % derivative, so propagating covariance cannot change the state dynamics.
-            inputs = tetheredEkfInputs();
+            inputs = testInputs.tetheredEkfInputs();
             P = inputs.covariance;
             fn = inputs.accel_fn;
             noise = inputs.noise;
@@ -83,7 +83,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
 
         function timeIndependentAccelerationIgnoresTime(tc, state)
             % With a constant reference length, nothing depends on time.
-            inputs = tetheredEkfInputs();
+            inputs = testInputs.tetheredEkfInputs();
             P = inputs.covariance;
             fn = inputs.accel_fn;
             noise = inputs.noise;
@@ -98,7 +98,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             % For an acceleration that changes with t, at two times: the mass-weighted
             % tether accelerations must sum to the free one, body 3 must follow fn(t),
             % and P_dot with P = I must equal F + F' from central differences at t.
-            inputs = tetheredEkfInputs();
+            inputs = testInputs.tetheredEkfInputs();
             state = inputs.state;
             no_noise = inputs.no_noise;
             fn = @timeDependentAccel;
@@ -125,7 +125,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
 
         function worksAsOdeFunction(tc, state)
             % The signature must be usable directly by the ODE suite.
-            inputs = tetheredEkfInputs();
+            inputs = testInputs.tetheredEkfInputs();
             fn = inputs.accel_fn;
             rhs = @(t, y) tetheredEkf(t, y, 0.3, 0, fn);
             [~, y] = ode45(rhs, [0, 1e-3], state);
@@ -137,7 +137,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         function springDamperDerivativeMatchesTetherModel(tc, state)
             % The state rate must be the velocities, then coa.tether.springDamperAccel
             % for bodies 1 and 2 with the fixture spring, then accel_fn for body 3.
-            inputs = tetheredEkfInputs();
+            inputs = testInputs.tetheredEkfInputs();
             fn = inputs.accel_fn;
             d = tetheredEkf(0.2, state, 0.3, 0.05, fn);
 
@@ -152,7 +152,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         function springDamperCovarianceUsesItsJacobian(tc, state)
             % With zero noise and P = I, P_dot = F + F', so the symmetric part
             % of the numerical Jacobian of the state derivative must match.
-            inputs = tetheredEkfInputs();
+            inputs = testInputs.tetheredEkfInputs();
             fn = inputs.accel_fn;
             no_noise = inputs.no_noise;
             packed = [state; reshape(eye(18), [], 1)];
@@ -174,7 +174,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
                                                   tether_length_rate)
             % Over the swept states, mass splits and rates, the state rate must be the
             % velocities, the springDamperAccel pair, then accel_fn for body 3.
-            inputs = tetheredEkfInputs();
+            inputs = testInputs.tetheredEkfInputs();
             fn = inputs.accel_fn;
             d = tetheredEkf(0, state, mass_2_fraction, tether_length_rate, fn);
 
@@ -194,7 +194,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
 
         function body3IsDecoupledFromTether(tc, state)
             % Moving bodies 1 and 2 must not change body 3's derivative.
-            inputs = tetheredEkfInputs();
+            inputs = testInputs.tetheredEkfInputs();
             fn = inputs.accel_fn;
             d = tetheredEkf(0, state, 0.3, 0.1, fn);
             moved = state;

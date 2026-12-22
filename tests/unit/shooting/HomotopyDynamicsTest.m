@@ -8,7 +8,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         function endpointsAndEpsilonPartialMatchModels(tc)
             % epsilon 0 and 1 give the CR3BP and ephemeris models, and the blend is
             % linear in epsilon, also beyond 1.
-            [parameters, ~, ~] = syntheticEphemerisInputs();
+            [parameters, ~, ~] = testInputs.syntheticEphemerisInputs();
             time = 0.12;
             state = testInputs.cislunarState();
             frame = coa.frame.scales(time, parameters);
@@ -32,7 +32,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
 
         function jacobianMatchesStateFiniteDifferences(tc)
             % The blended state Jacobian matches central differences of the derivative.
-            [parameters, ~, ~] = syntheticEphemerisInputs();
+            [parameters, ~, ~] = testInputs.syntheticEphemerisInputs();
             time = 0.12;
             state = testInputs.cislunarState();
             for epsilon = [0, 0.5, 1, 1.01]
@@ -52,7 +52,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         function circularEndpointsAgree(tc)
             % On the circular fixture both models agree, so the epsilon partial
             % vanishes.
-            [parameters, ~] = circularEphemerisInputs();
+            [parameters, ~] = testInputs.circularEphemerisInputs();
             state = testInputs.cislunarState();
             [cr3bp, ~, partial] = ...
                 coa.shooting.homotopyDynamics(0.3, state, 0, parameters);

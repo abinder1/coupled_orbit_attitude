@@ -5,7 +5,7 @@ function d = tetheredEkf(time, packed, eta, rate, fn, varargin)
     %   d = tetheredEkf(time, packed, eta, rate, fn) propagates with the
     %   spring-damper of tetheredEkfInputs; an optional sixth input is the
     %   process noise.
-    inputs = tetheredEkfInputs();
+    inputs = testInputs.tetheredEkfInputs();
     model = struct('mass_2_fraction', eta, 'tether_length_rate', rate, ...
                    'accel_fn', fn, 'spring_damper', inputs.spring);
     if ~isempty(varargin)

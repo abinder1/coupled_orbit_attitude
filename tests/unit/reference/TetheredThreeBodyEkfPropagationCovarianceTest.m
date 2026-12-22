@@ -21,7 +21,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
                                                           tether_length_rate)
             % The analytic F inside the zero-noise covariance rate must match F from
             % central differences of the state-only derivative, over all the sweeps.
-            inputs = tetheredEkfInputs();
+            inputs = testInputs.tetheredEkfInputs();
             fn = inputs.accel_fn;
             no_noise = inputs.no_noise;
             jacobian_fd = recoverDynamicsJacobian(state, mass_2_fraction, ...
@@ -40,7 +40,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         function dynamicsJacobianHasKinematicStructure(tc, state)
             % Top-right 9x9 block of F is I, top-left is 0: positions are
             % driven only by velocities.
-            inputs = tetheredEkfInputs();
+            inputs = testInputs.tetheredEkfInputs();
             fn = inputs.accel_fn;
             jacobian = recoverDynamicsJacobian(state, 0.3, 0.1, fn);
 
@@ -51,7 +51,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         function dynamicsJacobianDecouplesBody3(tc, state)
             % Body 3 is not on the tether, so the central-difference F must have zero
             % blocks between body 3's rows and those of bodies 1 and 2, both ways.
-            inputs = tetheredEkfInputs();
+            inputs = testInputs.tetheredEkfInputs();
             fn = inputs.accel_fn;
             jacobian = recoverDynamicsJacobian(state, 0.3, 0.1, fn);
             body_3 = [7:9, 16:18];
@@ -69,7 +69,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             % For a fixed SPD P, P_dot must equal F*P + P*F' + G*Q*G' (eq:lyapunov),
             % with F from central differences and G*Q*G' rebuilt independently from
             % the noise equations of ekf_equations.tex.
-            inputs = tetheredEkfInputs();
+            inputs = testInputs.tetheredEkfInputs();
             fn = inputs.accel_fn;
             noise = inputs.noise;
             covariance = randomCovariance();
@@ -91,7 +91,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         function covarianceDerivativeIsSymmetric(tc, state)
             % F*P + P*F' + Q is symmetric for symmetric P and Q, so any asymmetry in the
             % rate for a random SPD P would be an indexing or transpose error.
-            inputs = tetheredEkfInputs();
+            inputs = testInputs.tetheredEkfInputs();
             fn = inputs.accel_fn;
             noise = inputs.noise;
             covariance = randomCovariance();
@@ -105,7 +105,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         function zeroCovarianceGivesProcessNoiseOnly(tc, state, mass_2_fraction)
             % With P = 0 the F terms vanish, so P_dot must equal G*Q*G' rebuilt
             % independently from the noise equations of ekf_equations.tex.
-            inputs = tetheredEkfInputs();
+            inputs = testInputs.tetheredEkfInputs();
             fn = inputs.accel_fn;
             noise = inputs.noise;
             d = tetheredEkf(0, [state; zeros(324, 1)], mass_2_fraction, 0.1, fn, noise);
@@ -118,7 +118,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         function processNoiseIsPositiveSemidefinite(tc, state)
             % With P = 0, P_dot is G*Q*G' alone, positive semidefinite for nonnegative
             % PSDs, so its eigenvalues may dip below zero only by roundoff.
-            inputs = tetheredEkfInputs();
+            inputs = testInputs.tetheredEkfInputs();
             fn = inputs.accel_fn;
             noise = inputs.noise;
             d = tetheredEkf(0, [state; zeros(324, 1)], 0.3, 0.1, fn, noise);
@@ -129,7 +129,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
 
         function eachPsdScalesItsOwnContribution(tc, state)
             % Doubling one PSD must change only that source's contribution.
-            inputs = tetheredEkfInputs();
+            inputs = testInputs.tetheredEkfInputs();
             fn = inputs.accel_fn;
             noise = inputs.noise;
             packed = [state; zeros(324, 1)];
@@ -151,7 +151,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             % P_perp * e = 0, so transverse noise must not drive the
             % relative acceleration along the tether (eq:pf-noise-tether-inputs,
             % docs/derivations/pulsating_filter.tex).
-            inputs = tetheredEkfInputs();
+            inputs = testInputs.tetheredEkfInputs();
             fn = inputs.accel_fn;
             only_transverse = struct("tension_psd", 0, "transverse_psd", 1, ...
                                      "body_3_acceleration_psd", 0, ...
@@ -171,7 +171,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         function tensionNoiseIsAlongTether(tc, state)
             % With only tension noise, body 1's velocity noise must lie along the
             % tether: its projection onto the plane normal to the tether must be zero.
-            inputs = tetheredEkfInputs();
+            inputs = testInputs.tetheredEkfInputs();
             fn = inputs.accel_fn;
             only_tension = struct("tension_psd", 1, "transverse_psd", 0, ...
                                   "body_3_acceleration_psd", 0, ...
@@ -190,7 +190,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         function body3NoiseOnlyEntersBody3Velocity(tc, state)
             % A body-3 acceleration PSD of 2 alone must give exactly 2*I in body 3's
             % velocity block and zero everywhere else, since body 3 has no tether.
-            inputs = tetheredEkfInputs();
+            inputs = testInputs.tetheredEkfInputs();
             fn = inputs.accel_fn;
             only_body_3 = struct("tension_psd", 0, "transverse_psd", 0, ...
                                  "body_3_acceleration_psd", 2, ...
@@ -206,7 +206,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         function commonNoiseDrivesBothEndpointsEqually(tc, state)
             % Common acceleration noise of PSD 2 must add the same 2*I to both tethered
             % bodies' velocity blocks and their cross block; a negative PSD must error.
-            inputs = tetheredEkfInputs();
+            inputs = testInputs.tetheredEkfInputs();
             fn = inputs.accel_fn;
             noise = struct("tension_psd", 0, "transverse_psd", 0, ...
                            "body_3_acceleration_psd", 0, ...

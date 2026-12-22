@@ -13,7 +13,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             import coa.frame.pulsatingFrameScales
             import coa.orbit.ephemerisPulsatingAcceleration
 
-            [parameters, ~, ~] = syntheticEphemerisInputs();
+            [parameters, ~, ~] = testInputs.syntheticEphemerisInputs();
             force = parameters.force;
             total_gm = force.earth_gm + force.moon_gm;
             pulsating = testInputs.cislunarState();
@@ -56,7 +56,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             % truth is the CR3BP in Kepler-scaled time.
             import coa.orbit.ephemerisPulsatingAcceleration
 
-            [parameters, mu] = circularEphemerisInputs();
+            [parameters, mu] = testInputs.circularEphemerisInputs();
             states = [0.6, 0.8; 0.1, -0.2; 0.12, 0.05; ...
                       0.02, -0.03; 0.24, 0.1; 0.01, -0.04];
             for time = [0, 0.12, 0.3]
@@ -76,7 +76,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             % partials.
             import coa.orbit.pulsatingCr3bp
 
-            [parameters, mu] = circularEphemerisInputs();
+            [parameters, mu] = testInputs.circularEphemerisInputs();
             evaluate = @emframe.dynamics.pulsatingRotating;
             states = [0.6, 0.8; 0.1, -0.2; 0.12, 0.05; ...
                       0.02, -0.03; 0.24, 0.1; 0.01, -0.04];

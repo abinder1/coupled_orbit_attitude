@@ -81,7 +81,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
 
         function longPaddedReferenceKeepsAnchorAndRevolutionCount(tc)
             % Twelve revolutions keep anchor, count and Kepler times; overflow errors.
-            [parameters, mu] = circularEphemerisInputs();
+            [parameters, mu] = testInputs.circularEphemerisInputs();
             options = ephemerisHaloSupport.homotopyOptions();
             options.revolutions = 12;
             options.padding_before = 2;
@@ -103,7 +103,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
 
         function rejectsNonperiodicReference(tc)
             % A state that does not close after one revolution is rejected.
-            [parameters, ~] = circularEphemerisInputs();
+            [parameters, ~] = testInputs.circularEphemerisInputs();
             options = ephemerisHaloSupport.homotopyOptions();
             state = testInputs.cislunarState();
             reference = @ephemerisHaloSupport.paddedReference;
@@ -113,7 +113,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
 
         function propagateMatchesShootingSegment(tc)
             % The demo propagator reaches the end and agrees with propagateSegment.
-            [parameters, ~, ~] = syntheticEphemerisInputs();
+            [parameters, ~, ~] = testInputs.syntheticEphemerisInputs();
             state = testInputs.cislunarState();
             options = odeset('RelTol', 1e-12, 'AbsTol', 1e-12);
             solution = ephemerisHaloSupport.propagate([0.1, 0.3], state, 0.5, ...
@@ -181,7 +181,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
 
         function longReferenceStacksPeriodicHaloWithoutDrift(tc)
             % Stacked revolutions repeat the halo and meet epsilon-zero continuity.
-            [parameters, mu] = circularEphemerisInputs();
+            [parameters, mu] = testInputs.circularEphemerisInputs();
             options = ephemerisHaloSupport.homotopyOptions();
             [halo, period] = coa.orbit.correctHalo(options.halo_state, ...
                                                    options.period_guess, mu);
@@ -240,7 +240,7 @@ end
 function [parameters, options, patches, retained_index] = paddedFixture(tc)
     % Circular fixture in unit scales, a two-patch-per-revolution padded
     % equilibrium reference retained from tau = 0.3, and a temporary run folder.
-    [parameters, mu] = circularEphemerisInputs();
+    [parameters, mu] = testInputs.circularEphemerisInputs();
     scales = struct('length', 1, 'time', 1, 'origin_et', 0);
     parameters.force.scales = scales;
     parameters.ephemeris.scales = scales;

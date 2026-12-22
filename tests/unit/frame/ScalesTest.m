@@ -6,7 +6,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ScalesTest < matlab.unittest.T
 
         function matchesPulsatingFrameScalesAndMassRatio(tc)
             % The fields equal the Moon-query scales and the force-model mu.
-            [parameters, mu] = circularEphemerisInputs();
+            [parameters, mu] = testInputs.circularEphemerisInputs();
             time = 0.3;
             frame = coa.frame.scales(time, parameters);
             relative = parameters.ephemeris.moon(time);

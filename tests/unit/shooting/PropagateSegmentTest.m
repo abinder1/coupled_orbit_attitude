@@ -11,7 +11,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
 
         function reportsSegmentProgress(tc)
             % progress_fn receives the segment start and duration.
-            [parameters, ~] = circularEphemerisInputs();
+            [parameters, ~] = testInputs.circularEphemerisInputs();
             state = testInputs.cislunarState();
             progress_fn = @(event) recordProgressEvent(tc, event);
             coa.shooting.propagateSegment(0.3, 0.02, state, 0, parameters, ...
@@ -23,7 +23,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         function partialsMatchIndependentStatePropagations(tc)
             % The STM and the epsilon, duration and start-epoch partials match central
             % differences of plain propagations.
-            [parameters, ~, ~] = syntheticEphemerisInputs();
+            [parameters, ~, ~] = testInputs.syntheticEphemerisInputs();
             start_time = 0.12;
             duration = 0.02;
             state = testInputs.cislunarState();
@@ -56,7 +56,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         function circularCr3bpIsAutonomous(tc)
             % On the circular fixture the dynamics are autonomous and model-independent,
             % so d_dstart and d_depsilon vanish.
-            [parameters, ~] = circularEphemerisInputs();
+            [parameters, ~] = testInputs.circularEphemerisInputs();
             state = testInputs.cislunarState();
             segment = coa.shooting.propagateSegment(0.3, 0.02, state, 0, parameters);
             tc.verifyLessThan(norm(segment.d_dstart), 1e-9);
@@ -65,7 +65,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
 
         function epochPartialAcrossFixedEphemerisJump(tc)
             % Compare the identity with shifted propagations across a fixed jump.
-            [parameters, ~] = circularEphemerisInputs();
+            [parameters, ~] = testInputs.circularEphemerisInputs();
             moon = parameters.ephemeris.moon;
             parameters.ephemeris.moon = @(time) discontinuousMoon(moon, time);
             state = testInputs.cislunarState();
@@ -80,7 +80,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
 
         function rejectsInvalidTimeSpanAndIncompletePropagation(tc)
             % An unrepresentable end time and an early ODE stop raise errors.
-            [parameters, ~] = circularEphemerisInputs();
+            [parameters, ~] = testInputs.circularEphemerisInputs();
             state = testInputs.cislunarState();
             propagate = @coa.shooting.propagateSegment;
             tc.verifyError(@() propagate(1e12, 1e-6, state, 0, parameters), ...

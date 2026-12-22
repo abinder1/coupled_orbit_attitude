@@ -8,7 +8,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         function circularReferenceMatchesCr3bpAndContinuity(tc)
             % On the circular fixture the patches match a plain CR3BP propagation and
             % satisfy the epsilon = 0 constraints.
-            [parameters, mu] = circularEphemerisInputs();
+            [parameters, mu] = testInputs.circularEphemerisInputs();
             config = coa.sim.ScenarioConfig();
             [halo, period] = coa.orbit.correctHalo(config.halo_state, ...
                                                    config.halo_period, mu);
@@ -36,7 +36,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         function syntheticReferenceMaintainsContinuity(tc)
             % On the synthetic ephemeris the first velocity is rate-scaled and the
             % patches stay continuous.
-            [parameters, ~, ~] = syntheticEphemerisInputs();
+            [parameters, ~, ~] = testInputs.syntheticEphemerisInputs();
             state = testInputs.cislunarState();
             discretize = @coa.shooting.discretizeReference;
             patches = discretize(state, 0.08, 1, 3, 0.12, parameters);
@@ -53,7 +53,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         function extendsIntegrationWhenKeplerRateDecreases(tc)
             % A slowing Kepler rate (tau = log(1 + t)) forces extra integration passes
             % before the target.
-            [parameters, mu] = circularEphemerisInputs();
+            [parameters, mu] = testInputs.circularEphemerisInputs();
             parameters.ephemeris.moon = @expandingMoon;
             parameters.ephemeris.body_state = @(id, time) ...
                 testInputs.barycentricBodyState(id, expandingMoon(time), mu);

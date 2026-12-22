@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Test fixtures `circularEphemerisInputs`, `syntheticEphemerisInputs`,
+  `syntheticScenarioInputs` and `tetheredEkfInputs` moved into
+  `tests/support/+testInputs`; tests and `circularContinuationDemo` call them as
+  `testInputs.<name>`.
 - `scripts/test_report.py` is now `scripts/html_report.py`, so its name no
   longer looks like a test to pytest; `pytest.ini`, which kept pytest away from
   it, is gone. Run the report with `python scripts/html_report.py`; its guide is

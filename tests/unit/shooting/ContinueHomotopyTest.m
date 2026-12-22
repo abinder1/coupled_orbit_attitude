@@ -9,7 +9,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         function shortCircularReferenceComparesAdaptiveAndFixed(tc)
             % Fixed and adaptive continuation both reach epsilon = 1 on a short circular
             % reference.
-            [parameters, ~] = circularEphemerisInputs();
+            [parameters, ~] = testInputs.circularEphemerisInputs();
             state = testInputs.cislunarState();
             patches = coa.shooting.discretizeReference(state, 0.08, 1, 2, 0, ...
                                                        parameters);
@@ -43,7 +43,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
 
         function invalidReferenceFailsStartGate(tc)
             % A reference that breaks continuity fails the one-iteration start gate.
-            [parameters, ~] = circularEphemerisInputs();
+            [parameters, ~] = testInputs.circularEphemerisInputs();
             state = testInputs.cislunarState();
             patches = coa.shooting.discretizeReference(state, 0.08, 1, 2, 0, ...
                                                        parameters);
@@ -54,7 +54,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
 
         function rejectsContinuationOptionsItSets(tc)
             % The KKT problem fixes the metric, target and tolerances itself.
-            [parameters, ~] = circularEphemerisInputs();
+            [parameters, ~] = testInputs.circularEphemerisInputs();
             state = testInputs.cislunarState();
             patches = coa.shooting.discretizeReference(state, 0.08, 1, 2, 0, ...
                                                        parameters);
@@ -68,7 +68,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         function reportsIncompleteContinuation(tc)
             % Running out of steps returns converged = false with the reason, not an
             % error.
-            [parameters, ~] = circularEphemerisInputs();
+            [parameters, ~] = testInputs.circularEphemerisInputs();
             state = testInputs.cislunarState();
             patches = coa.shooting.discretizeReference(state, 0.08, 1, 2, 0, ...
                                                        parameters);
@@ -91,7 +91,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             % On the circular fixture the halo does not move as epsilon goes to 1, for
             % fixed and adaptive steps.
             fprintf('Preparing the one-revolution circular continuation test...\n');
-            [parameters, mu] = circularEphemerisInputs();
+            [parameters, mu] = testInputs.circularEphemerisInputs();
             config = coa.sim.ScenarioConfig();
             [halo, period] = coa.orbit.correctHalo(config.halo_state, ...
                                                    config.halo_period, mu);
@@ -159,7 +159,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
 
         function fixedEpochRemainsAnchoredThroughContinuation(tc)
             % eq:hh-epoch-anchor holds the epoch on the whole path with one multiplier.
-            [parameters, ~, ~] = syntheticEphemerisInputs();
+            [parameters, ~, ~] = testInputs.syntheticEphemerisInputs();
             state = testInputs.cislunarState();
             patches = coa.shooting.discretizeReference(state, 0.04, 1, 2, ...
                                                        0.1, parameters);

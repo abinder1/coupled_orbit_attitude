@@ -14,7 +14,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             import coa.orbit.ephemerisPulsatingAcceleration
             import coa.tether.correction
 
-            [parameters, config, state] = syntheticEphemerisInputs();
+            [parameters, config, state] = testInputs.syntheticEphemerisInputs();
             config.tether_length_rate = 0.01;
             force = parameters.force;
             total_gm = force.earth_gm + force.moon_gm;
@@ -58,7 +58,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             % the payload on body 2.
             import coa.sim.internal.initial.makeInitialState
 
-            [parameters, config] = syntheticScenarioInputs();
+            [parameters, config] = testInputs.syntheticScenarioInputs();
             parked = coa.sim.parkedPayloadState(config, parameters);
             initial = makeInitialState(config, parameters);
             tether_rows = [coa.util.bodyRows(1), coa.util.bodyRows(2)];
@@ -73,7 +73,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             % hand-built spin cross separation plus radial rate.
             import coa.sim.internal.initial.makeInitialState
 
-            [parameters, config] = syntheticScenarioInputs();
+            [parameters, config] = testInputs.syntheticScenarioInputs();
             config.tether_length_rate = -0.001;
             initial = makeInitialState(config, parameters);
             frame = coa.frame.scales(0, parameters);
@@ -102,7 +102,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             % rate, with the mass-weighted center on the halo state.
             import coa.sim.internal.initial.initialTetherState
 
-            [parameters, config] = syntheticScenarioInputs();
+            [parameters, config] = testInputs.syntheticScenarioInputs();
             config.tether_length_rate = 0.001;
             tether = initialTetherState(config, parameters);
             [~, frame_rate] = ...
@@ -159,7 +159,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             import coa.sim.internal.initial.makeInitialState
             import coa.sim.internal.truth.truthDynamicsFunction
 
-            [parameters, config] = syntheticScenarioInputs();
+            [parameters, config] = testInputs.syntheticScenarioInputs();
             initial = makeInitialState(config, parameters);
             rhs = truthDynamicsFunction(config, parameters);
             first = rhs(0, initial);
@@ -194,7 +194,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             import coa.sim.internal.truth.propagateTruth
             import coa.sim.internal.truth.rendezvousState
 
-            [parameters, config] = syntheticScenarioInputs();
+            [parameters, config] = testInputs.syntheticScenarioInputs();
 
             for tether_rate = [0, -0.001]
                 config.tether_length_rate = tether_rate;

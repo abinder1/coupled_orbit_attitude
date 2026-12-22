@@ -2,12 +2,12 @@
 
 function [parameters, mu] = circularEphemerisInputs()
     % CIRCULAREPHEMERISINPUTS Unscaled unit-circle Earth-Moon dynamics fixture.
-    %   [parameters, mu] = circularEphemerisInputs() returns emframe dynamics
-    %   parameters in which only the Earth and Moon act (GM 1 - mu and mu) and
-    %   the Moon moves on a unit circle at unit rate. Separation and Kepler
-    %   rate are then 1, so the ephemeris dynamics reduce exactly to the
-    %   CR3BP with mass ratio mu, which makes it a closed-form check of the
-    %   homotopy code. mu is the JPL Earth-Moon value.
+    %   [parameters, mu] = testInputs.circularEphemerisInputs() returns
+    %   emframe dynamics parameters in which only the Earth and Moon act (GM
+    %   1 - mu and mu) and the Moon moves on a unit circle at unit rate.
+    %   Separation and Kepler rate are then 1, so the ephemeris dynamics
+    %   reduce exactly to the CR3BP with mass ratio mu, which makes it a
+    %   closed-form check of the homotopy code. mu is the JPL Earth-Moon value.
     mu = coa.orbit.earthMoonMassRatio();
 
     % The force model wants every body ID; only 399 and 301 are gravitating.
