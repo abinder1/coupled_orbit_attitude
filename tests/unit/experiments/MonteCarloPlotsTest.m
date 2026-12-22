@@ -2,8 +2,8 @@
 
 classdef (SharedTestFixtures = {TestPathFixture}) ...
         MonteCarloPlotsTest < matlab.unittest.TestCase
-    % Tests for the Monte Carlo plots tetherFilterDemoSupport.plots.plotRmse and
-    % tetherFilterDemoSupport.plots.plotRelativeCorner.
+    % Tests for the Monte Carlo plots tetherFilterSupport.plots.plotRmse and
+    % tetherFilterSupport.plots.plotRelativeCorner.
     methods (Test)
 
         function rmseUsesLogarithmicYAxes(tc)
@@ -19,7 +19,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             options.plot_modes.rmse = "show";
             existing = watchFigures(tc);
 
-            tetherFilterDemoSupport.plots.plotRmse(monte_carlo, config, options);
+            tetherFilterSupport.plots.plotRmse(monte_carlo, config, options);
             fig = newFigures(existing);
 
             tc.assertNumElements(fig, 1);
@@ -64,8 +64,8 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         function relativeCornerUsesMetersPerSecond(tc)
             % relativeStateDistribution gives velocity in mm/s, so each velocity label
             % must show that sigma divided by 1000 in m/s, and no label may say mm/s.
-            import tetherFilterDemoSupport.*
-            import tetherFilterDemoSupport.plots.*
+            import tetherFilterSupport.*
+            import tetherFilterSupport.plots.*
 
             state = zeros(18, 1);
             state(4) = 1;

@@ -255,9 +255,8 @@ measurement time. The iterated EKF uses Joseph-form covariance updates and the
 measurement groups `config.measurement_sensors` names (all of them by default).
 The script holds the high-level workflow. The scenario, filter, Monte Carlo,
 coordinate, and ephemeris functions are in `coa.sim`; the configuration and
-analysis helpers are in `experiments/tether_filter/+tetherFilterDemoSupport`,
-with the plots in its `+plots` and the printed reports in its `+reports`
-subpackage.
+analysis helpers are in `experiments/tether_filter/+tetherFilterSupport`, with
+the plots in its `+plots` and the printed reports in its `+reports` subpackage.
 
 The demo displays the truth trajectories of the three bodies, alongside the
 payload-to-catch range and inbound speed. The prediction history creates one
@@ -269,7 +268,7 @@ corner plots show velocity uncertainty in m/s.
 
 The scenario is the default `coa.sim.ScenarioConfig`. Monte Carlo, analysis, and
 plot settings are in
-`experiments/tether_filter/+tetherFilterDemoSupport/demoOptions.m`. Each plot is
+`experiments/tether_filter/+tetherFilterSupport/demoOptions.m`. Each plot is
 controlled by `options.plot_modes` (`prediction_history`, `trajectory`, `anees`,
 `rmse`, `innovations`, `residuals`, `corner`, `relative_corner`). Set a plot to
 `"off"` to skip it (including its data preparation), `"save"` to export it to

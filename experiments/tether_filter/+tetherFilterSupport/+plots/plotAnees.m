@@ -2,9 +2,9 @@
 
 function plotAnees(monte_carlo, options)
     % PLOTANEES Plot per-body ANEES versus time with its acceptance region.
-    %   tetherFilterDemoSupport.plots.plotAnees(monte_carlo, options)
+    %   tetherFilterSupport.plots.plotAnees(monte_carlo, options)
     % Block 1 (the whole state) is reported by reportAnees but not plotted.
-    import tetherFilterDemoSupport.plots.*
+    import tetherFilterSupport.plots.*
     if string(options.plot_modes.anees) == "off"
         return
     end

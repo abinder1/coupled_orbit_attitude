@@ -474,7 +474,7 @@ result = coa.shooting.continueHomotopy(patches, parameters, Name=Value)
   `+ephemerisHaloSupport/propagate.m`, which integrates
   `coa.shooting.homotopyDynamics` with `ode113` and errors on early stops.
 - `+ephemerisHaloSupport/homotopyOptions.m`: modeled on
-  `tetherFilterDemoSupport.demoOptions`, it returns a struct with:
+  `tetherFilterSupport.demoOptions`, it returns a struct with:
   - `config_path` (reuse
     `experiments/tether_filter/ephemeris-truth-config.json`), `search_start_et`,
     `length_scale` and `time_scale` (the filter's values), the halo seed and

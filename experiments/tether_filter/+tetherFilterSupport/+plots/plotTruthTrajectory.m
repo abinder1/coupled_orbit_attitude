@@ -2,11 +2,11 @@
 
 function plotTruthTrajectory(scenario, config, parameters, options)
     % PLOTTRUTHTRAJECTORY Plot the nominal truth paths, range and inbound speed.
-    %   tetherFilterDemoSupport.plots.plotTruthTrajectory(scenario, config, ...
+    %   tetherFilterSupport.plots.plotTruthTrajectory(scenario, config, ...
     %       parameters, options)
     % The range and inbound speed are payload to catch mechanism. Positions
     % are in km in fixed-scale rotating coordinates.
-    import tetherFilterDemoSupport.plots.*
+    import tetherFilterSupport.plots.*
     import coa.util.positionRows
     import coa.util.velocityRows
     if string(options.plot_modes.trajectory) == "off"
@@ -19,7 +19,7 @@ function plotTruthTrajectory(scenario, config, parameters, options)
     sample_time = linspace(0, config.duration, sample_count);
     truth = deval(scenario.truth_solution, sample_time);
     truth = coa.sim.reportingStates(sample_time, truth, parameters);
-    time_minutes = tetherFilterDemoSupport.toMinutes(sample_time, config);
+    time_minutes = tetherFilterSupport.toMinutes(sample_time, config);
 
     % Payload (body 3) relative to the catch mechanism (body 2), in km and
     % km/s. Inbound speed is minus the range rate, in m/s.
@@ -57,7 +57,7 @@ function plotTruthTrajectory(scenario, config, parameters, options)
 
     range_axes = nexttile(layout, 2);
     plot(range_axes, time_minutes, payload_to_catch_range, 'LineWidth', 1.2);
-    update_times = tetherFilterDemoSupport.toMinutes(config.measurement_times, config);
+    update_times = tetherFilterSupport.toMinutes(config.measurement_times, config);
     xline(range_axes, update_times, '--', 'Color', [0.65, 0.65, 0.65], ...
           'LineWidth', 0.5, 'HandleVisibility', 'off');
     grid(range_axes, 'on');

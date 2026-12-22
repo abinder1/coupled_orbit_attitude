@@ -4,7 +4,7 @@ function plotMeasurementHistory(monte_carlo, config, options, value_field, ...
                                 covariance_field, ...
                                 title_text)
     % PLOTMEASUREMENTHISTORY Plot normalized per-update measurement values.
-    %   tetherFilterDemoSupport.plots.plotMeasurementHistory(monte_carlo, ...
+    %   tetherFilterSupport.plots.plotMeasurementHistory(monte_carlo, ...
     %       config, options, value_field, covariance_field, title_text)
     % One tile per active sensor group. Values are normalized by their
     % predicted sigma, sqrt(diag(S)) for pre-fit innovations and
@@ -13,7 +13,7 @@ function plotMeasurementHistory(monte_carlo, config, options, value_field, ...
     % dots are all Monte Carlo runs (reused from the consistency check);
     % colored lines are the single reference filter run.
     % The plot key is the plural of value_field ('innovations' or 'residuals').
-    import tetherFilterDemoSupport.plots.*
+    import tetherFilterSupport.plots.*
     key = plural(value_field);
     if string(options.plot_modes.(key)) == "off"
         return

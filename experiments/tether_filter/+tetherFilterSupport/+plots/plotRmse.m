@@ -2,11 +2,11 @@
 
 function plotRmse(monte_carlo, config, options)
     % PLOTRMSE Plot the Monte Carlo RMSE against the filter's predicted sigma.
-    %   tetherFilterDemoSupport.plots.plotRmse(monte_carlo, config, options)
+    %   tetherFilterSupport.plots.plotRmse(monte_carlo, config, options)
     % Dimensional RMSE over the runs and predicted sigma at each update.
     % Columns are bodies; rows are position (km) and velocity (m/s) axes.
     % RMSE above the predicted sigma means overconfident.
-    import tetherFilterDemoSupport.plots.*
+    import tetherFilterSupport.plots.*
     if string(options.plot_modes.rmse) == "off"
         return
     end

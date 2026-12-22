@@ -22,7 +22,7 @@ function drawCornerPlot(options, key, errors, covariance, appearance)
         appearance.colors (:, 3) {mustBeNumeric} % [n x 3] RGB, one per state
         appearance.title_text {mustBeTextScalar} % first sgtitle line
     end
-    import tetherFilterDemoSupport.plots.*
+    import tetherFilterSupport.plots.*
 
     % Standardize by the predicted sigmas.
     sigma = sqrt(diag(covariance));

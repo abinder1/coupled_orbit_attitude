@@ -2,7 +2,7 @@
 
 function relative = relativeStateDistribution(endpoint, config)
     % RELATIVESTATEDISTRIBUTION Relative-state errors and covariance.
-    %   relative = tetherFilterDemoSupport.relativeStateDistribution(endpoint, ...
+    %   relative = tetherFilterSupport.relativeStateDistribution(endpoint, ...
     %       config)
     % Errors and covariance of d = [r3 - r2; v3 - v2], expressed in the tether
     % frame of the reference run's estimate at the endpoint, in meters and mm/s.

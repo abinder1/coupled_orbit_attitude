@@ -2,7 +2,7 @@
 
 function options = demoOptions()
     % DEMOOPTIONS Monte Carlo, analysis, and plotting settings for the demo.
-    %   options = tetherFilterDemoSupport.demoOptions()
+    %   options = tetherFilterSupport.demoOptions()
     % The scenario itself is coa.sim.ScenarioConfig.
 
     % Seed of the one random stream behind every sampled estimate and all

@@ -25,7 +25,7 @@
 %   filter from an estimate sampled from the initial covariance.
 %
 %   Settings: the scenario is coa.sim.ScenarioConfig; Monte Carlo and plot
-%   settings are in tetherFilterDemoSupport.demoOptions. Saved plots go to
+%   settings are in tetherFilterSupport.demoOptions. Saved plots go to
 %   runs/tetherFilterDemo.
 
 %% Setup
@@ -39,9 +39,9 @@ root_folder = fullfile(experiment_folder, '..', '..');
 addpath(experiment_folder);
 addpath(fullfile(root_folder, 'toolbox'));
 addpath(fullfile(root_folder, 'external', 'ephem_integrator', 'toolbox'));
-import tetherFilterDemoSupport.*
-import tetherFilterDemoSupport.plots.*
-import tetherFilterDemoSupport.reports.*
+import tetherFilterSupport.*
+import tetherFilterSupport.plots.*
+import tetherFilterSupport.reports.*
 
 config = coa.sim.ScenarioConfig();
 options = demoOptions();

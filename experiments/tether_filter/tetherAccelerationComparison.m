@@ -26,7 +26,7 @@ root_folder = fullfile(experiment_folder, '..', '..');
 addpath(experiment_folder);
 addpath(fullfile(root_folder, 'toolbox'));
 addpath(fullfile(root_folder, 'external', 'ephem_integrator', 'toolbox'));
-import tetherFilterDemoSupport.*
+import tetherFilterSupport.*
 
 % Same truth as tetherFilterDemo, without the filter.
 config = coa.sim.ScenarioConfig();

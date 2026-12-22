@@ -2,7 +2,7 @@
 
 function comparison = compareAccelerations(config, parameters, time, truth)
     % COMPAREACCELERATIONS Compare free-body models at the supplied truth states.
-    %   comparison = tetherFilterDemoSupport.compareAccelerations(config, ...
+    %   comparison = tetherFilterSupport.compareAccelerations(config, ...
     %       parameters, time, truth)
     % parameters is coa.sim.loadEphemeris output, time is nondimensional and
     % truth has one 18-element state per column.
@@ -14,7 +14,7 @@ function comparison = compareAccelerations(config, parameters, time, truth)
     validateattributes(time, {'double'}, {'real', 'finite', 'vector', 'nonempty'});
     validateattributes(truth, {'double'}, {'real', 'finite', '2d', 'nrows', 18});
     if size(truth, 2) ~= numel(time)
-        error('tetherFilterDemoSupport:compareAccelerations:SampleCount', ...
+        error('tetherFilterSupport:compareAccelerations:SampleCount', ...
               'Each sample time must have one truth state.');
     end
 

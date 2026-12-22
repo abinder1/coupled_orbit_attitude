@@ -2,15 +2,15 @@
 
 function plotPredictionHistory(history, config, options)
     % PLOTPREDICTIONHISTORY Plot XYZ error magnitudes and componentwise 3-sigma bounds.
-    %   tetherFilterDemoSupport.plots.plotPredictionHistory(history, ...
+    %   tetherFilterSupport.plots.plotPredictionHistory(history, ...
     %       config, options)
     % One figure per body; history is coa.sim.runFilter output, in km and m/s.
-    import tetherFilterDemoSupport.plots.*
+    import tetherFilterSupport.plots.*
     if string(options.plot_modes.prediction_history) == "off"
         return
     end
 
-    time_minutes = tetherFilterDemoSupport.toMinutes(history.time, config);
+    time_minutes = tetherFilterSupport.toMinutes(history.time, config);
     component_colors = lines(3);
     component_names = ["x", "y", "z"];
 
@@ -65,7 +65,7 @@ function plotErrorMagnitude(ax, time, error, sigma, config, color)
     plot(ax, time, bound, '-', 'Color', boundary_color, 'LineWidth', 0.5, ...
          'HandleVisibility', 'off');
 
-    update_times = tetherFilterDemoSupport.toMinutes(config.measurement_times, config);
+    update_times = tetherFilterSupport.toMinutes(config.measurement_times, config);
     xline(ax, update_times, ':', 'Color', [0.65, 0.65, 0.65], ...
           'HandleVisibility', 'off');
 

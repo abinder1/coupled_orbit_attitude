@@ -2,7 +2,7 @@
 
 function finishFigure(fig, options, key)
     % FINISHFIGURE Save and close a figure as options.plot_modes.(key) says.
-    %   tetherFilterDemoSupport.plots.finishFigure(fig, options, key)
+    %   tetherFilterSupport.plots.finishFigure(fig, options, key)
     % coa.figures.finish writes it in "save" and "both" modes to
     % options.plot_output_folder, as key plus the figure name with
     % non-alphanumerics replaced by underscores, in options.plot_file_format
