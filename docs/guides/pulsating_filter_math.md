@@ -189,17 +189,17 @@ covariance is a flat ellipsoid and misses the arc's bend. These equations derive
 the bend to second order and add its second moment to the covariance before
 every update and at the end of the scenario.
 
-| Label                            | Implementation |
-| -------------------------------- | -------------- |
-| `eq:pf-curvature-sagitta`        | —              |
-| `eq:pf-tether-coordinates`       | —              |
-| `eq:pf-curvature-exact`          | —              |
-| `eq:pf-curvature-rotation`       | —              |
-| `eq:pf-curvature-first-order`    | —              |
-| `eq:pf-tether-coordinate-errors` | —              |
-| `eq:pf-curvature-displacement`   | —              |
-| `eq:pf-curvature-moment`         | —              |
-| `eq:pf-curvature-split`          | —              |
+| Label                            | Implementation                                                                                                                                                                                       |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `eq:pf-curvature-sagitta`        | —                                                                                                                                                                                                    |
+| `eq:pf-tether-coordinates`       | —                                                                                                                                                                                                    |
+| `eq:pf-curvature-exact`          | —                                                                                                                                                                                                    |
+| `eq:pf-curvature-rotation`       | —                                                                                                                                                                                                    |
+| `eq:pf-curvature-first-order`    | —                                                                                                                                                                                                    |
+| `eq:pf-tether-coordinate-errors` | [`coa.filter.tetherCurvatureCovariance`](../../toolbox/+coa/+filter/tetherCurvatureCovariance.m)                                                                                                     |
+| `eq:pf-curvature-displacement`   | [`coa.filter.tetherCurvatureCovariance`](../../toolbox/+coa/+filter/tetherCurvatureCovariance.m)                                                                                                     |
+| `eq:pf-curvature-moment`         | [`coa.filter.tetherCurvatureCovariance`](../../toolbox/+coa/+filter/tetherCurvatureCovariance.m)                                                                                                     |
+| `eq:pf-curvature-split`          | [`coa.filter.tetherCurvatureCovariance`](../../toolbox/+coa/+filter/tetherCurvatureCovariance.m), [`coa.sim.internal.estimate.filterPass`](../../toolbox/+coa/+sim/+internal/+estimate/filterPass.m) |
 
 ## 10. Measurement model in the pulsating state
 

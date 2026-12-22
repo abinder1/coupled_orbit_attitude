@@ -7,14 +7,17 @@ function pass = filterPass(stream, scenario, initial_state, initial_covariance, 
     %       initial_covariance, config, parameters)
     % propagates the pulsating state and covariance to each measurement time,
     % simulates the observation and applies the EKF update, then coasts from
-    % the last update to the end of the scenario. The measurement noise comes
-    % from stream, a RandStream. pass has fields
+    % the last update to the end of the scenario. Each predicted covariance is
+    % widened for the tether's curvature before it is used. The measurement
+    % noise comes from stream, a RandStream. pass has fields
     %   segments      1x(K+1) cell of ode113 solutions; segments{k} ends at
     %                 measurement k and segments{K+1} coasts to the end (empty
-    %                 when the last measurement is at the end)
+    %                 when the last measurement is at the end), without the
+    %                 curvature term
     %   updates       Kx1 struct array from measurementUpdate (pulsating)
     %   reported      Kx1 updates in fixed-scale rotating coordinates
-    %   final_packed  [x; P(:)] at the end of the scenario
+    %   final_packed  [x; P(:)] at the end of the scenario, with that term
+    %                 after a coast
     % coa.sim.runFilter and coa.sim.runMonteCarlo share this loop.
     arguments
         stream (1, 1) RandStream
@@ -56,7 +59,8 @@ function pass = filterPass(stream, scenario, initial_state, initial_covariance, 
         % Simulate the measurement from truth, update, and restart from the
         % posterior.
         truth_state = deval(scenario.truth_solution, time);
-        update = measurementUpdate(stream, solution.y(:, end), truth_state, ...
+        packed_prior = addTetherCurvature(solution.y(:, end), config.mass_2_fraction);
+        update = measurementUpdate(stream, packed_prior, truth_state, ...
                                    sensing, config, parameters, time);
         pass.segments{k} = solution;
         pass.updates(k, 1) = update;
@@ -72,7 +76,16 @@ function pass = filterPass(stream, scenario, initial_state, initial_covariance, 
                                            [previous_time, config.duration], ...
                                            packed_state, filter_options);
         pass.segments{end} = solution;
-        packed_state = solution.y(:, end);
+        packed_state = addTetherCurvature(solution.y(:, end), config.mass_2_fraction);
     end
     pass.final_packed = packed_state;
+end
+
+function packed = addTetherCurvature(packed, eta)
+    % ADDTETHERCURVATURE Widen a predicted covariance for the tether's curvature.
+    %   packed is the 342x1 [x; P(:)] at the end of a propagation segment and
+    %   eta the body 2 mass fraction (eq:pf-curvature-split).
+    [state, covariance] = coa.filter.unpackStateCovariance(packed);
+    addition = coa.filter.tetherCurvatureCovariance(state, covariance, eta);
+    packed = coa.filter.packStateCovariance(state, covariance + addition);
 end

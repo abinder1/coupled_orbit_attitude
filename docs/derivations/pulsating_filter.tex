@@ -999,6 +999,7 @@ errors from it. They are linear in $\delta$:
     -\delta\ell\,\dot e}{\ell}.
   \end{aligned}
 \end{equation}
+% IMPL: toolbox/+coa/+filter/tetherCurvatureCovariance.m
 The second-order part is the displacement that the linear filter misses,
 $b=[b_d;b_w]$:
 \begin{equation}\label{eq:pf-curvature-displacement}
@@ -1011,6 +1012,7 @@ $b=[b_d;b_w]$:
     +\ell\,\delta e^{\mathsf T}\delta\dot e\right]e.
   \end{aligned}
 \end{equation}
+% IMPL: toolbox/+coa/+filter/tetherCurvatureCovariance.m
 The last term of $b_d$ is the drop below the tangent of
 \eqref{eq:pf-curvature-sagitta}. The first and last terms
 of the bracket in $b_w$ are its rate of change: as the direction error grows,
@@ -1042,6 +1044,7 @@ The result is exact for the quadratic $b$:
   \mathbb E[b_ib_j]=\operatorname{tr}(B_iP_d)\operatorname{tr}(B_jP_d)
   +2\operatorname{tr}(B_iP_dB_jP_d),\qquad i,j=1,\dots,6.
 \end{equation}
+% IMPL: toolbox/+coa/+filter/tetherCurvatureCovariance.m
 The first product comes from the mean $\mathbb E[b_i]=\operatorname{tr}(B_iP_d)$
 and the second term is the covariance of $b$. The mean stays in because the
 filter does not move its estimate by it, so it is part of the error.
@@ -1064,6 +1067,8 @@ covariance used from then on is
   \begin{bmatrix}-\eta I_3\\(1-\eta)I_3\\0_{3\times3}
   \end{bmatrix}.
 \end{equation}
+% IMPL: toolbox/+coa/+filter/tetherCurvatureCovariance.m
+% IMPL: toolbox/+coa/+sim/+internal/+estimate/filterPass.m
 It is applied to the propagated covariance before every measurement update, and
 to the predicted covariance reported at the end of the scenario. It
 is not applied during
@@ -1445,6 +1450,9 @@ The focused checks in the repository include:
   \item The modeled tether's inertial spin under a changing separation and
     a tilting frame.
   \item The process-noise calibration on a mismatch worked out by hand.
+  \item The tether's curvature term against a sampled second moment of the exact
+    rotation, and the consistency of an update that starts from a long
+    coast's uncertainty.
 \end{itemize}
 
 See the unit tests under \texttt{tests/unit} and the
