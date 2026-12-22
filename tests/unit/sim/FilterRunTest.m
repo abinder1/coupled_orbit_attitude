@@ -4,6 +4,12 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         FilterRunTest < matlab.unittest.TestCase
     % Tests for the coa.sim filter, measurement update, reporting and Monte Carlo
     % (eq:pf-simulated-measurement, eq:pf-reporting-map, eq:pf-dimensional-reporting)
+    properties (Constant)
+        % Any noise draw must pass; the seeds are fixed only so a failure repeats.
+        update_seed = 12
+        run_seed = 11
+    end
+
     methods (Test)
 
         function pulsatingEstimateAndFilterUseScaledFrame(tc)
@@ -62,7 +68,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             covariances = coa.meas.covariances(1, 1);
 
             % Replaying one stream gives both updates the same measurement noise.
-            stream = RandStream("mt19937ar", "Seed", 12);
+            stream = RandStream("mt19937ar", "Seed", tc.update_seed);
             prior = coa.filter.packStateCovariance(J \ rotating_prior, ...
                                                    (J \ rotating_P) / J');
             [~, angle_rows] = coa.meas.groups(config.measurement_sensors);
@@ -175,7 +181,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             scenario = propagateScenario(state, config, parameters);
 
             % All the noise comes from this stream; the global one stays as it was.
-            stream = RandStream("mt19937ar", "Seed", 11);
+            stream = RandStream("mt19937ar", "Seed", tc.run_seed);
             global_before = rng;
             filter_run = runFilter(stream, scenario, state, covariance, config, ...
                                    parameters, 'samples_per_interval', 3);

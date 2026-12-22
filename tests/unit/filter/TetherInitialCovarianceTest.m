@@ -6,6 +6,8 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
     % eq:pf-initial-covariance) and coa.filter.initialSigmaFields
 
     properties (Constant)
+        % Any draw must pass; the seed is fixed only so a failure repeats.
+        seed = 5
         eta = 0.3
         sigma = struct("com_position", 5, "com_velocity", 0.5, ...
                        "relative_position", 0.01, "relative_velocity", 0.002, ...
@@ -60,8 +62,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             sigma.relative_velocity = 0;
             [~, a] = coa.filter.tetherInitialCovariance(tc.eta, sigma);
 
-            % Any draw must hold, so a fixed seed only makes failures repeatable.
-            stream = RandStream("mt19937ar", "Seed", 5);
+            stream = RandStream("mt19937ar", "Seed", tc.seed);
             error_state = a * randn(stream, 18, 1);
 
             tc.verifyEqual(error_state(4:6) - error_state(1:3), zeros(3, 1), ...
