@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- `tetherFilterDemo`'s corner plots print the runs' correlation in each upper
+  cell, with the mismatch (sample minus predicted) below it in parentheses. They
+  printed only the mismatch. The color still shows the mismatch.
 - `coa.sim.ScenarioConfig`'s default `ekf_iterations` is 20 (was 5). After a
   coast of about three hours or more some updates needed more than 5 iterations.
   Updates still stop as soon as they converge.

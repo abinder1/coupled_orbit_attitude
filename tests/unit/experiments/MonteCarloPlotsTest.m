@@ -154,6 +154,42 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             end
         end
 
+        function upperCellsShowCorrelationAndMismatch(tc)
+            % Each cell above the diagonal must print the sample correlation of its
+            % two errors and, in parentheses, that minus the predicted correlation.
+            stream = RandStream('mt19937ar', 'Seed', 1);
+            mixing = eye(18) + 0.5 * randn(stream, 18);
+            endpoint.reference_state = zeros(18, 1);
+            endpoint.reference_state([4, 14]) = 1;
+            endpoint.covariance = mixing * mixing';
+            endpoint.errors = randn(stream, 40, 18);
+            endpoint.label = 'only';
+            monte_carlo.endpoints = endpoint;
+            monte_carlo.run_count = 40;
+            config.length_scale = 2;
+            config.time_scale = 4;
+            options.corner_ellipse_sigma = 3;
+            options.plot_modes.relative_corner = "show";
+            relative = tetherFilterSupport.relativeStateDistribution(endpoint, config);
+            sample = corrcoef(relative.errors);
+            sigma = sqrt(diag(relative.covariance));
+            predicted = relative.covariance ./ (sigma * sigma');
+            upper = triu(true(6), 1);
+            expected = compose("%.2f (%+.2f)", sample(upper), ...
+                               sample(upper) - predicted(upper));
+            existing = watchFigures(tc);
+
+            tetherFilterSupport.plots.plotRelativeCorner(monte_carlo, config, options);
+            fig = newFigures(existing);
+
+            % Only the upper cells hold text of two lines.
+            shown = get(findall(fig, 'Type', 'text'), 'String');
+            shown = shown(cellfun(@(lines) iscell(lines) && numel(lines) == 2, shown));
+            shown = cellfun(@(lines) strjoin(string(lines), " "), shown);
+            shown = shown(endsWith(shown, ")") & startsWith(shown, ["-", "0", "1"]));
+            tc.verifyEqual(sort(shown), sort(expected));
+        end
+
     end
 end
 
