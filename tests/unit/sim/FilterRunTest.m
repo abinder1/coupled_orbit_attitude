@@ -47,8 +47,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             derivative = filterRhs(time, [state; covariance(:)], config, ...
                                    parameters, noise);
             frame = coa.frame.scales(time, parameters);
-            force = parameters.force;
-            mu = force.moon_gm / (force.earth_gm + force.moon_gm);
+            mu = coa.orbit.massRatioFromGm(parameters.force);
             payload = state([7:9, 16:18]);
             expected = coa.orbit.pulsatingCr3bp(payload, mu, frame.rate, ...
                                                 frame.rate_dot);
