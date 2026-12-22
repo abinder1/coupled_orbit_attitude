@@ -82,13 +82,14 @@ end
 function [rate, jacobian, density] = tetherDynamics(time, x, system)
     % Drift, Jacobian and process-noise density of the tethered system.
     reference = coa.sim.internal.initial.tetherReference(time, system.config);
-    tether_rhs = @() coa.tether.threeBodyRhs(time, x, system.eta, system.frame, ...
-                                             reference, system.free);
     if nargout > 1
-        [rate, jacobian] = tether_rhs();
+        [rate, jacobian] = coa.tether.threeBodyRhs(time, x, system.eta, ...
+                                                   system.frame, reference, ...
+                                                   system.free);
         density = coa.filter.processNoise(x, system.eta, system.noise);
     else
-        rate = tether_rhs();
+        rate = coa.tether.threeBodyRhs(time, x, system.eta, system.frame, ...
+                                       reference, system.free);
     end
 end
 
