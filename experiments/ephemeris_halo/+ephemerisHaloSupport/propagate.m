@@ -3,13 +3,13 @@
 function solution = propagate(time_span, state, epsilon, parameters, ode_options)
     % PROPAGATE Integrate the homotopy dynamics independently of the shooting code.
     %   solution = ephemerisHaloSupport.propagate(time_span, state, epsilon, ...
-    %       parameters, ode_options) integrates coa.shooting.homotopyDynamics
+    %       parameters, ode_options) integrates coa.shooting.homotopyRhs
     %   with ode113 from time_span(1) to time_span(2) in solver time units.
     %   state is the 6-by-1 pulsating state [rho; v] at time_span(1), epsilon the
     %   homotopy parameter, parameters the prepared scenario parameters, and
     %   ode_options an odeset struct. Returns the ode113 solution struct, for
     %   deval. Errors (coa.util.integrateToEnd) if the
     %   integration stops before time_span(2).
-    rhs = @(time, x) coa.shooting.homotopyDynamics(time, x, epsilon, parameters);
+    rhs = @(time, x) coa.shooting.homotopyRhs(time, x, epsilon, parameters);
     solution = coa.util.integrateToEnd(rhs, time_span, state, ode_options);
 end

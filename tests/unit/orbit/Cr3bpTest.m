@@ -5,7 +5,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) Cr3bpTest < matlab.unittest.Te
     % eq:pf-cr3bp-components, eq:pf-cr3bp-jacobian)
 
     properties (TestParameter)
-        mu = {coa.orbit.earthMoonMassRatio(), 0.3, 1e-6}
+        mu = {coa.orbit.jplMassRatio(), 0.3, 1e-6}
         state = {
                  [0.3; 0.2; 0.1; 0.01; -0.03; 0.04], ...
                  [-0.8; 0.5; -0.2; 0.1; 0.2; -0.3], ...

@@ -143,7 +143,7 @@ experiment folder.
 ```text
 toolbox/+coa/+orbit/correctHalo.m                  (new)
 toolbox/+coa/+frame/lunarApsides.m                 (new)
-toolbox/+coa/+shooting/homotopyDynamics.m
+toolbox/+coa/+shooting/homotopyRhs.m
 toolbox/+coa/+shooting/propagateSegment.m
 toolbox/+coa/+shooting/discretizeReference.m
 toolbox/+coa/+shooting/packVariables.m
@@ -209,7 +209,7 @@ unless stated. Each function's help ends with
 
 - The second output is the analytic 6-by-6 state Jacobian at fixed `time`, in
   the call's units; it is computed only when requested.
-- `coa.shooting.homotopyDynamics` implements `eq:hh-ephemeris-jacobian`.
+- `coa.shooting.homotopyRhs` implements `eq:hh-ephemeris-jacobian`.
 - **Test** in `tests/unit/orbit/EphemerisPulsatingAccelerationTest.m`, extended:
   - On `testInputs.circularEphemerisInputs`, it equals the
     `coa.orbit.pulsatingCr3bp` acceleration Jacobian to 1e-12. Independent
@@ -229,23 +229,23 @@ unless stated. Each function's help ends with
   ephemeris in a handle fixture, built inline in the test, gives the known apsis
   times to 1e-8.
 
-### 5.4 `coa.shooting.homotopyDynamics`
+### 5.4 `coa.shooting.homotopyRhs`
 
 ```text
-[derivative, jacobian, d_depsilon] = coa.shooting.homotopyDynamics(time, state, epsilon, parameters)
+[derivative, jacobian, d_depsilon] = coa.shooting.homotopyRhs(time, state, epsilon, parameters)
 ```
 
 - `frame = coa.frame.scales(time, parameters)` supplies n̄, n̄_τ and μ, exactly
-  as in `coa.sim.internal.estimate.filterDerivative`. f_C = \[v;
-  pulsatingCr3bp(state, mu, frame.rate, frame.rate_dot)\], and f_P =
+  as in `coa.sim.internal.estimate.filterRhs`. f_C = \[v; pulsatingCr3bp(state,
+  mu, frame.rate, frame.rate_dot)\], and f_P =
   `emframe.dynamics.pulsatingRotating(time, state, parameters)`.
 - `jacobian` (6×6) is computed when `nargout > 1`; `d_depsilon` = f_P − f_C is
   returned when `nargout > 2`.
 - Requires 0 ≤ ε ≤ 1, except that `pseudoArclength` may evaluate slightly past
   1\. Validate `epsilon` as real and finite only.
 - Implements `eq:hh-dynamics`, `eq:hh-jacobian`.
-- **Test** `tests/unit/shooting/HomotopyDynamicsTest.m`:
-  - ε = 0 equals `filterDerivative`'s free-body model and ε = 1 equals
+- **Test** `tests/unit/shooting/HomotopyRhsTest.m`:
+  - ε = 0 equals `filterRhs`'s free-body model and ε = 1 equals
     `pulsatingRotating`.
   - `d_depsilon` = f_P − f_C, and the Jacobian matches central differences.
   - On the circular fixture f_C = f_P.
@@ -472,7 +472,7 @@ result = coa.shooting.continueHomotopy(patches, parameters, Name=Value)
 - The folder already holds the halo correction, apsides, segment,
   reference-continuity, circular-continuation and scalar-fold demos, and
   `+ephemerisHaloSupport/propagate.m`, which integrates
-  `coa.shooting.homotopyDynamics` with `ode113` and errors on early stops.
+  `coa.shooting.homotopyRhs` with `ode113` and errors on early stops.
 - `+ephemerisHaloSupport/homotopyOptions.m`: modeled on
   `tetherFilterSupport.demoOptions`, it returns a struct with:
   - `config_path` (reuse the shared `config/ephemeris-truth-config.json`, from
@@ -522,7 +522,7 @@ One commit per step, each with its tests; stop at each gate.
 | 1    | LaTeX section, nomenclature subsection, `main.tex` input                                                                                                                                                                                                                                  | `latexmk -pdf main.tex` builds; user reviews the math                                                                                                                         |
 | 2    | `testInputs.circularEphemerisInputs` + analytic emframe Jacobian                                                                                                                                                                                                                          | 5.2 tests pass                                                                                                                                                                |
 | 3    | `correctHalo`                                                                                                                                                                                                                                                                             | 5.1 tests pass                                                                                                                                                                |
-| 4    | `homotopyDynamics` + `propagateSegment`                                                                                                                                                                                                                                                   | 5.4, 5.5 tests pass. **Benchmark one 1.4-day segment on real DE440 at ε = 1 and report seconds.** If it takes more than about 30 s, stop and ask (go to Step 13 or `parfor`). |
+| 4    | `homotopyRhs` + `propagateSegment`                                                                                                                                                                                                                                                        | 5.4, 5.5 tests pass. **Benchmark one 1.4-day segment on real DE440 at ε = 1 and report seconds.** If it takes more than about 30 s, stop and ask (go to Step 13 or `parfor`). |
 | 5    | `discretizeReference`, pack/unpack, `continuityConstraints`                                                                                                                                                                                                                               | 5.6–5.8 tests pass                                                                                                                                                            |
 | 6    | `kktResidual`, `newtonCorrect`                                                                                                                                                                                                                                                            | 5.9, 5.10 tests pass                                                                                                                                                          |
 | 7    | `pseudoArclength`                                                                                                                                                                                                                                                                         | The fold toy is traversed                                                                                                                                                     |

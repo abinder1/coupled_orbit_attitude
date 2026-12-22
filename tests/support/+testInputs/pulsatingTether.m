@@ -3,7 +3,7 @@
 function inputs = pulsatingTether()
     % PULSATINGTETHER Pulsating-frame tether model inputs.
     %   inputs = testInputs.pulsatingTether() returns the nondimensional
-    %   inputs the coa.tether and coa.filter.propagate tests share, a struct
+    %   inputs the coa.tether and coa.filter.stateCovarianceRhs tests share, a struct
     %   with fields:
     %     state     - 18x1 pulsating state [r1; r2; r3; v1; v2; v3]
     %     eta       - mass fraction of body 2 in the tethered pair
@@ -22,7 +22,7 @@ function inputs = pulsatingTether()
     inputs.reference = struct('length', 0.31, 'rate', -0.025, ...
                               'acceleration', 0.017, ...
                               'stiffness', 2.4, 'damping', 1.3);
-    inputs.mu = coa.orbit.earthMoonMassRatio();
+    inputs.mu = coa.orbit.jplMassRatio();
     inputs.free = @(~, x) coa.orbit.cr3bp(x, inputs.mu);
     inputs.noise = struct('tension_psd', 1e-6, 'transverse_psd', 1e-8, ...
                           'body_3_acceleration_psd', 1e-8, ...

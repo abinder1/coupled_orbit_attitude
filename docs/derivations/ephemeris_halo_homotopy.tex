@@ -40,7 +40,7 @@ $a_{\lambda,\mathrm C}$ is the CR3BP acceleration in Kepler time from
 The physical continuation runs from $\epsilon=0$ to $\epsilon=1$; the linear
 model is also evaluated just beyond an endpoint when forming a continuation
 predictor or corrector.
-% IMPL: toolbox/+coa/+shooting/homotopyDynamics.m
+% IMPL: toolbox/+coa/+shooting/homotopyRhs.m
 
 The state Jacobian is the same homotopy of the endpoint Jacobians:
 \begin{equation}\label{eq:hh-jacobian}
@@ -59,7 +59,7 @@ where
 \end{equation*}
 The CR3BP blocks follow from \eqref{eq:pf-cr3bp-jacobian} and
 \eqref{eq:pf-pulsating-cr3bp}.
-% IMPL: toolbox/+coa/+shooting/homotopyDynamics.m
+% IMPL: toolbox/+coa/+shooting/homotopyRhs.m
 
 For the ephemeris model, write $f_{\mathrm P}=[v;a_{\mathrm P}]$. Its
 state Jacobian is evaluated analytically at fixed $\tau$ by
@@ -75,7 +75,7 @@ state Jacobian is evaluated analytically at fixed $\tau$ by
 The emframe pulsating rotating frame primer gives its gravity, transport,
 and velocity-dependent forcing terms in equations \texttt{eq:stm-jacobian},
 \texttt{eq:gravity-gradient}, and \texttt{eq:stm-forcing}.
-% IMPL: toolbox/+coa/+shooting/homotopyDynamics.m
+% IMPL: toolbox/+coa/+shooting/homotopyRhs.m
 
 On a segment starting at $(\tau_i,x_i)$ with duration $\Delta\tau_i$, the
 state transition matrix and the sensitivity to $\epsilon$ satisfy

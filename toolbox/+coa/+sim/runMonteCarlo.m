@@ -11,8 +11,8 @@ function monte_carlo = runMonteCarlo(stream, scenario, initial, filter_run, ...
     % trials (default 100) and sets the two-sided ANEES bounds at confidence
     % p (default 0.95). initial holds the state, covariance and factor
     % returned by coa.sim.makeInitialEstimate.
-    % filter_run is the coa.sim.runFilter reference run; its updates fix the
-    % measurement size and supply the plotted reference covariances.
+    % filter_run is the coa.sim.runFilter reference run; its updates supply
+    % the plotted reference covariances.
     % Measurement noise and initial errors come from stream, a RandStream;
     % the global stream is never touched.
     arguments
@@ -31,8 +31,7 @@ function monte_carlo = runMonteCarlo(stream, scenario, initial, filter_run, ...
     blocks = coa.sim.internal.report.neesBlocks();
     updates = filter_run.updates;
     run_count = options.run_count;
-    trials = runTrials(stream, scenario, initial, config, parameters, ...
-                       run_count, numel(updates(1).innovation));
+    trials = runTrials(stream, scenario, initial, config, parameters, run_count);
     errors = trials.errors;
 
     % Every analysis derives from these stored arrays and reference-run
@@ -72,8 +71,7 @@ function monte_carlo = runMonteCarlo(stream, scenario, initial, filter_run, ...
                                        options.nees_confidence);
 end
 
-function trials = runTrials(stream, scenario, initial, config, parameters, ...
-                            run_count, measurement_count)
+function trials = runTrials(stream, scenario, initial, config, parameters, run_count)
     % RUNTRIALS Run the filter run_count times from fresh initial samples.
     %   Initial errors and measurement noise come from stream.
     %   trials holds errors [run, update, state] (truth - estimate),
@@ -81,10 +79,11 @@ function trials = runTrials(stream, scenario, initial, config, parameters, ...
     %   covariances [state, state, update, run] and final_errors
     %   [run, state], the prediction-only error at the end in fixed-scale
     %   rotating units. Progress is printed at each further 10% of the runs.
-    %| pragma Justify(metric, "parameters", "random stream input");
     import coa.sim.internal.estimate.filterPass
     step_count = numel(config.measurement_times);
     state_length = coa.util.stateLength();
+    sensor_groups = coa.meas.groups(config.measurement_sensors);
+    measurement_count = numel([sensor_groups.rows]);
     trials.errors = zeros(run_count, step_count, state_length);
     trials.innovations = zeros(run_count, step_count, measurement_count);
     trials.residuals = zeros(size(trials.innovations));

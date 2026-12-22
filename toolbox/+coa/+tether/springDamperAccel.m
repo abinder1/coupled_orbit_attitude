@@ -64,16 +64,16 @@ function [a, da_dp, da_dv, tension] = springDamperAccel(t, x1, x2, eta, ...
     %| pragma Justify(metric, "parameters", "scalar length law");
 
     % A fixed frame (separation 1, rate 0, acceleration 0) reduces the
-    % pulsating-coordinate coa.tether.correction to this model exactly.
+    % pulsating-coordinate coa.tether.pulsatingTetherAccel to this model exactly.
     frame = struct('separation', 1, 'separation_rate', 0, 'separation_accel', 0);
     reference = coa.tether.linearReference(t, initial_length, length_dot, ...
                                            stiffness, damping);
 
     % Forward only the requested outputs, so callbacks without Jacobians work.
     if nargout > 1
-        [a, da_dp, da_dv, tension] = coa.tether.correction(t, x1, x2, eta, frame, ...
-                                                           reference, accel_fn);
+        [a, da_dp, da_dv, tension] = ...
+            coa.tether.pulsatingTetherAccel(t, x1, x2, eta, frame, reference, accel_fn);
     else
-        a = coa.tether.correction(t, x1, x2, eta, frame, reference, accel_fn);
+        a = coa.tether.pulsatingTetherAccel(t, x1, x2, eta, frame, reference, accel_fn);
     end
 end

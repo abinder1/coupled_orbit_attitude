@@ -6,6 +6,31 @@
   function could not see the script's import of `tetherFilterSupport.toMinutes`
   and now calls it by its full name. `TetherAccelerationComparisonTest` runs the
   whole script on a synthetic ephemeris.
+- **Breaking:** names that say what each function returns (an ODE right-hand
+  side ends in `Rhs`), one error sign, and a named `radialTarget` interface.
+  Results are unchanged except for that sign.
+  - `coa.filter.propagate` -> `coa.filter.stateCovarianceRhs`
+  - `coa.tether.correction` -> `coa.tether.pulsatingTetherAccel`; its input
+    checks raise `MATLAB:pulsatingTetherAccel:` ids (was `MATLAB:correction:`)
+  - `coa.meas.pulsatingMeasurementModels` -> `coa.meas.pulsatingModels`
+  - `coa.shooting.homotopyDynamics` -> `coa.shooting.homotopyRhs`
+  - internal `coa.sim.internal` helpers: `filterDerivative` -> `filterRhs`,
+    `truthDerivative` -> `truthRhs`, `truthDynamicsFunction` ->
+    `truthRhsFunction`
+  - `coa.orbit.massRatio(force)` -> `coa.orbit.massRatioFromGm(force)`, and
+    `coa.orbit.earthMoonMassRatio()` -> `coa.orbit.jplMassRatio()`
+  - every estimation error is truth minus estimate: `position_error` and
+    `velocity_error` in `coa.sim.runFilter`'s history were estimate minus truth
+    and change sign (Monte Carlo errors already had this sign). A new
+    `FilterRunTest` test fails if either flips
+  - `coa.tether.radialTarget(relative, frame, reference)` takes the frame and
+    reference structs `coa.tether.pulsatingTetherAccel` takes, in place of seven
+    scalars, and returns one struct (`desired_accel`, `tether_length`,
+    `tether_rate`, `pulsating_length`, `pulsating_rate`, `direction`) in place
+    of six outputs. Its struct fields must be doubles (scalars of other numeric
+    types used to be converted), and a nonscalar or empty one raises
+    `mustBeScalarOrEmpty` or `mustBeNonempty`, not the arguments block's size
+    error
 - Tests that gave both `RelTol` and `AbsTol` (which passes when either holds)
   use `RelTol` alone for nonzero values, and covariance, gain and Jacobian-block
   checks scale `AbsTol` by the matrix's norm: `FilterRunTest`'s 1e-14 on

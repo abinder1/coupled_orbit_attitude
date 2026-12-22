@@ -6,7 +6,7 @@ function history = appendPredictionHistory(history, time, packed, truth, config,
     %   history = coa.sim.internal.report.appendPredictionHistory(history, time, ...
     %       packed, truth, config, parameters)
     % packed is 342xN [x; P(:)] pulsating and truth is 18xN pulsating, at the
-    % 1xN nondimensional times. Errors (estimate - truth) are signed
+    % 1xN nondimensional times. Errors (truth - estimate) are signed
     % Cartesian components in km and m/s; sigmas are componentwise, in the
     % same units. Both are mapped to fixed-scale rotating coordinates first.
     %   Implements eq:pf-dimensional-reporting (docs/derivations/pulsating_filter.tex).
@@ -25,7 +25,7 @@ function history = appendPredictionHistory(history, time, packed, truth, config,
     for k = 1:numel(time)
         J = reportingJacobian(time(k), parameters);
         [state, covariance] = coa.filter.unpackStateCovariance(packed(:, k));
-        state_error(:, k) = J * (state - truth(:, k));
+        state_error(:, k) = J * (truth(:, k) - state);
         variance(:, k) = diag(J * covariance * J');
     end
 

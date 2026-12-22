@@ -22,7 +22,7 @@ function comparison = compareAccelerations(config, parameters, time, truth)
 
     ephemeris_free = zeros(3, 3, sample_count);
     cr3bp_free = zeros(3, 3, sample_count);
-    mu = coa.orbit.massRatio(parameters.force);
+    mu = coa.orbit.massRatioFromGm(parameters.force);
     kepler_rate = zeros(1, sample_count);
     to_pulsating = @emframe.orbit.rotatingToPulsating;
     to_rotating_accel = @emframe.orbit.pulsatingToRotatingAcceleration;

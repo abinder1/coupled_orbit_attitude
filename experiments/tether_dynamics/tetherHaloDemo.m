@@ -51,7 +51,7 @@ ode_opts = odeset('AbsTol', 1e-10, 'RelTol', 1e-10);
 config = coa.sim.ScenarioConfig();
 L_star = config.length_scale;       % Length unit [km]
 T_star = config.time_scale;         % Time unit [s]
-mu = coa.orbit.earthMoonMassRatio();  % Moon's mass fraction
+mu = coa.orbit.jplMassRatio();  % Moon's mass fraction
 
 % Tether parameterization
 L = config.tether_length_km;        % Initial tether length [km]

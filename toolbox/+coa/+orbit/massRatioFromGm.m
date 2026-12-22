@@ -1,8 +1,8 @@
 % Copyright (c) 2026 Andrew Binder
 
-function mu = massRatio(force)
-    % MASSRATIO Earth-Moon CR3BP mass ratio from the two gravitational parameters.
-    %   mu = coa.orbit.massRatio(force) returns GM_Moon / (GM_Earth + GM_Moon)
+function mu = massRatioFromGm(force)
+    % MASSRATIOFROMGM Earth-Moon CR3BP mass ratio from the two gravitational parameters.
+    %   mu = coa.orbit.massRatioFromGm(force) returns GM_Moon / (GM_Earth + GM_Moon)
     %   from force.earth_gm and force.moon_gm, in any one unit (the
     %   emframe.makeForceModel fields, or coa.sim.loadEphemeris's
     %   parameters.force). mu is dimensionless.

@@ -51,7 +51,7 @@ function segment = propagateSegment(start_time, duration, state_0, epsilon, ...
     stm = reshape(final(7:42), 6, 6);
 
     state_rhs = @(time, state) ...
-        coa.shooting.homotopyDynamics(time, state, epsilon, parameters);
+        coa.shooting.homotopyRhs(time, state, epsilon, parameters);
     final_rhs = state_rhs(start_time + duration, final_state);
     initial_rhs = state_rhs(start_time, state_0);
     segment = struct('final_state', final_state, ...
@@ -70,7 +70,7 @@ function derivative = augmentedDerivative(time, augmented, epsilon, parameters)
     stm = reshape(augmented(7:42), 6, 6);
     sensitivity = augmented(43:48);
     [flow, jacobian, d_depsilon] = ...
-        coa.shooting.homotopyDynamics(time, state, epsilon, parameters);
+        coa.shooting.homotopyRhs(time, state, epsilon, parameters);
     derivative = [flow; reshape(jacobian * stm, [], 1); ...
                   jacobian * sensitivity + d_depsilon];
 end

@@ -12,9 +12,9 @@ function scenario = propagateScenario(initial_state, config, parameters)
         parameters (1, 1) struct
     end
     import coa.sim.internal.truth.propagateTruth
-    import coa.sim.internal.truth.truthDynamicsFunction
+    import coa.sim.internal.truth.truthRhsFunction
 
-    rhs = truthDynamicsFunction(config, parameters);
+    rhs = truthRhsFunction(config, parameters);
     scenario.truth_solution = propagateTruth(initial_state, ...
                                              config.duration, rhs);
 end

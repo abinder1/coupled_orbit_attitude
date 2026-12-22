@@ -1,8 +1,8 @@
 % Copyright (c) 2026 Andrew Binder
 
 classdef (SharedTestFixtures = {TestPathFixture}) ...
-        PropagateTest < matlab.unittest.TestCase
-    % Tests for coa.filter.propagate and coa.filter.processNoise
+        StateCovarianceRhsTest < matlab.unittest.TestCase
+    % Tests for coa.filter.stateCovarianceRhs and coa.filter.processNoise
     % (eq:pf-covariance-propagation, eq:pf-covariance-propagation-physical,
     % eq:pf-noise-tether-inputs, eq:pf-noise-common-inputs,
     % eq:pf-fixed-scale-diffusion, eq:pf-noise-psd)
@@ -53,9 +53,9 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
                                  'process_noise', in.noise);
             fixed = reference_fn(0.3, [rotating; P(:)], fixed_model);
             fixed_noise = reshape(fixed(19:end), 18, 18);
-            propagate = @coa.filter.propagate;
-            pulsating = propagate(0.3, [in.state; P(:)], in.eta, in.frame, ...
-                                  in.reference, in.free, in.noise);
+            rhs = @coa.filter.stateCovarianceRhs;
+            pulsating = rhs(0.3, [in.state; P(:)], in.eta, in.frame, ...
+                            in.reference, in.free, in.noise);
             actual = reshape(pulsating(19:end), 18, 18);
 
             tc.verifyEqual(J * actual * J', fixed_noise, 'AbsTol', 1e-12);
@@ -72,7 +72,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             in = testInputs.pulsatingTether();
             A = reshape(sin(1:324), 18, 18);
             P = A * A';
-            rhs = @coa.filter.propagate;
+            rhs = @coa.filter.stateCovarianceRhs;
             derivative = rhs(0.3, [in.state; P(:)], in.eta, in.frame, ...
                              in.reference, in.free, in.noise);
             [~, F] = coa.tether.threeBodyRhs(0.3, in.state, in.eta, ...
@@ -87,10 +87,10 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         end
 
         function circularMatchedModelPropagationAndUpdate(tc)
-            % On a circular frame (unit separation, no rates), coa.filter.propagate
-            % with a growing reference length must reproduce the fixed-scale
-            % reference propagation; an update with a direct measurement of that
-            % truth then shrinks the covariance.
+            % On a circular frame (unit separation, no rates),
+            % coa.filter.stateCovarianceRhs with a growing reference length must
+            % reproduce the fixed-scale reference propagation; an update with a direct
+            % measurement of that truth then shrinks the covariance.
             in = testInputs.pulsatingTether();
             in.frame = struct('separation', 1, 'separation_rate', 0, ...
                               'separation_accel', 0);
@@ -129,7 +129,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             in = testInputs.pulsatingTether();
             P = eye(18);
             in.noise.common_acceleration_psd = -1;
-            rhs = @coa.filter.propagate;
+            rhs = @coa.filter.stateCovarianceRhs;
 
             tc.verifyError(@() rhs(0, [in.state; P(:)], in.eta, in.frame, ...
                                    in.reference, in.free, in.noise), ...
@@ -152,12 +152,12 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
 end
 
 function derivative = matchedRhs(time, packed, model)
-    % coa.filter.propagate with the reference length advanced in time, matching the
-    % truth model. model is a testInputs.pulsatingTether struct, whose eta, frame,
-    % reference, free and noise fields are propagate's inputs.
+    % coa.filter.stateCovarianceRhs with the reference length advanced in time,
+    % matching the truth model. model is a testInputs.pulsatingTether struct, whose
+    % eta, frame, reference, free and noise fields are stateCovarianceRhs's inputs.
     reference = model.reference;
     reference.length = reference.length + time * reference.rate;
-    rhs = @coa.filter.propagate;
+    rhs = @coa.filter.stateCovarianceRhs;
     derivative = rhs(time, packed, model.eta, model.frame, reference, model.free, ...
                      model.noise);
 end

@@ -31,7 +31,7 @@ function update = measurementUpdate(stream, packed_prior, truth_state, sensing, 
     % The sensors see fixed-scale rotating coordinates, through J.
     sensors = config.measurement_sensors;
     J = reportingJacobian(time, parameters);
-    adapter = @coa.meas.pulsatingMeasurementModels;
+    adapter = @coa.meas.pulsatingModels;
     model = @(state) adapter(state, J, sensors, sensing.covariances);
 
     [observation, noise_chol] = ...

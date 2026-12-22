@@ -94,7 +94,7 @@ function [halo, period, start_time, parameters] = correctedRevolution(config_pat
     config = coa.sim.ScenarioConfig('ephemeris_start_et', origin, ...
                                     'duration_s', window_seconds);
     parameters = coa.sim.loadEphemeris(config, string(config_path));
-    mu = coa.orbit.massRatio(parameters.force);
+    mu = coa.orbit.massRatioFromGm(parameters.force);
     [halo, period] = coa.orbit.correctHalo(config.halo_state, period_guess, mu);
 
     start_time = margin / config.time_scale;

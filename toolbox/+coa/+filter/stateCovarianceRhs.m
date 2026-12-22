@@ -1,11 +1,11 @@
 % Copyright (c) 2026 Andrew Binder
 
 function derivative = ...
-        propagate(time, packed, eta, frame, ...
-                  reference, accel_fn, process_noise)
-    % PROPAGATE Propagate pulsating state and covariance.
-    %   derivative = coa.filter.propagate(time, packed, eta, frame, ...
-    %       reference, accel_fn, process_noise)
+        stateCovarianceRhs(time, packed, eta, frame, ...
+                           reference, accel_fn, process_noise)
+    % STATECOVARIANCERHS ODE right-hand side of the pulsating state and covariance.
+    %   derivative = coa.filter.stateCovarianceRhs(time, packed, eta, ...
+    %       frame, reference, accel_fn, process_noise)
     % packed is [state; P(:)] and frame uses fixed-scaled solver units.
     % eta, frame, reference and accel_fn are as in coa.tether.threeBodyRhs.
     % derivative is [state_dot; P_dot(:)], the 342x1 rate of packed.

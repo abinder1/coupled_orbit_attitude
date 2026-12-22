@@ -1,8 +1,8 @@
 % Copyright (c) 2026 Andrew Binder
 
-function derivative = truthDerivative(time, state, config, parameters)
-    % TRUTHDERIVATIVE Ephemeris tether truth derivative in pulsating coordinates.
-    %   derivative = coa.sim.internal.truth.truthDerivative(time, state, config, ...
+function derivative = truthRhs(time, state, config, parameters)
+    % TRUTHRHS Ephemeris tether truth rate in pulsating coordinates.
+    %   derivative = coa.sim.internal.truth.truthRhs(time, state, config, ...
     %       parameters)
     % Same tether model as the filter, but each body feels the full DE440
     % ephemeris gravity instead of the CR3BP. state is the 18x1 pulsating

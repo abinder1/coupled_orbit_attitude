@@ -25,7 +25,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             % A CR3BP position Jacobian scaled by 1 + 1e-6 must fall outside the
             % tolerance, and the exact one inside it.
             state = [0.3; 0.2; 0.1; 0.01; -0.03; 0.04];
-            mu = coa.orbit.earthMoonMassRatio();
+            mu = coa.orbit.jplMassRatio();
             [~, da_dp] = coa.orbit.cr3bp(state, mu);
             accel = @(r) coa.orbit.cr3bp([r; state(4:6)], mu);
 

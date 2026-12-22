@@ -8,8 +8,9 @@ function filter_run = runFilter(stream, scenario, initial_state, ...
     % records the prediction history at n evenly spaced times per update
     % interval (default 31), endpoints included. parameters is
     % coa.sim.loadEphemeris output.
-    % filter_run has fields history (errors and 1-sigma bounds in km and m/s,
-    % see coa.sim.internal.report.appendPredictionHistory), updates (per-update
+    % filter_run has fields history (errors, truth - estimate, and 1-sigma
+    % bounds in km and m/s, see
+    % coa.sim.internal.report.appendPredictionHistory), updates (per-update
     % results in fixed-scale rotating coordinates), and final_state and
     % final_covariance at the end of the scenario, also rotating. The
     % measurement noise comes from stream, a RandStream.

@@ -165,7 +165,7 @@ function [x1, x2, fn] = jacobianInputs()
     % States and a CR3BP callback for the Jacobian checks.
     x1 = testInputs.cislunarState();
     x2 = [0.67; 0.04; 0.17; 0.03; 0.2; 0.02];
-    fn = @(~, x) coa.orbit.cr3bp(x, coa.orbit.earthMoonMassRatio());
+    fn = @(~, x) coa.orbit.cr3bp(x, coa.orbit.jplMassRatio());
 end
 
 function [da_dp, da_dv, tolerance] = finiteDifferenceJacobians(x1, x2, args)

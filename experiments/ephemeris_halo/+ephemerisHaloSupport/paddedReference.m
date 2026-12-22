@@ -89,7 +89,7 @@ end
 function derivative = referenceDerivative(time, state, parameters)
     % Epsilon-zero dynamics augmented with Kepler time, whose rate is the frame rate.
     frame = coa.frame.scales(time, parameters);
-    derivative = [coa.shooting.homotopyDynamics(time, state(1:6), 0, parameters); ...
+    derivative = [coa.shooting.homotopyRhs(time, state(1:6), 0, parameters); ...
                   frame.rate];
 end
 

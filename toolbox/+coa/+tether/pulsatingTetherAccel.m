@@ -1,10 +1,10 @@
 % Copyright (c) 2026 Andrew Binder
 
 function [acceleration, da_dp, da_du, tension] = ...
-        correction(time, state_1, state_2, eta, frame, reference, accel_fn)
-    % CORRECTION Apply a central tether in pulsating coordinates.
-    %   [a, da_dp, da_du, tension] = coa.tether.correction(time, state_1, ...
-    %       state_2, eta, frame, reference, accel_fn)
+        pulsatingTetherAccel(time, state_1, state_2, eta, frame, reference, accel_fn)
+    % PULSATINGTETHERACCEL Accelerations of a tethered pair in pulsating coordinates.
+    %   [a, da_dp, da_du, tension] = coa.tether.pulsatingTetherAccel(time, ...
+    %       state_1, state_2, eta, frame, reference, accel_fn)
     % States are [rho; v], where v = d(rho)/dt. eta is m2 / (m1 + m2); body 1
     % takes the fraction eta of the correction and body 2 the rest, so the
     % mass-weighted acceleration is unchanged. The callback
@@ -50,11 +50,12 @@ function [acceleration, da_dp, da_du, tension] = ...
     % Desired dimensional length acceleration, converted to the pulsating
     % length: L * ell_ddot = desired - L_ddot * ell - 2 L_dot ell_dot.
     relative = state_2 - state_1;
-    target = @coa.tether.radialTarget;
-    [desired, ~, ~, ell, direction, ell_rate] = ...
-        target(relative, L, L_dot, reference.length, reference.rate, ...
-               reference.acceleration, reference.stiffness, reference.damping);
-    desired_pulsating = (desired - L_ddot * ell - 2 * L_dot * ell_rate) / L;
+    target = coa.tether.radialTarget(relative, frame, reference);
+    direction = target.direction;
+    ell = target.pulsating_length;
+    ell_rate = target.pulsating_rate;
+    desired_pulsating = (target.desired_accel - L_ddot * ell - ...
+                         2 * L_dot * ell_rate) / L;
 
     % Centripetal part of ell_ddot: (|w|^2 - ell_dot^2) / ell.
     w = relative(4:6);

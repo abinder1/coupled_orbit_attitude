@@ -1,11 +1,12 @@
 % Copyright (c) 2026 Andrew Binder
 
 classdef (SharedTestFixtures = {TestPathFixture}) ...
-        CorrectionTest < matlab.unittest.TestCase
-    % Tests for coa.tether.correction (eq:pf-tether-geometry, eq:pf-radial-identity,
-    % eq:pf-pulsating-radial-target, eq:pf-tension, eq:pf-corrected-accelerations,
-    % eq:pf-rate-partials, eq:pf-curvature-partials, eq:pf-effective-gains,
-    % eq:pf-target-partials, eq:pf-tension-geometry-partials, eq:pf-tension-partials,
+        PulsatingTetherAccelTest < matlab.unittest.TestCase
+    % Tests for coa.tether.pulsatingTetherAccel (eq:pf-tether-geometry,
+    % eq:pf-radial-identity, eq:pf-pulsating-radial-target, eq:pf-tension,
+    % eq:pf-corrected-accelerations, eq:pf-rate-partials, eq:pf-curvature-partials,
+    % eq:pf-effective-gains, eq:pf-target-partials,
+    % eq:pf-tension-geometry-partials, eq:pf-tension-partials,
     % eq:pf-correction-partials, eq:pf-endpoint-jacobians)
     methods (Test)
 
@@ -16,7 +17,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             in = testInputs.pulsatingTether();
             x1 = in.state(coa.util.bodyRows(1));
             x2 = in.state(coa.util.bodyRows(2));
-            tether = @coa.tether.correction;
+            tether = @coa.tether.pulsatingTetherAccel;
             to_state = @emframe.orbit.pulsatingToRotating;
             to_accel = @emframe.orbit.pulsatingToRotatingAcceleration;
             acceleration = tether(0.3, x1, x2, in.eta, in.frame, in.reference, ...
@@ -53,7 +54,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             in.reference.acceleration = 0;
             x1 = in.state(coa.util.bodyRows(1));
             x2 = in.state(coa.util.bodyRows(2));
-            tether = @coa.tether.correction;
+            tether = @coa.tether.pulsatingTetherAccel;
             to_state = @emframe.orbit.pulsatingToRotating;
             to_accel = @emframe.orbit.pulsatingToRotatingAcceleration;
             acceleration = tether(0.3, x1, x2, in.eta, in.frame, in.reference, ...
@@ -82,7 +83,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             in = testInputs.pulsatingTether();
             x1 = in.state(coa.util.bodyRows(1));
             x2 = in.state(coa.util.bodyRows(2));
-            tether = @coa.tether.correction;
+            tether = @coa.tether.pulsatingTetherAccel;
             packed = [x1(1:3); x2(1:3); x1(4:6); x2(4:6)];
 
             for case_index = 1:2
@@ -108,7 +109,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             in = testInputs.pulsatingTether();
             x1 = in.state(coa.util.bodyRows(1));
             x2 = in.state(coa.util.bodyRows(2));
-            tether = @coa.tether.correction;
+            tether = @coa.tether.pulsatingTetherAccel;
             [scaled, scaled_dp, scaled_du, scaled_tension] = ...
                 tether(0, x1, x2, in.eta, in.frame, in.reference, in.free);
             config = coa.sim.ScenarioConfig();
@@ -145,7 +146,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             % Zero free acceleration from a one-output callback: a tether longer than
             % its reference pulls body 1 toward body 2, and a shorter one pushes it
             % away.
-            tether = @coa.tether.correction;
+            tether = @coa.tether.pulsatingTetherAccel;
             frame = struct('separation', 1, 'separation_rate', 0, ...
                            'separation_accel', 0);
             reference = struct('length', 0.5, 'rate', 0, 'acceleration', 0, ...
@@ -161,9 +162,9 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         end
 
         function threeBodyRhsStacksVelocitiesAndKeepsPayloadFree(tc)
-            % The derivative must be [velocities; coa.tether.correction for bodies 1 and
-            % 2; free acceleration of body 3], and moving body 3 must leave the pair's
-            % rows exactly unchanged.
+            % The derivative must be [velocities; coa.tether.pulsatingTetherAccel for
+            % bodies 1 and 2; free acceleration of body 3], and moving body 3 must leave
+            % the pair's rows exactly unchanged.
             in = testInputs.pulsatingTether();
             state = in.state;
             x1 = state(coa.util.bodyRows(1));
@@ -171,8 +172,8 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             x3 = state(coa.util.bodyRows(3));
             rhs = @coa.tether.threeBodyRhs;
             actual = rhs(0.3, state, in.eta, in.frame, in.reference, in.free);
-            tether = coa.tether.correction(0.3, x1, x2, in.eta, ...
-                                           in.frame, in.reference, in.free);
+            tether = coa.tether.pulsatingTetherAccel(0.3, x1, x2, in.eta, ...
+                                                     in.frame, in.reference, in.free);
             expected = [state(10:18); tether; in.free(0.3, x3)];
 
             tc.verifyEqual(actual, expected, 'AbsTol', 1e-14);
@@ -187,7 +188,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             % NaN frame acceleration the expectedFinite validator error.
             in = testInputs.pulsatingTether();
             x1 = in.state(coa.util.bodyRows(1));
-            tether = @coa.tether.correction;
+            tether = @coa.tether.pulsatingTetherAccel;
             identifier = ...
                 'coa:tether:radialTarget:Coincident';
             tc.verifyError(@() tether(0, x1, x1, in.eta, in.frame, in.reference, ...
@@ -197,7 +198,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
 
             tc.verifyError(@() tether(0, x1, x2, in.eta, in.frame, in.reference, ...
                                       in.free), ...
-                           'MATLAB:correction:expectedFinite');
+                           'MATLAB:pulsatingTetherAccel:expectedFinite');
         end
 
     end
@@ -208,7 +209,7 @@ function acceleration = packedAcceleration(packed, model)
     % model is a testInputs.pulsatingTether struct (eta, frame, reference, free).
     state_1 = [packed(1:3); packed(7:9)];
     state_2 = [packed(4:6); packed(10:12)];
-    tether = @coa.tether.correction;
+    tether = @coa.tether.pulsatingTetherAccel;
     acceleration = tether(0.3, state_1, state_2, model.eta, model.frame, ...
                           model.reference, model.free);
 end
