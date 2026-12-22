@@ -2,8 +2,8 @@
 
 classdef (SharedTestFixtures = {TestPathFixture}) ...
         RunMonteCarloTest < matlab.unittest.TestCase
-    % Tests for coa.sim.runMonteCarlo's array shapes
-    % (eq:pf-anees); FilterRunTest covers its errors.
+    % Tests for coa.sim.runMonteCarlo's array shapes and convergence flags
+    % (eq:pf-anees, eq:pf-iekf-stop); FilterRunTest covers its errors.
     methods (Test, TestTags = {'Slow'})
         % Slow: skipped by the quick command for normal commits (CLAUDE.md).
 
@@ -16,6 +16,18 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             result = runTwoTrials(config, parameters, scenario, initial);
 
             tc.verifyEqual(result.anees, reshape(mean(result.nees, 1), 1, []));
+        end
+
+        function keepsEveryUpdatesConvergenceFlag(tc)
+            % These nearly linear updates settle on the second iteration; a
+            % noniterated EKF never tests its convergence.
+            [config, parameters, scenario, initial] = testInputs.twoUpdateScenario();
+            result = runTwoTrials(config, parameters, scenario, initial);
+            tc.verifyEqual(result.converged, false(2, 2));
+
+            config.ekf_iterations = 5;
+            result = runTwoTrials(config, parameters, scenario, initial);
+            tc.verifyEqual(result.converged, true(2, 2));
         end
 
     end

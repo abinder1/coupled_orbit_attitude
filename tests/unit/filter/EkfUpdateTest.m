@@ -206,6 +206,19 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             tc.verifyGreaterThan(info.iterations, 1);
         end
 
+        function convergedFlagTellsWhetherTheIterationsSettled(tc)
+            % The strongly nonlinear range update needs more than three
+            % iterations: cut short it says so, and with enough it converges.
+            % A single pass is never tested, so it is not flagged converged.
+            model = @(x) rangeModel(x, 0.01);
+            args = {[1; 3], diag([16, 0.1]), 5, model, "max_iterations"};
+            flag = @(count) convergedFlag(args{:}, count);
+
+            tc.verifyFalse(flag(1));
+            tc.verifyFalse(flag(3));
+            tc.verifyTrue(flag(20));
+        end
+
         function iterationKeepsFirstPassInnovation(tc)
             % info reports the innovation and its covariance from the first
             % linearization at the prior, so iterating on the range model leaves them.
@@ -233,6 +246,12 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         end
 
     end
+end
+
+function converged = convergedFlag(varargin)
+    % The converged field of ekfUpdate's info struct.
+    [~, ~, info] = coa.filter.ekfUpdate(varargin{:});
+    converged = info.converged;
 end
 
 function [h, jacobian, noise_covariance] = rangeModel(x, noise_variance)

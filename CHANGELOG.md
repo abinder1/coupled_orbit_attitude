@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- `coa.filter.ekfUpdate`'s `info` has `converged`, false when an iterated update
+  used all its iterations without settling. `coa.sim.runMonteCarlo` keeps it for
+  every run and update, and `tetherFilterDemo` prints how many did not converge
+  (0 of 600 in the default scenario).
 - `coa.sim.runMonteCarlo` keeps `anees` as `[update, block]` with a single
   measurement update (it was `[block, 1]`, so `reportAnees` printed a wrong
   value and then failed), and `plotRmse` plots one point per tile there instead
