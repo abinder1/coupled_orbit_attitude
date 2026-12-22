@@ -19,11 +19,9 @@ function patches = unpackVariables(variables, template)
               'The variable vector must have %d elements.', numel(reference));
     end
 
-    % Layout: states in 1:6n, durations in 6n+1:7n-1, free epochs in 7n:8n-2.
-    count = size(template.states, 2);
+    layout = coa.shooting.internal.variableLayout(size(template.states, 2));
     patches = template;
-    patches.states = reshape(variables(1:6 * count), 6, count);
-    patches.durations = variables(6 * count + (1:count - 1)).';
-    first_epoch = coa.shooting.internal.epochColumn(count, 2);
-    patches.epochs = [template.start_time, variables(first_epoch:end).'];
+    patches.states = variables(layout.states);
+    patches.durations = variables(layout.durations).';
+    patches.epochs = [template.start_time, variables(layout.epochs(2:end)).'];
 end

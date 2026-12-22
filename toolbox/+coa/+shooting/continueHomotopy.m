@@ -36,7 +36,8 @@ function result = continueHomotopy(patches, parameters, options)
     checkOptions(options, count);
 
     % One defect block per segment, plus the epoch anchor when an epoch is fixed.
-    constraint_count = 7 * (count - 1) + ~isempty(options.fixed_epoch_index);
+    layout = coa.shooting.internal.variableLayout(count);
+    constraint_count = layout.constraint_count + ~isempty(options.fixed_epoch_index);
     settings = options;
 
     % The least-change cost weights (eq:hh-cost).
@@ -117,7 +118,8 @@ function [constraints, jacobian, partial] = ...
     [constraints, jacobian, partial] = ...
         coa.shooting.continuityConstraints(variables, epsilon, problem);
     count = size(problem.template.states, 2);
-    column = coa.shooting.internal.epochColumn(count, index);
+    layout = coa.shooting.internal.variableLayout(count);
+    column = layout.epochs(index);
     constraints(end + 1, 1) = variables(column) - problem.template.epochs(index);
     jacobian(end + 1, column) = 1;
     partial(end + 1, 1) = 0;

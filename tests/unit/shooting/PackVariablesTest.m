@@ -2,7 +2,8 @@
 
 classdef (SharedTestFixtures = {TestPathFixture}) ...
         PackVariablesTest < matlab.unittest.TestCase
-    % Tests for coa.shooting.packVariables and unpackVariables (eq:hh-variables).
+    % Tests for coa.shooting.packVariables, unpackVariables and
+    % coa.shooting.internal.variableLayout (eq:hh-variables, eq:hh-constraints).
     methods (Test)
 
         function roundTripPreservesLayout(tc)
@@ -35,6 +36,41 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             patches.start_time = 2;
             tc.verifyError(@() coa.shooting.packVariables(patches), ...
                            'coa:shooting:packVariables:InconsistentStartTime');
+        end
+
+        function threePatchLayoutIsHandWorked(tc)
+            % Three patches: states in columns 1-18, durations 19-20, free epochs
+            % 21-22; segment 1 defects in rows 1-6 and 7, segment 2 in 8-13 and 14.
+            layout = coa.shooting.internal.variableLayout(3);
+
+            tc.verifyEqual(layout.states, reshape(1:18, 6, 3));
+            tc.verifyEqual(layout.durations, [19, 20]);
+            tc.verifyEqual(layout.epochs, [NaN, 21, 22]);
+            tc.verifyEqual(layout.variable_count, 22);
+            tc.verifyEqual(layout.state_defects, [1:6; 8:13]');
+            tc.verifyEqual(layout.epoch_defects, [7, 14]);
+            tc.verifyEqual(layout.constraint_count, 14);
+        end
+
+        function columnsPickEachPackedQuantity(tc)
+            % Indexing a packVariables vector with the layout's columns must give
+            % back the states, durations and free epochs of four patches.
+            patches = struct('states', reshape(1:24, 6, 4) / 10, ...
+                             'durations', [0.1, 0.2, 0.3], ...
+                             'epochs', [2, 2.1, 2.3, 2.6], 'start_time', 2);
+            variables = coa.shooting.packVariables(patches);
+            layout = coa.shooting.internal.variableLayout(4);
+
+            tc.verifyEqual(variables(layout.states), patches.states);
+            tc.verifyEqual(variables(layout.durations)', patches.durations);
+            tc.verifyEqual(variables(layout.epochs(2:end))', patches.epochs(2:end));
+            tc.verifyEqual(layout.variable_count, numel(variables));
+        end
+
+        function rejectsFewerThanTwoPatches(tc)
+            % One patch has no segment, so no layout.
+            tc.verifyError(@() coa.shooting.internal.variableLayout(1), ...
+                           'MATLAB:validators:mustBeGreaterThan');
         end
 
     end

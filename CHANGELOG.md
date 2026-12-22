@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- `coa.shooting.internal.variableLayout(count)` holds where every patch state,
+  duration and free epoch sits in the packed shooting variables, and every
+  segment's defect rows in the continuity constraints. It replaces
+  `coa.shooting.internal.epochColumn` and the index arithmetic copied in
+  `continuityConstraints`, `leastChangeWeights`, `unpackVariables`,
+  `continueHomotopy`, `referenceContinuityDemo` and the tests' reference helper
+  `continuityRowCount`. Results are unchanged.
 - One sensor table (`toolbox/+coa/+meas/private/sensorTable.m`) holds each
   sensor group's name, label and observations, with each observation's row count
   and whether its rows are angles. `coa.meas.sensorNames`, `coa.meas.groups` and
