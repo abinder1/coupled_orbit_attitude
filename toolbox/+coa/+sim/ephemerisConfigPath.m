@@ -7,7 +7,7 @@ function config_path = ephemerisConfigPath()
     %   Git-ignored copy of config/ephemeris-truth-config.example.json that
     %   names the local DE440 header and coefficient files
     %   (docs/guides/ephemeris_setup.md). Pass it to coa.sim.loadEphemeris or
-    %   emframe.de440.load; the file need not exist (emframe then reads the
+    %   emframe.de440.readConfigured; the file need not exist (emframe then reads the
     %   EMFRAME_DE440_* environment variables).
 
     % This file is toolbox/+coa/+sim/ephemerisConfigPath.m: four levels up is
