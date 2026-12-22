@@ -157,11 +157,15 @@ mechanism. The public API is these functions plus `ScenarioConfig`,
 `perturbInitialState`; the helpers they use live in `coa.sim.internal`
 (subpackages `truth`, `estimate`, `initial` and `report`) and may change without
 notice. The default process noise (`ScenarioConfig.process_noise`) uses
-effective white-noise PSDs calibrated against the default four-hour DE440
-mismatch with a 55-minute averaging interval, including common-mode tether
-acceleration. These PSDs approximate uncertainty, not the plotted bias or
-correlation; they require reassessment for a different scenario. The complete
-derivation and units are in
+effective white-noise PSDs calibrated against the four-hour DE440 mismatch of
+the filter's Earth-Moon model with a 55-minute averaging interval, including
+common-mode tether acceleration. One set, the largest over five start times
+across half a lunar month, serves every start; the two tether channels, whose
+mismatch is nearly zero, hold a floor instead.
+`experiments/tether_filter/tetherNoiseCalibration.m` repeats the calibration and
+prints it beside the stored values. These PSDs approximate uncertainty, not the
+plotted bias or correlation; they require reassessment for a different scenario.
+The complete derivation and units are in
 [`pulsating_filter.tex`](../derivations/pulsating_filter.tex);
 [`pulsating_filter_math.md`](pulsating_filter_math.md) maps its equations to the
 code. `coa.meas.pulsatingModels` evaluates the existing sensors through the

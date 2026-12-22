@@ -173,12 +173,13 @@ the derivation.
 
 ### 9.3 Example calibration and its assumptions
 
-| Label                         | Implementation                                                                                                             |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `eq:pf-mismatch-combinations` | [`coa.sim.internal.estimate.calibratedProcessNoise`](../../toolbox/+coa/+sim/+internal/+estimate/calibratedProcessNoise.m) |
-| `eq:pf-mismatch-rms-tether`   | [`coa.sim.internal.estimate.calibratedProcessNoise`](../../toolbox/+coa/+sim/+internal/+estimate/calibratedProcessNoise.m) |
-| `eq:pf-mismatch-rms-body`     | [`coa.sim.internal.estimate.calibratedProcessNoise`](../../toolbox/+coa/+sim/+internal/+estimate/calibratedProcessNoise.m) |
-| `eq:pf-calibrated-psd`        | [`coa.sim.internal.estimate.calibratedProcessNoise`](../../toolbox/+coa/+sim/+internal/+estimate/calibratedProcessNoise.m) |
+| Label                         | Implementation                                                                                                              |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `eq:pf-mismatch-combinations` | [`tetherFilterSupport.calibrateProcessNoise`](../../experiments/tether_filter/+tetherFilterSupport/calibrateProcessNoise.m) |
+| `eq:pf-mismatch-rms-tether`   | [`tetherFilterSupport.calibrateProcessNoise`](../../experiments/tether_filter/+tetherFilterSupport/calibrateProcessNoise.m) |
+| `eq:pf-mismatch-rms-body`     | [`tetherFilterSupport.calibrateProcessNoise`](../../experiments/tether_filter/+tetherFilterSupport/calibrateProcessNoise.m) |
+| `eq:pf-calibrated-psd`        | [`tetherFilterSupport.calibrateProcessNoise`](../../experiments/tether_filter/+tetherFilterSupport/calibrateProcessNoise.m) |
+| `eq:pf-tether-noise-floor`    | [`coa.sim.internal.estimate.calibratedProcessNoise`](../../toolbox/+coa/+sim/+internal/+estimate/calibratedProcessNoise.m)  |
 
 ## 10. Measurement model in the pulsating state
 

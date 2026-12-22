@@ -2,12 +2,19 @@
 
 ## [Unreleased]
 
+- New `tetherFilterSupport.calibrateProcessNoise` and the script
+  `experiments/tether_filter/tetherNoiseCalibration.m`: the process-noise
+  calibration, which existed only as four numbers. With the former model it
+  reproduces the former PSDs.
 - **Filter results change:** the filter's free-body model is now
   `coa.orbit.pulsatingEarthMoon` instead of `coa.orbit.pulsatingCr3bp`, which
   let a spinning tether's modeled spin follow the square root of the Earth-Moon
   distance (3.7 km of tether error after four hours without measurements, 6.9
   days after the default start). The new model keeps the inertial spin
-  (`eq:pf-spin-conservation`). The halo continuation still starts from
+  (`eq:pf-spin-conservation`). The process noise is recalibrated to match: one
+  set of PSDs for every start time, with payload noise 4 times and common noise
+  1.7 times lower than before, and the two tether channels at a floor of 1/100
+  of their former values. The halo continuation still starts from
   `coa.orbit.pulsatingCr3bp`, and its results are unchanged.
 - New `coa.orbit.pulsatingEarthMoon(state, frame)`: the exact Earth-Moon
   point-mass acceleration of a pulsating state and its partials, for any Moon
