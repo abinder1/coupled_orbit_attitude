@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- One sensor table (`toolbox/+coa/+meas/private/sensorTable.m`) holds each
+  sensor group's name, label and observations, with each observation's row count
+  and whether its rows are angles. `coa.meas.sensorNames`, `coa.meas.groups` and
+  `coa.meas.models` all read it, so a new group is added in one place; the
+  `coa:meas:models:GroupSizeMismatch` guard, which caught a table edit not
+  mirrored in `groups`, is gone. The table is built once per session, which
+  makes `coa.meas.models` slightly faster. Results are unchanged.
 - The filter finds the angular measurement rows once per run instead of at every
   update: `coa.sim.internal.estimate.measurementUpdate` takes a `sensing` struct
   (`covariances`, `angle_rows`) in place of the covariances alone. Results are
