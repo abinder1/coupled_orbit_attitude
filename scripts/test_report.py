@@ -32,6 +32,14 @@ from typing import Any
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 
+# The report page: HTML, CSS and JavaScript with __DATA__ and __WATCH__ placeholders.
+PAGE_FILE = HERE / "test_report_page.html"
+
+# The files buildtool test writes to the results folder.
+TESTS_FILE = "test-results.xml"
+COVERAGE_FILE = "coverage.xml"
+RESULT_FILES = (TESTS_FILE, COVERAGE_FILE)
+
 # How the page shows when the report was generated and when the tests ran.
 TIMESTAMP_FORMAT = "%Y-%m-%d %H:%M:%S"
 
@@ -141,8 +149,8 @@ def build_data(results_dir: Path) -> dict[str, Any]:
         The page data: generated time, tests and coverage (None when their
         file is missing) and tests_timestamp when the test file exists.
     """
-    tests_path = results_dir / "test-results.xml"
-    coverage_path = results_dir / "coverage.xml"
+    tests_path = results_dir / TESTS_FILE
+    coverage_path = results_dir / COVERAGE_FILE
     data: dict[str, Any] = {"generated": datetime.now().strftime(TIMESTAMP_FORMAT), "tests": None, "coverage": None}
     if tests_path.exists():
         data["tests"] = parse_tests(tests_path)
@@ -150,12 +158,6 @@ def build_data(results_dir: Path) -> dict[str, Any]:
     if coverage_path.exists():
         data["coverage"] = parse_coverage(coverage_path)
     return data
-
-
-# The report page: HTML, CSS and JavaScript with __DATA__ and __WATCH__ placeholders.
-PAGE_FILE = HERE / "test_report_page.html"
-
-RESULT_FILES = ("test-results.xml", "coverage.xml")
 
 
 def signature(results_dir: Path) -> str:
