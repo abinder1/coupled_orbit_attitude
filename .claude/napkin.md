@@ -72,6 +72,10 @@
    `system()` output starts with cmd.exe's UNC-folder warning: strip it, as
    `ephemerisHaloSupport.repositoryState` does.
 
+5. **[2026-12-21] mdformat reformats the CHANGELOG list around a new line**
+
+   Do instead: add the line after the blank line under `## [Unreleased]`.
+
 ## User Directives
 
 1. **[2026-12-12] kalman-bucy-demo and lunar-pnt-dop stay prototype branches**
