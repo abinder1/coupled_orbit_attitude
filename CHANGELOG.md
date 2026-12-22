@@ -27,6 +27,9 @@
   the truth tolerances (RelTol 1e-10, AbsTol 1e-12, was 1e-10 for both), from
   one `coa.sim.internal.truth.odeOptions` that `propagateTruth` shares, so the
   payload meets the catch as accurately as the truth is integrated.
+- `coa.figures.style` sets the light theme, so experiment figures stay legible
+  where MATLAB draws in a dark theme (its ink-colored legends were unreadable
+  there).
 - One figure contract in `coa.figures`: experiment options carry `plot_modes`
   and `output_folder`, a new `runs/<experiment>/<timestamp>` folder from
   `coa.figures.outputFolder`. `coa.figures.finish(fig, options, key)` (was

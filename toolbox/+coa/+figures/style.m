@@ -2,12 +2,19 @@
 
 function style(fig)
     % STYLE Apply the shared publication style to every axes of a figure.
-    %   coa.figures.style(fig) sets 9-point Arial text, thin gray axes with
-    %   outward ticks, a faint major grid, and borderless 8-point legends and
-    %   colorbars, in the coa.figures.palette ink and secondary grays.
+    %   coa.figures.style(fig) sets the light theme, 9-point Arial text, thin
+    %   gray axes with outward ticks, a faint major grid, and borderless
+    %   8-point legends and colorbars, in the coa.figures.palette ink and
+    %   secondary grays.
     %   coa.figures.finish applies it to every experiment figure.
     arguments
         fig (1, 1) matlab.ui.Figure
+    end
+
+    % Light figures everywhere: the ink and grays below assume a white
+    % background, and MATLAB R2025a and later may draw in a dark theme.
+    if isprop(fig, 'Theme')
+        theme(fig, 'light');
     end
 
     % Axes: 9-point Arial, thin gray axes, a faint major grid.
