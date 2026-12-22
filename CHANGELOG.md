@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- New `coa.orbit.pulsatingEarthMoon(state, frame)`: the exact Earth-Moon
+  point-mass acceleration of a pulsating state and its partials, for any Moon
+  motion (`eq:pf-earth-moon-acceleration`). It shares its gravity with
+  `coa.orbit.cr3bp`, whose results are unchanged.
 - `coa.frame.scales` also returns the Earth-Moon axes' `angular_velocity` and
   `angular_accel`, so the Moon query it reads must have all four columns (jerk
   included).

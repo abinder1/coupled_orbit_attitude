@@ -47,6 +47,11 @@ Bars denote fixed-scaled solver units ($\bar L=L/L_*$, $\bar n=T_*n$, \dots);
     $n,\dot n$ & \texttt{frame.rate}, \texttt{frame.rate\_dot} & per
     time & Instantaneous Kepler rate \\
     $\lambda$, $u$ & -- & --, -- & Kepler-scaled time; $u=\rho'=v/n$ \\
+    $a_{\mathrm g}$ & \texttt{frame.rate\^{}2 * gravity}
+    (\texttt{coa.orbit.pulsatingEarthMoon}) &
+    solver & Earth and Moon gravity on $\rho$, per separation \\
+    $a_{\mathrm{EM}}$ & \texttt{coa.orbit.pulsatingEarthMoon} & solver &
+    Exact Earth--Moon point-mass $\ddot\rho$ \\
     $J_*$ & \texttt{coa.frame.pulsatingThreeBodyJacobian} & -- &
     Pulsating-to-fixed-scale state map, $y=J_*x$ \\
     $y$ & \texttt{coa.sim.reportingStates} output & solver &

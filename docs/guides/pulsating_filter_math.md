@@ -77,6 +77,14 @@ the derivation.
 | `eq:pf-cr3bp-jacobian`     | [`coa.orbit.cr3bp`](../../toolbox/+coa/+orbit/cr3bp.m)                   |
 | `eq:pf-pulsating-cr3bp`    | [`coa.orbit.pulsatingCr3bp`](../../toolbox/+coa/+orbit/pulsatingCr3bp.m) |
 
+### 4.3 Exact Earth--Moon point-mass model
+
+| Label                           | Implementation                                                                                 |
+| ------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `eq:pf-earth-moon-gravity`      | `pointMassGravity` in [`+orbit/private`](../../toolbox/+coa/+orbit/private/pointMassGravity.m) |
+| `eq:pf-earth-moon-acceleration` | [`coa.orbit.pulsatingEarthMoon`](../../toolbox/+coa/+orbit/pulsatingEarthMoon.m)               |
+| `eq:pf-earth-moon-jacobian`     | [`coa.orbit.pulsatingEarthMoon`](../../toolbox/+coa/+orbit/pulsatingEarthMoon.m)               |
+
 ## 5. Tether geometry and radial law
 
 | Label                             | Implementation                                                                                                                                                                           |
