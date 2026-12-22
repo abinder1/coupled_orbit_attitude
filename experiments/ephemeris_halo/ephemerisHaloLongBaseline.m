@@ -13,10 +13,20 @@ options = ephemerisHaloSupport.homotopyOptions();
 options.revolutions = 12;
 options.padding_before = 2;
 options.retained_revolutions = 8;
+
+% The 1e-3 cost is a reported shape benchmark here, not a validation gate.
 options.enforce_cost_limit = false;
+% Saves a frame image and patch data per accepted attempt.
 options.save_continuation_frames = true;
+
+% Smaller steps than the four-revolution run's single 1.1 landing, with a
+% step-control target matched to the corrector effort on this longer arc.
 options.continuation.initial_step = 0.1;
 options.continuation.max_step = 0.12;
 options.continuation.target_iterations = 5;
+
+% 2e-7, not 3e-7: on the two-revolution run it halved the segment defect
+% (4.7e-8 against the 1e-7 gate) for about 4.5 s more (results note,
+% docs/notes/ephemeris_halo_perigee_results.md).
 options.segment.ode = odeset('RelTol', 2e-7, 'AbsTol', 2e-7);
 ephemerisHaloSupport.runExperiment(options);
