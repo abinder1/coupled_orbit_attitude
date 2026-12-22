@@ -5,6 +5,8 @@ function plotPredictionHistory(history, config, options)
     %   tetherFilterSupport.plots.plotPredictionHistory(history, ...
     %       config, options)
     % One figure per body; history is coa.sim.runFilter output, in km and m/s.
+    % Its predicted sigmas leave out the tether's curvature term
+    % (eq:pf-curvature-split), so after a long coast they are too small.
     import tetherFilterSupport.plots.*
     if string(options.plot_modes.prediction_history) == "off"
         return

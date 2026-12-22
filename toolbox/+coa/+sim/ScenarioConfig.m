@@ -52,8 +52,9 @@ classdef ScenarioConfig
                                                     mustBeFinite} = 30
         % Sensor groups used in updates, by name (coa.meas.sensorNames).
         measurement_sensors (1, :) string {mustBeSensorList} = coa.meas.sensorNames()
-        % Maximum iterated-EKF iterations per update.
-        ekf_iterations (1, 1) double {mustBeInteger, mustBePositive} = 5
+        % Maximum iterated-EKF iterations per update. Updates stop as soon as
+        % they converge; after hours without measurements 5 were too few.
+        ekf_iterations (1, 1) double {mustBeInteger, mustBePositive} = 20
         % Initial one-sigma errors: com_position, relative_position,
         % payload_position [km]; com_velocity, relative_velocity,
         % payload_velocity [m/s].

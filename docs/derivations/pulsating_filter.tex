@@ -907,6 +907,218 @@ calibration compares free-body accelerations, while tether forces affect the
 realized trajectory. The demo propagates a deterministic truth: it does not
 sample these process-noise channels in truth.
 
+\subsubsection{Curvature of the tether's error after a long
+coast}\label{sec:pf-tether-curvature}
+
+\paragraph{Why the covariance fails.}
+During a coast the spring-damper holds the tether's length, so the filter
+keeps knowing it to a metre or two. Nothing holds the direction: a small error
+in the spin rate turns the tether steadily away from the estimate. After 210
+minutes without a measurement the direction is known only to $0.37^\circ$,
+which is $1.3$ km at the end of a 200 km tether. Every tether of the right
+length and a slightly wrong direction ends on a circle about the other body.
+The possible relative positions therefore lie on an \textbf{arc}. A covariance
+of Cartesian components can only describe an ellipsoid, which is flat: it lies
+along the arc's tangent, $1.3$ km long and $1.7$ m thick. An end turned by the
+angle $\theta$ is below that tangent by
+\begin{equation}\label{eq:pf-curvature-sagitta}
+  \ell(1-\cos\theta)\approx\frac{\ell\theta^2}{2}
+  =\frac{\sigma_\perp^2}{2\ell}
+  \quad\text{for}\quad\theta=\frac{\sigma_\perp}{\ell},
+\end{equation}
+where $\sigma_\perp$ is the one-sigma sideways distance. This is $4.1$ m after
+210 minutes, more than twice the thickness. The truth then lies outside the
+ellipsoid, and the filter is overconfident along the tether, the direction it
+claims to know best. The remedy is to add the size of this bend to the
+covariance.
+
+\paragraph{Tether coordinates.}
+Use the relative position and velocity $d=\rho_2-\rho_1$ and $w=v_2-v_1$, and
+describe them by the length $\ell$, its rate $\dot\ell$, the unit direction $e$
+and its rate $\dot e$, with rates per unit of the time in $v$:
+\begin{equation}\label{eq:pf-tether-coordinates}
+  \begin{gathered}
+    d=\ell e,\qquad w=\dot\ell e+\ell\dot e,\\
+    \ell=\|d\|,\qquad e=\frac d\ell,\qquad
+    \dot\ell=e^{\mathsf T}w,\qquad
+    \dot e=\frac{\Pi w}{\ell},\qquad \Pi=I_3-ee^{\mathsf T}.
+  \end{gathered}
+\end{equation}
+In these coordinates errors add up almost linearly over a coast: the direction
+error is the initial one plus time multiplied by the error of the spin rate,
+however far the tether turns. So take their errors as Gaussian, and find what
+that means for $d$ and $w$.
+
+An error, truth minus estimate, has four parts: $\delta\ell$,
+$\delta\dot\ell$, a turn of the tether, and an error $\delta\dot e$ of the
+direction rate. The turn is the rotation $\mathcal R(\theta)$ about the vector
+$\theta=e\times\delta e$, where $\delta e\perp e$ is the direction error to
+first order. The rate error $\delta\dot e\perp e$ is
+measured in axes that turn with the tether. With $e$, $\ell$ and their rates
+at the estimate, the \textbf{exact} true relative state is
+\begin{equation}\label{eq:pf-curvature-exact}
+  \begin{aligned}
+    d_{\rm truth}&=(\ell+\delta\ell)\,\mathcal R(\theta)e,\\
+    w_{\rm truth}&=(\dot\ell+\delta\dot\ell)\,\mathcal R(\theta)e
+    +(\ell+\delta\ell)\,\mathcal R(\theta)(\dot e+\delta\dot e).
+  \end{aligned}
+\end{equation}
+
+\paragraph{Expansion.}
+To second order a rotation is
+$\mathcal R(\theta)u=u+\theta\times u+\frac12\theta\times(\theta\times u)$.
+For $u\perp e$, the vector triple product gives $\theta\times e=\delta e$ and
+$\theta\times u=-(\delta e^{\mathsf T}u)e$. Hence, to second order,
+\begin{equation}\label{eq:pf-curvature-rotation}
+  \begin{aligned}
+    \mathcal R(\theta)e&=e+\delta e-\tfrac12\|\delta e\|^2e,\\
+    \mathcal R(\theta)\dot e&=\dot e-(\dot e^{\mathsf T}\delta e)e
+    -\tfrac12(\dot e^{\mathsf T}\delta e)\delta e,\\
+    \mathcal R(\theta)\delta\dot e&=\delta\dot e
+    -(\delta e^{\mathsf T}\delta\dot e)e.
+  \end{aligned}
+\end{equation}
+Insert these in \eqref{eq:pf-curvature-exact} and sort by order. The
+first-order part is
+\begin{equation}\label{eq:pf-curvature-first-order}
+  \begin{aligned}
+    \delta d&=\delta\ell\,e+\ell\,\delta e,\\
+    \delta w&=\delta\dot\ell\,e+\dot\ell\,\delta e+\delta\ell\,\dot e
+    +\ell\,\delta\dot e-\ell(\dot e^{\mathsf T}\delta e)e.
+  \end{aligned}
+\end{equation}
+This is the linear error $\delta=[\delta d;\delta w]$ that the filter
+propagates. Take its components along and across $e$ to read the tether
+errors from it. They are linear in $\delta$:
+\begin{equation}\label{eq:pf-tether-coordinate-errors}
+  \begin{aligned}
+    \delta\ell&=e^{\mathsf T}\delta d,&
+    \delta e&=\frac{\Pi\,\delta d}{\ell},\\
+    \delta\dot\ell&=e^{\mathsf T}\delta w+\dot e^{\mathsf T}\delta d,&
+    \delta\dot e&=\frac{\Pi\,\delta w-\dot\ell\,\delta e
+    -\delta\ell\,\dot e}{\ell}.
+  \end{aligned}
+\end{equation}
+% IMPL: toolbox/+coa/+filter/tetherCurvatureCovariance.m
+The second-order part is the displacement that the linear filter misses,
+$b=[b_d;b_w]$:
+\begin{equation}\label{eq:pf-curvature-displacement}
+  \begin{aligned}
+    b_d&=\delta\ell\,\delta e-\frac\ell2\|\delta e\|^2e,\\
+    b_w&=\delta\dot\ell\,\delta e+\delta\ell\,\delta\dot e
+    -\frac\ell2(\dot e^{\mathsf T}\delta e)\delta e\\
+    &\qquad-\left[\frac{\dot\ell}2\|\delta e\|^2
+      +\delta\ell\,(\dot e^{\mathsf T}\delta e)
+    +\ell\,\delta e^{\mathsf T}\delta\dot e\right]e.
+  \end{aligned}
+\end{equation}
+% IMPL: toolbox/+coa/+filter/tetherCurvatureCovariance.m
+The last term of $b_d$ is the drop below the tangent of
+\eqref{eq:pf-curvature-sagitta}. The first and last terms
+of the bracket in $b_w$ are its rate of change: as the direction error grows,
+the end keeps falling away from the tangent, so the radial velocity is wrong
+too. The middle term is a length error along an axis that turns.
+
+\paragraph{Second moment.}
+Every component of $b$ is a quadratic form in $\delta$. Write
+$b_i=\delta^{\mathsf T}B_i\delta$ with symmetric $6\times6$ matrices $B_i$,
+which follow from \eqref{eq:pf-tether-coordinate-errors} and
+\eqref{eq:pf-curvature-displacement}. Let $\delta\sim\mathcal N(0,P_d)$, with
+$P_d$ the covariance of $[d;w]$ taken from the filter's own $P$. Two facts
+about zero-mean Gaussian moments give the result.
+\begin{itemize}
+  \item The third moments are zero, so $\mathbb E[\delta b^{\mathsf T}]=0$ and
+    $\mathbb E[(\delta+b)(\delta+b)^{\mathsf T}]
+    =P_d+\mathbb E[bb^{\mathsf T}]$: the second moment of $b$ simply adds to
+    the covariance.
+  \item By Isserlis' theorem a fourth moment is the sum over the three ways to
+    pair its factors. With $p,q,r,s$ the components of $\delta$ and
+    $P=P_d$: $\mathbb
+    E[\delta_p\delta_q\delta_r\delta_s]=P_{pq}P_{rs}+P_{pr}P_{qs}+P_{ps}P_{qr}$.
+    Multiply by $(B_i)_{pq}(B_j)_{rs}$ and sum. The first pairing
+    gives a product of
+    traces, and the other two are equal because the matrices are symmetric.
+\end{itemize}
+The result is exact for the quadratic $b$:
+\begin{equation}\label{eq:pf-curvature-moment}
+  \mathbb E[b_ib_j]=\operatorname{tr}(B_iP_d)\operatorname{tr}(B_jP_d)
+  +2\operatorname{tr}(B_iP_dB_jP_d),\qquad i,j=1,\dots,6.
+\end{equation}
+% IMPL: toolbox/+coa/+filter/tetherCurvatureCovariance.m
+The first product comes from the mean $\mathbb E[b_i]=\operatorname{tr}(B_iP_d)$
+and the second term is the covariance of $b$. The mean stays in because the
+filter does not move its estimate by it, so it is part of the error.
+
+As a check, let only one sideways direction be uncertain, with standard
+deviation $\sigma_\perp$. Then $\mathbb E[bb^{\mathsf T}]$ has a single
+position entry, along the tether, of
+$\mathbb E[\delta_\perp^4]/(4\ell^2)=3\sigma_\perp^4/(4\ell^2)$. The bend's
+root mean square is $\sqrt3$ multiplied by \eqref{eq:pf-curvature-sagitta}.
+
+\paragraph{Split between the ends.}
+The bend is relative motion, so it must leave the tether's center of mass
+$(1-\eta)\rho_1+\eta\rho_2$ and the payload alone. Moving body 1 by $-\eta b_d$
+and body 2 by $(1-\eta)b_d$ does that, and likewise for the velocities. The
+covariance used from then on is
+\begin{equation}\label{eq:pf-curvature-split}
+  P\leftarrow P+G_b\,\mathbb E[bb^{\mathsf T}]\,G_b^{\mathsf T},\qquad
+  G_b=\operatorname{blkdiag}(G_\eta,G_\eta),\qquad
+  G_\eta=
+  \begin{bmatrix}-\eta I_3\\(1-\eta)I_3\\0_{3\times3}
+  \end{bmatrix}.
+\end{equation}
+% IMPL: toolbox/+coa/+filter/tetherCurvatureCovariance.m
+% IMPL: toolbox/+coa/+sim/+internal/+estimate/filterPass.m
+It is applied to the propagated covariance before every measurement update, and
+to the predicted covariance reported at the end of the scenario. It
+is not applied during
+propagation: the term comes from the whole direction error in $P$, not from the
+error added in one step, so every step would count the same bend
+again. The predicted sigma bands
+\emph{between} updates, in the prediction-history figures, therefore leave it
+out.
+
+\paragraph{When it matters.}
+The added covariance grows with the fourth power of the direction sigma, and
+the direction sigma grows about linearly with the length of the coast. So the
+term is negligible for a short coast and then takes over quickly. For the
+default scenario, coasting from the start without a measurement:
+
+\begin{center}
+  \begin{tabular}{rrrrr}
+    \toprule
+    Coast & Direction & Sideways & Length & RMS bend \\
+    (min) & sigma (deg) & sigma (m) & sigma (m) & along tether (m) \\
+    \midrule
+    35 & 0.066 & 231 & 4.4 & 0.2 \\
+    105 & 0.18 & 644 & 1.7 & 1.8 \\
+    175 & 0.31 & 1068 & 1.7 & 4.9 \\
+    210 & 0.37 & 1281 & 1.7 & 7.1 \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+
+It can be ignored where $\sqrt3\,\sigma_\perp^2/(2\ell)$ is well below the
+length sigma. The default schedule measures every 35 minutes, so there its
+effect is negligible: $0.2$ m beside a length sigma of $4.4$ m.
+
+\paragraph{What it does not do.}
+It does not move the estimate by the mean bend. After 210 minutes the truth
+lies on average $4.1$ m below the estimate along the estimated tether (nearly
+all the direction error is in the plane of the spin); the
+covariance now admits that much, but the estimate keeps it. It is not a
+second-order filter: the gain, the propagation and the measurement update stay
+those of the first-order filter, and only this one, known, second-order term is
+added. It leaves out third and higher orders of the direction error, and it
+does not describe the arc's shape: the ellipsoid becomes thick enough to hold
+the arc, not curved. It is added at every update, from all of the
+direction error in $P$. If an
+update leaves the direction as uncertain as before, as range rates alone might,
+the next update adds the same bend again and the filter becomes cautious along
+the tether. The default sensors measure the direction at every update.
+Finally, the term covers the tether only. The center of mass and
+the payload have no such constraint.
+
 \subsection{Measurement model in the pulsating
 state}\label{sec:pf-measurement-model-pulsating}
 
@@ -1029,7 +1241,8 @@ and \eqref{iekf-eq:joseph}. This section states the variant the code
 implements, which
 keeps the last linearization and uses a Mahalanobis stopping test.
 
-At a measurement time let $x^-,P^-$ be the propagated prior, and let
+At a measurement time let $x^-,P^-$ be the propagated prior, with the
+curvature term \eqref{eq:pf-curvature-split} added to $P^-$, and let
 $h=h_x$ be the pulsating-state measurement function above. Start the
 iterated EKF at $\xi_1=x^-$. At iteration $i$, evaluate
 \begin{equation}\label{eq:pf-iekf-iteration}
@@ -1069,7 +1282,10 @@ The returned pre-fit innovation and its covariance are from the \textbf{first}
 iteration; the returned gain and residual covariance use the final
 linearization. The latter is reported as
 $R_i-H_iP^+H_i^{\mathsf T}$. These quantities remain available for the
-innovation and residual plots. The demo uses at most five iterations.
+innovation and residual plots. The demo allows
+at most 20 iterations. An update stops as soon as it converges, so the limit
+costs nothing when the prior is good. After a long coast the prior is far off
+and five iterations are not always enough.
 
 \subsection{Reporting, error covariance, and
 consistency}\label{sec:pf-reporting-error-covariance}
@@ -1168,6 +1384,38 @@ cautious. With the CR3BP model and its own noise, a 30-run prototype gave
 ANEES up to 605 at day 6.9. The seed is the same at every start, so the rows
 are not independent.
 
+\paragraph{A single update after a long coast.}
+The same scenario from day 0 with one measurement update only, at the given
+time, shows what the curvature term
+(Section~\ref{sec:pf-tether-curvature}) and the limit of 20 iterations do.
+Each row is 100 runs. ``Before'' is the filter without the term and with at most
+5 iterations. The tether error is the RMS error of the tether vector right after
+the update.
+
+\begin{center}
+  \begin{tabular}{rrrrrrrrrr}
+    \toprule
+    Update & Seed & \multicolumn{2}{c}{ANEES} & \multicolumn{2}{c}{Largest NEES}
+    & \multicolumn{2}{c}{Not converged} & \multicolumn{2}{c}{Tether
+    error (m)} \\
+    (min) & & Before & Now & Before & Now & Before & Now & Before & Now \\
+    \midrule
+    105 & 1 & 17.89 & 17.75 & 36 & 36 & 0 & 0 & 9.10 & 9.06 \\
+    105 & 2 & 18.82 & 18.75 & 47 & 47 & 0 & 0 & 9.14 & 9.13 \\
+    175 & 1 & 20.46 & 18.00 & 85 & 37 & 2 & 0 & 9.89 & 9.33 \\
+    175 & 2 & 21.11 & 19.10 & 83 & 50 & 0 & 0 & 10.18 & 9.81 \\
+    210 & 1 & 23.92 & 17.89 & 173 & 39 & 6 & 0 & 10.81 & 9.40 \\
+    210 & 2 & 24.11 & 18.97 & 151 & 51 & 7 & 0 & 10.76 & 9.66 \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+
+The bounds are again $[16.84,19.19]$. Without the term the filter is
+overconfident at 175 and 210 minutes; with it every case is inside. With the
+default six updates the two filters agree to within $0.01$ in ANEES and
+$0.01$ m in the tether errors, at start days 0, 6.9 and 14 and both seeds,
+so the table of start times above still holds.
+
 The former \texttt{examples/tetherFilterComparison.m}, removed from
 the repository
 but kept at Git tag \texttt{pre-reorganization}, ran 100 paired
@@ -1237,6 +1485,9 @@ The focused checks in the repository include:
   \item The modeled tether's inertial spin under a changing separation and
     a tilting frame.
   \item The process-noise calibration on a mismatch worked out by hand.
+  \item The tether's curvature term against a sampled second moment of the exact
+    rotation, and the consistency of an update that starts from a long
+    coast's uncertainty.
 \end{itemize}
 
 See the unit tests under \texttt{tests/unit} and the

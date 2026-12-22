@@ -12,7 +12,9 @@ function filter_run = runFilter(stream, scenario, initial_state, ...
     % bounds in km and m/s, see
     % coa.sim.internal.report.appendPredictionHistory), updates (per-update
     % results in fixed-scale rotating coordinates), and final_state and
-    % final_covariance at the end of the scenario, also rotating. The
+    % final_covariance at the end of the scenario, also rotating.
+    % final_covariance includes the tether's curvature term
+    % (eq:pf-curvature-split); the predicted sigmas in history do not. The
     % measurement noise comes from stream, a RandStream.
     arguments
         stream (1, 1) RandStream

@@ -252,11 +252,26 @@ name-value option `angle_rows` lists the angular measurement rows to wrap to
 Besides the posterior state and covariance, an `info` struct returns the
 innovation, innovation covariance, gain, post-fit residual and its covariance,
 the number of iterations, and `converged`, false when an iterated update used
-all its iterations without settling, and for the ordinary one-pass EKF, which
-does not test it. `runMonteCarlo` keeps that flag for every run and update, and
-the demo prints how many iterated updates did not converge. See
+all its iterations without settling (at most `config.ekf_iterations`, 20 by
+default, in the `coa.sim` runs), and for the ordinary one-pass EKF, which does
+not test it. `runMonteCarlo` keeps that flag for every run and update, and the
+demo prints how many iterated updates did not converge. See
 `help coa.filter.ekfUpdate` for the full contract, and
 `docs/derivations/ekf_health_diagnostics.tex` for the mathematical background.
+
+Before each update the filter widens its covariance for the tether's curvature
+(`coa.filter.tetherCurvatureCovariance(state, covariance, eta)`). Without
+measurements the filter keeps knowing the tether's length (to 1.7 m) but slowly
+loses its direction, so the far end could be anywhere on an arc. A covariance
+can only describe a flat, thin ellipsoid along that arc, and the truth ends up
+outside it. The widening depends on how long the filter coasts: it adds 0.2 m
+along the tether after 35 minutes, the default time between updates, where its
+effect is negligible, 1.8 m after 105 minutes and 7.1 m after 210 minutes, where
+leaving it out makes the filter overconfident. It acts at the updates and on the
+covariance at the end of the scenario. The sigma bands between updates in the
+prediction-history plots leave it out, so after a long coast they are too narrow
+along the tether. The derivation is in `pulsating_filter.tex`
+(`sec:pf-tether-curvature`).
 
 `coa.filter.computeNees(errors, covariances, blocks)` computes normalized
 estimation error squared for each trial, update, and caller-defined state block.
