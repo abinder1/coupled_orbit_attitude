@@ -2,8 +2,9 @@
 
 classdef (SharedTestFixtures = {TestPathFixture}) ...
         SharedToolingTest < matlab.unittest.TestCase
-    % The MISS_HIT settings are shared with the emframe submodule
-    % (external/ephem_integrator); edit both copies together.
+    % Tests that miss_hit.cfg equals the emframe submodule's copy.
+    % The MISS_HIT settings are shared with emframe (external/ephem_integrator);
+    % edit both copies together.
     properties (Constant)
         shared_files = {'miss_hit.cfg'}
     end

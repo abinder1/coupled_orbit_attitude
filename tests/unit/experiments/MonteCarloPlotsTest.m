@@ -2,7 +2,8 @@
 
 classdef (SharedTestFixtures = {TestPathFixture}) ...
         MonteCarloPlotsTest < matlab.unittest.TestCase
-    % Tests for the Monte Carlo plots plotRmse and plotRelativeCorner.
+    % Tests for the Monte Carlo plots tetherFilterDemoSupport.plots.plotRmse and
+    % tetherFilterDemoSupport.plots.plotRelativeCorner.
     methods (Test)
 
         function rmseUsesLogarithmicYAxes(tc)
