@@ -11,7 +11,7 @@ function plotContinuationStep(patches, reference, epsilon, attempt, options, par
     if ~isfolder(folder)
         [created, message] = mkdir(folder);
         if ~created
-            error('ephemerisHaloSupport:plotContinuationStep:OutputFailed', ...
+            error('ephemerisHaloSupport:plots:plotContinuationStep:OutputFailed', ...
                   '%s', message);
         end
     end

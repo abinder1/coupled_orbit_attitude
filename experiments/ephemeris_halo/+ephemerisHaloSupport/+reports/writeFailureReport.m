@@ -8,7 +8,8 @@ function writeFailureReport(problem, options)
     filename = fullfile(options.output_folder, 'report.md');
     [file, message] = fopen(filename, 'w');
     if file < 0
-        error('ephemerisHaloSupport:writeFailureReport:OpenFailed', '%s', message);
+        error('ephemerisHaloSupport:reports:writeFailureReport:OpenFailed', ...
+              '%s', message);
     end
     cleanup = onCleanup(@() fclose(file));
     fprintf(file, '# Single-epoch DE440 halo homotopy: incomplete\n\n');

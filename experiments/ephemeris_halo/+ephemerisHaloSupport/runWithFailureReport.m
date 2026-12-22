@@ -1,21 +1,24 @@
 % Copyright (c) 2026 Andrew Binder
 
-function runExperiment(options)
-    % RUNEXPERIMENT Persist a single-epoch run and any failure diagnostics.
-    %   ephemerisHaloSupport.runExperiment(options) refuses to overwrite a run.
+function runWithFailureReport(options)
+    % RUNWITHFAILUREREPORT Run the perigee homotopy; on failure, save diagnostics.
+    %   ephemerisHaloSupport.runWithFailureReport(options) runs
+    %   runPerigeeHomotopy in a new options.output_folder (it refuses to
+    %   overwrite a run) and, if it fails, writes failure.txt and a failure
+    %   report there before rethrowing.
     coa.figures.checkModes(options.plot_modes);
     if isfolder(options.output_folder)
-        error('ephemerisHaloSupport:runExperiment:OutputExists', ...
+        error('ephemerisHaloSupport:runWithFailureReport:OutputExists', ...
               'Refusing to overwrite an existing run folder.');
     end
     [created, message] = mkdir(options.output_folder);
     if ~created
-        error('ephemerisHaloSupport:runExperiment:OutputFailed', '%s', message);
+        error('ephemerisHaloSupport:runWithFailureReport:OutputFailed', '%s', message);
     end
     diary(fullfile(options.output_folder, 'console.log'));
     fprintf('Single-perigee run: %s\n', options.output_folder);
     try
-        ephemerisHaloSupport.runPerigee(options);
+        ephemerisHaloSupport.runPerigeeHomotopy(options);
     catch problem
         filename = fullfile(options.output_folder, 'failure.txt');
         [file, message] = fopen(filename, 'w');

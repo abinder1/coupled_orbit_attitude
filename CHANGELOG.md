@@ -27,6 +27,13 @@
   the truth tolerances (RelTol 1e-10, AbsTol 1e-12, was 1e-10 for both), from
   one `coa.sim.internal.truth.odeOptions` that `propagateTruth` shares, so the
   payload meets the catch as accurately as the truth is integrated.
+- `ephemerisHaloSupport.runExperiment` is now `runWithFailureReport` and
+  `runPerigee` is now `runPerigeeHomotopy`, naming what each does; their error
+  IDs follow. The error IDs of the moved experiment helpers give their full
+  package path: `ephemerisHaloSupport:plots:plotContinuationStep:*`,
+  `ephemerisHaloSupport:reports:writeReport:*` and `:writeFailureReport:*`, and
+  `tetherFilterSupport:plots:preparePlotOutput:PlotModeKeys` (was
+  `tetherFilterDemo:PlotModeKeys`).
 - The four experiment support packages share one layout: figures in `+plots`,
   printed or written reports in `+reports`, and configuration, compute and run
   helpers at the top. `tetherDynamicsSupport` drops its `+halo` and

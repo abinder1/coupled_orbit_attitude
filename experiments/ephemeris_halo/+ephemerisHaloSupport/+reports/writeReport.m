@@ -7,7 +7,7 @@ function writeReport(result, reference, validation, metadata, options)
     filename = fullfile(options.output_folder, 'report.md');
     [file, message] = fopen(filename, 'w');
     if file < 0
-        error('ephemerisHaloSupport:writeReport:OpenFailed', '%s', message);
+        error('ephemerisHaloSupport:reports:writeReport:OpenFailed', '%s', message);
     end
     cleanup = onCleanup(@() fclose(file));
     writeOutcome(file, result, reference, validation, metadata, options);

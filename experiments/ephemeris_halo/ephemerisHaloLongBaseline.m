@@ -29,4 +29,4 @@ options.continuation.target_iterations = 5;
 % (4.7e-8 against the 1e-7 gate) for about 4.5 s more (results note,
 % docs/notes/ephemeris_halo_perigee_results.md).
 options.segment.ode = odeset('RelTol', 2e-7, 'AbsTol', 2e-7);
-ephemerisHaloSupport.runExperiment(options);
+ephemerisHaloSupport.runWithFailureReport(options);

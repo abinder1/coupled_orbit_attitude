@@ -12,4 +12,4 @@ root = fileparts(fileparts(experiment_folder));
 addpath(experiment_folder, fullfile(root, 'toolbox'), ...
         fullfile(root, 'external', 'ephem_integrator', 'toolbox'));
 options = ephemerisHaloSupport.homotopyOptions();
-ephemerisHaloSupport.runExperiment(options);
+ephemerisHaloSupport.runWithFailureReport(options);

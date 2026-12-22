@@ -1,9 +1,9 @@
 % Copyright (c) 2026 Andrew Binder
 
-function runPerigee(options)
-    % RUNPERIGEE Run and persist the perigee-only homotopy experiment.
-    %   ephemerisHaloSupport.runPerigee(options) loads DE440, builds a padded
-    %   reference with its retained start at perigee, continues, validates,
+function runPerigeeHomotopy(options)
+    % RUNPERIGEEHOMOTOPY Run and persist the perigee-only homotopy experiment.
+    %   ephemerisHaloSupport.runPerigeeHomotopy(options) loads DE440, builds a
+    %   padded reference with its retained start at perigee, continues, validates,
     %   and writes the result, plots and report to options.output_folder.
     import ephemerisHaloSupport.plots.plotContinuationStep
     import ephemerisHaloSupport.plots.plotHomotopy
@@ -44,7 +44,7 @@ function runPerigee(options)
     save(fullfile(options.output_folder, 'continuation.mat'), 'result', ...
          'reference', 'metadata', 'options', '-v7.3');
     if ~result.converged
-        error('ephemerisHaloSupport:runPerigee:ContinuationFailed', ...
+        error('ephemerisHaloSupport:runPerigeeHomotopy:ContinuationFailed', ...
               'Continuation stopped at epsilon %.9g: %s.', ...
               result.path(end).epsilon, result.reason);
     end
@@ -66,7 +66,7 @@ function runPerigee(options)
             validation.cost.maximum, ...
             validation.ballistic_position_km, validation.ballistic_velocity_ms);
     if ~validation.passed
-        error('ephemerisHaloSupport:runPerigee:ValidationFailed', ...
+        error('ephemerisHaloSupport:runPerigeeHomotopy:ValidationFailed', ...
               'Independent validation exceeded the configured threshold.');
     end
     fprintf('Perigee run result and report saved in %s.\n', options.output_folder);
@@ -83,7 +83,7 @@ function perigee_et = firstPerigee(data, options)
     [perigees, apogees] = ...
         coa.frame.lunarApsides(search_parameters, [search_start, search_end]);
     if isempty(perigees)
-        error('ephemerisHaloSupport:runPerigee:NoPerigee', ...
+        error('ephemerisHaloSupport:runPerigeeHomotopy:NoPerigee', ...
               'No perigee was found in the configured search window.');
     end
     search_scales = search_parameters.ephemeris.scales;
