@@ -977,8 +977,9 @@ roots of the diagonal covariance entries after the desired conversion.
 \texttt{scenario.truth\_solution} itself remains in the selected propagation
 coordinates.
 
-For an error $e$ and nonsingular covariance $P$ in the same frame and
-units, the whole-state normalized estimation error squared is
+For an error $e=x-\hat x$ (truth minus estimate) and nonsingular covariance
+$P$ in the same frame and units, the whole-state normalized estimation error
+squared is
 \begin{equation}\label{eq:pf-nees}
   \mathrm{NEES}=e^{\mathsf T}P^{-1}e.
 \end{equation}

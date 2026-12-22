@@ -6,8 +6,9 @@
   function could not see the script's import of `tetherFilterSupport.toMinutes`
   and now calls it by its full name. `TetherAccelerationComparisonTest` runs the
   whole script on a synthetic ephemeris.
-- **Breaking:** renamed so that each name says what the function returns; an ODE
-  right-hand side ends in `Rhs`. Results are unchanged.
+- **Breaking:** renamed so that each name says what the function returns (an ODE
+  right-hand side ends in `Rhs`), and one error sign. Results are unchanged
+  except for that sign.
   - `coa.filter.propagate` -> `coa.filter.stateCovarianceRhs`
   - `coa.tether.correction` -> `coa.tether.pulsatingTetherAccel`; its input
     checks raise `MATLAB:pulsatingTetherAccel:` ids (was `MATLAB:correction:`)
@@ -18,6 +19,10 @@
     `truthRhsFunction`
   - `coa.orbit.massRatio(force)` -> `coa.orbit.massRatioFromGm(force)`, and
     `coa.orbit.earthMoonMassRatio()` -> `coa.orbit.jplMassRatio()`
+  - every estimation error is truth minus estimate: `position_error` and
+    `velocity_error` in `coa.sim.runFilter`'s history were estimate minus truth
+    and change sign (Monte Carlo errors already had this sign). A new
+    `FilterRunTest` test fails if either flips
 - Tests that gave both `RelTol` and `AbsTol` (which passes when either holds)
   use `RelTol` alone for nonzero values, and covariance, gain and Jacobian-block
   checks scale `AbsTol` by the matrix's norm: `FilterRunTest`'s 1e-14 on

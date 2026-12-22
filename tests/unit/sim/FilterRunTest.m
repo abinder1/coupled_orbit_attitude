@@ -118,8 +118,9 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         end
 
         function reportingUsesCompleteTimeDependentCovariance(tc)
-            % Reported errors and sigmas must be J times the error and J P J' with the
-            % full time-dependent J, in km and m/s; a wrong sample count is an error.
+            % Reported errors and sigmas must be J times the error (truth - estimate)
+            % and J P J' with the full time-dependent J, in km and m/s; a wrong sample
+            % count is an error.
             import coa.sim.reportingStates
             import coa.sim.internal.report.appendPredictionHistory
             import coa.sim.internal.report.emptyHistory
@@ -131,7 +132,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             A = eye(18) + reshape(sin(1:324), 18, 18) / 10;
             P = A * A';
             state_error = (1:18)' / 100;
-            packed = repmat([state + state_error; P(:)], 1, 2);
+            packed = repmat([state - state_error; P(:)], 1, 2);
             truth = repmat(state, 1, 2);
             history = appendPredictionHistory(emptyHistory(), times, ...
                                               packed, truth, config, parameters);
@@ -174,26 +175,18 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             % A two-run Monte Carlo with two updates must give finite NEES of the right
             % size, no NIS fields, and update truths equal to J times the propagation;
             % a one-run Monte Carlo must keep [runs x 18] endpoint errors.
-            import coa.sim.makeInitialEstimate
-            import coa.sim.propagateScenario
             import coa.sim.runFilter
             import coa.sim.runMonteCarlo
             import coa.sim.internal.report.reportingJacobian
 
-            [parameters, config] = testInputs.syntheticScenarioInputs();
-            config.measurement_sensors = ["dsn_range_rate", "gnss_position"];
-            config.ekf_iterations = 1;
-            config.measurement_times = [0.001, 0.002];
-            [state, covariance, factor] = makeInitialEstimate(config, parameters);
-            scenario = propagateScenario(state, config, parameters);
+            [config, parameters, scenario, initial] = twoUpdateScenario();
 
             % All the noise comes from this stream; the global one stays as it was.
             stream = RandStream("mt19937ar", "Seed", tc.run_seed);
             global_before = rng;
-            filter_run = runFilter(stream, scenario, state, covariance, config, ...
-                                   parameters, 'samples_per_interval', 3);
-            initial = struct('state', state, 'covariance', covariance, ...
-                             'factor', factor);
+            filter_run = runFilter(stream, scenario, initial.state, ...
+                                   initial.covariance, config, parameters, ...
+                                   'samples_per_interval', 3);
             result = runMonteCarlo(stream, scenario, initial, filter_run, config, ...
                                    parameters, 'run_count', 2);
             tc.verifyEqual(rng, global_before);
@@ -219,7 +212,66 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             end
         end
 
+        function errorsAreTruthMinusEstimate(tc)
+            % The Monte Carlo errors and the prediction history must both be truth
+            % minus estimate, so NEES and RMSE (blind to the sign) cannot hide a flip.
+            % Replaying a one-run Monte Carlo's stream by hand gives its estimates.
+            import coa.sim.perturbInitialState
+            import coa.sim.runFilter
+            import coa.sim.runMonteCarlo
+            import coa.sim.internal.report.reportingJacobian
+
+            [config, parameters, scenario, initial] = twoUpdateScenario();
+            stream = RandStream("mt19937ar", "Seed", tc.run_seed);
+            sampled = perturbInitialState(stream, initial.state, initial.factor);
+            replay = runFilter(stream, scenario, sampled, initial.covariance, ...
+                               config, parameters, 'samples_per_interval', 3);
+            reset(stream);
+            result = runMonteCarlo(stream, scenario, initial, replay, config, ...
+                                   parameters, 'run_count', 1);
+
+            % At each update, then at the end of the scenario.
+            for k = 1:numel(replay.updates)
+                update = replay.updates(k);
+                tc.verifyEqual(squeeze(result.errors(1, k, :)), ...
+                               update.truth_state - update.posterior_state);
+            end
+            J = reportingJacobian(config.duration, parameters);
+            final_truth = J * scenario.truth_solution.y(:, end);
+            final_error = result.endpoints(2).errors';
+
+            % Mapping before or after subtracting two order-one states leaves
+            % a few eps of rounding.
+            rounding = 100 * eps;
+            tc.verifyEqual(final_error, final_truth - replay.final_state, ...
+                           'AbsTol', rounding);
+
+            % The history's last column is the same error in km and m/s.
+            position_error = final_error(coa.util.positionRows()) * ...
+                             config.length_scale;
+            tc.verifyEqual(replay.history.position_error(:, end), position_error, ...
+                           'AbsTol', rounding * config.length_scale);
+            speed_scale = config.length_scale / config.time_scale * ...
+                          coa.util.metersPerKilometer();
+            velocity_error = final_error(coa.util.velocityRows()) * speed_scale;
+            tc.verifyEqual(replay.history.velocity_error(:, end), velocity_error, ...
+                           'AbsTol', rounding * speed_scale);
+            tc.verifyGreaterThan(norm(position_error), 0);
+        end
+
     end
+end
+
+function [config, parameters, scenario, initial] = twoUpdateScenario()
+    % A short synthetic scenario with two updates of a noniterated EKF, its
+    % truth, and the initial struct coa.sim.runMonteCarlo takes.
+    [parameters, config] = testInputs.syntheticScenarioInputs();
+    config.measurement_sensors = ["dsn_range_rate", "gnss_position"];
+    config.ekf_iterations = 1;
+    config.measurement_times = [0.001, 0.002];
+    [state, covariance, factor] = coa.sim.makeInitialEstimate(config, parameters);
+    initial = struct('state', state, 'covariance', covariance, 'factor', factor);
+    scenario = coa.sim.propagateScenario(state, config, parameters);
 end
 
 function update = fixedFrameUpdate(stream, prior_state, prior_covariance, ...

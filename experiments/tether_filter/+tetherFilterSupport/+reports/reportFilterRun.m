@@ -13,8 +13,8 @@ function reportFilterRun(filter_run, config)
              'Vel. error [m/s]\n']);
 
     for k = 1:numel(updates)
-        prior_error = updates(k).prior_state - updates(k).truth_state;
-        posterior_error = updates(k).posterior_state - updates(k).truth_state;
+        prior_error = updates(k).truth_state - updates(k).prior_state;
+        posterior_error = updates(k).truth_state - updates(k).posterior_state;
         pos_rows = coa.util.positionRows();
         vel_rows = coa.util.velocityRows();
         fprintf('%6d  %10.2f  %15.3g  %14.3g -> %-8.3g  %14.3g -> %-8.3g\n', ...
