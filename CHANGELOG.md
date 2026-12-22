@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- The payload's backward rendezvous leg calls
+  `emframe.dynamics.pulsatingRotating` directly; the internal
+  `singleBodyDerivative` and `singleBodyFunction`, which only repeated it, are
+  deleted. Results are unchanged.
 - `buildtool` stops at its setup step with "The emframe submodule is missing ...
   Run: git submodule update --init --recursive" in a clone made without
   `--recurse-submodules`, instead of failing later in the tests with no word of
