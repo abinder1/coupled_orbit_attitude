@@ -8,6 +8,10 @@
     -> `coa.tether.springDamperAccel(t, x1, x2, eta, reference, accel_fn)`, with
     the struct `coa.tether.linearReference` returns at the same `t`. A nonzero
     `reference.acceleration` now counts. The struct fields must be doubles.
+  - `coa.tether.initialState(com_state, length_nd, eta, spin_rate_nd, length_dot, direction)`
+    -> `coa.tether.initialState(com_state, eta, tether)`, with fields `length`,
+    `length_rate`, `spin_rate` and `direction`, all doubles. A `direction` that
+    is not a 3x1 unit vector is now an error, as in `coa.sim.ScenarioConfig`.
 - Labels that say what is shown: `reportFilterRun` prints the normalized
   innovation squared per measurement row instead of a norm over radians, ranges
   and range rates; the post-fit residual figure counts the points whose

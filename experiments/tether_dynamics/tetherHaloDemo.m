@@ -101,8 +101,9 @@ for k = 1:numel(cases)
     % m/s -> km/s, then divide by the speed unit L_star / T_star.
     length_dot = cases(k).rate_ms / m_per_km * T_star / L_star;  % nondimensional
 
-    sv_0 = coa.tether.initialState(halo_IC, L / L_star, eta, ...
-                                   spin_rate * T_star, length_dot, lhat_0);
+    tether = struct('length', L / L_star, 'length_rate', length_dot, ...
+                    'spin_rate', spin_rate * T_star, 'direction', lhat_0);
+    sv_0 = coa.tether.initialState(halo_IC, eta, tether);
 
     ode_func = @(t, sv) tetherDynamicsSupport.haloTetherRhs(t, sv, eta, length_dot, ...
                                                             accel_fn, spring_damper);
