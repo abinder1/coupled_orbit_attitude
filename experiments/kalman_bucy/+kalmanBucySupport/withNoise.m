@@ -8,7 +8,7 @@ function truth = withNoise(truth, noise_density, measurement_jacobian)
     %   noise_density (9x9 PSD R, nondimensional) and sets
     %     offset_record 9xN z~ = truth.signal + chol(R)' * unit_noise.
     %     record        Handle [z~, c] = record(t) for
-    %                   coa.filter.kalmanBucyFilter, z~ linear between grid
+    %                   coa.filter.kalmanBucy.runFilter, z~ linear between grid
     %                   points and c = H x_ref(t).
     %   Reusing one truth with several R gives the noise cases the same
     %   process-noise and measurement-noise draws (common random numbers).

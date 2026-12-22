@@ -14,7 +14,7 @@
 %        estimate and noise draws for every case, rescaled to each R).
 %     2. Monte Carlo consistency, every case filtered on the same truths
 %        (common random numbers).
-%   Filter: coa.filter.kalmanBucyFilter defaults (information form and ode45
+%   Filter: coa.filter.kalmanBucy.runFilter defaults (information form and ode45
 %   through the transient, covariance form and ode45 after).
 %   Output: figures (300-dpi PNG and .fig), report.md and results.mat in
 %   runs/kalmanBucyGpsCases/<timestamp>/.
@@ -36,7 +36,7 @@ cases = gpsCases();
 rng(options.seed, 'twister');
 mkdir(options.output_folder);
 demo_timer = tic;
-say = @kalmanBucySupport.progressLog;
+say = @kalmanBucySupport.reports.progressLog;
 say();  % elapsed-time origin
 
 say('kalmanBucyGpsCases start');
@@ -76,17 +76,19 @@ for k = 1:numel(cases)
     [~, H, R] = scenario.measurement_model(estimate);
     truth = withNoise(truth, R, H);
     filter_options = odeset('MaxStep', scenario.record_step, 'OutputFcn', ...
-                            odeProgress(cases(k).label, scenario.time_s));
+                            kalmanBucySupport.reports.odeProgress(cases(k).label, ...
+                                                                  scenario.time_s));
     say('Case %d, %s: filter start', k, cases(k).label);
     timer = tic;
     [states, covariances, info] = ...
-        coa.filter.kalmanBucyFilter(truth.grid, estimate, ...
-                                    scenario.initial_covariance, truth.record, ...
-                                    scenario.dynamics, scenario.measurement_model, ...
-                                    scenario.switch_rate, ...
-                                    'transient_options', filter_options, ...
-                                    'steady_options', filter_options, ...
-                                    'breakpoints', truth.grid);
+        coa.filter.kalmanBucy.runFilter(truth.grid, estimate, ...
+                                        scenario.initial_covariance, truth.record, ...
+                                        scenario.dynamics, ...
+                                        scenario.measurement_model, ...
+                                        scenario.switch_rate, ...
+                                        'transient_options', filter_options, ...
+                                        'steady_options', filter_options, ...
+                                        'breakpoints', truth.grid);
     analysis = analyzeRun(scenario, truth, states, covariances, results.settle_s);
     results.cases(k).analysis = analysis;
     results.cases(k).info = info;
@@ -119,8 +121,8 @@ end
 %% Figures and report
 
 say('== Figures and report ==');
-results.figures = makeGpsFigures(results, options);
-report = writeGpsReport(results, options);
+results.figures = kalmanBucySupport.plots.makeGpsFigures(results, options);
+report = kalmanBucySupport.reports.writeGpsReport(results, options);
 save(fullfile(options.output_folder, 'results.mat'), 'results', 'options', '-v7.3');
 say('Report: %s', report);
 say('kalmanBucyGpsCases done in %.1f min', toc(demo_timer) / 60);

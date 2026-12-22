@@ -64,13 +64,14 @@ uncorrelated with $\x(t_0)\sim\mathcal{N}(\xh_0,\Pm_0)$, $\Pm_0\succ 0$.
 \paragraph{Filter-demo model mismatch.}
 In \texttt{tetherFilterDemo}, the deterministic truth uses the ephemeris
 Earth--Moon barycentric dynamics and COA spring-damper tether coupling; the
-EKF propagates the CR3BP model, with the DE440 mass ratio, and its state
-Jacobian. Both states use Earth--Moon pulsating rotating coordinates, and
+EKF propagates a model with only the Earth's and Moon's point-mass gravity,
+in the ephemeris Earth--Moon frame, and its state Jacobian. Both
+states use Earth--Moon pulsating rotating coordinates, and
 sensor predictions, innovations, and reported errors are mapped to
 fixed-scale rotating coordinates at each sample time
-(\texttt{docs/pulsating\_filter\_math.md}). The CR3BP equations are an
-approximation in these axes, not a coordinate conversion of the ephemeris
-dynamics. The initial center-of-mass state is mapped numerically; the
+(\texttt{docs/guides/pulsating\_filter\_math.md}). The filter omits the Sun,
+the planets and the relativistic correction. The initial
+center-of-mass state is mapped numerically; the
 tether's initial 55-minute inertial spin is converted to the scaled rotating
 velocity using the initial ephemeris frame rate. Truth does not include
 random process-noise realizations even though covariance propagation
@@ -107,10 +108,11 @@ of the discrete Kalman filter~\cite{kalman1960}: the measurement is a
 continuous signal rather than a sequence of samples, and the estimate is
 corrected continuously. Textbook treatments in this document's notation are
 in~\cite{crassidis2012,simon2006}. The main toolbox filter is
-continuous--discrete (\texttt{coa.filter.propagate} integrates the Lyapunov
+continuous--discrete (\texttt{coa.filter.stateCovarianceRhs}
+  integrates the Lyapunov
 equation~\eqref{eq:lyapunov} and updates at discrete times). The
 Kalman--Bucy filter is implemented separately, in the robust form below, by
-\texttt{coa.filter.kalmanBucyFilter} and its helpers, for continuous
+\texttt{coa.filter.kalmanBucy.runFilter} and its helpers, for continuous
 measurements with constant $\Hm$ and $\Rm$
 (\texttt{experiments/kalman\_bucy/kalmanBucyDemo.m}).
 
@@ -143,8 +145,8 @@ The extended Kalman--Bucy filter is
   - \Pm(t)\Hm^\top(t)\Rm^{-1}(t)\Hm(t)\Pm(t),
   \label{eq:riccati}
 \end{align}
-% IMPL: toolbox/+coa/+filter/kalmanBucyRate.m
-% IMPL: toolbox/+coa/+filter/kalmanBucyRobust.m
+% IMPL: toolbox/+coa/+filter/+kalmanBucy/rate.m
+% IMPL: toolbox/+coa/+filter/+kalmanBucy/robustRhs.m
 with $\Hm(t) = \partial\bm{h}/\partial\x\,\big|_{\xh(t)}$ and
 $\Pm(t_0) = \Pm_0 \succ 0$. Unlike the discrete gain, $\Km(t)$ has no
 innovation covariance to invert: with white measurement noise the
@@ -169,7 +171,7 @@ $\dot{\bm{\mathcal{I}}} = -\bm{\mathcal{I}}\dot{\Pm}\bm{\mathcal{I}}$,
   + \Hm^\top\Rm^{-1}\Hm .
   \label{eq:kb-information}
 \end{equation}
-% IMPL: toolbox/+coa/+filter/kalmanBucyInformation.m
+% IMPL: toolbox/+coa/+filter/+kalmanBucy/informationRhs.m
 Measurements add information at the rate $\Hm^\top\Rm^{-1}\Hm$, independent of
 the current uncertainty, which makes this form the natural one for asking
 which state directions a sensor set observes. Without process noise
@@ -198,7 +200,7 @@ $\bm{\xi} = \xh - \Km\tilde{\z}$,
   \dot{\Km} = \dot{\Pm}\Hm^\top\Rm^{-1},
   \label{eq:kb-robust}
 \end{equation}
-% IMPL: toolbox/+coa/+filter/kalmanBucyRobust.m
+% IMPL: toolbox/+coa/+filter/+kalmanBucy/robustRhs.m
 together with~\eqref{eq:riccati}: an ordinary differential equation driven
 by the continuous path $\tilde{\z}(t)$. Because $\Km(t)$ has bounded
 variation, no It\^o correction arises~\cite{clark1978}. The substitution
@@ -223,13 +225,13 @@ $\bm{y} = \bm{\mathcal{I}}\xh$ and $\bm{\eta} = \bm{y} -
   \qquad \xh = \bm{\mathcal{I}}^{-1}\bm{y},
   \label{eq:kb-information-robust}
 \end{equation}
-% IMPL: toolbox/+coa/+filter/kalmanBucyInformation.m
+% IMPL: toolbox/+coa/+filter/+kalmanBucy/informationRhs.m
 with~\eqref{eq:kb-information}. A large prior makes $-\Pm\Hm^\top\Rm^{-1}\Hm\Pm$
 fast (rate $\lambda_{\max}(\Hm\Pm\Hm^\top\Rm^{-1})\approx P/R$) but leaves
 the information form non-stiff, since there the measurement enters as the
 constant source $\Hm^\top\Rm^{-1}\Hm$; stiffness in this sense, a fast
 decaying mode that limits explicit step sizes, is treated
-in~\cite{hairer1996}. \texttt{coa.filter.kalmanBucyFilter} therefore
+in~\cite{hairer1996}. \texttt{coa.filter.kalmanBucy.runFilter} therefore
 integrates a transient phase, in any form and with a stiff (\texttt{ode15s},
 numerical differentiation formulas) or non-stiff (\texttt{ode45},
 Dormand--Prince) MATLAB solver~\cite{shampine1997,dormand1980}, until that
@@ -259,7 +261,7 @@ rotation term is
   + \tfrac{1}{2}\Gm\Qm\Gm^\top\bm{S}^{-\top}.
   \label{eq:kb-sqrt}
 \end{equation}
-% IMPL: toolbox/+coa/+filter/kalmanBucySquareRoot.m
+% IMPL: toolbox/+coa/+filter/+kalmanBucy/squareRootRhs.m
 $\Pm$ then stays symmetric and positive semidefinite by construction, but the
 measurement term is as fast as in~\eqref{eq:riccati} (half the rate).
 
@@ -277,7 +279,7 @@ measurement term is as fast as in~\eqref{eq:riccati} (half the rate).
   \qquad \bm{X}(t_0) = \bm{I},\ \bm{Y}(t_0) = \Pm(t_0),
   \label{eq:kb-hamiltonian}
 \end{equation}
-% IMPL: toolbox/+coa/+filter/kalmanBucyHamiltonian.m
+% IMPL: toolbox/+coa/+filter/+kalmanBucy/hamiltonianRhs.m
 reproduces~\eqref{eq:riccati} exactly~\cite{davison1973}. The system is
 linear; its rates are the eigenvalues of the Hamiltonian matrix, which do not
 depend on $\Pm$, so a large prior is not stiff. $\bm{X}$ grows like
@@ -334,7 +336,7 @@ covariance $\Rm/h$, the inverse of~\eqref{eq:kb-noise-density}
   + \Km_h\tfrac{\Rm}{h}\Km_h^\top,
   \label{eq:kb-split}
 \end{equation}
-% IMPL: toolbox/+coa/+filter/kalmanBucySplitStep.m
+% IMPL: toolbox/+coa/+filter/+kalmanBucy/splitStep.m
 where $\Delta\tilde{\z}$ is the record increment and $\bar{\bm{c}}$ the mean
 reference rate, both evaluated by the trapezoid rule; the Joseph form keeps
 $\Pm$ positive definite~\cite{crassidis2012}. The measurement step is
@@ -348,7 +350,7 @@ not depend on $\xh$), so the explicit scheme~\cite{kloeden1992}
   \Pm \leftarrow \Pm + \dot{\Pm}\,h
   \label{eq:kb-euler-maruyama}
 \end{equation}
-% IMPL: toolbox/+coa/+filter/kalmanBucyEulerMaruyama.m
+% IMPL: toolbox/+coa/+filter/+kalmanBucy/eulerMaruyama.m
 with $\dot{\Pm}$ from~\eqref{eq:riccati} converges with strong order one. It
 is stable only while $h\,\lambda_{\max}(\Hm\Pm\Hm^\top\Rm^{-1}) \lesssim 2$,
 which a large prior violates by orders of magnitude.
@@ -502,6 +504,12 @@ is
   -k(L-L_{\mathrm{ref}})-c(\dot L-\dot L_{\mathrm{ref}}).
   \label{eq:sd-radial-accel}
 \end{equation}
+% IMPL: toolbox/+coa/+tether/springDamperAccel.m
+In \texttt{coa.tether.springDamperAccel}, the \texttt{reference} struct
+holds $L_{\mathrm{ref}}(t)$, $\dot L_{\mathrm{ref}}$, $k$, $c$ and
+$\ddot L_{\mathrm{ref}}$, which the code adds to
+$\ddot L_{\mathrm{des}}$; \texttt{coa.tether.linearReference} evaluates it
+at $t$, with $\ddot L_{\mathrm{ref}}=0$ as here.
 The geometric contribution from transverse relative velocity is
 \begin{equation}
   a_{\mathrm{c}} =
@@ -630,6 +638,7 @@ velocity blocks are the acceleration coefficients derived above:
   \end{bmatrix},
   \qquad
   \dot{\Pm} = \Fm\Pm+\Pm\Fm^\top+\Gm_T q_T \Gm_T^\top.
+  \label{eq:radial-noise}
 \end{equation}
 The covariance contribution follows by substituting the scalar input
 coefficient $\Gm_T$ and its spectral density $q_T$ into the general process
@@ -699,6 +708,7 @@ $\x=[\mathbf{p}_1^\top,\mathbf{p}_2^\top,
   \end{bmatrix},\qquad
   \dot{\Pm}=\Fm\Pm+\Pm\Fm^\top
   +\Gm_\perp(q_\perp\mathbf{I}_3)\Gm_\perp^\top.
+  \label{eq:transverse-noise}
 \end{equation}
 For the rigid-tether reference model, passing the unconstrained
 acceleration noise
@@ -838,6 +848,7 @@ Angles measurement, input position vector $\boldsymbol{\rho}$:
   \sqrt{\rho_x^2+\rho_y^2}\right).
   \label{eq:measurement-angles}
 \end{align}
+% IMPL: toolbox/+coa/+meas/angles.m
 The declination expression is equivalent to
 $\arcsin(\rho_z/\|\boldsymbol{\rho}\|)$. Right ascension is quadrant-aware;
 the value and its Jacobian are undefined on the $z$ axis
@@ -863,6 +874,7 @@ $\boldsymbol{\rho}_2$:
   \mathbf{u}_i=\frac{\boldsymbol{\rho}_i}{\|\boldsymbol{\rho}_i\|}.
   \label{eq:measurement-angular-size}
 \end{equation}
+% IMPL: toolbox/+coa/+meas/angularSize.m
 The cosine is clamped to $[-1,1]$ against floating-point roundoff. The
 measurement value is defined for parallel and antiparallel nonzero vectors,
 but the Jacobians are rejected when $\sin\theta<10^{-12}$. For other inputs,
@@ -884,6 +896,7 @@ Range measurement, input position vector $\boldsymbol{\rho}$:
   \quad(r>0).
   \label{eq:measurement-range}
 \end{equation}
+% IMPL: toolbox/+coa/+meas/range.m
 The range value is defined at $\boldsymbol{\rho}=0$, but the Jacobian is not.
 
 Range rate measurement, input position and velocity vectors
@@ -900,6 +913,7 @@ $\boldsymbol{\rho}$ and $\dot{\boldsymbol{\rho}}$:
   \qquad \mathbf{u}=\frac{\boldsymbol{\rho}}{r}.
   \label{eq:measurement-range-rate}
 \end{align}
+% IMPL: toolbox/+coa/+meas/rangeRate.m
 Both value and Jacobians are undefined at $r=0$.
 
 The lunar PN\&T position measurement is
@@ -909,6 +923,7 @@ The lunar PN\&T position measurement is
   \pd{\mathbf{z}_{\mathrm{PN\&T}}}{\boldsymbol{\rho}}=\mathbf{I}_3.
   \label{eq:measurement-pnt}
 \end{equation}
+% IMPL: toolbox/+coa/+meas/pnt.m
 It measures position only.
 
 \section{Relative Payload--Catch-Mechanism State in the Tether Frame}

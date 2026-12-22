@@ -1,19 +1,9 @@
 % Copyright (c) 2026 Andrew Binder
 
-classdef LunarApsidesTest < matlab.unittest.TestCase
-    % Tests lunar apsis classification and refinement (eq:hh-apsides).
-    methods (TestMethodSetup)
-
-        function addDependencyPaths(tc)
-            % Put the code under test on the path for this class.
-            root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
-            original_path = path;
-            addpath(fullfile(root, 'toolbox'));
-            tc.addTeardown(@path, original_path);
-        end
-
-    end
-
+classdef (SharedTestFixtures = {TestPathFixture}) ...
+        LunarApsidesTest < matlab.unittest.TestCase
+    % Tests for coa.frame.lunarApsides: apsis classification and refinement
+    % (eq:hh-apsides).
     methods (Test)
 
         function eccentricKeplerApsidesInScaledAndPhysicalTime(tc)
@@ -22,7 +12,7 @@ classdef LunarApsidesTest < matlab.unittest.TestCase
             period_days = 10.3;
             epoch_days = 0.73;
             eccentricity = 0.2;
-            day = 86400;
+            day = coa.util.secondsPerDay();
             parameters.ephemeris.moon = @(t) keplerMoon(t, period_days, ...
                                                         epoch_days, eccentricity);
             parameters.ephemeris.scales = struct('time', day);
@@ -92,6 +82,48 @@ classdef LunarApsidesTest < matlab.unittest.TestCase
                            'MATLAB:lunarApsides:expectedFinite');
         end
 
+        function rejectsInvalidEphemeris(tc)
+            % A missing, non-handle or column-short Moon ephemeris raises an error.
+            window = [0, 2];
+            no_ephemeris = struct();
+            tc.verifyError(@() coa.frame.lunarApsides(no_ephemeris, window), ...
+                           'coa:frame:lunarApsides:InvalidEphemeris');
+
+            not_handle.ephemeris = struct('moon', 1);
+            tc.verifyError(@() coa.frame.lunarApsides(not_handle, window), ...
+                           'coa:frame:lunarApsides:InvalidEphemeris');
+
+            two_columns.ephemeris = struct('moon', @(~) ones(3, 2));
+            tc.verifyError(@() coa.frame.lunarApsides(two_columns, window), ...
+                           'coa:frame:lunarApsides:InvalidEphemeris');
+        end
+
+        function rejectsInvalidScales(tc)
+            % Scales without a positive time field raise errors.
+            window = [0, 2];
+            parameters.ephemeris = struct('moon', @quadraticMoon, 'scales', 1);
+            tc.verifyError(@() coa.frame.lunarApsides(parameters, window), ...
+                           'coa:frame:lunarApsides:InvalidScales');
+
+            parameters.ephemeris.scales = struct('length', 1);
+            tc.verifyError(@() coa.frame.lunarApsides(parameters, window), ...
+                           'coa:frame:lunarApsides:InvalidScales');
+
+            parameters.ephemeris.scales = struct('time', -1);
+            tc.verifyError(@() coa.frame.lunarApsides(parameters, window), ...
+                           'MATLAB:lunarApsides:expectedPositive');
+        end
+
+        function rejectsUnrepresentableGrid(tc)
+            % A half-day step below the window's float spacing raises an error.
+            huge_time_scale = 1e300;
+            parameters.ephemeris = struct('moon', @quadraticMoon, ...
+                                          'scales', struct('time', huge_time_scale));
+            % The window starts away from 0 so that start + step rounds to start.
+            tc.verifyError(@() coa.frame.lunarApsides(parameters, [1, 3]), ...
+                           'coa:frame:lunarApsides:UnrepresentableGrid');
+        end
+
     end
 end
 
@@ -116,7 +148,7 @@ end
 
 function relative = physicalMoon(seconds, period, epoch, eccentricity)
     % keplerMoon with time in seconds and rates scaled to match.
-    day = 86400;
+    day = coa.util.secondsPerDay();
     relative = keplerMoon(seconds / day, period, epoch, eccentricity);
     relative = relative .* [1, 1 / day, 1 / day^2];
 end

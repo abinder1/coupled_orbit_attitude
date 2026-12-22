@@ -11,6 +11,11 @@ function options = demoOptions()
     %                           R = diag(sigma.^2) tau: (10 m)^2 x 10 s,
     %                           equivalent to 10 m fixes every 10 s. There is no
     %                           sampling rate; R is the only sensor parameter.
+    %     process_noise_psd     Process-noise PSDs [m^2/s^3], fields as in
+    %                           coa.filter.processNoise: the mismatch between
+    %                           the CR3BP and the ephemeris. Set here because
+    %                           coa.sim.ScenarioConfig's defaults are now
+    %                           calibrated for the pulsating-frame filter.
     %     record_step_s         Spacing of the simulated measurement record and
     %                           of the process-noise segments [s]. The record is
     %                           interpolated linearly between samples, and
@@ -34,6 +39,14 @@ function options = demoOptions()
     options.mu = 0.012150585609624;
     options.noise_sigma_m = [10, 10, 10];
     options.noise_tau_s = 10;
+
+    % Frozen on purpose: the values the report was computed with. The first two
+    % also stand in coa.sim.internal.estimate.calibratedProcessNoise; don't
+    % follow recalibrations made there.
+    options.process_noise_psd = struct('tension_psd', 5.05351136458e-7, ...
+                                       'transverse_psd', 4.23983572528e-10, ...
+                                       'body_3_acceleration_psd', 2.9859779473e-6, ...
+                                       'common_acceleration_psd', 1.21667263907e-6);
     options.record_step_s = 1;
     options.switch_rate_per_s = 1;
     options.transient_window_s = 60;

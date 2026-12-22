@@ -1,33 +1,20 @@
 % Copyright (c) 2026 Andrew Binder
 
-classdef TruthPropagationTest < matlab.unittest.TestCase
+classdef (SharedTestFixtures = {TestPathFixture}) ...
+        TruthPropagationTest < matlab.unittest.TestCase
     % Tests for coa.sim initialization and pulsating ephemeris truth propagation
     % (eq:pf-scaled-frame, eq:pf-tether-initial-state, eq:pf-reference-length)
-    methods (TestMethodSetup)
-
-        function addDependencyPaths(tc)
-            % Put the code under test on the path for this class.
-            root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
-            original_path = path;
-            addpath(fullfile(root, 'toolbox'));
-            addpath(fullfile(root, 'tests', 'support'));
-            addpath(fullfile(root, 'tests', 'reference'));
-            addpath(fullfile(root, 'external', 'ephem_integrator', 'toolbox'));
-            addpath(fullfile(root, 'external', 'ephem_integrator', 'tests', 'support'));
-            tc.addTeardown(@path, original_path);
-        end
-
-    end
-
     methods (Test)
 
         function pulsatingTetherMatchesEphemerisTruth(tc)
-            % Check that pulsating tether matches ephemeris truth.
+            % At three epochs with a growing tether, the pulsating tether correction
+            % mapped back to rotating accelerations must equal the fixed-scale reference
+            % tetheredThreeBodyEkfPropagation for bodies 1 and 2.
             import coa.frame.pulsatingFrameScales
             import coa.orbit.ephemerisPulsatingAcceleration
-            import coa.tether.correction
+            import coa.tether.pulsatingTetherAccel
 
-            [parameters, config, state] = syntheticEphemerisInputs();
+            [parameters, config, state] = testInputs.syntheticEphemerisInputs();
             config.tether_length_rate = 0.01;
             force = parameters.force;
             total_gm = force.earth_gm + force.moon_gm;
@@ -37,10 +24,11 @@ classdef TruthPropagationTest < matlab.unittest.TestCase
 
             for time = [0, 0.12, 0.3]
                 relative = parameters.ephemeris.moon(time);
-                [length, length_rate, length_accel, rate, rate_dot] = ...
+                [separation, separation_rate, separation_accel, rate, rate_dot] = ...
                     pulsatingFrameScales(relative(:, 1:3), total_gm);
-                frame = struct('separation', length, 'separation_rate', length_rate, ...
-                               'separation_accel', length_accel, ...
+                frame = struct('separation', separation, ...
+                               'separation_rate', separation_rate, ...
+                               'separation_accel', separation_accel, ...
                                'rate', rate, 'rate_dot', rate_dot);
                 reference = struct('length', config.spring_damper.initial_length + ...
                                    time * config.tether_length_rate, ...
@@ -48,30 +36,165 @@ classdef TruthPropagationTest < matlab.unittest.TestCase
                                    'acceleration', 0, ...
                                    'stiffness', config.spring_damper.stiffness, ...
                                    'damping', config.spring_damper.damping);
-                x1 = to_pulsating([state(1:3); state(10:12)], length, length_rate);
-                x2 = to_pulsating([state(4:6); state(13:15)], length, length_rate);
-                acceleration = correction(time, x1, x2, ...
-                                          config.mass_2_fraction, ...
-                                          frame, reference, free);
-                actual = [to_rotating_accel(acceleration(1:3), x1, length, ...
-                                            length_rate, length_accel); ...
-                          to_rotating_accel(acceleration(4:6), x2, length, ...
-                                            length_rate, length_accel)];
+                x1 = to_pulsating(state(coa.util.bodyRows(1)), separation, ...
+                                  separation_rate);
+                x2 = to_pulsating(state(coa.util.bodyRows(2)), separation, ...
+                                  separation_rate);
+                acceleration = pulsatingTetherAccel(time, x1, x2, ...
+                                                    config.mass_2_fraction, ...
+                                                    frame, reference, free);
+                actual = [to_rotating_accel(acceleration(1:3), x1, separation, ...
+                                            separation_rate, separation_accel); ...
+                          to_rotating_accel(acceleration(4:6), x2, separation, ...
+                                            separation_rate, separation_accel)];
                 truth = fixedFrameTruth(time, state, config, parameters);
 
                 tc.verifyEqual(actual, truth(10:15), 'AbsTol', 1e-10);
             end
         end
 
-        function pulsatingTruthMatchesRotatingTrajectoryAndRendezvous(tc)
-            % Check that pulsating truth matches rotating trajectory and rendezvous.
-            import coa.sim.propagateScenario
-            import coa.sim.internal.initialTetherState
-            import coa.sim.internal.makeInitialState
-            import coa.sim.internal.propagateTruth
-            import coa.sim.internal.rendezvousState
+        function parkedPayloadSitsOnTheScenarioCatchMechanism(tc)
+            % The parked state keeps the scenario's initial tether and puts
+            % the payload on body 2.
+            import coa.sim.internal.initial.makeInitialState
 
-            [parameters, config] = syntheticScenarioInputs();
+            [parameters, config] = testInputs.syntheticScenarioInputs();
+            parked = coa.sim.parkedPayloadState(config, parameters);
+            initial = makeInitialState(config, parameters);
+            tether_rows = [coa.util.bodyRows(1), coa.util.bodyRows(2)];
+
+            tc.verifyEqual(parked(tether_rows), initial(tether_rows));
+            tc.verifyEqual(parked(coa.util.bodyRows(3)), parked(coa.util.bodyRows(2)));
+        end
+
+        function pulsatingInitializationPreservesPhysicalSpinAndRate(tc)
+            % In physical terms the pulsating initial state must have the configured
+            % tether length and rate, and inertial relative velocity equal to the
+            % hand-built spin cross separation plus radial rate.
+            import coa.sim.internal.initial.makeInitialState
+
+            [parameters, config] = testInputs.syntheticScenarioInputs();
+            config.tether_length_rate = -0.001;
+            initial = makeInitialState(config, parameters);
+            frame = coa.frame.scales(0, parameters);
+            d = initial(4:6) - initial(1:3);
+            w = initial(13:15) - initial(10:12);
+            separation = frame.separation * d;
+            relative_velocity = frame.separation_rate * d + ...
+                                frame.separation * w;
+            [basis, omega] = ...
+                emframe.orbit.earthMoonFrameKinematics(parameters.ephemeris.moon(0));
+            inertial_velocity = basis * (relative_velocity + cross(omega, separation));
+            spin = [0; 0; config.spin_rate * config.time_scale];
+            radial_velocity = config.tether_length_rate * separation / norm(separation);
+            expected = basis * (cross(spin, separation) + radial_velocity);
+
+            tc.verifyEqual(norm(separation) * config.length_scale, ...
+                           config.tether_length_km, 'AbsTol', 1e-9);
+            tc.verifyEqual(dot(separation, relative_velocity) / norm(separation), ...
+                           config.tether_length_rate, 'AbsTol', 1e-12);
+            tc.verifyEqual(inertial_velocity, expected, 'AbsTol', 1e-12);
+        end
+
+        function initialTetherSpinUsesActualFrameRate(tc)
+            % Adding the ephemeris frame's true angular velocity (not just +z) to the
+            % rotating relative velocity must give spin cross separation plus the radial
+            % rate, with the mass-weighted center on the halo state.
+            import coa.sim.internal.initial.initialTetherState
+
+            [parameters, config] = testInputs.syntheticScenarioInputs();
+            config.tether_length_rate = 0.001;
+            tether = initialTetherState(config, parameters);
+            [~, frame_rate] = ...
+                emframe.orbit.earthMoonFrameKinematics(parameters.ephemeris.moon(0));
+            separation = tether(4:6) - tether(1:3);
+            rotating_relative_velocity = tether(10:12) - tether(7:9);
+            inertial_relative_velocity = rotating_relative_velocity + ...
+                                         cross(frame_rate, separation);
+            spin = [0; 0; config.spin_rate * config.time_scale];
+            expected = cross(spin, separation) + ...
+                       config.tether_length_rate * separation / norm(separation);
+            eta = config.mass_2_fraction;
+
+            tc.verifyEqual(inertial_relative_velocity, expected, 'AbsTol', 1e-12);
+            tc.verifyEqual((1 - eta) * tether(1:3) + eta * tether(4:6), ...
+                           config.halo_state(1:3), 'AbsTol', 1e-14);
+            tc.verifyEqual((1 - eta) * tether(7:9) + eta * tether(10:12), ...
+                           config.halo_state(4:6), 'AbsTol', 1e-14);
+            tc.verifyGreaterThan(abs(frame_rate(1)), 1e-8);
+        end
+
+        function rejectsIncompleteRendezvousAndTruthPropagation(tc)
+            % A right-hand side that blows up at t = 0.01 stops ode113 short of 0.02;
+            % the tether leg, the payload leg and the truth propagator must each
+            % raise the shared coa.util.integrateToEnd error id.
+            import coa.sim.internal.truth.propagateTruth
+            import coa.sim.internal.truth.rendezvousState
+
+            warning_id = 'MATLAB:ode113:IntegrationTolNotMet';
+            fixture = matlab.unittest.fixtures.SuppressedWarningsFixture(warning_id);
+            tc.applyFixture(fixture);
+            failing_rhs = @(t, x) ones(size(x)) ./ (0.01 - t)^2;
+            zero_rhs = @(~, x) zeros(size(x));
+            tether = zeros(12, 1);
+            id = 'coa:util:integrateToEnd:IncompletePropagation';
+
+            tc.verifyError(@() rendezvousState(tether, 0.02, failing_rhs, ...
+                                               zero_rhs), id);
+            tc.verifyError(@() rendezvousState(tether, 0.02, zero_rhs, ...
+                                               failing_rhs), id);
+            tc.verifyError(@() propagateTruth(zeros(18, 1), 0.02, ...
+                                              failing_rhs), id);
+        end
+
+    end
+
+    methods (Test, TestTags = {'Slow'})
+        % Slow: skipped by the quick command for normal commits (CLAUDE.md).
+
+        function pulsatingTruthUsesTimeAndKeepsPayloadIndependent(tc)
+            % The truth derivative must change with time, ignore a moved payload in the
+            % tether rows, give the payload the single-body RHS, and raise the ephemeris
+            % out-of-coverage error past the prepared window.
+            import coa.sim.internal.initial.makeInitialState
+            import coa.sim.internal.truth.truthRhsFunction
+
+            [parameters, config] = testInputs.syntheticScenarioInputs();
+            initial = makeInitialState(config, parameters);
+            rhs = truthRhsFunction(config, parameters);
+            first = rhs(0, initial);
+            later = rhs(config.duration, initial);
+            changed = initial;
+            changed([7:9, 16:18]) = changed([7:9, 16:18]) + 0.02;
+            changed_derivative = rhs(config.duration, changed);
+
+            tc.verifyGreaterThan(norm(later - first), 1e-8);
+            tc.verifyEqual(changed_derivative([1:6, 10:15]), ...
+                           later([1:6, 10:15]), 'AbsTol', 0);
+            single_body = emframe.dynamics.pulsatingRotating(config.duration, ...
+                                                             initial([7:9, 16:18]), ...
+                                                             parameters);
+
+            tc.verifyEqual(later([7:9, 16:18]), single_body, 'AbsTol', 0);
+            tc.verifyError(@() rhs(0.5, initial), ...
+                           'emframe:de440:prepareScalar:PreparedOutOfCoverage');
+            config.duration_s = 0.5 * config.time_scale;
+
+            tc.verifyError(@() makeInitialState(config, parameters), ...
+                           'emframe:de440:prepareScalar:PreparedOutOfCoverage');
+        end
+
+        function pulsatingTruthMatchesRotatingTrajectoryAndRendezvous(tc)
+            % For a fixed and a shrinking tether, the pulsating truth mapped to rotating
+            % must match the fixed-scale reference at nine evenly spaced times from the
+            % start to the end, and the payload must end on body 2 (the rendezvous).
+            import coa.sim.propagateScenario
+            import coa.sim.internal.initial.initialTetherState
+            import coa.sim.internal.initial.makeInitialState
+            import coa.sim.internal.truth.propagateTruth
+            import coa.sim.internal.truth.rendezvousState
+
+            [parameters, config] = testInputs.syntheticScenarioInputs();
 
             for tether_rate = [0, -0.001]
                 config.tether_length_rate = tether_rate;
@@ -108,131 +231,13 @@ classdef TruthPropagationTest < matlab.unittest.TestCase
             end
         end
 
-        function pulsatingInitializationPreservesPhysicalSpinAndRate(tc)
-            % Check that pulsating initialization preserves physical spin and rate.
-            import coa.sim.internal.makeInitialState
-
-            [parameters, config] = syntheticScenarioInputs();
-            config.tether_length_rate = -0.001;
-            initial = makeInitialState(config, parameters);
-            frame = coa.frame.scales(0, parameters);
-            d = initial(4:6) - initial(1:3);
-            w = initial(13:15) - initial(10:12);
-            separation = frame.separation * d;
-            relative_velocity = frame.separation_rate * d + ...
-                                frame.separation * w;
-            [basis, omega] = ...
-                emframe.orbit.earthMoonFrameKinematics(parameters.ephemeris.moon(0));
-            inertial_velocity = basis * (relative_velocity + cross(omega, separation));
-            spin = [0; 0; config.spin_rate * config.time_scale];
-            radial_velocity = config.tether_length_rate * separation / norm(separation);
-            expected = basis * (cross(spin, separation) + radial_velocity);
-
-            tc.verifyEqual(norm(separation) * config.length_scale, ...
-                           config.tether_length_km, 'AbsTol', 1e-9);
-            tc.verifyEqual(dot(separation, relative_velocity) / norm(separation), ...
-                           config.tether_length_rate, 'AbsTol', 1e-12);
-            tc.verifyEqual(inertial_velocity, expected, 'AbsTol', 1e-12);
-        end
-
-        function pulsatingTruthUsesTimeAndKeepsPayloadIndependent(tc)
-            % Check that pulsating truth uses time and keeps payload independent.
-            import coa.sim.internal.makeInitialState
-            import coa.sim.internal.singleBodyFunction
-            import coa.sim.internal.truthDynamicsFunction
-
-            [parameters, config] = syntheticScenarioInputs();
-            initial = makeInitialState(config, parameters);
-            rhs = truthDynamicsFunction(config, parameters);
-            first = rhs(0, initial);
-            later = rhs(config.duration, initial);
-            changed = initial;
-            changed([7:9, 16:18]) = changed([7:9, 16:18]) + 0.02;
-            changed_derivative = rhs(config.duration, changed);
-
-            tc.verifyGreaterThan(norm(later - first), 1e-8);
-            tc.verifyEqual(changed_derivative([1:6, 10:15]), ...
-                           later([1:6, 10:15]), 'AbsTol', 0);
-            single_rhs = singleBodyFunction(parameters);
-
-            tc.verifyEqual(later([7:9, 16:18]), ...
-                           single_rhs(config.duration, initial([7:9, 16:18])), ...
-                           'AbsTol', 0);
-            tc.verifyError(@() rhs(0.5, initial), ...
-                           'emframe:de440:prepareScalar:PreparedOutOfCoverage');
-            config.duration_s = 0.5 * config.time_scale;
-
-            tc.verifyError(@() makeInitialState(config, parameters), ...
-                           'emframe:de440:prepareScalar:PreparedOutOfCoverage');
-        end
-
-        function initialTetherSpinUsesActualFrameRate(tc)
-            % Check that initial tether spin uses actual frame rate.
-            import coa.sim.internal.initialTetherState
-
-            [parameters, config, ~] = syntheticEphemerisInputs();
-            config.length_scale = 384400;
-            config.time_scale = 375190.258892627;
-            config.tether_length_km = 200;
-            config.spin_rate = 2 * pi / (55 * 60);
-            config.tether_direction = [1; 2; 3] / sqrt(14);
-            config.tether_length_rate = 0.001;
-            config.halo_state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
-            tether = initialTetherState(config, parameters);
-            [~, frame_rate] = ...
-                emframe.orbit.earthMoonFrameKinematics(parameters.ephemeris.moon(0));
-            separation = tether(4:6) - tether(1:3);
-            rotating_relative_velocity = tether(10:12) - tether(7:9);
-            inertial_relative_velocity = rotating_relative_velocity + ...
-                                         cross(frame_rate, separation);
-            spin = [0; 0; config.spin_rate * config.time_scale];
-            expected = cross(spin, separation) + ...
-                       config.tether_length_rate * separation / norm(separation);
-            eta = config.mass_2_fraction;
-
-            tc.verifyEqual(inertial_relative_velocity, expected, 'AbsTol', 1e-12);
-            tc.verifyEqual((1 - eta) * tether(1:3) + eta * tether(4:6), ...
-                           config.halo_state(1:3), 'AbsTol', 1e-14);
-            tc.verifyEqual((1 - eta) * tether(7:9) + eta * tether(10:12), ...
-                           config.halo_state(4:6), 'AbsTol', 1e-14);
-            tc.verifyGreaterThan(abs(frame_rate(1)), 1e-8);
-        end
-
-        function rejectsIncompleteRendezvousAndTruthPropagation(tc)
-            % Check that it rejects incomplete rendezvous and truth propagation.
-            import coa.sim.internal.propagateFilter
-            import coa.sim.internal.propagateTruth
-            import coa.sim.internal.rendezvousState
-
-            warning_id = 'MATLAB:ode113:IntegrationTolNotMet';
-            fixture = matlab.unittest.fixtures.SuppressedWarningsFixture(warning_id);
-            tc.applyFixture(fixture);
-            failing_rhs = @(t, x) ones(size(x)) ./ (0.01 - t)^2;
-            zero_rhs = @(~, x) zeros(size(x));
-            tether = zeros(12, 1);
-            id = 'coa:sim:internal:rendezvousState:TetherIncomplete';
-
-            tc.verifyError(@() rendezvousState(tether, 0.02, failing_rhs, ...
-                                               zero_rhs), id);
-            id = 'coa:sim:internal:rendezvousState:PayloadIncomplete';
-
-            tc.verifyError(@() rendezvousState(tether, 0.02, zero_rhs, ...
-                                               failing_rhs), id);
-            id = 'coa:sim:internal:propagateTruth:IncompleteTruthPropagation';
-
-            tc.verifyError(@() propagateTruth(zeros(18, 1), 0.02, ...
-                                              failing_rhs), id);
-            id = 'coa:sim:internal:propagateFilter:IncompletePropagation';
-            propagate = @() propagateFilter(failing_rhs, [0, 0.02], zeros(18, 1), ...
-                                            odeset('RelTol', 1e-10));
-            tc.verifyError(propagate, id);
-        end
-
     end
 end
 
 function rotating = pulsatingToRotating(state, time, parameters)
-    % Map an 18-element pulsating state to rotating at time.
+    % Map an 18-element pulsating state to rotating at time with emframe's
+    % converter, an independent check that does not reuse the production map
+    % (coa.sim.reportingStates).
     frame = coa.frame.scales(time, parameters);
     rotating = zeros(18, 1);
 
@@ -245,13 +250,13 @@ function rotating = pulsatingToRotating(state, time, parameters)
 end
 
 function derivative = fixedFrameTruth(time, state, config, parameters)
-    % Fixed-scale rotating ephemeris truth, the former demo option, kept as a
-    % reference for the pulsating truth.
+    % Fixed-scale rotating ephemeris truth, a reference for the pulsating
+    % truth.
     accel_fn = @(t, body_state) rotatingAcceleration(t, body_state, parameters);
-    derivative = tetheredThreeBodyEkfPropagation(time, state, ...
-                                                 config.mass_2_fraction, ...
-                                                 config.tether_length_rate, ...
-                                                 accel_fn, config.spring_damper);
+    model = struct('mass_2_fraction', config.mass_2_fraction, ...
+                   'tether_length_rate', config.tether_length_rate, ...
+                   'accel_fn', accel_fn, 'spring_damper', config.spring_damper);
+    derivative = tetheredThreeBodyEkfPropagation(time, state, model);
 end
 
 function acceleration = rotatingAcceleration(time, state, parameters)

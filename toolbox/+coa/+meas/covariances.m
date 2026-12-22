@@ -31,8 +31,9 @@ function meas_covs = covariances(length_scale, speed_scale)
 
     % Unit conversions into radians and nondimensional state units
     arcsec = pi / 180 / 3600;
-    meter = 1e-3 / length_scale;
-    meter_per_sec = 1e-3 / speed_scale;
+    km_per_meter = 1 / coa.util.metersPerKilometer();
+    meter = km_per_meter / length_scale;
+    meter_per_sec = km_per_meter / speed_scale;
 
     % Nominal 1-sigma accuracies
     sigma_ground_angles = 2 * arcsec;

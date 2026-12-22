@@ -10,11 +10,11 @@ function truth = simulateTruth(scenario, initial_estimate, duration)
     %   on [0, duration] (nondimensional), and returns:
     %     grid          1xN record times, spacing scenario.record_step.
     %     states        18xN truth states on grid.
-    %     record        Handle [z~, c] = record(t) for coa.filter.kalmanBucyFilter:
+    %     record        Handle [z~, c] = record(t) for coa.filter.kalmanBucy.runFilter:
     %                   z~ is the record minus the integral of
     %                   c = H x_ref(t), with x_ref the noise-free propagation
     %                   of initial_estimate (the filter's own prediction), so
-    %                   K z~ stays small (see coa.filter.kalmanBucyRobust).
+    %                   K z~ stays small (see coa.filter.kalmanBucy.robustRhs).
     %     offset_record 9xN z~ on grid.
     %     reference     ode113 solution of x_ref.
     %     signal, unit_noise
@@ -33,6 +33,7 @@ function truth = simulateTruth(scenario, initial_estimate, duration)
         initial_estimate (18, 1) double
         duration (1, 1) double {mustBePositive}
     end
+    %| pragma Justify(metric, "function_length", "mostly help");
 
     step = scenario.record_step;
     count = round(duration / step);
@@ -43,7 +44,7 @@ function truth = simulateTruth(scenario, initial_estimate, duration)
     % Reference: the filter model's prediction from the initial estimate, with
     % the integral of H x_ref appended.
     timer = tic;
-    say = @kalmanBucySupport.progressLog;
+    say = @kalmanBucySupport.reports.progressLog;
     tight = odeset('RelTol', 1e-12, ...
                    'AbsTol', [1e-14 * ones(18, 1); 1e-18 * ones(9, 1)]);
     reference = ode113(@(t, y) [scenario.dynamics(t, y(1:18)); H * y(1:18)], ...

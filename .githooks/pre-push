@@ -1,7 +1,0 @@
-#!/usr/bin/env bash
-# Before each push: the repo's check.sh (every commit hook on every file, then
-# buildtool test where MATLAB is installed), the one check process every repo of
-# Andrew's shares (abinder1/coding-standards).
-set -euo pipefail
-cd "$(git rev-parse --show-toplevel)"
-exec ./check.sh

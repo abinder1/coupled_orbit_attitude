@@ -21,7 +21,7 @@
       "tools": ["pdflatex", "biber", "pdflatex", "pdflatex"]
     }
   ],
-  "latex-workshop.latex.recipe.default": "first",
+  "latex-workshop.latex.recipe.default": "pdflatex -> biber -> pdflatex*2",
   "latex-workshop.latex.autoBuild.run": "onSave",
   "latex-workshop.latex.autoClean.run": "never",
   "latex-workshop.latex.clean.method": "glob",

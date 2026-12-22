@@ -8,7 +8,7 @@ function [derivative, jacobian] = ...
     % state is [rho1; rho2; rho3; v1; v2; v3], with v = d(rho)/dt.
     % time, frame, and reference use consistent physical or scaled units.
     % accel_fn returns d^2(rho)/dt^2. eta, frame and reference are as in
-    % coa.tether.correction.
+    % coa.tether.pulsatingTetherAccel.
     % Bodies 1 and 2 are tethered; body 3 is free. The optional Jacobian is
     % with respect to the complete state at fixed time.
     %   Implements eq:pf-state-derivative, eq:pf-state-jacobian
@@ -23,6 +23,8 @@ function [derivative, jacobian] = ...
         reference (1, 1) struct
         accel_fn (1, 1) function_handle
     end
+    % An ODE right-hand side: (time, state) plus the model it is bound to.
+    %| pragma Justify(metric, "parameters", "ODE right-hand side");
 
     x1 = state(coa.util.bodyRows(1));
     x2 = state(coa.util.bodyRows(2));
@@ -30,12 +32,12 @@ function [derivative, jacobian] = ...
 
     if nargout > 1
         [tether, tether_dp, tether_du] = ...
-            coa.tether.correction(time, x1, x2, eta, frame, ...
-                                  reference, accel_fn);
+            coa.tether.pulsatingTetherAccel(time, x1, x2, eta, frame, ...
+                                            reference, accel_fn);
         [a3, a3_dp, a3_du] = accel_fn(time, x3);
     else
-        tether = coa.tether.correction(time, x1, x2, eta, ...
-                                       frame, reference, accel_fn);
+        tether = coa.tether.pulsatingTetherAccel(time, x1, x2, eta, ...
+                                                 frame, reference, accel_fn);
         a3 = accel_fn(time, x3);
     end
     validateattributes(a3, {'double'}, {'real', 'finite', 'size', [3, 1]}, ...

@@ -4,8 +4,9 @@ function [selected, angle_rows] = groups(sensors)
     % GROUPS Metadata for the selected measurement-model sensors.
     %   [selected, angle_rows] = coa.meas.groups(sensors) returns
     %   the selected sensor groups in the stacked order of
-    %   coa.meas.sensorNames, whatever the order of the string array
-    %   sensors (default: all). Each struct has fields name (sensor name),
+    %   coa.meas.sensorNames (the order of the sensor table,
+    %   private/sensorTable), whatever the order of the string array sensors
+    %   (default: all). Each struct has fields name (sensor name),
     %   label (display text), and rows (row vector of indices into the
     %   stacked measurement). angle_rows is a column vector of angular rows
     %   to wrap in coa.filter.ekfUpdate. An empty sensors returns an empty
@@ -14,14 +15,8 @@ function [selected, angle_rows] = groups(sensors)
         sensors string = coa.meas.sensorNames()
     end
 
-    names = coa.meas.sensorNames();
-    labels = ["Ground optical angles", "Camera / star-tracker angles", ...
-              "Camera angular size", "DSN range", "DSN range rate", ...
-              "Crosslink range", "Crosslink range rate", "GNSS position"];
-
-    % Rows per group, and how many of them are angles (listed first).
-    sizes = [6, 4, 1, 3, 3, 2, 2, 9];
-    angle_counts = [6, 4, 0, 0, 0, 0, 0, 0];
+    catalog = sensorTable();
+    names = [catalog.name];
 
     unknown = sensors(~ismember(sensors, names));
     if ~isempty(unknown)
@@ -30,15 +25,19 @@ function [selected, angle_rows] = groups(sensors)
               strjoin(unknown, ', '), strjoin(names, ', '));
     end
 
-    % find(ismember(names, sensors)) walks the groups in stacked order.
+    % Logical indexing keeps the table's stacked order. A group's rows run on
+    % from the last group's; its angle rows are those of its angle
+    % observations.
     selected = struct('name', {}, 'label', {}, 'rows', {});
     angle_rows = zeros(0, 1);
     offset = 0;
-    for group = find(ismember(names, sensors))
-        selected(end + 1) = struct('name', names(group), 'label', labels(group), ...
-                                   'rows', offset + (1:sizes(group))); %#ok<AGROW>
-        angle_rows = [angle_rows; ...
-                      (offset + (1:angle_counts(group)))']; %#ok<AGROW>
-        offset = offset + sizes(group);
+    for group = catalog(ismember(names, sensors))
+        observations = group.observations;
+        rows = offset + (1:sum([observations.rows]));
+        is_angle = repelem([observations.angles], [observations.rows]);
+        selected(end + 1) = struct('name', group.name, 'label', group.label, ...
+                                   'rows', rows); %#ok<AGROW>
+        angle_rows = [angle_rows; rows(is_angle)']; %#ok<AGROW>
+        offset = offset + numel(rows);
     end
 end

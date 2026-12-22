@@ -1,28 +1,18 @@
 % Copyright (c) 2026 Andrew Binder
 
-classdef PulsatingCr3bpTest < matlab.unittest.TestCase
+classdef (SharedTestFixtures = {TestPathFixture}) ...
+        PulsatingCr3bpTest < matlab.unittest.TestCase
     % Tests for coa.orbit.pulsatingCr3bp (eq:pf-pulsating-cr3bp)
-    methods (TestMethodSetup)
-
-        function addToolboxPath(tc)
-            % Put the code under test on the path for this class.
-            root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
-            original_path = path;
-            addpath(fullfile(root, 'toolbox'));
-            tc.addTeardown(@path, original_path);
-        end
-
-    end
-
     properties (Constant)
-        mu = 0.012150584
+        mu = coa.orbit.jplMassRatio()
         state = [0.83; 0.02; 0.12; 0.01; 0.24; -0.03]
     end
 
     methods (Test)
 
         function reducesToCr3bpAtUnitConstantRate(tc)
-            % Check that it reduces to the CR3BP at a unit, constant rate.
+            % At rate 1 and rate_dot 0 the pulsating frame is the classical rotating
+            % frame, so the acceleration and Jacobians must equal coa.orbit.cr3bp's.
             [a, a_dp, a_dv] = coa.orbit.pulsatingCr3bp(tc.state, tc.mu, 1, 0);
             [expected, expected_dp, expected_dv] = coa.orbit.cr3bp(tc.state, tc.mu);
 
@@ -45,26 +35,18 @@ classdef PulsatingCr3bpTest < matlab.unittest.TestCase
         end
 
         function jacobiansMatchFiniteDifferences(tc)
-            % Check that Jacobians match finite differences.
+            % At a nonunit, changing rate, the analytic position and velocity Jacobians
+            % must match a central-difference Jacobian of the acceleration.
             rate = 1.07;
             rate_dot = -0.04;
             accel = @(x) coa.orbit.pulsatingCr3bp(x, tc.mu, rate, rate_dot);
             [~, a_dp, a_dv] = coa.orbit.pulsatingCr3bp(tc.state, tc.mu, rate, rate_dot);
-            numeric = zeros(3, 6);
-            step = 1e-6;
-
-            for k = 1:6
-                delta = zeros(6, 1);
-                delta(k) = step;
-                numeric(:, k) = (accel(tc.state + delta) - ...
-                                 accel(tc.state - delta)) / (2 * step);
-            end
-
-            tc.verifyEqual([a_dp, a_dv], numeric, 'AbsTol', 1e-7, 'RelTol', 1e-7);
+            verifyCentralDifferenceJacobian(tc, [a_dp, a_dv], accel, tc.state, ...
+                                            "step", 1e-6);
         end
 
         function rejectsNonpositiveRate(tc)
-            % Check that it rejects nonpositive rate.
+            % A zero Kepler rate must fail the mustBePositive validator.
             tc.verifyError(@() coa.orbit.pulsatingCr3bp(tc.state, tc.mu, 0, 0), ...
                            'MATLAB:validators:mustBePositive');
         end

@@ -5,9 +5,10 @@ function result = circularContinuationDemo()
     %   result = circularContinuationDemo() uses one corrected halo revolution
     %   with four patches. It compares the continuation to its reference and
     %   independently propagates the endpoint trajectories at epsilon 0 and 1.
-    %   The fixture uses a 0.2 fixed step and 1e-10 segment tolerances; the
-    %   independent endpoint arcs use 1e-12 tolerances.
+    %   It prints the fixed continuation step and segment tolerance it uses;
+    %   the independent endpoint arcs use tighter tolerances.
     %   This uses the synthetic circular test fixture, not DE440.
+    %   Figures follow plot_modes below; saved ones go to runs/ephemeris_halo/.
     %   Clears its local workspace and the command window, and closes figures.
     clear;
     clc;
@@ -18,18 +19,30 @@ function result = circularContinuationDemo()
     addpath(experiment_folder, fullfile(root, 'toolbox'), ...
             fullfile(root, 'tests', 'support'), ...
             fullfile(root, 'external', 'ephem_integrator', 'toolbox'));
+    % Each figure is "off", "show" (on screen), "save" (to file, hidden) or "both".
+    options.plot_modes = struct('continuation', "show");
+    options.output_folder = coa.figures.outputFolder("ephemeris_halo");
+    coa.figures.checkModes(options.plot_modes, fieldnames(options.plot_modes));
+
     fprintf('Preparing the circular-fixture halo reference...\n');
-    [parameters, mu] = circularEphemerisInputs();
+    [parameters, mu] = testInputs.circularEphemerisInputs();
     config = coa.sim.ScenarioConfig();
-    [halo, period] = coa.orbit.correctHalo(config.halo_state, 2.78261469, mu);
-    reference = coa.shooting.discretizeReference(halo, period, 1, 3, 0, parameters);
+    [halo, period] = coa.orbit.correctHalo(config.halo_state, config.halo_period, mu);
+    % One revolution in three segments, starting at solver time 0.
+    revolutions = 1;
+    per_revolution = 3;
+    start_time = 0;
+    reference = coa.shooting.discretizeReference(halo, period, revolutions, ...
+                                                 per_revolution, start_time, ...
+                                                 parameters);
     variables = coa.shooting.packVariables(reference);
     continuation = struct('step_control', 'fixed', 'initial_step', 0.2, ...
                           'max_steps', 10, ...
                           'progress_fn', @reportProgress);
     segment = struct('ode', odeset('RelTol', 1e-10, 'AbsTol', 1e-10));
-    fprintf(['Starting fixed-step continuation: epsilon 0 to 1, step 0.2, ', ...
-             'segment tolerance 1e-10.\n']);
+    fprintf(['Starting fixed-step continuation: epsilon 0 to 1, step %g, ', ...
+             'segment tolerance %g.\n'], continuation.initial_step, ...
+            odeget(segment.ode, 'RelTol'));
     result = coa.shooting.continueHomotopy(reference, parameters, ...
                                            'continuation', continuation, ...
                                            'segment', segment);
@@ -54,7 +67,7 @@ function result = circularContinuationDemo()
             result.path(end).epsilon);
     fprintf('Maximum shooting-variable deviation %.3e; arc difference %.3e\n', ...
             max(deviation), arc_difference);
-    plotContinuation(reference, result, reference_arc, final_arc, deviation);
+    plotContinuation(reference, result, reference_arc, final_arc, deviation, options);
 
     result.reference = reference;
     result.reference_arc = reference_arc;
@@ -83,9 +96,14 @@ function arc = propagateArc(state, times, epsilon, parameters)
     arc = deval(solution, times);
 end
 
-function plotContinuation(reference, result, reference_arc, final_arc, deviation)
+function plotContinuation(reference, result, reference_arc, final_arc, deviation, ...
+                          options)
     % Reference and final arcs, the epsilon path, and the deviation per step.
-    fig = figure('Name', 'Circular-fixture continuation', 'Color', 'w');
+    if string(options.plot_modes.continuation) == "off"
+        return
+    end
+    fig = coa.figures.create(options.plot_modes.continuation, ...
+                             'Name', 'Circular-fixture continuation', 'Color', 'w');
     layout = tiledlayout(fig, 2, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
     ax = nexttile(layout);
     hold(ax, 'on');
@@ -118,7 +136,9 @@ function plotContinuation(reference, result, reference_arc, final_arc, deviation
     deviation(deviation == 0) = floor_value;
     semilogy(ax, epsilon, deviation, '-o', 'MarkerSize', 3);
     hold(ax, 'on');
-    yline(ax, 1e-9, 'r--', 'Gate');
+    % The largest drift ContinueHomotopyTest accepts on this fixture.
+    invariance_gate = 1e-9;
+    yline(ax, invariance_gate, 'r--', 'Gate');
     grid(ax, 'on');
     xlabel(ax, 'epsilon');
     ylabel(ax, 'Max variable displacement');
@@ -134,4 +154,5 @@ function plotContinuation(reference, result, reference_arc, final_arc, deviation
     ylabel(ax, 'Corrector residual infinity norm');
     title(ax, 'KKT and arclength residual');
     title(layout, 'Synthetic circular fixture: one halo revolution');
+    coa.figures.finish(fig, options, 'continuation');
 end

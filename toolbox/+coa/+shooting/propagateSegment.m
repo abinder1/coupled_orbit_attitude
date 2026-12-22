@@ -19,7 +19,7 @@ function segment = propagateSegment(start_time, duration, state_0, epsilon, ...
     %   (docs/derivations/ephemeris_halo_homotopy.tex).
     arguments
         start_time (1, 1) double {mustBeReal, mustBeFinite}
-        duration (1, 1) double {mustBeReal, mustBeFinite, mustBePositive}
+        duration (1, 1) double {mustBeReal, mustBeFinite}
         state_0 (6, 1) double {mustBeReal, mustBeFinite}
         epsilon (1, 1) double {mustBeReal, mustBeFinite}
         parameters (1, 1) struct
@@ -31,7 +31,11 @@ function segment = propagateSegment(start_time, duration, state_0, epsilon, ...
         validateattributes(options.progress_fn, {'function_handle'}, {'scalar'}, ...
                            mfilename, 'progress_fn');
     end
-    ode_options = odeset('RelTol', 1e-12, 'AbsTol', 1e-12);
+    % Default: a decade below the correctors' default 1e-11 residual
+    % tolerance (coa.shooting.internal.defaultTolerance), so a converged
+    % residual is not integration error. Experiments loosen it for speed.
+    default_tolerance = 1e-12;
+    ode_options = odeset('RelTol', default_tolerance, 'AbsTol', default_tolerance);
     if ~isempty(fieldnames(options.ode))
         ode_options = odeset(ode_options, options.ode);
     end
@@ -47,7 +51,7 @@ function segment = propagateSegment(start_time, duration, state_0, epsilon, ...
     stm = reshape(final(7:42), 6, 6);
 
     state_rhs = @(time, state) ...
-        coa.shooting.homotopyDynamics(time, state, epsilon, parameters);
+        coa.shooting.homotopyRhs(time, state, epsilon, parameters);
     final_rhs = state_rhs(start_time + duration, final_state);
     initial_rhs = state_rhs(start_time, state_0);
     segment = struct('final_state', final_state, ...
@@ -66,21 +70,19 @@ function derivative = augmentedDerivative(time, augmented, epsilon, parameters)
     stm = reshape(augmented(7:42), 6, 6);
     sensitivity = augmented(43:48);
     [flow, jacobian, d_depsilon] = ...
-        coa.shooting.homotopyDynamics(time, state, epsilon, parameters);
+        coa.shooting.homotopyRhs(time, state, epsilon, parameters);
     derivative = [flow; reshape(jacobian * stm, [], 1); ...
                   jacobian * sensitivity + d_depsilon];
 end
 
 function solution = integrate(rhs, start_time, duration, initial, ode_options)
-    % ode113 from start_time over duration; errors if it stops early.
+    % ode113 from start_time over duration; errors if duration does not move
+    % the time forward, or if ode113 stops early (coa.util.integrateToEnd).
     final_time = start_time + duration;
     if ~isfinite(final_time) || final_time <= start_time
         error('coa:shooting:propagateSegment:InvalidTimeSpan', ...
               'The segment end time must be finite and greater than its start.');
     end
-    solution = ode113(rhs, [start_time, final_time], initial, ode_options);
-    if solution.x(end) ~= final_time
-        error('coa:shooting:propagateSegment:IncompletePropagation', ...
-              'Integration did not reach the requested segment end time.');
-    end
+    solution = coa.util.integrateToEnd(rhs, [start_time, final_time], initial, ...
+                                       ode_options);
 end

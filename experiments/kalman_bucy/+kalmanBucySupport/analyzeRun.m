@@ -31,6 +31,7 @@ function analysis = analyzeRun(scenario, truth, states, covariances, settle_s)
         covariances (18, 18, :) double
         settle_s (1, 1) double {mustBeNonnegative}
     end
+    %| pragma Justify(metric, "function_length", "one pass over the run");
 
     meters = scenario.length_km * 1e3;
     millimeters_per_s = scenario.length_km * 1e6 / scenario.time_s;

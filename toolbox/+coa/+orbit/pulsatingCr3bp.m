@@ -6,7 +6,9 @@ function [acceleration, da_dp, da_dv] = pulsatingCr3bp(state, mu, rate, rate_dot
     %   d^2(rho)/dt^2 for state = [rho; v], v = d(rho)/dt, when rho obeys the
     %   CR3BP in the Kepler-scaled time lambda with d(lambda)/dt = rate:
     %       a = rate^2 * cr3bp([rho; v / rate], mu) + (rate_dot / rate) * v.
-    %   rate (positive) and rate_dot use the time unit of the state.
+    %   rate (positive) and rate_dot use the time unit of the state. This is
+    %   the epsilon = 0 model of coa.shooting.homotopyRhs. It assumes a
+    %   circular Moon orbit; coa.orbit.pulsatingEarthMoon does not.
     %   [a, da_dp, da_dv] = coa.orbit.pulsatingCr3bp(...) also returns the 3x3
     %   partial derivatives with respect to rho and v.
     %   Implements eq:pf-pulsating-cr3bp (docs/derivations/pulsating_filter.tex).

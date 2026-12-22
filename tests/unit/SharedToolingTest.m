@@ -1,8 +1,10 @@
 % Copyright (c) 2026 Andrew Binder
 
-classdef SharedToolingTest < matlab.unittest.TestCase
-    % The MISS_HIT settings are shared with the emframe submodule
-    % (external/ephem_integrator); edit both copies together.
+classdef (SharedTestFixtures = {TestPathFixture}) ...
+        SharedToolingTest < matlab.unittest.TestCase
+    % Tests that miss_hit.cfg equals the emframe submodule's copy.
+    % The MISS_HIT settings are shared with emframe (external/ephem_integrator);
+    % edit both copies together.
     properties (Constant)
         shared_files = {'miss_hit.cfg'}
     end
@@ -10,7 +12,8 @@ classdef SharedToolingTest < matlab.unittest.TestCase
     methods (Test)
 
         function matchesTheEmframeCopies(tc)
-            % Check that the shared tooling matches emframe's copies.
+            % Each shared file must equal the emframe submodule's copy (line endings
+            % normalized), so both repos lint the same way.
             root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
             emframe_root = fullfile(root, 'external', 'ephem_integrator');
 
@@ -25,7 +28,7 @@ classdef SharedToolingTest < matlab.unittest.TestCase
     end
 end
 
-function text = readText(path)
+function text = readText(file_path)
     % Read a file with LF line endings, so CRLF checkouts compare equal.
-    text = strrep(fileread(path), sprintf('\r\n'), newline);
+    text = strrep(fileread(file_path), sprintf('\r\n'), newline);
 end

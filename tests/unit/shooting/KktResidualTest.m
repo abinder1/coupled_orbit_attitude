@@ -1,19 +1,12 @@
 % Copyright (c) 2026 Andrew Binder
 
-classdef KktResidualTest < matlab.unittest.TestCase
-    % Tests eq:hh-kkt and its Gauss-Newton approximations.
-    methods (TestMethodSetup)
-
-        function addDependencyPaths(tc)
-            % Put the code under test on the path for this class.
-            root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
-            original_path = path;
-            addpath(fullfile(root, 'toolbox'), fullfile(root, 'tests', 'support'), ...
-                    fullfile(root, 'external', 'ephem_integrator', 'toolbox'), ...
-                    fullfile(root, 'external', 'ephem_integrator', 'tests', 'support'));
-            tc.addTeardown(@path, original_path);
-        end
-
+classdef (SharedTestFixtures = {TestPathFixture}) ...
+        KktResidualTest < matlab.unittest.TestCase
+    % Tests for coa.shooting.kktResidual (eq:hh-kkt) and its Gauss-Newton
+    % approximations.
+    properties (Constant)
+        % Fixes the random linear problem, so a failure repeats.
+        seed = 19
     end
 
     methods (Test)
@@ -21,25 +14,28 @@ classdef KktResidualTest < matlab.unittest.TestCase
         function referenceSatisfiesKkt(tc)
             % The discretized reference with zero multipliers is a KKT point, and the
             % KKT matrix has the [W, Dc'; Dc, 0] form.
-            [parameters, ~] = circularEphemerisInputs();
-            state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
+            [parameters, ~] = testInputs.circularEphemerisInputs();
+            state = testInputs.cislunarState();
             patches = coa.shooting.discretizeReference(state, 0.08, 1, 3, 0, ...
                                                        parameters);
             reference = coa.shooting.packVariables(patches);
             count = numel(reference);
+            % Seven continuity rows (six state, one epoch) per segment.
+            constraint_count = 7 * (size(patches.states, 2) - 1);
             weights = speye(count);
             problem = struct('reference', reference, 'weights', weights, ...
                              'template', patches, 'parameters', parameters, ...
                              'options', struct());
-            unknowns = [reference; zeros(21, 1)];
+            unknowns = [reference; zeros(constraint_count, 1)];
             [residual, jacobian, partial, info] = ...
                 coa.shooting.kktResidual(unknowns, 0, problem);
             [constraints, dc, dc_depsilon] = ...
-                coa.shooting.continuityConstraints(reference, 0, patches, parameters);
+                coa.shooting.continuityConstraints(reference, 0, problem);
             tc.verifyLessThan(norm(residual, Inf), 1e-10);
             tc.verifyTrue(issparse(jacobian));
-            tc.verifySize(jacobian, [count + 21, count + 21]);
-            tc.verifyEqual(jacobian, [weights, dc.'; dc, sparse(21, 21)]);
+            tc.verifySize(jacobian, (count + constraint_count) * [1, 1]);
+            tc.verifyEqual(jacobian, [weights, dc.'; ...
+                                      dc, sparse(constraint_count, constraint_count)]);
             tc.verifyEqual(partial, [zeros(count, 1); dc_depsilon]);
             tc.verifyEqual(info.cost, 0);
             tc.verifyEqual(info.stationarity_norm, 0);
@@ -63,12 +59,12 @@ classdef KktResidualTest < matlab.unittest.TestCase
             tc.verifyEqual(jacobian, [problem.weights, sparse(dc.'); ...
                                       sparse(dc), sparse(2, 2)]);
             tc.verifyEqual(partial, [zeros(3, 1); slope * variables], 'AbsTol', 1e-14);
+            residual_of = @(e) coa.shooting.kktResidual(unknowns, e, problem);
             step = 1e-6;
-            plus = coa.shooting.kktResidual(unknowns, epsilon + step, problem);
-            minus = coa.shooting.kktResidual(unknowns, epsilon - step, problem);
-            numerical = (plus - minus) / (2 * step);
+            numerical = centralDifferenceJacobian(residual_of, epsilon, "step", step);
             omitted = [slope.' * multipliers; zeros(2, 1)];
-            tc.verifyEqual(numerical - partial, omitted, 'AbsTol', 1e-9);
+            tolerance = centralDifferenceTolerance(residual_of, epsilon, "step", step);
+            tc.verifyEqual(numerical - partial, omitted, 'AbsTol', tolerance);
             displacement = variables - problem.reference;
             tc.verifyEqual(info.cost, 0.5 * displacement.' * problem.weights * ...
                            displacement, 'AbsTol', 1e-14);
@@ -77,13 +73,11 @@ classdef KktResidualTest < matlab.unittest.TestCase
         function linearProblemMatchesWeightedProjection(tc)
             % With linear constraints, Newton on the KKT system gives the closed-form
             % weighted projection.
-            original_rng = rng;
-            tc.addTeardown(@rng, original_rng);
-            rng(19);
-            matrix = randn(2, 5);
-            reference = randn(5, 1);
-            target = randn(2, 1);
-            diagonal = 1 + rand(5, 1);
+            stream = RandStream("mt19937ar", "Seed", tc.seed);
+            matrix = randn(stream, 2, 5);
+            reference = randn(stream, 5, 1);
+            target = randn(stream, 2, 1);
+            diagonal = 1 + rand(stream, 5, 1);
             problem = linearProblem(matrix, zeros(2, 5), target, reference, diagonal);
             expected = reference - problem.weights \ matrix.' * ...
                        ((matrix * (problem.weights \ matrix.')) \ ...
@@ -100,8 +94,8 @@ classdef KktResidualTest < matlab.unittest.TestCase
         function perturbedReferenceIsCorrected(tc)
             % A perturbed circular reference corrects back to a KKT point near the
             % reference.
-            [parameters, ~] = circularEphemerisInputs();
-            state = [0.6; 0.1; 0.12; 0.02; 0.24; 0.01];
+            [parameters, ~] = testInputs.circularEphemerisInputs();
+            state = testInputs.cislunarState();
             patches = coa.shooting.discretizeReference(state, 0.08, 1, 3, 0, ...
                                                        parameters);
             reference = coa.shooting.packVariables(patches);
@@ -111,7 +105,9 @@ classdef KktResidualTest < matlab.unittest.TestCase
             problem = struct('reference', reference, 'weights', weights, ...
                              'template', patches, 'parameters', parameters, ...
                              'options', struct());
-            initial = [reference + 1e-5 * sin((1:count).'); zeros(21, 1)];
+            % One zero multiplier per continuity row, seven per segment.
+            initial = [reference + 1e-5 * sin((1:count).'); ...
+                       zeros(7 * (size(patches.states, 2) - 1), 1)];
             residual_fn = @(z, epsilon) coa.shooting.kktResidual(z, epsilon, problem);
             [corrected, info] = coa.shooting.newtonCorrect(residual_fn, initial, 0);
             [~, ~, ~, final] = residual_fn(corrected, 0);
@@ -128,16 +124,16 @@ function problem = linearProblem(matrix, slope, target, reference, diagonal)
     % KKT problem with the linear constraint (A + epsilon B) x = target.
     count = numel(diagonal);
     problem = struct('reference', reference, ...
-                     'weights', spdiags(diagonal, 0, count, count), ...
-                     'template', struct(), 'parameters', struct(), 'options', struct());
-    problem.constraint_fn = @(x, epsilon, template, parameters, options) ...
-        linearConstraint(x, epsilon, matrix, slope, target);
+                     'weights', spdiags(diagonal, 0, count, count));
+    system = struct('matrix', matrix, 'slope', slope, 'target', target);
+    problem.constraint_fn = @(x, epsilon, ~) linearConstraint(x, epsilon, system);
 end
 
-function [constraints, jacobian, partial] = linearConstraint(x, epsilon, matrix, ...
-                                                             slope, target)
-    % constraint_fn for linearProblem, with the continuityConstraints signature.
-    jacobian = matrix + epsilon * slope;
-    constraints = jacobian * x - target;
-    partial = slope * x;
+function [constraints, jacobian, partial] = linearConstraint(x, epsilon, system)
+    % constraint_fn for linearProblem, with the continuityConstraints outputs:
+    % (system.matrix + epsilon system.slope) x - system.target, its Jacobian in
+    % x and its partial in epsilon.
+    jacobian = system.matrix + epsilon * system.slope;
+    constraints = jacobian * x - system.target;
+    partial = system.slope * x;
 end

@@ -1,12 +1,14 @@
 % Copyright (c) 2026 Andrew Binder
 
-classdef MeanChiSquareBoundsTest < matlab.unittest.TestCase
+classdef (SharedTestFixtures = {TestPathFixture}) ...
+        MeanChiSquareBoundsTest < matlab.unittest.TestCase
     % Tests for coa.filter.meanChiSquareBounds (eq:pf-anees-bounds)
 
     methods (Test)
 
         function matchesClosedFormForTwoTotalDegreesOfFreedom(tc)
-            % Check that it matches closed form for two total degrees of freedom.
+            % Two runs of one dof: the mean of chi-square(2) / 2 has quantiles
+            % -log(1 - p), so the 90% bounds are -log(0.95) and -log(0.05).
             [lower, upper] = coa.filter.meanChiSquareBounds(2, 1, 0.9);
 
             tc.verifyEqual(lower, -log(0.95), "AbsTol", 1e-14);
@@ -14,7 +16,8 @@ classdef MeanChiSquareBoundsTest < matlab.unittest.TestCase
         end
 
         function preservesDegreesOfFreedomShape(tc)
-            % Check that it preserves degrees of freedom shape.
+            % A 2x2 dof matrix gives 2x2 bounds that bracket each dof and equal
+            % the scalar call for each element.
             dof = [1, 2; 6, 18];
             [lower, upper] = coa.filter.meanChiSquareBounds(100, dof, 0.95);
 
@@ -32,22 +35,43 @@ classdef MeanChiSquareBoundsTest < matlab.unittest.TestCase
         end
 
         function invalidInputsAreRejected(tc)
-            % Check that invalid inputs are rejected.
-            for count = {0, 1.5, Inf}
-                calculate = @() coa.filter.meanChiSquareBounds(count{1}, 2, 0.95);
+            % Run counts of 0, 1.5 or Inf, empty, zero, negative, fractional or NaN dof,
+            % and confidences of 0, 1, -0.1 or NaN must each fail the validator named
+            % beside them (transposed, since a for loop steps through columns).
+            bad_counts = {
+                          0, 'mustBePositive'
+                          1.5, 'mustBeInteger'
+                          Inf, 'mustBeFinite'}';
+            for bad_count = bad_counts
+                [count, validator] = bad_count{:};
+                calculate = @() coa.filter.meanChiSquareBounds(count, 2, 0.95);
 
-                tc.verifyError(calculate, ?MException);
+                tc.verifyError(calculate, ['MATLAB:validators:', validator]);
             end
 
-            for dof = {[], 0, [1, -2], 1.5, NaN}
-                tc.verifyError(@() coa.filter.meanChiSquareBounds(1, dof{1}, 0.95), ...
-                               ?MException);
+            bad_dofs = {
+                        [], 'mustBeNonempty'
+                        0, 'mustBePositive'
+                        [1, -2], 'mustBePositive'
+                        1.5, 'mustBeInteger'
+                        NaN, 'mustBeFinite'}';
+            for bad_dof = bad_dofs
+                [dof, validator] = bad_dof{:};
+                calculate = @() coa.filter.meanChiSquareBounds(1, dof, 0.95);
+
+                tc.verifyError(calculate, ['MATLAB:validators:', validator]);
             end
 
-            for confidence = {0, 1, -0.1, NaN}
-                calculate = @() coa.filter.meanChiSquareBounds(1, 2, confidence{1});
+            bad_confidences = {
+                               0, 'mustBeGreaterThan'
+                               1, 'mustBeLessThan'
+                               -0.1, 'mustBeGreaterThan'
+                               NaN, 'mustBeFinite'}';
+            for bad_confidence = bad_confidences
+                [confidence, validator] = bad_confidence{:};
+                calculate = @() coa.filter.meanChiSquareBounds(1, 2, confidence);
 
-                tc.verifyError(calculate, ?MException);
+                tc.verifyError(calculate, ['MATLAB:validators:', validator]);
             end
         end
 

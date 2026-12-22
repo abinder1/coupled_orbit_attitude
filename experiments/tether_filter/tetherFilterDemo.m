@@ -8,7 +8,7 @@
 %
 %   State ordering: x = [p1; p2; p3; v1; v2; v3], each block 3x1.
 %     Body 1 = counterweight, 2 = catch mechanism, 3 = payload.
-%   Ephemeris truth and the CR3BP filter use pulsating rotating coordinates;
+%   Ephemeris truth and the Earth-Moon filter use pulsating rotating coordinates;
 %   v = d(rho)/d(tau), the pulsating velocity in solver time tau.
 %   Ephemeris truth uses all 11 supported attractors and solar 1PN over the
 %   configured window starting at ET 850243598.7593319 s. It requires local
@@ -25,8 +25,8 @@
 %   filter from an estimate sampled from the initial covariance.
 %
 %   Settings: the scenario is coa.sim.ScenarioConfig; Monte Carlo and plot
-%   settings are in tetherFilterDemoSupport.demoOptions. Saved plots go to
-%   runs/tetherFilterDemo.
+%   settings are in tetherFilterSupport.demoOptions. Saved plots go to
+%   runs/tether_filter/<timestamp>.
 
 %% Setup
 clear;
@@ -39,31 +39,34 @@ root_folder = fullfile(experiment_folder, '..', '..');
 addpath(experiment_folder);
 addpath(fullfile(root_folder, 'toolbox'));
 addpath(fullfile(root_folder, 'external', 'ephem_integrator', 'toolbox'));
-import tetherFilterDemoSupport.*
-
-% A fixed seed makes the sampled estimates and noise repeatable.
-rng(1, 'twister');
+import tetherFilterSupport.*
+import tetherFilterSupport.plots.*
+import tetherFilterSupport.reports.*
 
 config = coa.sim.ScenarioConfig();
 options = demoOptions();
-local_config = fullfile(experiment_folder, 'ephemeris-truth-config.json');
-ephemeris = coa.sim.loadEphemeris(config, local_config);
-preparePlotOutput(options);
+
+% One seeded stream draws every sampled estimate and all measurement noise,
+% so a run repeats exactly; the seed is printed with the results.
+stream = RandStream("mt19937ar", "Seed", options.random_seed);
+fprintf('Random seed: %d (mt19937ar)\n', options.random_seed);
+parameters = coa.sim.loadEphemeris(config, coa.sim.ephemerisConfigPath());
+coa.figures.checkModes(options.plot_modes, fieldnames(demoOptions().plot_modes));
 
 %% Initialize and propagate the shared truth
 
 [initial_state, initial_covariance, initial_factor] = ...
-    coa.sim.makeInitialEstimate(config, ephemeris);
-scenario = coa.sim.propagateScenario(initial_state, config, ephemeris);
-plotTruthTrajectory(scenario, config, ephemeris, options);
+    coa.sim.makeInitialEstimate(config, parameters);
+scenario = coa.sim.propagateScenario(initial_state, config, parameters);
+plotTruthTrajectory(scenario, config, parameters, options);
 
 %% Run and display one filter realization
 
 % Truth is the nominal initial condition; each trial's estimate is a sample
 % drawn around it with the initial covariance.
-sampled_state = coa.sim.perturbInitialState(initial_state, initial_factor);
-filter_run = coa.sim.runFilter(scenario, sampled_state, initial_covariance, config, ...
-                               ephemeris, 'samples_per_interval', ...
+sampled_state = coa.sim.perturbInitialState(stream, initial_state, initial_factor);
+filter_run = coa.sim.runFilter(stream, scenario, sampled_state, initial_covariance, ...
+                               config, parameters, 'samples_per_interval', ...
                                options.plot_samples_per_interval);
 reportFilterRun(filter_run, config);
 plotPredictionHistory(filter_run.history, config, options);
@@ -72,8 +75,10 @@ plotPredictionHistory(filter_run.history, config, options);
 
 fprintf(['\nReference filter run complete. Starting %d Monte Carlo ' ...
          'runs...\n'], options.monte_carlo_runs);
-monte_carlo = coa.sim.runMonteCarlo(scenario, initial_state, initial_covariance, ...
-                                    initial_factor, filter_run, config, ephemeris, ...
+initial = struct('state', initial_state, 'covariance', initial_covariance, ...
+                 'factor', initial_factor);
+monte_carlo = coa.sim.runMonteCarlo(stream, scenario, initial, filter_run, ...
+                                    config, parameters, ...
                                     'run_count', options.monte_carlo_runs, ...
                                     'nees_confidence', options.nees_confidence);
 fprintf('Monte Carlo runs complete. Generating reports and visualizations...\n');

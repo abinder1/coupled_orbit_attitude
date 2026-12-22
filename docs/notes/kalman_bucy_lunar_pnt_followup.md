@@ -69,7 +69,7 @@ Consequences of the narrow (~+/-9 deg) cone:
    P-dot H' R^-1 - P H' R^-1 R-dot R^-1, and R(x)-dependence breaks the
    derivation (R must then be evaluated along a known reference, e.g.
    R(x_ref(t)), to stay a function of time only). Update
-   `coa.filter.kalmanBucyRobust` and the LaTeX if this is pursued.
+   `coa.filter.kalmanBucy.robustRhs` and the LaTeX if this is pursued.
 2. **Clock state**: pseudoranges instead of position fixes, h = ||r_sat - r|| +
    c\*b, adding bias b and drift d per receiver (one shared receiver clock per
    body, or per vehicle). Standard two-state clock model with process-noise PSDs

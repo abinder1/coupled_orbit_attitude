@@ -1,62 +1,34 @@
 % Copyright (c) 2026 Andrew Binder
 
-classdef CompareAccelerationsTest < matlab.unittest.TestCase
-    % Tests for tetherFilterDemoSupport.compareAccelerations.
-    methods (TestMethodSetup)
-
-        function addDependencyPaths(tc)
-            % Put the code under test on the path for this class.
-            root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
-            original_path = path;
-            addpath(fullfile(root, 'toolbox'));
-            addpath(fullfile(root, 'experiments', 'tether_filter'));
-            addpath(fullfile(root, 'tests', 'support'));
-            addpath(fullfile(root, 'external', 'ephem_integrator', 'toolbox'));
-            addpath(fullfile(root, 'external', 'ephem_integrator', 'tests', 'support'));
-            tc.addTeardown(@path, original_path);
-        end
-
-    end
-
+classdef (SharedTestFixtures = {TestPathFixture}) ...
+        CompareAccelerationsTest < matlab.unittest.TestCase
+    % Tests for tetherFilterSupport.compareAccelerations.
     methods (Test)
 
         function comparesAccelerationsAtTruthStates(tc)
-            % Check that compareAccelerations evaluates both models at the truth states.
-            import tetherFilterDemoSupport.*
+            % In m/s^2, the ephemeris values must equal the rotating RHS, and the
+            % filter-model values Newton's law for the Earth and Moon written without
+            % pulsating coordinates; columns 4 and 5 must be the mass-weighted mean
+            % and the difference.
+            import tetherFilterSupport.*
 
             % Three nearby states on a synthetic ephemeris.
-            [parameters, config, state] = syntheticEphemerisInputs();
-            config.length_scale = 384400;
-            config.time_scale = 375190.258892627;
-            times = [0, 0.12, 0.3];
-            states = [state, state + (1:18)' * 1e-4, state - (1:18)' * 1e-4];
+            [parameters, config, times, states] = comparisonInputs();
             result = compareAccelerations(config, parameters, times, states);
 
             scale = 1000 * config.length_scale / config.time_scale^2;
             eta = config.mass_2_fraction;
             force = parameters.force;
-            total_gm = force.earth_gm + force.moon_gm;
-            mu = force.moon_gm / total_gm;
+            mu = force.moon_gm / (force.earth_gm + force.moon_gm);
 
             tc.verifySize(result.ephemeris_free, [3, 5, 3]);
-            tc.verifySize(result.cr3bp_free, [3, 5, 3]);
+            tc.verifySize(result.model_free, [3, 5, 3]);
             tc.verifyEqual(result.time_seconds, times * config.time_scale);
             tc.verifyEqual(result.mu, mu);
 
             for k = 1:numel(times)
-                % Independent frame scales from the Moon query.
                 x = states(:, k);
                 relative = parameters.ephemeris.moon(times(k));
-                [basis, omega] = emframe.orbit.earthMoonFrameKinematics(relative);
-                separation = norm(relative(:, 1));
-                separation_rate = dot(relative(:, 1), relative(:, 2)) / separation;
-                separation_accel = (dot(relative(:, 2), relative(:, 2)) + ...
-                                    dot(relative(:, 1), relative(:, 3)) - ...
-                                    separation_rate^2) / separation;
-                rate = sqrt(total_gm / separation^3);
-                rate_dot = -1.5 * rate * separation_rate / separation;
-
-                tc.verifyEqual(result.kepler_rate(k), rate / config.time_scale);
 
                 for body = 1:3
                     % Ephemeris: the rotating RHS directly.
@@ -66,35 +38,15 @@ classdef CompareAccelerationsTest < matlab.unittest.TestCase
                     tc.verifyEqual(result.ephemeris_free(:, body, k), ...
                                    free(4:6) * scale, 'AbsTol', 1e-15);
 
-                    % CR3BP: an independent path through EMB-inertial
-                    % coordinates, then a second difference of r = l * rho
-                    % from the Taylor-expanded rho and l.
-                    inertial = [basis * body_state(1:3); ...
-                                basis * (body_state(4:6) + ...
-                                         cross(omega, body_state(1:3)))];
-                    pulsating = ...
-                        emframe.orbit.embInertialToPulsating(inertial, relative);
-                    rho = pulsating(1:3);
-                    rho_dot = pulsating(4:6);
-                    rho_prime = rho_dot / rate;
-                    rho_accel = rate^2 * coa.orbit.cr3bp([rho; rho_prime], mu) + ...
-                                rate_dot * rho_prime;
-                    step = 1e-3;
-                    rho_plus = rho + step * rho_dot + step^2 / 2 * rho_accel;
-                    rho_minus = rho - step * rho_dot + step^2 / 2 * rho_accel;
-                    length_plus = separation + step * separation_rate + ...
-                                  step^2 / 2 * separation_accel;
-                    length_minus = separation - step * separation_rate + ...
-                                   step^2 / 2 * separation_accel;
-                    finite_difference = (length_plus * rho_plus - ...
-                                         2 * separation * rho + ...
-                                         length_minus * rho_minus) / step^2;
-                    tc.verifyEqual(result.cr3bp_free(:, body, k), ...
-                                   finite_difference * scale, 'AbsTol', 1e-9);
+                    % Filter model: a few sums of terms of order one.
+                    expected = rotatingEarthMoonAcceleration(body_state, relative, ...
+                                                             force);
+                    tc.verifyEqual(result.model_free(:, body, k), ...
+                                   expected * scale, 'AbsTol', 100 * eps * scale);
                 end
 
                 % Center-of-mass and relative groups.
-                for field = ["ephemeris_free", "cr3bp_free"]
+                for field = ["ephemeris_free", "model_free"]
                     acceleration = result.(field);
 
                     tc.verifyEqual(acceleration(:, 4, k), ...
@@ -105,13 +57,37 @@ classdef CompareAccelerationsTest < matlab.unittest.TestCase
                                    'AbsTol', 1e-15);
                 end
             end
+        end
 
-            % One time per state.
+        function rejectsTimeAndStateCountMismatch(tc)
+            % Two states for three times must raise the SampleCount error.
+            import tetherFilterSupport.*
+            [parameters, config, times, states] = comparisonInputs();
+
             compare = @() compareAccelerations(config, parameters, times, ...
                                                states(:, 1:2));
             tc.verifyError(compare, ...
-                           'tetherFilterDemoSupport:compareAccelerations:SampleCount');
+                           'tetherFilterSupport:compareAccelerations:SampleCount');
         end
 
     end
+end
+
+function [parameters, config, times, states] = comparisonInputs()
+    % Three nearby states on a synthetic ephemeris, with Earth-Moon scales.
+    [parameters, config, state] = testInputs.syntheticEphemerisInputs();
+    times = [0, 0.12, 0.3];
+    states = [state, state + (1:18)' * 1e-4, state - (1:18)' * 1e-4];
+end
+
+function acceleration = rotatingEarthMoonAcceleration(body_state, relative, force)
+    % Earth-Moon acceleration of one rotating body state, without pulsating
+    % coordinates: Newton's law in inertial axes, then the Coriolis, Euler and
+    % centrifugal terms of the turning axes.
+    [axes, omega, omega_dot] = emframe.orbit.earthMoonFrameKinematics(relative);
+    [position, velocity] = coa.util.splitState(body_state);
+    gravity = axes' * earthMoonGravity(axes * position, relative, force);
+    acceleration = gravity - 2 * cross(omega, velocity) - ...
+                   cross(omega_dot, position) - ...
+                   cross(omega, cross(omega, position));
 end
