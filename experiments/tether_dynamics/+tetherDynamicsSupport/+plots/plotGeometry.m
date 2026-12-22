@@ -2,7 +2,7 @@
 
 function plotGeometry(config, runs)
     % PLOTGEOMETRY Separation vector in the x-y plane of the rotating frame.
-    %   tetherDynamicsSupport.springDamper.plotGeometry(config, runs)
+    %   tetherDynamicsSupport.plots.plotGeometry(config, runs)
     %   config comes from demoConfig and runs from runCases.
     [uncorrected, critical] = selectedRuns(config, runs);
     style = plotStyle();

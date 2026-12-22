@@ -2,7 +2,7 @@
 
 function plotCost(config, runs)
     % PLOTCOST Solver cost of the two tethers for every Ldot.
-    %   tetherDynamicsSupport.springDamper.plotCost(config, runs)
+    %   tetherDynamicsSupport.plots.plotCost(config, runs)
     %   config comes from demoConfig and runs from runCases.
     rates = config.length_rate_values_mps;
     metrics = {'steps', 'function_evaluations', 'wall_time'};

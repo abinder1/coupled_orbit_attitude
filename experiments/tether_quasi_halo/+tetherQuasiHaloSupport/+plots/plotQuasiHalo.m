@@ -2,7 +2,7 @@
 
 function plotQuasiHalo(halo, result, options)
     % PLOTQUASIHALO Plot the DE440 quasi-halo in four views.
-    %   tetherQuasiHaloSupport.plotQuasiHalo(halo, result, options) draws the
+    %   tetherQuasiHaloSupport.plots.plotQuasiHalo(halo, result, options) draws the
     %   saved segments in pulsating coordinates (lengths in instantaneous
     %   Earth-Moon distances): a 3-D view and the x-y, x-z and y-z
     %   projections. The retained revolutions are colored by days from the
@@ -14,7 +14,7 @@ function plotQuasiHalo(halo, result, options)
 
     % Sample positions, and each sample's days from the retained perigee for
     % the color scale.
-    colors = tetherQuasiHaloSupport.palette();
+    colors = tetherQuasiHaloSupport.plots.palette();
     position = halo.segment_sample_pulsating(1:3, :, :);
     days = (halo.segment_sample_et_tdb_s - halo.perigee_et_tdb_s) / ...
            coa.util.secondsPerDay();
@@ -29,7 +29,7 @@ function plotQuasiHalo(halo, result, options)
     start = result.reference(1:3, 1);
 
     % One tile per view: 3-D, then the x-y, x-z and y-z projections.
-    fig = tetherQuasiHaloSupport.newFigure(options, 'quasi_halo', [7.0, 6.0]);
+    fig = tetherQuasiHaloSupport.plots.newFigure(options, 'quasi_halo', [7.0, 6.0]);
     layout = tiledlayout(fig, 2, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
     views = {[-37.5, 24], [0, 90], [0, 0], [90, 0]};
     names = ["(a) Three-dimensional view", "(b) x-y projection", ...
@@ -61,7 +61,7 @@ function plotQuasiHalo(halo, result, options)
     color_bar.Label.String = 'Days from retained perigee';
     addLegend(ax, colors);
 
-    tetherQuasiHaloSupport.finishFigure(fig, options, 'quasi_halo');
+    tetherQuasiHaloSupport.plots.finishFigure(fig, options, 'quasi_halo');
 end
 
 function drawSegments(ax, position, days_from_perigee, retained, colors)

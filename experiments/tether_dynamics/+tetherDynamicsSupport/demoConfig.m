@@ -2,7 +2,7 @@
 
 function config = demoConfig()
     % DEMOCONFIG Settings for tetherSpringDamperAccelDemo.
-    %   config = tetherDynamicsSupport.springDamper.demoConfig() returns the
+    %   config = tetherDynamicsSupport.demoConfig() returns the
     %   physical, numerical and comparison parameters.
 
     % Earth-Moon CR3BP scales, tether and halo of the filter scenario

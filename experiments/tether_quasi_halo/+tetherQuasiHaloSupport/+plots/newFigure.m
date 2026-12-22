@@ -2,7 +2,7 @@
 
 function fig = newFigure(options, key, size_in)
     % NEWFIGURE Create a print-sized figure, hidden when it will only be saved.
-    %   fig = tetherQuasiHaloSupport.newFigure(options, key, size_in) sizes
+    %   fig = tetherQuasiHaloSupport.plots.newFigure(options, key, size_in) sizes
     %   the figure to size_in = [width, height] inches, so fonts print at
     %   their nominal size. key is the options.plot_modes field, whose mode
     %   coa.figures.create follows.

@@ -2,7 +2,7 @@
 
 function fig = plotTetherGeometry(cases, eta, prop_days)
     % PLOTTETHERGEOMETRY Tether motion about its center of mass, by case.
-    %   fig = tetherDynamicsSupport.halo.plotTetherGeometry(cases, eta, prop_days)
+    %   fig = tetherDynamicsSupport.plots.plotTetherGeometry(cases, eta, prop_days)
     %   draws, per case, both endpoints relative to the center of mass in the rotating
     %   x-y plane [km], with tether snapshots colored by elapsed time over prop_days.
     n_snapshots = 24;

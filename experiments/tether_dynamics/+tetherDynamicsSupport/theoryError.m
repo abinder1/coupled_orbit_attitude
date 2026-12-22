@@ -2,7 +2,7 @@
 
 function error_m = theoryError(result, omega_n_per_s)
     % THEORYERROR Exact length error of the critically damped tether.
-    %   error_m = tetherDynamicsSupport.springDamper.theoryError(result, omega_n_per_s)
+    %   error_m = tetherDynamicsSupport.theoryError(result, omega_n_per_s)
     %   starts from one runCases result's sampled initial error and returns the
     %   error [m] at result.hours for omega_n_per_s [1/s]. It solves only the
     %   critically damped case, e_ddot + 2 * omega_n * e_dot + omega_n^2 * e = 0

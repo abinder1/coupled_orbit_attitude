@@ -2,7 +2,7 @@
 
 function colors = palette()
     % PALETTE Figure colors shared by the quasi-halo plots.
-    %   colors = tetherQuasiHaloSupport.palette() returns RGB rows: series
+    %   colors = tetherQuasiHaloSupport.plots.palette() returns RGB rows: series
     %   (categorical slots 1-3: blue, orange, aqua, used in this fixed
     %   order), ink and secondary text, a muted context gray, and a
     %   256-by-3 one-hue blue sequential colormap (light to dark) for time.

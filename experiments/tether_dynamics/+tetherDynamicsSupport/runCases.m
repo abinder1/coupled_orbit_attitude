@@ -2,7 +2,7 @@
 
 function runs = runCases(config, problem)
     % RUNCASES Integrate the uncorrected (k = c = 0) and critically damped tethers.
-    %   runs = tetherDynamicsSupport.springDamper.runCases(config, problem)
+    %   runs = tetherDynamicsSupport.runCases(config, problem)
     %   takes config from demoConfig and problem from makeProblem, and returns
     %   runs.uncorrected and runs.critical, one cell per Ldot.
     rates = config.length_rate_values_mps;

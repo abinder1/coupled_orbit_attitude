@@ -2,7 +2,7 @@
 
 function printComparison(config, problem, runs)
     % PRINTCOMPARISON Side-by-side metrics for every Ldot.
-    %   tetherDynamicsSupport.springDamper.printComparison(config, problem, runs)
+    %   tetherDynamicsSupport.reports.printComparison(config, problem, runs)
     %   config comes from demoConfig, problem from makeProblem and runs from
     %   runCases.
 
@@ -23,8 +23,8 @@ function printComparison(config, problem, runs)
     for r = 1:numel(rates)
         printRow(rates(r), 'uncorrected', runs.uncorrected{r});
         printRow(rates(r), 'critical', runs.critical{r});
-        theory = tetherDynamicsSupport.springDamper.theoryError(runs.critical{r}, ...
-                                                                omega);
+        theory = tetherDynamicsSupport.theoryError(runs.critical{r}, ...
+                                                   omega);
         gap = max(abs(runs.critical{r}.length_error_m - theory));
         max_theory_gap = max(max_theory_gap, gap);
     end

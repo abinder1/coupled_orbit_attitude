@@ -2,7 +2,7 @@
 
 function writeFailureReport(problem, options)
     % WRITEFAILUREREPORT Preserve an explicit incomplete-run report.
-    %   ephemerisHaloSupport.output.writeFailureReport(problem, options) records
+    %   ephemerisHaloSupport.reports.writeFailureReport(problem, options) records
     %   the error and any completed continuation attempts without implying
     %   that the required epsilon-one validation was performed.
     filename = fullfile(options.output_folder, 'report.md');

@@ -20,9 +20,9 @@
 %     - how far apart the two trajectories, spin rates, and orientations drift,
 %     - the separation vector in the plane, and
 %     - solver cost (ode113 steps, function evaluations, wall time).
-%   Settings are in +tetherDynamicsSupport/+springDamper/demoConfig.m; set
+%   Settings are in +tetherDynamicsSupport/demoConfig.m; set
 %   show_plots = false there for the printed table only. The integration,
-%   report and plots are in the same package.
+%   report and plots are in the same package (+reports, +plots).
 
 %% Run the comparison
 
@@ -31,7 +31,9 @@ clc;
 close('all');
 experiment_folder = fileparts(mfilename('fullpath'));
 addpath(experiment_folder, fullfile(experiment_folder, '..', '..', 'toolbox'));
-import tetherDynamicsSupport.springDamper.*
+import tetherDynamicsSupport.*
+import tetherDynamicsSupport.plots.*
+import tetherDynamicsSupport.reports.*
 
 config = demoConfig();
 problem = makeProblem(config);

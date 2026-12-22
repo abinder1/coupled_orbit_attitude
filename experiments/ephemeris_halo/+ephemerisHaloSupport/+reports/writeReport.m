@@ -2,7 +2,7 @@
 
 function writeReport(result, reference, validation, metadata, options)
     % WRITEREPORT Write the single-epoch numerical and visual review report.
-    %   ephemerisHaloSupport.output.writeReport(result, reference, validation,
+    %   ephemerisHaloSupport.reports.writeReport(result, reference, validation,
     %   metadata, options) writes report.md next to the saved run and figures.
     filename = fullfile(options.output_folder, 'report.md');
     [file, message] = fopen(filename, 'w');

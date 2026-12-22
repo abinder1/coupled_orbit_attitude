@@ -2,7 +2,7 @@
 
 function plotForces(config, runs)
     % PLOTFORCES Tension, its feedback split, and the size of the correction.
-    %   tetherDynamicsSupport.springDamper.plotForces(config, runs)
+    %   tetherDynamicsSupport.plots.plotForces(config, runs)
     %   config comes from demoConfig and runs from runCases.
     [uncorrected, critical] = selectedRuns(config, runs);
     style = plotStyle();

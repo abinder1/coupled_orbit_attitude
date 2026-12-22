@@ -2,7 +2,7 @@
 
 function plotTetherMotion(halo, result, options)
     % PLOTTETHERMOTION Plot the tether's orbit and spin on the quasi-halo.
-    %   tetherQuasiHaloSupport.plotTetherMotion(halo, result, options) draws
+    %   tetherQuasiHaloSupport.plots.plotTetherMotion(halo, result, options) draws
     %   (a) the center-of-mass path over the whole saved quasi-halo in
     %   pulsating coordinates, (b) body 1 relative to body 2 in rotating x-y
     %   [km] over the first spin period, colored by time [min], (c) the
@@ -13,9 +13,9 @@ function plotTetherMotion(halo, result, options)
         return
     end
 
-    colors = tetherQuasiHaloSupport.palette();
+    colors = tetherQuasiHaloSupport.plots.palette();
 
-    fig = tetherQuasiHaloSupport.newFigure(options, 'tether', [7.0, 5.6]);
+    fig = tetherQuasiHaloSupport.plots.newFigure(options, 'tether', [7.0, 5.6]);
     layout = tiledlayout(fig, 2, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
 
     plotCenterPath(nexttile(layout), halo, result, colors);
@@ -46,7 +46,7 @@ function plotTetherMotion(halo, result, options)
     set(findall(fig, 'Type', 'axes'), 'TitleHorizontalAlignment', 'left');
     set([stretch_axes, tilt_axes], 'XLim', [0, result.days(end)]);
 
-    tetherQuasiHaloSupport.finishFigure(fig, options, 'tether');
+    tetherQuasiHaloSupport.plots.finishFigure(fig, options, 'tether');
 end
 
 function plotCenterPath(ax, halo, result, colors)

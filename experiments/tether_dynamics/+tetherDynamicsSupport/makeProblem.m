@@ -2,7 +2,7 @@
 
 function problem = makeProblem(config)
     % MAKEPROBLEM Nondimensional constants shared by every integration.
-    %   problem = tetherDynamicsSupport.springDamper.makeProblem(config) takes
+    %   problem = tetherDynamicsSupport.makeProblem(config) takes
     %   config from demoConfig.
     problem.eta = config.mass_2_fraction;
     problem.length = config.tether_length_km / config.length_scale;

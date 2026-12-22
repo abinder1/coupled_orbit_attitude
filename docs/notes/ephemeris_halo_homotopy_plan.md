@@ -158,7 +158,7 @@ experiments/ephemeris_halo/ephemerisHaloHomotopy.m
 experiments/ephemeris_halo/+ephemerisHaloSupport/homotopyOptions.m
 experiments/ephemeris_halo/+ephemerisHaloSupport/prepareEpochParameters.m
 experiments/ephemeris_halo/+ephemerisHaloSupport/validateResult.m
-experiments/ephemeris_halo/+ephemerisHaloSupport/+output/plotHomotopy.m
+experiments/ephemeris_halo/+ephemerisHaloSupport/+plots/plotHomotopy.m
 docs/derivations/ephemeris_halo_homotopy.tex
 docs/guides/ephemeris_halo_homotopy.md             (usage + label → code map)
 ```

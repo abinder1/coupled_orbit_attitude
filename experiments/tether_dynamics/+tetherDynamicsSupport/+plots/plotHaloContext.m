@@ -2,7 +2,7 @@
 
 function fig = plotHaloContext(cases, halo_xyz, mu, l_star)
     % PLOTHALOCONTEXT Tether center of mass along the halo orbit.
-    %   fig = tetherDynamicsSupport.halo.plotHaloContext(cases, halo_xyz,
+    %   fig = tetherDynamicsSupport.plots.plotHaloContext(cases, halo_xyz,
     %   mu, l_star) draws the halo orbit (3 x n [km]), each case's center
     %   of mass, the start and the Moon in thousands of km.
     scale = 1e3;  % Plot in thousands of km

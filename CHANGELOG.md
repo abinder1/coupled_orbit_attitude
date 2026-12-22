@@ -27,6 +27,17 @@
   the truth tolerances (RelTol 1e-10, AbsTol 1e-12, was 1e-10 for both), from
   one `coa.sim.internal.truth.odeOptions` that `propagateTruth` shares, so the
   payload meets the catch as accurately as the truth is integrated.
+- The four experiment support packages share one layout: figures in `+plots`,
+  printed or written reports in `+reports`, and configuration, compute and run
+  helpers at the top. `tetherDynamicsSupport` drops its `+halo` and
+  `+springDamper` subpackages (`demoConfig`, `makeProblem`, `runCases` and
+  `theoryError` move to the top, `printComparison` to `+reports`), and
+  `tetherHaloDemo`'s local functions become
+  `tetherDynamicsSupport.haloTetherRhs` and
+  `tetherDynamicsSupport.plots.exportFigures`. `ephemerisHaloSupport.output`
+  splits into `.plots` (`plotContinuationStep`, `plotHomotopy`) and `.reports`
+  (`writeReport`, `writeFailureReport`); `tetherQuasiHaloSupport`'s plots and
+  figure helpers move to `.plots`. Behavior is unchanged.
 - `+tetherFilterDemoSupport` is now `+tetherFilterSupport`, like its
   `<folder>Support` siblings; call its helpers as `tetherFilterSupport.<name>`.
 - `TetheredThreeBodyEkfPropagationStateTest` checks that covariance propagation

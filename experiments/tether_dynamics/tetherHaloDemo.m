@@ -19,7 +19,7 @@
 %     4. Endpoint paths of the fixed-length tether over the first day, with a
 %        zoom on the first two hours.
 %   Set save_figures below to export them as PDFs under figures/. The plot
-%   functions are in +tetherDynamicsSupport/+halo.
+%   functions are in +tetherDynamicsSupport/+plots.
 %
 %   State convention (nondimensional, CR3BP rotating frame):
 %     sv = [p_cw; p_cm; v_cw; v_cm], with CW = counterweight, CM = catch mechanism.
@@ -31,7 +31,7 @@ clc;
 close('all');
 experiment_folder = fileparts(mfilename('fullpath'));
 addpath(experiment_folder, fullfile(experiment_folder, '..', '..', 'toolbox'));
-import tetherDynamicsSupport.halo.*
+import tetherDynamicsSupport.plots.*
 
 save_figures = false;  % Set true to export each figure as a vector PDF
 
@@ -98,8 +98,8 @@ for k = 1:numel(cases)
     sv_0 = coa.tether.initialState(halo_IC, L / L_star, eta, ...
                                    spin_rate * T_star, length_dot, lhat_0);
 
-    ode_func = @(t, sv) tetherDynamics(t, sv, eta, length_dot, accel_fn, ...
-                                       spring_damper);
+    ode_func = @(t, sv) tetherDynamicsSupport.haloTetherRhs(t, sv, eta, length_dot, ...
+                                                            accel_fn, spring_damper);
     sol = ode113(ode_func, [t_eval(1), t_eval(end)], sv_0, ode_opts);
     sv = deval(sol, t_eval);
 
@@ -145,36 +145,4 @@ if save_figures
     out_dir = fullfile(experiment_folder, 'figures');
     exportFigures(figs, out_dir, ["tetherLength", "tetherGeometry", ...
                                   "tetherHalo", "tetherEndpoints"]);
-end
-
-%% Local functions
-function sv_dot = tetherDynamics(t, sv, eta, length_dot, accel_fn, spring_damper)
-    % Time derivative of sv = [p_cw; p_cm; v_cw; v_cm]. The tether model returns
-    % the stacked accelerations [a_cw; a_cm] of the critically damped
-    % spring-damper.
-
-    % Per-mass [position; velocity] from the stacked state.
-    [positions, velocities] = coa.util.splitState(sv);
-    x_cw = [positions(:, 1); velocities(:, 1)];
-    x_cm = [positions(:, 2); velocities(:, 2)];
-
-    a = coa.tether.springDamperAccel(t, x_cw, x_cm, eta, ...
-                                     spring_damper.initial_length, ...
-                                     length_dot, ...
-                                     spring_damper.stiffness, ...
-                                     spring_damper.damping, accel_fn);
-
-    sv_dot = coa.util.joinState(velocities, reshape(a, 3, 2));
-end
-
-function exportFigures(figs, out_dir, names)
-    % Save each figure as a vector PDF named names(k).pdf in out_dir.
-    if ~isfolder(out_dir)
-        mkdir(out_dir);
-    end
-
-    for k = 1:numel(figs)
-        exportgraphics(figs(k), fullfile(out_dir, names(k) + ".pdf"), ...
-                       'ContentType', 'vector');
-    end
 end

@@ -2,7 +2,7 @@
 
 classdef (SharedTestFixtures = {TestPathFixture}) ...
         TheoryErrorTest < matlab.unittest.TestCase
-    % Tests for tetherDynamicsSupport.springDamper.theoryError, the closed-form
+    % Tests for tetherDynamicsSupport.theoryError, the closed-form
     % critically damped length error of tetherSpringDamperAccelDemo.
     properties (TestParameter)
         % Natural frequencies [1/s]: critically damped, and no spring or damper.
@@ -25,7 +25,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             options = odeset('RelTol', 1e-12, 'AbsTol', 1e-12);
             [~, numerical] = ode45(rhs, seconds, initial, options);
 
-            closed_form = tetherDynamicsSupport.springDamper.theoryError(result, w);
+            closed_form = tetherDynamicsSupport.theoryError(result, w);
             tc.verifyEqual(closed_form, numerical(:, 1)', 'AbsTol', 1e-8);
         end
 

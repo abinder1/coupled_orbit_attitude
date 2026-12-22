@@ -2,7 +2,7 @@
 
 function fig = plotEndpointMotion(tether, span_days)
     % PLOTENDPOINTMOTION Endpoint paths of one tether, with a zoom.
-    %   fig = tetherDynamicsSupport.halo.plotEndpointMotion(tether,
+    %   fig = tetherDynamicsSupport.plots.plotEndpointMotion(tether,
     %   span_days) draws both endpoints of one case in the rotating x-y
     %   plane over the first span_days. At full scale the tether
     %   (coa.sim.ScenarioConfig's tether_length_km) is far smaller than the

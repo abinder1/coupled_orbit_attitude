@@ -83,9 +83,9 @@ function writeOutputs(halo, result, options)
     end
     save(fullfile(options.output_folder, 'result.mat'), 'result', '-v7.3');
 
-    tetherQuasiHaloSupport.plotQuasiHalo(halo, result, options);
-    tetherQuasiHaloSupport.plotTetherMotion(halo, result, options);
-    tetherQuasiHaloSupport.plotDeviation(halo, result, options);
+    tetherQuasiHaloSupport.plots.plotQuasiHalo(halo, result, options);
+    tetherQuasiHaloSupport.plots.plotTetherMotion(halo, result, options);
+    tetherQuasiHaloSupport.plots.plotDeviation(halo, result, options);
 end
 
 function start_et = checkedStartEpoch(halo, options)

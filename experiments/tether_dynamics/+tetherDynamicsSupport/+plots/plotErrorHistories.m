@@ -2,7 +2,7 @@
 
 function plotErrorHistories(config, problem, runs)
     % PLOTERRORHISTORIES Length and rate errors of both tethers versus theory.
-    %   tetherDynamicsSupport.springDamper.plotErrorHistories(config, problem, runs)
+    %   tetherDynamicsSupport.plots.plotErrorHistories(config, problem, runs)
     %   config comes from demoConfig, problem from makeProblem and runs from
     %   runCases.
     [uncorrected, critical] = selectedRuns(config, runs);
@@ -23,8 +23,8 @@ function plotErrorHistories(config, problem, runs)
          style.uncorrected{:});
     hold on;
     plot(critical.hours(early), critical.length_error_m(early), style.critical{:});
-    theory = tetherDynamicsSupport.springDamper.theoryError(critical, ...
-                                                            problem.omega_n_per_s);
+    theory = tetherDynamicsSupport.theoryError(critical, ...
+                                               problem.omega_n_per_s);
     plot(critical.hours(early), theory(early), style.theory{:});
     xlabel('time [h]');
     ylabel('L - L_{ref} [m]');

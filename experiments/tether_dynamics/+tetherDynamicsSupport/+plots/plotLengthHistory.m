@@ -2,7 +2,7 @@
 
 function fig = plotLengthHistory(cases, ode_opts)
     % PLOTLENGTHHISTORY Tether length and constraint residual versus time.
-    %   fig = tetherDynamicsSupport.halo.plotLengthHistory(cases, ode_opts)
+    %   fig = tetherDynamicsSupport.plots.plotLengthHistory(cases, ode_opts)
     %   draws each case's length over its prescribed L0 + Ldot * t (top)
     %   and the residual [m] on a log axis (bottom), labeled with the
     %   solver tolerances in ode_opts.

@@ -5,9 +5,9 @@ function runPerigee(options)
     %   ephemerisHaloSupport.runPerigee(options) loads DE440, builds a padded
     %   reference with its retained start at perigee, continues, validates,
     %   and writes the result, plots and report to options.output_folder.
-    import ephemerisHaloSupport.output.plotContinuationStep
-    import ephemerisHaloSupport.output.plotHomotopy
-    import ephemerisHaloSupport.output.writeReport
+    import ephemerisHaloSupport.plots.plotContinuationStep
+    import ephemerisHaloSupport.plots.plotHomotopy
+    import ephemerisHaloSupport.reports.writeReport
 
     % Load DE440 and correct the CR3BP halo at the DE440 Earth-Moon mass ratio.
     started = tic;
@@ -214,7 +214,7 @@ function reportAttempt(event, started, reference, parameters, options)
     if event.accepted && options.save_continuation_frames
         count = numel(coa.shooting.packVariables(reference));
         patches = coa.shooting.unpackVariables(event.unknowns(1:count), reference);
-        plot_step = @ephemerisHaloSupport.output.plotContinuationStep;
+        plot_step = @ephemerisHaloSupport.plots.plotContinuationStep;
         plot_step(patches, reference, event.epsilon, event.attempt, options, ...
                   parameters);
     end

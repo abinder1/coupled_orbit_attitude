@@ -2,7 +2,7 @@
 
 function plotDeviation(halo, result, options)
     % PLOTDEVIATION Plot the tether center of mass deviation from the quasi-halo.
-    %   tetherQuasiHaloSupport.plotDeviation(halo, result, options) plots the
+    %   tetherQuasiHaloSupport.plots.plotDeviation(halo, result, options) plots the
     %   center of mass minus the quasi-halo in rotating axes: signed
     %   components (left, linear) and magnitudes (right, logarithmic), for
     %   position [km] and velocity [m/s]. Dotted lines mark quasi-halo patch
@@ -11,7 +11,7 @@ function plotDeviation(halo, result, options)
         return
     end
 
-    colors = tetherQuasiHaloSupport.palette();
+    colors = tetherQuasiHaloSupport.plots.palette();
 
     % Patch epochs inside the run, in days from the tether start.
     patch_days = (halo.patch_et_tdb_s - result.start_et) / coa.util.secondsPerDay();
@@ -23,7 +23,7 @@ function plotDeviation(halo, result, options)
     units = ["km", "m/s"];
     symbols = ["r", "v"];
 
-    fig = tetherQuasiHaloSupport.newFigure(options, 'deviation', [7.0, 4.6]);
+    fig = tetherQuasiHaloSupport.plots.newFigure(options, 'deviation', [7.0, 4.6]);
     layout = tiledlayout(fig, 2, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
     for row = 1:2
         rows = 3 * (row - 1) + (1:3);
@@ -65,7 +65,7 @@ function plotDeviation(halo, result, options)
     set(findall(fig, 'Type', 'axes'), 'TitleHorizontalAlignment', 'left', ...
         'XLim', [0, result.days(end)]);
 
-    tetherQuasiHaloSupport.finishFigure(fig, options, 'deviation');
+    tetherQuasiHaloSupport.plots.finishFigure(fig, options, 'deviation');
 end
 
 function markPatches(ax, patch_days, colors)
