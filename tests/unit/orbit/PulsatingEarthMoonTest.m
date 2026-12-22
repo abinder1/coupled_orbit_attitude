@@ -3,7 +3,8 @@
 classdef (SharedTestFixtures = {TestPathFixture}) ...
         PulsatingEarthMoonTest < matlab.unittest.TestCase
     % Tests for coa.orbit.pulsatingEarthMoon (eq:pf-earth-moon-gravity,
-    % eq:pf-earth-moon-acceleration, eq:pf-earth-moon-jacobian)
+    % eq:pf-earth-moon-acceleration, eq:pf-earth-moon-jacobian,
+    % eq:pf-cr3bp-model-error)
     properties (Constant)
         state = [0.83; 0.02; 0.12; 0.01; 0.24; -0.03]
     end
@@ -53,6 +54,30 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             tc.verifyEqual(a, expected, 'AbsTol', rounding);
             tc.verifyEqual(a_dp, expected_dp, 'AbsTol', rounding);
             tc.verifyEqual(a_dv, expected_dv, 'AbsTol', rounding);
+        end
+
+        function differsFromPulsatingCr3bpAsDerived(tc)
+            % With a changing separation and a tilting frame, the two models must
+            % differ by exactly the terms of eq:pf-cr3bp-model-error.
+            parameters = testInputs.syntheticEphemerisInputs();
+            frame = coa.frame.scales(0.2, parameters);
+            rho = tc.state(1:3);
+            v = tc.state(4:6);
+            omega = frame.angular_velocity;
+            kepler_spin = [0; 0; frame.rate];
+            stretch = frame.separation_rate / frame.separation;
+            expected = stretch / 2 * v + 2 * cross(omega - kepler_spin, v) + ...
+                       cross(omega, cross(omega, rho)) - ...
+                       cross(kepler_spin, cross(kepler_spin, rho)) + ...
+                       frame.separation_accel / frame.separation * rho + ...
+                       cross(2 * stretch * omega + frame.angular_accel, rho);
+
+            cr3bp = coa.orbit.pulsatingCr3bp(tc.state, frame.mu, frame.rate, ...
+                                             frame.rate_dot);
+            actual = cr3bp - coa.orbit.pulsatingEarthMoon(tc.state, frame);
+
+            % Rounding of a few sums of terms up to a few units.
+            tc.verifyEqual(actual, expected, 'AbsTol', 100 * eps);
         end
 
         function jacobiansMatchFiniteDifferences(tc)

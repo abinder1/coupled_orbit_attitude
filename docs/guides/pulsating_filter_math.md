@@ -1,6 +1,6 @@
 # Pulsating-filter math: equation-to-code map
 
-The mathematics of the ephemeris-truth, CR3BP-filter path in
+The mathematics of the ephemeris-truth, Earth-Moon-filter path in
 [`tetherFilterDemo.m`](../../experiments/tether_filter/tetherFilterDemo.m) is
 derived in
 [`docs/derivations/pulsating_filter.tex`](../derivations/pulsating_filter.tex),
@@ -67,7 +67,7 @@ the derivation.
 | `eq:pf-solar-1pn`                       | [`emframe.internal.gravityAcceleration`](../../external/ephem_integrator/toolbox/+emframe/+internal/gravityAcceleration.m)                                                                                                       |
 | `eq:pf-rotating-ephemeris-acceleration` | [`emframe.dynamics.pulsatingRotating`](../../external/ephem_integrator/toolbox/+emframe/+dynamics/pulsatingRotating.m), [`coa.orbit.ephemerisPulsatingAcceleration`](../../toolbox/+coa/+orbit/ephemerisPulsatingAcceleration.m) |
 
-### 4.2 CR3BP filter
+### 4.2 CR3BP in Kepler-scaled time (halo continuation only)
 
 | Label                      | Implementation                                                           |
 | -------------------------- | ------------------------------------------------------------------------ |
@@ -77,13 +77,20 @@ the derivation.
 | `eq:pf-cr3bp-jacobian`     | [`coa.orbit.cr3bp`](../../toolbox/+coa/+orbit/cr3bp.m)                   |
 | `eq:pf-pulsating-cr3bp`    | [`coa.orbit.pulsatingCr3bp`](../../toolbox/+coa/+orbit/pulsatingCr3bp.m) |
 
-### 4.3 Exact Earth--Moon point-mass model
+### 4.3 Exact Earth--Moon point-mass model (the filter's)
 
 | Label                           | Implementation                                                                                 |
 | ------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `eq:pf-earth-moon-gravity`      | `pointMassGravity` in [`+orbit/private`](../../toolbox/+coa/+orbit/private/pointMassGravity.m) |
 | `eq:pf-earth-moon-acceleration` | [`coa.orbit.pulsatingEarthMoon`](../../toolbox/+coa/+orbit/pulsatingEarthMoon.m)               |
 | `eq:pf-earth-moon-jacobian`     | [`coa.orbit.pulsatingEarthMoon`](../../toolbox/+coa/+orbit/pulsatingEarthMoon.m)               |
+
+### 4.4 Tether spin in the two models
+
+| Label                     | Implementation                                                                                                       |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `eq:pf-spin-conservation` | [`coa.orbit.pulsatingEarthMoon`](../../toolbox/+coa/+orbit/pulsatingEarthMoon.m) keeps it; `FilterRhsTest` checks it |
+| `eq:pf-cr3bp-model-error` | — (checked by `PulsatingEarthMoonTest`)                                                                              |
 
 ## 5. Tether geometry and radial law
 

@@ -3,7 +3,8 @@
 classdef (SharedTestFixtures = {TestPathFixture}) ...
         FilterRunTest < matlab.unittest.TestCase
     % Tests for the coa.sim filter, measurement update, reporting and Monte Carlo
-    % (eq:pf-simulated-measurement, eq:pf-reporting-map, eq:pf-dimensional-reporting)
+    % (eq:pf-earth-moon-acceleration, eq:pf-simulated-measurement,
+    % eq:pf-reporting-map, eq:pf-dimensional-reporting)
     properties (Constant)
         % Any noise draw must pass; the seeds are fixed only so a failure repeats.
         update_seed = 12
@@ -14,7 +15,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
 
         function pulsatingEstimateAndFilterUseScaledFrame(tc)
             % The initial estimate must map to the rotating one through the three-body
-            % Jacobian J, and the filter RHS must give the payload the pulsating CR3BP.
+            % Jacobian J, and the filter RHS must give the payload the Earth-Moon model.
             import coa.sim.makeInitialEstimate
             import coa.sim.internal.estimate.calibratedProcessNoise
             import coa.sim.internal.estimate.filterRhs
@@ -41,16 +42,14 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
                            'AbsTol', rounding * norm(covariance));
             tc.verifyGreaterThan(norm(covariance(1:9, 10:18), 'fro'), 1e-15);
 
-            % The payload rows of the filter RHS are the pulsating CR3BP.
+            % The payload rows of the filter RHS are the Earth-Moon model.
             noise = calibratedProcessNoise(config);
             time = config.duration / 2;
             derivative = filterRhs(time, [state; covariance(:)], config, ...
                                    parameters, noise);
             frame = coa.frame.scales(time, parameters);
-            mu = coa.orbit.massRatioFromGm(parameters.force);
             payload = state([7:9, 16:18]);
-            expected = coa.orbit.pulsatingCr3bp(payload, mu, frame.rate, ...
-                                                frame.rate_dot);
+            expected = coa.orbit.pulsatingEarthMoon(payload, frame);
             tc.verifyEqual(derivative(16:18), expected, 'AbsTol', 1e-12);
             tc.verifyTrue(all(isfinite(derivative)));
         end

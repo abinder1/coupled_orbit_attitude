@@ -11,10 +11,10 @@ removed; they remain at Git tag `pre-reorganization`.
 The ephemeris truth and filter use Earth–Moon barycentric pulsating rotating
 coordinates: length is scaled by the instantaneous separation, and the state
 velocity is the derivative in the fixed COA solver time, as in `emframe`. The
-CR3BP filter model uses the instantaneous Kepler rate as its time scale; that
-rate is not necessarily the actual ephemeris-frame angular velocity. The filter
-evaluates CR3BP with the DE440 mass ratio, while truth retains the ephemeris
-dynamics; model mismatch remains.
+filter model takes the separation and the frame's rotation from the ephemeris
+and keeps only the Earth's and Moon's point-mass gravity, while truth retains
+the full ephemeris dynamics; the Sun's tide is most of the mismatch that
+remains.
 
 Sensor predictions and all reported states, errors, and covariances are mapped
 at each sample time to fixed-scale rotating coordinates. The velocity map
@@ -29,7 +29,7 @@ initial condition, not a prescribed rate throughout propagation.
 
 The configured truth window starts at ET 850243598.7593319 seconds (2026-12-11
 06:45:29.576 UTC). The ephemeris force model uses all 11 supported attractors
-and solar 1PN. The filter remains CR3BP.
+and solar 1PN. The filter uses the Earth and Moon alone.
 
 In an earlier 24-hour run with the former fixed-scale option and 100 Monte Carlo
 runs, the ephemeris truth case was strongly inconsistent: whole-state ANEES rose

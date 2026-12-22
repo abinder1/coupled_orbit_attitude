@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- **Filter results change:** the filter's free-body model is now
+  `coa.orbit.pulsatingEarthMoon` instead of `coa.orbit.pulsatingCr3bp`, which
+  let a spinning tether's modeled spin follow the square root of the Earth-Moon
+  distance (3.7 km of tether error after four hours without measurements, 6.9
+  days after the default start). The new model keeps the inertial spin
+  (`eq:pf-spin-conservation`). The halo continuation still starts from
+  `coa.orbit.pulsatingCr3bp`, and its results are unchanged.
 - New `coa.orbit.pulsatingEarthMoon(state, frame)`: the exact Earth-Moon
   point-mass acceleration of a pulsating state and its partials, for any Moon
   motion (`eq:pf-earth-moon-acceleration`). It shares its gravity with

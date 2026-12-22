@@ -8,9 +8,10 @@ from the repository root. `help <function>` gives each function's full contract.
 The rotating-to-pulsating and pulsating-to-rotating state and acceleration maps,
 and the Earth-Moon separation, are in `emframe.orbit` (`rotatingToPulsating`,
 `pulsatingToRotating`, `*Acceleration`, `earthMoonSeparation`).
-`coa.frame.pulsatingFrameScales` adds the Kepler time scale the filter's CR3BP
-model uses; `coa.frame.scales(time, parameters)` evaluates it at a solver time,
-with the mass ratio `mu` and the frame's angular velocity and acceleration; and
+`coa.frame.pulsatingFrameScales` adds the Kepler rate, which scales the filter's
+gravity and is the halo continuation's clock;
+`coa.frame.scales(time, parameters)` evaluates it at a solver time, with the
+mass ratio `mu` and the frame's angular velocity and acceleration; and
 `coa.frame.pulsatingThreeBodyJacobian` maps the 18-element pulsating state. The
 pulsating state is `[rho; v]`, where `v = d(rho)/dt` in the integrator's time
 unit (`d(rho)/d(tau)` in solver units), the same convention as
@@ -113,8 +114,12 @@ in the supplied time units, with body 3 free.
 `coa.orbit.ephemerisPulsatingAcceleration` returns the `emframe` ephemeris
 acceleration for the same pulsating state; it additionally requires
 `external/ephem_integrator/toolbox/` on the MATLAB path.
-`coa.orbit.pulsatingCr3bp` is the filter's free-body model: the CR3BP posed in
-Kepler-scaled time, rewritten exactly for this state.
+`coa.orbit.pulsatingEarthMoon(state, frame)` is the filter's free-body model:
+the Earth's and Moon's point-mass gravity, exact for the changing separation and
+the turning, tilting axes in `coa.frame.scales` output.
+`coa.orbit.pulsatingCr3bp` is the CR3BP posed in Kepler-scaled time, the start
+of the halo continuation; where the separation changes, it makes a spinning
+tether speed up or slow down (`eq:pf-cr3bp-model-error`).
 
 The `coa.sim` functions initialize and propagate ephemeris truth in pulsating
 coordinates with the spring-damper tether. It uses fixed-scaled solver time,
@@ -306,4 +311,4 @@ using the DE440 Earth--Moon mass ratio, instantaneous Earth--Moon separation,
 and Kepler rate `sqrt((GM_Earth + GM_Moon) / separation^3)`. The inverse
 transformation includes separation and Kepler-rate derivatives. Differences are
 rotating-coordinate accelerations, including frame-motion terms, rather than
-gravity alone. This comparison does not change the filter's CR3BP model.
+gravity alone.

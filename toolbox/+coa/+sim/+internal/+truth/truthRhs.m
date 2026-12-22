@@ -5,9 +5,9 @@ function derivative = truthRhs(time, state, config, parameters)
     %   derivative = coa.sim.internal.truth.truthRhs(time, state, config, ...
     %       parameters)
     % Same tether model as the filter, but each body feels the full DE440
-    % ephemeris gravity instead of the CR3BP. state is the 18x1 pulsating
-    % state [rho1; rho2; rho3; v1; v2; v3] at nondimensional time; derivative
-    % is its 18x1 rate per solver time.
+    % ephemeris gravity, not only the Earth's and Moon's. state is the 18x1
+    % pulsating state [rho1; rho2; rho3; v1; v2; v3] at nondimensional time;
+    % derivative is its 18x1 rate per solver time.
     arguments
         time (1, 1) double
         state (18, 1) double

@@ -8,7 +8,7 @@
 %
 %   State ordering: x = [p1; p2; p3; v1; v2; v3], each block 3x1.
 %     Body 1 = counterweight, 2 = catch mechanism, 3 = payload.
-%   Ephemeris truth and the CR3BP filter use pulsating rotating coordinates;
+%   Ephemeris truth and the Earth-Moon filter use pulsating rotating coordinates;
 %   v = d(rho)/d(tau), the pulsating velocity in solver time tau.
 %   Ephemeris truth uses all 11 supported attractors and solar 1PN over the
 %   configured window starting at ET 850243598.7593319 s. It requires local

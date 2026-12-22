@@ -1,21 +1,21 @@
 % Pulsating-frame tether filter: the mathematics implemented by the
-% ephemeris-truth, CR3BP-filter path
+% ephemeris-truth, Earth-Moon-filter path
 % (experiments/tether_filter/tetherFilterDemo.m).
 % Each equation carries \label{eq:pf-...} and % IMPL: lines naming the code;
 % docs/guides/pulsating_filter_math.md maps the labels back to the code.
 
 \section{Pulsating-frame tether filter}\label{sec:pulsating-filter}
 
-This section derives the mathematics used by the ephemeris-truth, CR3BP
+This section derives the mathematics used by the ephemeris-truth, Earth--Moon
 filter in \texttt{tetherFilterDemo.m}. It follows the calculation from
 ephemeris preparation through propagation, measurements, and reporting.
 Equations are grouped by mathematical dependency; the \texttt{\% IMPL:}
 comment under each equation in this source names the implementing code.
 
 The filter is a \textbf{model} of the truth, not a coordinate transformation of
-the ephemeris equations into CR3BP. Both are expressed in the same pulsating
-coordinates, but the filter assumes circular CR3BP accelerations while truth
-uses the ephemeris force model and the actual moving frame.
+the ephemeris equations. Both are expressed in the same pulsating coordinates
+and use the actual moving frame, but the filter keeps only the Earth's and
+Moon's point-mass gravity while truth uses the full ephemeris force model.
 
 \subsection{Notation and state}\label{sec:pf-notation-state}
 
@@ -101,9 +101,10 @@ parameters. The mass ratio and instantaneous Kepler rate are
 \end{equation}
 % IMPL: toolbox/+coa/+frame/pulsatingFrameScales.m
 % IMPL: toolbox/+coa/+orbit/massRatioFromGm.m
-Only the CR3BP filter model (Section~\ref{sec:pf-cr3bp-filter}) uses
-the Kepler-scaled time
-$\lambda$; a prime denotes $d/d\lambda$. No integration or inversion of
+Only the CR3BP model (Section~\ref{sec:pf-cr3bp-model}), from which the halo
+continuation starts, uses the Kepler-scaled time $\lambda$. The filter model
+(Section~\ref{sec:pf-earth-moon-model}) uses $n^2$ only to scale gravity. A
+prime denotes $d/d\lambda$. No integration or inversion of
 $\lambda(t)$ is needed, and the state and integrator use $t$ (or $\tau$).
 $n$ is a scalar choice of \textbf{time scale}. It is not, in general, the
 ephemeris-frame angular velocity or even $\omega_z$. For example, noncircular
@@ -269,7 +270,12 @@ takes the same state $[\rho;d\rho/d\tau]$ and returns $d^2\rho/d\tau^2$, so
 returns its acceleration rows unchanged. Truth propagation uses this
 function; the demo does not use it to compute the filter Jacobian.
 
-\subsubsection{CR3BP filter}\label{sec:pf-cr3bp-filter}
+\subsubsection{CR3BP in Kepler-scaled time}\label{sec:pf-cr3bp-model}
+
+This is the $\epsilon=0$ end of the halo continuation
+(Section~\ref{sec:ephemeris-halo-homotopy}), where a CR3BP halo is an exact
+periodic solution. The filter does not use it;
+Section~\ref{sec:pf-spin-conservation} says why.
 
 The CR3BP model is posed in the Kepler-scaled time $\lambda$ of
 Section~\ref{sec:pf-kepler-time-scale},
@@ -325,11 +331,10 @@ acceleration of the state $[\rho;v]$ is
 % IMPL: toolbox/+coa/+orbit/pulsatingCr3bp.m
 \texttt{pulsatingCr3bp} evaluates these,
 with $\bar n$ and $\bar n_\tau$ in solver units. This is an exact change of
-variables, so the filter model is unchanged from posing it in $\lambda$.
+variables, so the model is the same as posing it in $\lambda$.
 
-The model is singular at either primary. In the pulsating example, $\mu$
-comes from the DE440 force parameters, not the standalone fixed-scale
-configuration's nominal \texttt{config.mu}. The CR3BP terms assume
+The model is singular at either primary. $\mu$ comes from the DE440 force
+parameters. The CR3BP terms assume
 unit separation
 and unit rotation per $\lambda$; actual ephemeris $\omega$ does not replace
 that assumption. If the ephemeris motion were circular, planar, and
@@ -339,7 +344,8 @@ usual CR3BP equations.
 \subsubsection{Exact Earth--Moon point-mass
 model}\label{sec:pf-earth-moon-model}
 
-This model keeps only the Earth's and Moon's point-mass gravity, but makes no
+This is the filter's free-body model. It keeps only the Earth's and
+Moon's point-mass gravity, but makes no
 assumption about the Moon's motion: $L$ and $\omega$ come from the ephemeris.
 From the two primaries alone, the acceleration relative to the EMB is
 \begin{equation}\label{eq:pf-earth-moon-gravity}
@@ -382,7 +388,45 @@ the fixed-time partial derivatives are
 % IMPL: toolbox/+coa/+orbit/pulsatingEarthMoon.m
 For a circular, planar Moon orbit, $\dot L=\ddot L=0$, $\dot\omega=0$ and
 $\omega=ne_z$, and $a_{\mathrm{EM}}$ equals $a_{\mathrm C}$ of
-\eqref{eq:pf-pulsating-cr3bp}.
+\eqref{eq:pf-pulsating-cr3bp}. The filter omits what remains in the truth:
+the Sun and planets, whose main effect is the solar tide, and the 1PN term.
+
+\subsubsection{Tether spin in the two
+models}\label{sec:pf-spin-conservation}
+
+Let bodies 1 and 2 be joined by a tether of constant physical length $D$, with
+$d=\rho_2-\rho_1$ and $w=v_2-v_1$. Their inertial separation is $d_I=LCd$ and
+the tether pulls along $d_I$, so in the exact model only the difference
+$\Delta a_{\mathrm g}=a_{\mathrm g}(\rho_2)-a_{\mathrm g}(\rho_1)$
+turns the inertial spin
+$\Omega_s=d_I\times\dot d_I/D^2$:
+\begin{equation}\label{eq:pf-spin-conservation}
+  \dot\Omega_s=\frac{d_I\times\ddot d_I}{D^2}
+  =\frac{C\,(d\times\Delta a_{\mathrm g})}{\|d\|^2}.
+\end{equation}
+% IMPL: toolbox/+coa/+orbit/pulsatingEarthMoon.m
+This gravity-gradient term is of order $n^2$, against $\|\Omega_s\|\approx700n$
+for the default tether. The spin does not feel $\dot L$: a tether of constant
+length cannot tell that the Moon is approaching.
+
+The CR3BP in Kepler time does not have this property. With
+$\dot n/n=-\frac32\dot L/L$, its acceleration differs from the exact one by
+\begin{equation}\label{eq:pf-cr3bp-model-error}
+  \begin{aligned}
+    a_{\mathrm C}-a_{\mathrm{EM}}&=\frac12\frac{\dot L}{L}v
+    +2(\omega-ne_z)\times v+\omega\times(\omega\times\rho)
+    -n^2e_z\times(e_z\times\rho)\\
+    &\qquad+\frac{\ddot L}{L}\rho
+    +\left(2\frac{\dot L}{L}\omega+\dot\omega\right)\times\rho.
+  \end{aligned}
+\end{equation}
+For the tether, $v$ becomes $w$ and $\rho$ becomes $d$. The spin makes $w$
+large and perpendicular to $d$, so the first term is a steady torque:
+$\dot\Omega_s\approx\frac12(\dot L/L)\Omega_s$, and the modeled spin follows
+$\sqrt L$. For a spin in the orbital plane the second term is along the tether,
+where the tension absorbs it.
+With the Moon approaching at 71 m/s, the default 200 km tether is misplaced by
+3.7 km after four hours without measurements.
 
 \subsection{Tether geometry and radial law}\label{sec:pf-tether-geometry-radial}
 
@@ -595,9 +639,9 @@ state Jacobian is
 The payload has no tether cross blocks. The time variation of $n$, $L$,
 and the reference is already present in the time-dependent RHS; it is not
 differentiated with respect to the estimated state. Truth uses the ephemeris
-free-body callback; the filter uses the CR3BP callback and its Jacobians.
-The numerical integrator advances $\tau$; $\lambda$ appears only inside the
-CR3BP model.
+free-body callback; the filter uses the Earth--Moon callback
+\eqref{eq:pf-earth-moon-acceleration} and its Jacobians.
+The numerical integrator advances $\tau$.
 
 \subsection{Initialization and initial
 uncertainty}\label{sec:pf-initialization-initial-uncertainty}
@@ -758,8 +802,8 @@ additional diffusion term. In particular, if $y=J_*x$ represents the
   F_{y,\tau}=\frac{dJ_*}{d\tau}J_*^{-1}
   +J_*F_\tau J_*^{-1}.
 \end{equation}
-This identity is not a claim that the demo's fixed-scale and pulsating
-CR3BP approximations are the same dynamics. The MATLAB packed state is
+This identity is not a claim that a fixed-scale and a pulsating CR3BP are the
+same dynamics. The MATLAB packed state is
 $[x;\operatorname{vec}(P)]$, with MATLAB column-major vectorization and
 $18+18^2=342$ entries.
 
@@ -1077,7 +1121,9 @@ the repository
 but kept at Git tag \texttt{pre-reorganization}, ran 100 paired
 trials with seed 1
 for ephemeris truth with pulsating and fixed-scale filters, plus a matched
-CR3BP truth/filter control. It used the same
+CR3BP truth/filter control. Both filters used the CR3BP: the pulsating one was
+that of Section~\ref{sec:pf-cr3bp-model}, not today's Earth--Moon model. It
+used the same
 calibrated physical noise channels, initial physical state and covariance,
 and measurement schedule. The control's initial velocity and its covariance
 were adjusted for the initial frame-rate difference; its final state need

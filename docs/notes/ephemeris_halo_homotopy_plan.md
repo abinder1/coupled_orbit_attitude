@@ -51,6 +51,9 @@ path than the old plan's, and it reuses code the filter already tests. The cost
 is that f_C now depends on τ, so the epoch partial is nonzero at ε = 0. D3
 handles that.
 
+The tether filter has since moved to `coa.orbit.pulsatingEarthMoon`; f_C stays
+`coa.orbit.pulsatingCr3bp`, where the CR3BP halo is an exact trajectory.
+
 Under D3, emframe evaluates A_P analytically at fixed epoch, including the solar
 1PN terms. The segment integrates the STM and epsilon sensitivity and computes
 the start-epoch partial as f_f − Φ f_0. These formulas are analytic; their
