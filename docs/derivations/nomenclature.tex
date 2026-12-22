@@ -69,7 +69,8 @@ Bars denote fixed-scaled solver units ($\bar L=L/L_*$, $\bar n=T_*n$, \dots);
     $D_{\mathrm{ref}}$ & \texttt{reference.length}, \texttt{rate},
     \texttt{acceleration} & solver & Reference tether length history \\
     $k$, $c$ & \texttt{config.spring\_damper.stiffness},
-    \texttt{damping} & s$^{-2}$, s$^{-1}$ & Spring-damper gains \\
+    \texttt{damping}; \texttt{reference.stiffness}, \texttt{damping} &
+    s$^{-2}$, s$^{-1}$ & Spring-damper gains \\
     $g$ & -- (\texttt{coa.tether.pulsatingTetherAccel}) & solver & Pulsating
     radial target $\ddot\ell_{\mathrm{des}}$ \\
     $T$ & \texttt{tension} & solver & Signed relative tether acceleration \\

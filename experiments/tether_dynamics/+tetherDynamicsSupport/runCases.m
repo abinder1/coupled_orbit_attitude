@@ -143,12 +143,13 @@ function [state_derivative, tension] = springDamperDynamics(t, state, problem, .
     body_1 = [positions(:, 1); velocities(:, 1)];
     body_2 = [positions(:, 2); velocities(:, 2)];
 
+    reference = coa.tether.linearReference(t, problem.length, case_args.rate, ...
+                                           case_args.stiffness, case_args.damping);
+
     % Four outputs also run the Jacobian work; the demo is not cost-critical.
     [acceleration, ~, ~, tension] = ...
         coa.tether.springDamperAccel(t, body_1, body_2, problem.eta, ...
-                                     problem.length, case_args.rate, ...
-                                     case_args.stiffness, case_args.damping, ...
-                                     problem.accel_fn);
+                                     reference, problem.accel_fn);
     state_derivative = coa.util.joinState(velocities, reshape(acceleration, 3, 2));
 end
 

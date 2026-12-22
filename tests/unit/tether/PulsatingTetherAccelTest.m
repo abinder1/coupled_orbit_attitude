@@ -69,9 +69,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
                                in.frame.separation_accel)];
             rotating_free = @(t, x) rotatingFree(t, x, in.frame, in.free);
             rotating_tether = @coa.tether.springDamperAccel;
-            expected = rotating_tether(0, r1, r2, in.eta, in.reference.length, ...
-                                       in.reference.rate, in.reference.stiffness, ...
-                                       in.reference.damping, rotating_free);
+            expected = rotating_tether(0, r1, r2, in.eta, in.reference, rotating_free);
 
             tc.verifyEqual(actual, expected, 'AbsTol', 1e-12);
         end

@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- **Breaking:** two `coa.tether` functions take named structs instead of long
+  lists of scalars. Results are bit-identical.
+  - `coa.tether.springDamperAccel(t, x1, x2, eta, initial_length, length_dot, stiffness, damping, accel_fn)`
+    -> `coa.tether.springDamperAccel(t, x1, x2, eta, reference, accel_fn)`, with
+    the struct `coa.tether.linearReference` returns at the same `t`. A nonzero
+    `reference.acceleration` now counts. The struct fields must be doubles.
 - Labels that say what is shown: `reportFilterRun` prints the normalized
   innovation squared per measurement row instead of a norm over radians, ranges
   and range rates; the post-fit residual figure counts the points whose
