@@ -14,7 +14,7 @@ function plotQuasiHalo(halo, result, options)
 
     % Sample positions, and each sample's days from the retained perigee for
     % the color scale.
-    colors = tetherQuasiHaloSupport.plots.palette();
+    colors = coa.figures.palette();
     position = halo.segment_sample_pulsating(1:3, :, :);
     days = (halo.segment_sample_et_tdb_s - halo.perigee_et_tdb_s) / ...
            coa.util.secondsPerDay();
@@ -61,7 +61,7 @@ function plotQuasiHalo(halo, result, options)
     color_bar.Label.String = 'Days from retained perigee';
     addLegend(ax, colors);
 
-    tetherQuasiHaloSupport.plots.finishFigure(fig, options, 'quasi_halo');
+    coa.figures.finish(fig, options, 'quasi_halo');
 end
 
 function drawSegments(ax, position, days_from_perigee, retained, colors)

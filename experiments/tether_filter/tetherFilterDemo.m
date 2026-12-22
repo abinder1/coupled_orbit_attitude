@@ -26,7 +26,7 @@
 %
 %   Settings: the scenario is coa.sim.ScenarioConfig; Monte Carlo and plot
 %   settings are in tetherFilterSupport.demoOptions. Saved plots go to
-%   runs/tetherFilterDemo.
+%   runs/tether_filter/<timestamp>.
 
 %% Setup
 clear;
@@ -51,7 +51,7 @@ options = demoOptions();
 stream = RandStream("mt19937ar", "Seed", options.random_seed);
 fprintf('Random seed: %d (mt19937ar)\n', options.random_seed);
 parameters = coa.sim.loadEphemeris(config, coa.sim.ephemerisConfigPath());
-preparePlotOutput(options);
+coa.figures.checkModes(options.plot_modes, fieldnames(demoOptions().plot_modes));
 
 %% Initialize and propagate the shared truth
 

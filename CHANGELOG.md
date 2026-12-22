@@ -27,6 +27,20 @@
   the truth tolerances (RelTol 1e-10, AbsTol 1e-12, was 1e-10 for both), from
   one `coa.sim.internal.truth.odeOptions` that `propagateTruth` shares, so the
   payload meets the catch as accurately as the truth is integrated.
+- One figure contract in `coa.figures`: experiment options carry `plot_modes`
+  and `output_folder`, a new `runs/<experiment>/<timestamp>` folder from
+  `coa.figures.outputFolder`. `coa.figures.finish(fig, options, key)` (was
+  `finish(fig, mode, files)`) applies `coa.figures.style`, the quasi-halo demo's
+  9-point Arial publication style, to every figure, then writes saved figures as
+  png at 150 dpi unless `options.plot_formats` or `options.plot_resolution` say
+  otherwise, creating the folder. The quasi-halo colorblind-safe palette is now
+  `coa.figures.palette`. The tether filter demo saves to
+  `runs/tether_filter/<timestamp>` (was `runs/tetherFilterDemo`) and drops
+  `plot_output_folder`, `plot_file_format`, `plot_resolution` and
+  `preparePlotOutput`; the quasi-halo demo (fig and 600 dpi png) and the
+  ephemeris-halo homotopy (png at 300 dpi and pdf) set their formats in their
+  options, and lose their own finishing helpers and styles. Plots of three
+  series take the palette's colors.
 - The local DE440 configuration moves to `config/ephemeris-truth-config.json`
   (its tracked template to `config/ephemeris-truth-config.example.json`), and
   `coa.sim.ephemerisConfigPath()` is the one place that names it; the six
@@ -41,9 +55,8 @@
   `runPerigee` is now `runPerigeeHomotopy`, naming what each does; their error
   IDs follow. The error IDs of the moved experiment helpers give their full
   package path: `ephemerisHaloSupport:plots:plotContinuationStep:*`,
-  `ephemerisHaloSupport:reports:writeReport:*` and `:writeFailureReport:*`, and
-  `tetherFilterSupport:plots:preparePlotOutput:PlotModeKeys` (was
-  `tetherFilterDemo:PlotModeKeys`).
+  `ephemerisHaloSupport:reports:writeReport:*` and `:writeFailureReport:*`.
+  `tetherFilterDemo:PlotModeKeys` is now `coa:figures:checkModes:PlotModeKeys`.
 - The four experiment support packages share one layout: figures in `+plots`,
   printed or written reports in `+reports`, and configuration, compute and run
   helpers at the top. `tetherDynamicsSupport` drops its `+halo` and

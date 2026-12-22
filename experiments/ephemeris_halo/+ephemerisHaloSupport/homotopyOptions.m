@@ -5,8 +5,6 @@ function options = homotopyOptions()
     %   options = ephemerisHaloSupport.homotopyOptions() returns the DE440
     %   configuration, solver scales, halo seed, padding, tolerances and plots.
     base = coa.sim.ScenarioConfig();
-    experiment_folder = fileparts(fileparts(mfilename('fullpath')));
-    root = fileparts(fileparts(experiment_folder));
     options.config_path = coa.sim.ephemerisConfigPath();
     % Perigee search: from the scenario's ephemeris start, ET TDB seconds past
     % J2000, over search_days days, longer than the 27.55-day anomalistic
@@ -72,6 +70,7 @@ function options = homotopyOptions()
     options.samples_per_segment = 160;
     options.plot_modes = struct('path', 'save', 'geometry', 'save', ...
                                 'validation', 'save');
-    timestamp = char(datetime('now', 'Format', 'yyyyMMdd_HHmmss_SSS'));
-    options.output_folder = fullfile(root, 'runs', 'ephemeris_halo', timestamp);
+    options.output_folder = coa.figures.outputFolder("ephemeris_halo");
+    options.plot_formats = ["png", "pdf"];
+    options.plot_resolution = 300;
 end

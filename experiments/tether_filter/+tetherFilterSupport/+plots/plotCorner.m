@@ -10,7 +10,7 @@ function plotCorner(monte_carlo, options)
     end
 
     % Each body's position and velocity rows share its color.
-    body_colors = lines(3);
+    body_colors = coa.figures.palette().series;
     colors = zeros(18, 3);
     for body = 1:3
         colors(coa.util.bodyRows(body), :) = repmat(body_colors(body, :), 6, 1);

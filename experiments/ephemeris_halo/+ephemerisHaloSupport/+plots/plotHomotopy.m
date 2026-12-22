@@ -85,7 +85,7 @@ function plotPath(result, reference, validation, options)
     ylabel(ax, 'Homotopy parameter \epsilon');
     title(ax, '(d) Accepted path (crosses: rejected predictions)');
     integerAttemptTicks(ax, result.log.attempt);
-    finishPlot(fig, options.plot_modes.path, options.output_folder, 'path');
+    coa.figures.finish(fig, options, 'path');
 end
 
 function plotRetainedGeometry(result, reference, validation, options, parameters)
@@ -135,8 +135,7 @@ function plotRetainedGeometry(result, reference, validation, options, parameters
     title(ax, sprintf('Retained %d-revolution halo arc', ...
                       options.retained_revolutions));
     legend(ax, 'Location', 'southoutside', 'Orientation', 'horizontal');
-    finishPlot(fig, options.plot_modes.geometry, options.output_folder, ...
-               'geometry');
+    coa.figures.finish(fig, options, 'geometry');
 end
 
 function plotValidation(result, validation, options)
@@ -191,8 +190,7 @@ function plotValidation(result, validation, options)
     xlabel(ax, 'Days from retained start');
     ylabel(ax, 'Velocity difference (m/s)');
     title(ax, '(d) Ballistic versus shooting: velocity');
-    finishPlot(fig, options.plot_modes.validation, options.output_folder, ...
-               'validation');
+    coa.figures.finish(fig, options, 'validation');
 end
 
 function plotPatchDefects(result, validation, options)
@@ -221,8 +219,7 @@ function plotPatchDefects(result, validation, options)
     xlabel(ax, 'End patch index');
     ylabel(ax, 'EMB-inertial position defect (m)');
     title(ax, '(b) Independently propagated position continuity');
-    finishPlot(fig, options.plot_modes.validation, options.output_folder, ...
-               'patch-defects');
+    coa.figures.finish(fig, options, 'validation', "name", "patch-defects");
 end
 
 function integerAttemptTicks(ax, attempts)
@@ -230,15 +227,4 @@ function integerAttemptTicks(ax, attempts)
     if numel(attempts) <= 10
         xticks(ax, attempts);
     end
-end
-
-function finishPlot(fig, mode, folder, stem)
-    % Apply the shared styling, then let coa.figures.finish follow mode: in
-    % "save" and "both" modes it writes stem.png (300 dpi) and a vector
-    % stem.pdf to folder, and "save" closes the hidden figure.
-    set(findall(fig, 'Type', 'axes'), 'FontName', 'Arial', 'FontSize', 11, ...
-        'LineWidth', 0.9, 'Box', 'on');
-    set(findall(fig, 'Type', 'line'), 'LineWidth', 1.4);
-    files = fullfile(folder, stem + [".png", ".pdf"]);
-    coa.figures.finish(fig, mode, files, "resolution", 300);
 end

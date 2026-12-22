@@ -39,7 +39,7 @@ function plotTruthTrajectory(scenario, config, parameters, options)
 
     trajectory_axes = nexttile(layout, 1, [2, 1]);
     hold(trajectory_axes, 'on');
-    colors = lines(3);
+    colors = coa.figures.palette().series;
     for body = 1:3
         position = truth(positionRows(body), :) * config.length_scale;
         plot3(trajectory_axes, position(1, :), position(2, :), position(3, :), ...

@@ -28,6 +28,7 @@ function plotContinuationStep(patches, reference, epsilon, attempt, options, par
     position_m = defects.position_m;
     save(fullfile(folder, [filename, '.mat']), 'patches', 'epsilon', 'attempt', ...
          'errors', 'position_m');
+    coa.figures.style(fig);
     exportgraphics(fig, fullfile(folder, [filename, '.png']), 'Resolution', 200);
     clear cleanup;
 end
@@ -147,6 +148,9 @@ end
 
 function colors = frameColors()
     % FRAMECOLORS RGB rows for retained and padding segments and the reference.
-    colors = struct('retained', [0.05, 0.35, 0.72], 'padding', [0.86, 0.42, 0.08], ...
-                    'reference', [0.45, 0.45, 0.45]);
+    % The coa.figures.palette blue and orange series, and its context gray.
+    palette = coa.figures.palette();
+    colors = struct('retained', palette.series(1, :), ...
+                    'padding', palette.series(2, :), ...
+                    'reference', palette.context);
 end

@@ -36,8 +36,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             config.measurement_times = 1;
             options.body_names = ["Test body 1", "Test body 2", "Test body 3"];
             options.plot_modes.prediction_history = "save";
-            options.plot_output_folder = folder.Folder;
-            options.plot_file_format = "png";
+            options.output_folder = folder.Folder;
             options.plot_resolution = 50;
 
             existing = watchFigures(tc);

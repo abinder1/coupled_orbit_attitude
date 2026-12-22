@@ -13,7 +13,7 @@ function plotTetherMotion(halo, result, options)
         return
     end
 
-    colors = tetherQuasiHaloSupport.plots.palette();
+    colors = coa.figures.palette();
 
     fig = tetherQuasiHaloSupport.plots.newFigure(options, 'tether', [7.0, 5.6]);
     layout = tiledlayout(fig, 2, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
@@ -46,7 +46,7 @@ function plotTetherMotion(halo, result, options)
     set(findall(fig, 'Type', 'axes'), 'TitleHorizontalAlignment', 'left');
     set([stretch_axes, tilt_axes], 'XLim', [0, result.days(end)]);
 
-    tetherQuasiHaloSupport.plots.finishFigure(fig, options, 'tether');
+    coa.figures.finish(fig, options, 'tether');
 end
 
 function plotCenterPath(ax, halo, result, colors)

@@ -11,9 +11,9 @@ function plotRelativeCorner(monte_carlo, config, options)
         return
     end
 
-    % Position axes in blue, velocity axes in orange.
-    colors = [repmat([0, 0.447, 0.741], 3, 1); ...
-              repmat([0.85, 0.325, 0.098], 3, 1)];
+    % Position axes in the palette's blue, velocity axes in its orange.
+    series = coa.figures.palette().series;
+    colors = [repmat(series(1, :), 3, 1); repmat(series(2, :), 3, 1)];
     for endpoint = monte_carlo.endpoints
         relative = relativeStateDistribution(endpoint, config);
 

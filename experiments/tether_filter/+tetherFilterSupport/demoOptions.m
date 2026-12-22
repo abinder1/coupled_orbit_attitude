@@ -29,12 +29,9 @@ function options = demoOptions()
                                 'corner', "off", ...
                                 'relative_corner', "show");
 
-    % Saved plots go to runs/tetherFilterDemo at the repository root.
-    experiment_folder = fileparts(fileparts(mfilename('fullpath')));
-    options.plot_output_folder = fullfile(experiment_folder, '..', '..', 'runs', ...
-                                          'tetherFilterDemo');
-    options.plot_file_format = "png";
-    options.plot_resolution = 150;
+    % Saved plots go to a new run folder, runs/tether_filter/<timestamp>, as
+    % coa.figures.finish's default formats.
+    options.output_folder = coa.figures.outputFolder("tether_filter");
     options.body_names = ["Counterweight (1)", ...
                           "Catch mechanism (2)", "Payload (3)"];
 end

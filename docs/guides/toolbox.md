@@ -272,12 +272,18 @@ controlled by `options.plot_modes`, whose keys `demoOptions` names;
 `coa.figures.checkModes` stops the run before it starts on a key `demoOptions`
 does not name, a missing one, or a mistyped mode. Set a plot to `"off"` to skip
 it (including its data preparation), `"save"` to export it to
-`options.plot_output_folder` as `options.plot_file_format` at
-`options.plot_resolution` dpi and close it, `"show"` to display it, or `"both"`
-to display and export it. For batch or parallel runs, set every mode to `"off"`
-or `"save"`. `tetherQuasiHaloDemo` and the ephemeris-halo homotopy take the same
-four modes in their own `plot_modes`; `coa.figures` holds the modes and the
-figure creation and export they share.
+`options.output_folder` (a new `runs/tether_filter/<timestamp>` folder for each
+run) and close it, `"show"` to display it, or `"both"` to display and export it.
+For batch or parallel runs, set every mode to `"off"` or `"save"`.
+
+The experiments share one figure contract, in `coa.figures`: their options carry
+`plot_modes` (one of the four modes per plot, checked by
+`coa.figures.checkModes` before the run) and `output_folder` (from
+`coa.figures.outputFolder`, `runs/<experiment>/<timestamp>`).
+`coa.figures.finish` gives every figure the same style (`coa.figures.style`:
+9-point Arial, thin gray axes, a faint grid) and writes the saved ones as png at
+150 dpi unless the experiment's options set `plot_formats` or `plot_resolution`;
+`coa.figures.palette` holds the shared colorblind-safe colors.
 
 ## Run the filter demo
 

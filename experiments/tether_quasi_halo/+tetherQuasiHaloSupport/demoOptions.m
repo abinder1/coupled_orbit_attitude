@@ -17,6 +17,8 @@ function options = demoOptions()
     %                     'both' (files and window); see
     %                     coa.figures.checkModes
     %     output_folder   run folder under runs/tether_quasi_halo/
+    %     plot_formats, plot_resolution  editable .fig and 600 dpi .png
+    %                     files, in place of coa.figures.finish's defaults
     %   The spin axis (+z) and spin rate are the coa.sim.ScenarioConfig values.
 
     % Inputs, located from this file's place in the repository.
@@ -35,7 +37,8 @@ function options = demoOptions()
     options.plot_modes = struct('quasi_halo', 'both', 'tether', 'both', ...
                                 'deviation', 'both');
 
-    % Each run writes to its own time-stamped folder.
-    timestamp = char(datetime('now', 'Format', 'yyyyMMdd_HHmmss'));
-    options.output_folder = fullfile(root, 'runs', 'tether_quasi_halo', timestamp);
+    % Each run writes to its own time-stamped folder, as print-ready files.
+    options.output_folder = coa.figures.outputFolder("tether_quasi_halo");
+    options.plot_formats = ["fig", "png"];
+    options.plot_resolution = 600;
 end

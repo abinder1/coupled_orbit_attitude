@@ -11,7 +11,7 @@ function plotPredictionHistory(history, config, options)
     end
 
     time_minutes = tetherFilterSupport.toMinutes(history.time, config);
-    component_colors = lines(3);
+    component_colors = coa.figures.palette().series;
     component_names = ["x", "y", "z"];
 
     for body = 1:3

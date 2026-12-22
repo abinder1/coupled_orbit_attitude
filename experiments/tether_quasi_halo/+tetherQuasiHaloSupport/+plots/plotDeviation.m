@@ -11,7 +11,7 @@ function plotDeviation(halo, result, options)
         return
     end
 
-    colors = tetherQuasiHaloSupport.plots.palette();
+    colors = coa.figures.palette();
 
     % Patch epochs inside the run, in days from the tether start.
     patch_days = (halo.patch_et_tdb_s - result.start_et) / coa.util.secondsPerDay();
@@ -65,7 +65,7 @@ function plotDeviation(halo, result, options)
     set(findall(fig, 'Type', 'axes'), 'TitleHorizontalAlignment', 'left', ...
         'XLim', [0, result.days(end)]);
 
-    tetherQuasiHaloSupport.plots.finishFigure(fig, options, 'deviation');
+    coa.figures.finish(fig, options, 'deviation');
 end
 
 function markPatches(ax, patch_days, colors)

@@ -40,6 +40,7 @@ function writeFailureReport(problem, options)
         grid(ax, 'on');
         xlabel(ax, 'Attempt');
         ylabel(ax, 'Step');
+        coa.figures.style(fig);
         exportgraphics(fig, fullfile(options.output_folder, 'partial-path.png'));
         close(fig);
         fprintf(file, '[Partial continuation plot](partial-path.png) and ');
