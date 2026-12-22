@@ -6,6 +6,9 @@
   function could not see the script's import of `tetherFilterSupport.toMinutes`
   and now calls it by its full name. `TetherAccelerationComparisonTest` runs the
   whole script on a synthetic ephemeris.
+- **Breaking:** renamed so that each name says what the function returns; an ODE
+  right-hand side ends in `Rhs`. Results are unchanged.
+  - `coa.filter.propagate` -> `coa.filter.stateCovarianceRhs`
 - Tests that gave both `RelTol` and `AbsTol` (which passes when either holds)
   use `RelTol` alone for nonzero values, and covariance, gain and Jacobian-block
   checks scale `AbsTol` by the matrix's norm: `FilterRunTest`'s 1e-14 on

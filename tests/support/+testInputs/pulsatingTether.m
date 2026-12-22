@@ -3,7 +3,7 @@
 function inputs = pulsatingTether()
     % PULSATINGTETHER Pulsating-frame tether model inputs.
     %   inputs = testInputs.pulsatingTether() returns the nondimensional
-    %   inputs the coa.tether and coa.filter.propagate tests share, a struct
+    %   inputs the coa.tether and coa.filter.stateCovarianceRhs tests share, a struct
     %   with fields:
     %     state     - 18x1 pulsating state [r1; r2; r3; v1; v2; v3]
     %     eta       - mass fraction of body 2 in the tethered pair

@@ -151,8 +151,8 @@ the derivation.
 
 | Label                                   | Implementation                                                                                                             |
 | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `eq:pf-covariance-propagation`          | [`coa.filter.propagate`](../../toolbox/+coa/+filter/propagate.m)                                                           |
-| `eq:pf-covariance-propagation-physical` | [`coa.filter.propagate`](../../toolbox/+coa/+filter/propagate.m)                                                           |
+| `eq:pf-covariance-propagation`          | [`coa.filter.stateCovarianceRhs`](../../toolbox/+coa/+filter/stateCovarianceRhs.m)                                         |
+| `eq:pf-covariance-propagation-physical` | [`coa.filter.stateCovarianceRhs`](../../toolbox/+coa/+filter/stateCovarianceRhs.m)                                         |
 | `eq:pf-transformed-dynamics`            | —                                                                                                                          |
 | `eq:pf-psd-scaling`                     | [`coa.sim.internal.estimate.calibratedProcessNoise`](../../toolbox/+coa/+sim/+internal/+estimate/calibratedProcessNoise.m) |
 

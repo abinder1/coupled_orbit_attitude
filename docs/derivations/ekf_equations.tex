@@ -107,7 +107,7 @@ of the discrete Kalman filter~\cite{kalman1960}: the measurement is a
 continuous signal rather than a sequence of samples, and the estimate is
 corrected continuously. Textbook treatments in this document's notation are
 in~\cite{crassidis2012,simon2006}. The toolbox does
-not implement it (\texttt{coa.filter.propagate} integrates the Lyapunov
+not implement it (\texttt{coa.filter.stateCovarianceRhs} integrates the Lyapunov
 equation~\eqref{eq:lyapunov} and updates at discrete times); the equations
 below serve for covariance analysis and for reasoning about dense sensors.
 

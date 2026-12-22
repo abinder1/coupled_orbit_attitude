@@ -691,13 +691,13 @@ Consequently the diffusion contribution in pulsating coordinates is
   W_\tau=J_*^{-1}W_*J_*^{-\mathsf T},\qquad
   \frac{dP}{d\tau}=F_\tau P+PF_\tau^{\mathsf T}+W_\tau.
 \end{equation}
-% IMPL: toolbox/+coa/+filter/propagate.m
+% IMPL: toolbox/+coa/+filter/stateCovarianceRhs.m
 For a physical-time derivative,
 \begin{equation}\label{eq:pf-covariance-propagation-physical}
   W_t=\frac{1}{T_*}J_*^{-1}W_*J_*^{-\mathsf T},\qquad
   \dot P=F_tP+PF_t^{\mathsf T}+W_t.
 \end{equation}
-% IMPL: toolbox/+coa/+filter/propagate.m
+% IMPL: toolbox/+coa/+filter/stateCovarianceRhs.m
 The noise transform acts on covariance \textbf{per unit time}. The derivative
 of $J_*$ belongs in the transformed deterministic dynamics, not as an
 additional diffusion term. In particular, if $y=J_*x$ represents the
