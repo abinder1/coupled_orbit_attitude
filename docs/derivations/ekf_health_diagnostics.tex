@@ -271,6 +271,42 @@ $\sqrt{\operatorname{diag}\Pm}$. If the correction is comparable in
 size, a second-order
 filter may be warranted.
 
+\subsection{Excess NEES in one direction: a curved error}
+\label{sec:curved_error}
+A scalar NEES that is too large does not say why. Split the
+\emph{prior} NEES into directions. Scale each state by its own
+sigma, so that units do not matter, and take the eigenvectors of the result:
+\begin{equation}
+  \bm{D} = \operatorname{diag}\big([\Pm^-]_{jj}^{-1/2}\big),\qquad
+  \bm{D}\Pm^-\bm{D} = \sum_j \lambda_j \bm{u}_j\bm{u}_j\T,\qquad
+  z_j = \frac{\bm{u}_j\T\bm{D}\,\e^-}{\sqrt{\lambda_j}},\qquad
+  \e^{-\mathsf{T}}(\Pm^-)^{-1}\e^- = \sum_j z_j^2 .
+\end{equation}
+For an honest $\Pm^-$, $z_j^2$ averages to 1 over Monte Carlo runs in
+every direction $j$. Look at where it does not:
+\begin{itemize}
+  \item \textbf{One direction, the one with the smallest
+    $\lambda_j$:} the error is curved. The filter knows one
+    quantity, such as a length, far better than the others. A large
+    error at constant length moves along an arc, and the arc leaves the flat
+    ellipsoid in exactly the direction the ellipsoid is thinnest.
+  \item \textbf{Several directions at once:} look first at $\Qm$, $\Rm$ or a
+    model error.
+\end{itemize}
+A second sign is growth: $z_j^2$ grows with about the fourth power of the
+large sigma, so it is absent after a short coast and dominant after
+one twice as long. A third is that raising $\Qm$ cures it only by loosening
+the one quantity that the filter did know.
+
+In the tethered three-body demo, 100 Monte Carlo runs (seed 1) of the filter
+without a correction had an average $z_j^2$ in the direction of the smallest
+$\lambda_j$ of 1.9, 15 and 33 after coasts of 105, 175 and 210 minutes. The
+largest of the other 17 averages was 1.2, 2.2 and 4.2. After 210 minutes the
+tether's length was known to 1.7\,m and its direction to $0.37^\circ$, over
+200\,km. The filter now adds the second moment of the
+bend to $\Pm^-$; \texttt{pulsating\_filter.tex} derives it (``Curvature of the
+tether's error after a long coast'').
+
 \subsection{Alternative-filter comparison}
 Run an iterated EKF or an unscented Kalman filter on the same data.
 Meaningful divergence
@@ -532,6 +568,7 @@ more useful for proving boundedness than for online monitoring.
     $\operatorname{tr}\Pm$, $\log\det\Pm$ & No & Collapse or divergence \\
     Jacobian check (complex step)    & No  & Implementation bugs \\
     Nonlinearity index, UT/MC check  & No  & Linearization breakdown \\
+    Prior NEES by eigen-direction    & Yes & Curved error in a flat $\Pm$ \\
     IEKF or UKF comparison           & No  & Material linearization error \\
     Observability Gramian            & No  & Weakly observable directions \\
     PCRLB                            & Yes & Filter inefficiency

@@ -90,6 +90,27 @@ Bars denote fixed-scaled solver units ($\bar L=L/L_*$, $\bar n=T_*n$, \dots);
     \texttt{common\_acceleration\_psd} & solver & Process-noise PSDs \\
     $W_*$ & \texttt{coa.filter.processNoise} & solver & Fixed-scale
     diffusion $GQG^{\mathsf T}$ \\
+    $\sigma_\perp$ & -- & solver & One-sigma sideways error of the relative
+    position \\
+    $\dot\ell,\dot e$ & \texttt{length\_rate}, \texttt{direction\_rate} &
+    per $\tau$ & Rates of the pulsating tether length and direction \\
+    $\Pi$ & \texttt{transverse} & -- & Projector across the tether,
+    $I_3-ee^{\mathsf T}$ \\
+    $\mathcal R(\theta)$, $\theta$ & \texttt{turn}
+    (\texttt{tetherErrors.turnedTether}) & --, rad & Rotation of the tether by
+    the direction error; $\theta=e\times\delta e$ \\
+    $\delta$ & -- & solver & First-order error $[\delta d;\delta w]$ of the
+    relative state, truth minus estimate \\
+    $\delta\ell,\delta e,\delta\dot\ell,\delta\dot e$ &
+    \texttt{to\_length}, \texttt{to\_direction}, \texttt{to\_length\_rate},
+    \texttt{to\_direction\_rate}, each times $\delta$ & solver & Errors of the
+    tether coordinates \\
+    $b$, $B_i$ & \texttt{forms(:, :, i)} for $B_i$ & solver & Second-order
+    displacement of $[d;w]$; $b_i=\delta^{\mathsf T}B_i\delta$ \\
+    $P_d$ & \texttt{relative\_covariance} & solver & Covariance of $[d;w]$ \\
+    $G_b$, $G_\eta$ & \texttt{to\_bodies} & -- & Splits $b$ between
+    bodies 1 and 2 by
+    mass \\
     $z$, $h$, $H$, $R$ & \texttt{observation},
     \texttt{measurement\_model} & mixed & Measurement, model,
     Jacobian, noise covariance \\

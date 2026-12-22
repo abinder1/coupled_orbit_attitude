@@ -181,6 +181,26 @@ the derivation.
 | `eq:pf-calibrated-psd`        | [`tetherFilterSupport.calibrateProcessNoise`](../../experiments/tether_filter/+tetherFilterSupport/calibrateProcessNoise.m) |
 | `eq:pf-tether-noise-floor`    | [`coa.sim.internal.estimate.calibratedProcessNoise`](../../toolbox/+coa/+sim/+internal/+estimate/calibratedProcessNoise.m)  |
 
+### 9.4 Curvature of the tether's error after a long coast
+
+After a long coast the tether's length is known to metres but its direction only
+to a fraction of a degree, so the possible relative positions lie on an arc. A
+covariance is a flat ellipsoid and misses the arc's bend. These equations derive
+the bend to second order and add its second moment to the covariance before
+every update and at the end of the scenario.
+
+| Label                            | Implementation |
+| -------------------------------- | -------------- |
+| `eq:pf-curvature-sagitta`        | —              |
+| `eq:pf-tether-coordinates`       | —              |
+| `eq:pf-curvature-exact`          | —              |
+| `eq:pf-curvature-rotation`       | —              |
+| `eq:pf-curvature-first-order`    | —              |
+| `eq:pf-tether-coordinate-errors` | —              |
+| `eq:pf-curvature-displacement`   | —              |
+| `eq:pf-curvature-moment`         | —              |
+| `eq:pf-curvature-split`          | —              |
+
 ## 10. Measurement model in the pulsating state
 
 | Label                          | Implementation                                                                                                     |
