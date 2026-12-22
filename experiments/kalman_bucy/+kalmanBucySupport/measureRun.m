@@ -2,9 +2,18 @@
 
 function row = measureRun(run, label, family, form, solver, setting, reference, ...
                           meters, time_s, position)
-    % MEASURERUN Time one run and compare it with the reference; failures become a row
-    % with NaN measurements and the error message as status. Logs the start
-    % and the outcome of the run.
+    % MEASURERUN Time one run and compare it with the reference.
+    % Logs the start and the outcome; a failed run becomes a row with NaN
+    % measurements and the error message as status. Inputs:
+    %   run        Handle, [states, covariances, stats] = run(); stats has
+    %              fields switch_time, phase_fevals, fevals, failed_steps.
+    %   label, family, form, solver, setting
+    %              The row's first five cells, copied as given.
+    %   reference  Struct kalmanBucySupport.runDifferences compares with.
+    %   meters     Metres per solver length unit.
+    %   time_s     Seconds per solver time unit.
+    %   position   Progress label for the log, such as "3/40".
+    % row is a 1x15 cell in the column order of compareMethods' tables.
     %| pragma Justify(metric, "parameters", "one table row");
     say = @kalmanBucySupport.reports.progressLog;
     say('  [%s] start  %s, setting %g', position, ...
@@ -13,11 +22,12 @@ function row = measureRun(run, label, family, form, solver, setting, reference, 
         timer = tic;
         [states, covariances, stats] = run();
         seconds = toc(timer);
-        [position_error, covariance_error, min_eigenvalue, final_m] = ...
+        differences = ...
             kalmanBucySupport.runDifferences(states, covariances, reference, meters);
         row = {label, family, form, solver, setting, stats.switch_time * time_s, ...
                stats.phase_fevals, stats.fevals, stats.failed_steps, seconds, ...
-               position_error, final_m, covariance_error, min_eigenvalue, "ok"};
+               differences.position_sigma, differences.final_m, ...
+               differences.covariance, differences.min_eigenvalue, "ok"};
     catch failure
         row = {label, family, form, solver, setting, NaN, NaN, NaN, NaN, NaN, ...
                NaN, NaN, NaN, NaN, string(failure.message)};
