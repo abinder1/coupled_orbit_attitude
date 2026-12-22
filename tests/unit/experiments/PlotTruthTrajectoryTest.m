@@ -73,6 +73,14 @@ function [fig, scenario, config, parameters] = drawTrajectory(tc, state, length_
 end
 
 function moon = varyingMoon(time)
-    % Moon query whose separation grows linearly: [position, velocity, acceleration].
-    moon = [[1 + 0.1 * time; 0; 0], [0.1; 0; 0], zeros(3, 1)];
+    % Moon query whose separation grows linearly while the Moon circles at unit
+    % rate: [position, velocity, acceleration, jerk].
+    growth = 0.1;
+    separation = 1 + growth * time;
+    radial = [cos(time); sin(time); 0];
+    transverse = [-sin(time); cos(time); 0];
+    moon = [separation * radial, ...
+            growth * radial + separation * transverse, ...
+            2 * growth * transverse - separation * radial, ...
+            -3 * growth * radial - separation * transverse];
 end

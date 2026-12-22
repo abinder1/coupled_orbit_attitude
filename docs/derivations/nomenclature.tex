@@ -36,16 +36,24 @@ Bars denote fixed-scaled solver units ($\bar L=L/L_*$, $\bar n=T_*n$, \dots);
     solver & Moon relative to Earth and its derivatives \\
     $C$ & \texttt{emframe.orbit.earthMoonBasis} & -- &
     Rotating-to-inertial axes \\
-    $\omega$ & \texttt{emframe.orbit.earthMoonFrameKinematics} & rad
-    per time & Frame angular velocity \\
+    $\omega,\dot\omega$ & \texttt{frame.angular\_velocity},
+    \texttt{frame.angular\_accel} & rad per time, per time$^2$ & Frame
+    angular velocity and acceleration \\
     $L,\dot L,\ddot L$ & \texttt{frame.separation},
     \texttt{separation\_rate}, \texttt{separation\_accel} & solver &
     Earth--Moon separation and derivatives \\
     $\mu$ & \texttt{mu} & -- & $GM_M/(GM_E+GM_M)$ from
     \texttt{force.moon\_gm}, \texttt{earth\_gm} \\
     $n,\dot n$ & \texttt{frame.rate}, \texttt{frame.rate\_dot} & per
-    time & Instantaneous Kepler rate \\
+    time & Instantaneous Kepler rate; $n^2$ scales gravity \\
     $\lambda$, $u$ & -- & --, -- & Kepler-scaled time; $u=\rho'=v/n$ \\
+    $a_{\mathrm g}$ & \texttt{frame.rate\^{}2 * gravity}
+    (\texttt{coa.orbit.pulsatingEarthMoon}) &
+    solver & Earth and Moon gravity on $\rho$, per separation \\
+    $a_{\mathrm{EM}}$ & \texttt{coa.orbit.pulsatingEarthMoon} & solver &
+    Exact Earth--Moon point-mass $\ddot\rho$, the filter's model \\
+    $\Omega_s$ & \texttt{spin} (\texttt{FilterRhsTest}) & rad per time &
+    Inertial tether spin $d_I\times\dot d_I/D^2$ \\
     $J_*$ & \texttt{coa.frame.pulsatingThreeBodyJacobian} & -- &
     Pulsating-to-fixed-scale state map, $y=J_*x$ \\
     $y$ & \texttt{coa.sim.reportingStates} output & solver &

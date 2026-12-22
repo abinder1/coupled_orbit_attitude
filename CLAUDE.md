@@ -1,10 +1,10 @@
 # CLAUDE.md — coupled_orbit_attitude
 
 MATLAB simulation code and LaTeX derivations for coupled orbit-attitude
-dynamics: a tethered three-body system in the CR3BP, its measurement models, and
-an (iterated) EKF with consistency diagnostics. README.md and the guides in
-`docs/guides/` (chiefly `toolbox.md`) are the user-facing reference; read them
-before changing public behavior.
+dynamics: a tethered three-body system in the Earth-Moon frame, its measurement
+models, and an (iterated) EKF with consistency diagnostics. README.md and the
+guides in `docs/guides/` (chiefly `toolbox.md`) are the user-facing reference;
+read them before changing public behavior.
 
 ## Layout
 
@@ -20,7 +20,7 @@ before changing public behavior.
 | `docs/notes/`                    | Research notes and correspondence.                                                                                                                                                                                                                                                                                                          |
 | `experiments/tether_dynamics/`   | `tetherHaloDemo.m` and `tetherSpringDamperAccelDemo.m`, standalone tether dynamics demos; their helpers in `+tetherDynamicsSupport/` (configuration and integration at the top, plots in `+plots/`, the printed comparison in `+reports/`).                                                                                                 |
 | `experiments/ephemeris_halo/`    | Homotopy runs `ephemerisHaloHomotopy`, `ephemerisHaloLongBaseline`; checks `haloCorrectionDemo`, `homotopySegmentDemo`, `referenceContinuityDemo`; synthetic `lunarApsidesDemo`, `circularContinuationDemo`, `pseudoArclengthDemo`; helpers in `+ephemerisHaloSupport/` (plots in `+plots/`, written reports in `+reports/`).               |
-| `experiments/tether_filter/`     | `tetherFilterDemo.m`, `tetherAccelerationComparison.m`, and their configuration and plotting helpers in `+tetherFilterSupport/` (plots in `+plots/`, printed reports in `+reports/`).                                                                                                                                                       |
+| `experiments/tether_filter/`     | `tetherFilterDemo.m`, `tetherAccelerationComparison.m`, `tetherNoiseCalibration.m` (the filter's process-noise PSDs), and their configuration and plotting helpers in `+tetherFilterSupport/` (plots in `+plots/`, printed reports in `+reports/`).                                                                                         |
 | `experiments/tether_quasi_halo/` | `tetherQuasiHaloDemo.m`: the tether started on the saved quasi-halo at a chosen epoch and spin phase, with publication figures; helpers in `+tetherQuasiHaloSupport/` (plots in `+plots/`).                                                                                                                                                 |
 | `data/ephemeris_halo/`           | Saved DE440 halo baseline (`.mat`) and its field and unit notes.                                                                                                                                                                                                                                                                            |
 | `config/`                        | Local machine settings: `ephemeris-truth-config.example.json`, the template of the Git-ignored `ephemeris-truth-config.json` that `coa.sim.ephemerisConfigPath()` finds.                                                                                                                                                                    |

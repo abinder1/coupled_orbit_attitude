@@ -2,17 +2,17 @@
 
 % tetherAccelerationComparison
 %   Propagate the filter demo's ephemeris truth in pulsating coordinates, map
-%   it to fixed-scale rotating coordinates, and compare the ephemeris and
-%   CR3BP accelerations at the same states and times. CR3BP is evaluated
-%   in instantaneous Earth-Moon pulsating coordinates with DE440 mass ratio
-%   and instantaneous Kepler time scaling, then converted to dimensional
-%   rotating-coordinate acceleration. The comparison includes frame-motion
-%   terms; it is not a comparison of gravitational forces alone.
+%   it to fixed-scale rotating coordinates, and compare the ephemeris with
+%   the filter's model at the same states and times. The filter's model
+%   (coa.orbit.pulsatingEarthMoon) keeps only the Earth's and Moon's
+%   point-mass gravity, in the same moving frame, so the difference is what
+%   the filter leaves out: chiefly the Sun's tide. The accelerations are of
+%   the rotating coordinates, frame-motion terms included, not gravity alone.
 %
 %   Free-body accelerations are shown for each body, their mass-weighted
 %   tether center of mass, and body 2 relative to body 1. The truth trajectory
 %   itself still includes tether coupling.
-%   Differences are ephemeris minus CR3BP, in m/s^2. The script does not
+%   Differences are ephemeris minus filter model, in m/s^2. The script does not
 %   propagate the filter or run Monte Carlo trials. It requires the same local
 %   DE440 configuration as tetherFilterDemo. The figure follows plot_modes
 %   below; saved, it goes to runs/tether_filter/<timestamp>.
@@ -51,26 +51,25 @@ truth = coa.sim.reportingStates(time, deval(scenario.truth_solution, time), ...
                                 parameters);
 sample_count = numel(time);
 comparison = compareAccelerations(config, parameters, time, truth);
-fprintf('DE440 mass ratio: %.12g; initial Kepler rate: %.12g rad/s\n', ...
-        comparison.mu, comparison.kepler_rate(1));
+fprintf('DE440 mass ratio: %.12g\n', comparison.mu);
 
 %% Summarize and plot acceleration differences
 
 % Odd samples form the spacing.coarse_s grid; all samples form the
 % spacing.fine_s grid.
 coarse = 1:2:sample_count;
-reportComparison(comparison.ephemeris_free, comparison.cr3bp_free, comparison, ...
+reportComparison(comparison.ephemeris_free, comparison.model_free, comparison, ...
                  coarse, spacing);
-plotComparison(comparison.ephemeris_free, comparison.cr3bp_free, comparison, ...
+plotComparison(comparison.ephemeris_free, comparison.model_free, comparison, ...
                coarse, config, options);
 
-function reportComparison(ephemeris, cr3bp, comparison, coarse, spacing)
+function reportComparison(ephemeris, model, comparison, coarse, spacing)
     % Print peak and time-RMS free-body mismatch per group on the coarse and
     % fine grids, whose sample spacings in seconds are spacing.coarse_s and
-    % spacing.fine_s. ephemeris and cr3bp are [component, group, sample] in m/s^2.
-    delta = ephemeris - cr3bp;
+    % spacing.fine_s. ephemeris and model are [component, group, sample] in m/s^2.
+    delta = ephemeris - model;
     time = comparison.time_seconds;
-    fprintf('\nFree-body acceleration mismatch (ephemeris - CR3BP) [m/s^2]\n');
+    fprintf('\nFree-body acceleration mismatch (ephemeris - filter model) [m/s^2]\n');
     coarse_label = sprintf('%.4g s', spacing.coarse_s);
     fine_label = sprintf('%.4g s', spacing.fine_s);
     fprintf('%-25s %12s %12s %12s %12s\n', 'Group', ...
@@ -89,7 +88,7 @@ function reportComparison(ephemeris, cr3bp, comparison, coarse, spacing)
     end
 end
 
-function plotComparison(ephemeris, cr3bp, comparison, coarse, config, options)
+function plotComparison(ephemeris, model, comparison, coarse, config, options)
     % Plot free-body signed components (left) and magnitudes (right) per
     % group on the coarse grid, with dotted lines at the measurement updates;
     % options.plot_modes.accelerations sets the plot mode.
@@ -106,8 +105,8 @@ function plotComparison(ephemeris, cr3bp, comparison, coarse, config, options)
                          'TileSpacing', 'compact', 'Padding', 'compact');
     for group = 1:numel(comparison.labels)
         eph = reshape(ephemeris(:, group, coarse), 3, []);
-        cr = reshape(cr3bp(:, group, coarse), 3, []);
-        delta = eph - cr;
+        filter_model = reshape(model(:, group, coarse), 3, []);
+        delta = eph - filter_model;
 
         ax = nexttile(layout);
         plot(ax, time, delta');
@@ -121,14 +120,15 @@ function plotComparison(ephemeris, cr3bp, comparison, coarse, config, options)
         end
 
         ax = nexttile(layout);
-        plot(ax, time, vecnorm(eph), time, vecnorm(cr), time, vecnorm(delta));
+        plot(ax, time, vecnorm(eph), time, vecnorm(filter_model), ...
+             time, vecnorm(delta));
         hold(ax, 'on');
         xline(ax, updates, ':', 'HandleVisibility', 'off');
         grid(ax, 'on');
         title(ax, comparison.labels(group) + " magnitudes");
         ylabel(ax, 'Acceleration [m/s^2]');
         if group == 1
-            legend(ax, {'Ephemeris', 'CR3BP', 'Difference'}, 'Location', 'best');
+            legend(ax, {'Ephemeris', 'Filter model', 'Difference'}, 'Location', 'best');
         end
     end
 

@@ -2,6 +2,30 @@
 
 ## [Unreleased]
 
+- `tetherAccelerationComparison` compares the ephemeris with the filter's
+  Earth-Moon model. In `tetherFilterSupport.compareAccelerations`' result,
+  `cr3bp_free` is now `model_free` and `kepler_rate` is gone.
+- New `tetherFilterSupport.calibrateProcessNoise` and the script
+  `experiments/tether_filter/tetherNoiseCalibration.m`: the process-noise
+  calibration, which existed only as four numbers. With the former model it
+  reproduces the former PSDs.
+- **Filter results change:** the filter's free-body model is now
+  `coa.orbit.pulsatingEarthMoon` instead of `coa.orbit.pulsatingCr3bp`, which
+  let a spinning tether's modeled spin follow the square root of the Earth-Moon
+  distance (3.7 km of tether error after four hours without measurements, 6.9
+  days after the default start). The new model keeps the inertial spin
+  (`eq:pf-spin-conservation`). The process noise is recalibrated to match: one
+  set of PSDs for every start time, with payload noise 4 times and common noise
+  1.7 times lower than before, and the two tether channels at a floor of 1/100
+  of their former values. The halo continuation still starts from
+  `coa.orbit.pulsatingCr3bp`, and its results are unchanged.
+- New `coa.orbit.pulsatingEarthMoon(state, frame)`: the exact Earth-Moon
+  point-mass acceleration of a pulsating state and its partials, for any Moon
+  motion (`eq:pf-earth-moon-acceleration`). It shares its gravity with
+  `coa.orbit.cr3bp`, whose results are unchanged.
+- `coa.frame.scales` also returns the Earth-Moon axes' `angular_velocity` and
+  `angular_accel`, so the Moon query it reads must have all four columns (jerk
+  included).
 - `tetherAccelerationComparison` draws its figure again: its plotting local
   function could not see the script's import of `tetherFilterSupport.toMinutes`
   and now calls it by its full name. `TetherAccelerationComparisonTest` runs the

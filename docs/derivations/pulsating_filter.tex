@@ -1,21 +1,21 @@
 % Pulsating-frame tether filter: the mathematics implemented by the
-% ephemeris-truth, CR3BP-filter path
+% ephemeris-truth, Earth-Moon-filter path
 % (experiments/tether_filter/tetherFilterDemo.m).
 % Each equation carries \label{eq:pf-...} and % IMPL: lines naming the code;
 % docs/guides/pulsating_filter_math.md maps the labels back to the code.
 
 \section{Pulsating-frame tether filter}\label{sec:pulsating-filter}
 
-This section derives the mathematics used by the ephemeris-truth, CR3BP
+This section derives the mathematics used by the ephemeris-truth, Earth--Moon
 filter in \texttt{tetherFilterDemo.m}. It follows the calculation from
 ephemeris preparation through propagation, measurements, and reporting.
 Equations are grouped by mathematical dependency; the \texttt{\% IMPL:}
 comment under each equation in this source names the implementing code.
 
 The filter is a \textbf{model} of the truth, not a coordinate transformation of
-the ephemeris equations into CR3BP. Both are expressed in the same pulsating
-coordinates, but the filter assumes circular CR3BP accelerations while truth
-uses the ephemeris force model and the actual moving frame.
+the ephemeris equations. Both are expressed in the same pulsating coordinates
+and use the actual moving frame, but the filter keeps only the Earth's and
+Moon's point-mass gravity while truth uses the full ephemeris force model.
 
 \subsection{Notation and state}\label{sec:pf-notation-state}
 
@@ -83,9 +83,11 @@ $J_R=C^{\mathsf T}J$, its components and their derivatives are
 \end{equation}
 % IMPL:
 % external/ephem_integrator/toolbox/+emframe/+orbit/earthMoonFrameKinematics.m
+% IMPL: toolbox/+coa/+frame/scales.m
 The actual angular velocity can have an $x$ component because the orbital
 plane moves. These expressions match
-\texttt{earthMoonFrameKinematics}.
+\texttt{earthMoonFrameKinematics}; \texttt{coa.frame.scales} returns them as
+\texttt{frame.angular\_velocity} and \texttt{frame.angular\_accel}.
 
 \subsubsection{The Kepler time scale}\label{sec:pf-kepler-time-scale}
 
@@ -99,9 +101,10 @@ parameters. The mass ratio and instantaneous Kepler rate are
 \end{equation}
 % IMPL: toolbox/+coa/+frame/pulsatingFrameScales.m
 % IMPL: toolbox/+coa/+orbit/massRatioFromGm.m
-Only the CR3BP filter model (Section~\ref{sec:pf-cr3bp-filter}) uses
-the Kepler-scaled time
-$\lambda$; a prime denotes $d/d\lambda$. No integration or inversion of
+Only the CR3BP model (Section~\ref{sec:pf-cr3bp-model}), from which the halo
+continuation starts, uses the Kepler-scaled time $\lambda$. The filter model
+(Section~\ref{sec:pf-earth-moon-model}) uses $n^2$ only to scale gravity. A
+prime denotes $d/d\lambda$. No integration or inversion of
 $\lambda(t)$ is needed, and the state and integrator use $t$ (or $\tau$).
 $n$ is a scalar choice of \textbf{time scale}. It is not, in general, the
 ephemeris-frame angular velocity or even $\omega_z$. For example, noncircular
@@ -267,7 +270,12 @@ takes the same state $[\rho;d\rho/d\tau]$ and returns $d^2\rho/d\tau^2$, so
 returns its acceleration rows unchanged. Truth propagation uses this
 function; the demo does not use it to compute the filter Jacobian.
 
-\subsubsection{CR3BP filter}\label{sec:pf-cr3bp-filter}
+\subsubsection{CR3BP in Kepler-scaled time}\label{sec:pf-cr3bp-model}
+
+This is the $\epsilon=0$ end of the halo continuation
+(Section~\ref{sec:ephemeris-halo-homotopy}), where a CR3BP halo is an exact
+periodic solution. The filter does not use it;
+Section~\ref{sec:pf-spin-conservation} says why.
 
 The CR3BP model is posed in the Kepler-scaled time $\lambda$ of
 Section~\ref{sec:pf-kepler-time-scale},
@@ -289,6 +297,7 @@ The free-body acceleration per $\lambda^2$ is
   -\Omega^2\rho-2\Omega u.
 \end{equation}
 % IMPL: toolbox/+coa/+orbit/cr3bp.m
+% IMPL: toolbox/+coa/+orbit/private/pointMassGravity.m
 In components, with $g_E=(1-\mu)/R_E^3$ and $g_M=\mu/R_M^3$,
 \begin{equation}\label{eq:pf-cr3bp-components}
   \begin{aligned}
@@ -310,6 +319,7 @@ The fixed-time partial derivatives supplied by
   \end{aligned}
 \end{equation}
 % IMPL: toolbox/+coa/+orbit/cr3bp.m
+% IMPL: toolbox/+coa/+orbit/private/pointMassGravity.m
 Since $\dot\rho=nu$ and $\ddot\rho=n^2\rho''+\dot nu$, the free-body
 acceleration of the state $[\rho;v]$ is
 \begin{equation}\label{eq:pf-pulsating-cr3bp}
@@ -321,16 +331,102 @@ acceleration of the state $[\rho;v]$ is
 % IMPL: toolbox/+coa/+orbit/pulsatingCr3bp.m
 \texttt{pulsatingCr3bp} evaluates these,
 with $\bar n$ and $\bar n_\tau$ in solver units. This is an exact change of
-variables, so the filter model is unchanged from posing it in $\lambda$.
+variables, so the model is the same as posing it in $\lambda$.
 
-The model is singular at either primary. In the pulsating example, $\mu$
-comes from the DE440 force parameters, not the standalone fixed-scale
-configuration's nominal \texttt{config.mu}. The CR3BP terms assume
+The model is singular at either primary. $\mu$ comes from the DE440 force
+parameters. The CR3BP terms assume
 unit separation
 and unit rotation per $\lambda$; actual ephemeris $\omega$ does not replace
 that assumption. If the ephemeris motion were circular, planar, and
 constant-scale with $\omega=ne_z$, the two-body parts would reduce to the
 usual CR3BP equations.
+
+\subsubsection{Exact Earth--Moon point-mass
+model}\label{sec:pf-earth-moon-model}
+
+This is the filter's free-body model. It keeps only the Earth's and
+Moon's point-mass gravity, but makes no
+assumption about the Moon's motion: $L$ and $\omega$ come from the ephemeris.
+From the two primaries alone, the acceleration relative to the EMB is
+\begin{equation}\label{eq:pf-earth-moon-gravity}
+  C^{\mathsf T}a_{\mathrm{rel},I}=L\,a_{\mathrm g}(\rho),\qquad
+  a_{\mathrm
+  g}(\rho)=-n^2\left[(1-\mu)\frac{r_E}{R_E^3}+\mu\frac{r_M}{R_M^3}\right],
+\end{equation}
+% IMPL: toolbox/+coa/+orbit/private/pointMassGravity.m
+with $r_E$ and $r_M$ of \eqref{eq:pf-cr3bp-geometry}. The factor
+$n^2=(GM_E+GM_M)/L^3$ collects the masses and the powers of $L$; in gravity
+it is exact, not a choice of time scale. The Moon's distance and orbital
+motion need not follow the two-body problem.
+
+Insert this in \eqref{eq:pf-rotating-ephemeris-acceleration} with
+$\dot r=\dot L\rho+Lv$, then use the acceleration map
+\eqref{eq:pf-pulsating-acceleration-map}:
+\begin{equation}\label{eq:pf-earth-moon-acceleration}
+  a_{\mathrm{EM}}(\rho,v)=a_{\mathrm g}(\rho)-2\frac{\dot
+  L}{L}v-\frac{\ddot L}{L}\rho
+  -2\omega\times v-2\frac{\dot L}{L}\,\omega\times\rho
+  -\dot\omega\times\rho-\omega\times(\omega\times\rho).
+\end{equation}
+% IMPL: toolbox/+coa/+orbit/pulsatingEarthMoon.m
+The terms after gravity are the stretching unit of length acting on the
+velocity and on the position, Coriolis, Coriolis of the stretching velocity
+$\dot L\rho$, Euler, and centrifugal. All of them are linear in the state, so
+the fixed-time partial derivatives are
+\begin{equation}\label{eq:pf-earth-moon-jacobian}
+  \begin{aligned}
+    \frac{\partial a_{\mathrm{EM}}}{\partial\rho}
+    &=-n^2(1-\mu)\left(\frac{I_3}{R_E^3}-\frac{3r_Er_E^{\mathsf
+    T}}{R_E^5}\right)
+    -n^2\mu\left(\frac{I_3}{R_M^3}-\frac{3r_Mr_M^{\mathsf T}}{R_M^5}\right)\\
+    &\qquad-\frac{\ddot L}{L}I_3-2\frac{\dot L}{L}[\omega]_\times
+    -[\dot\omega]_\times-[\omega]_\times^2,\\
+    \frac{\partial a_{\mathrm{EM}}}{\partial v}
+    &=-2\frac{\dot L}{L}I_3-2[\omega]_\times.
+  \end{aligned}
+\end{equation}
+% IMPL: toolbox/+coa/+orbit/pulsatingEarthMoon.m
+For a circular, planar Moon orbit, $\dot L=\ddot L=0$, $\dot\omega=0$ and
+$\omega=ne_z$, and $a_{\mathrm{EM}}$ equals $a_{\mathrm C}$ of
+\eqref{eq:pf-pulsating-cr3bp}. The filter omits what remains in the truth:
+the Sun and planets, whose main effect is the solar tide, and the 1PN term.
+
+\subsubsection{Tether spin in the two
+models}\label{sec:pf-spin-conservation}
+
+Let bodies 1 and 2 be joined by a tether of constant physical length $D$, with
+$d=\rho_2-\rho_1$ and $w=v_2-v_1$. Their inertial separation is $d_I=LCd$ and
+the tether pulls along $d_I$, so in the exact model only the difference
+$\Delta a_{\mathrm g}=a_{\mathrm g}(\rho_2)-a_{\mathrm g}(\rho_1)$
+turns the inertial spin
+$\Omega_s=d_I\times\dot d_I/D^2$:
+\begin{equation}\label{eq:pf-spin-conservation}
+  \dot\Omega_s=\frac{d_I\times\ddot d_I}{D^2}
+  =\frac{C\,(d\times\Delta a_{\mathrm g})}{\|d\|^2}.
+\end{equation}
+% IMPL: toolbox/+coa/+orbit/pulsatingEarthMoon.m
+This gravity-gradient term is of order $n^2$, against $\|\Omega_s\|\approx700n$
+for the default tether. The spin does not feel $\dot L$: a tether of constant
+length cannot tell that the Moon is approaching.
+
+The CR3BP in Kepler time does not have this property. With
+$\dot n/n=-\frac32\dot L/L$, its acceleration differs from the exact one by
+\begin{equation}\label{eq:pf-cr3bp-model-error}
+  \begin{aligned}
+    a_{\mathrm C}-a_{\mathrm{EM}}&=\frac12\frac{\dot L}{L}v
+    +2(\omega-ne_z)\times v+\omega\times(\omega\times\rho)
+    -n^2e_z\times(e_z\times\rho)\\
+    &\qquad+\frac{\ddot L}{L}\rho
+    +\left(2\frac{\dot L}{L}\omega+\dot\omega\right)\times\rho.
+  \end{aligned}
+\end{equation}
+For the tether, $v$ becomes $w$ and $\rho$ becomes $d$. The spin makes $w$
+large and perpendicular to $d$, so the first term is a steady torque:
+$\dot\Omega_s\approx\frac12(\dot L/L)\Omega_s$, and the modeled spin follows
+$\sqrt L$. For a spin in the orbital plane the second term is along the tether,
+where the tension absorbs it.
+With the Moon approaching at 71 m/s, the default 200 km tether is misplaced by
+3.7 km after four hours without measurements.
 
 \subsection{Tether geometry and radial law}\label{sec:pf-tether-geometry-radial}
 
@@ -543,9 +639,9 @@ state Jacobian is
 The payload has no tether cross blocks. The time variation of $n$, $L$,
 and the reference is already present in the time-dependent RHS; it is not
 differentiated with respect to the estimated state. Truth uses the ephemeris
-free-body callback; the filter uses the CR3BP callback and its Jacobians.
-The numerical integrator advances $\tau$; $\lambda$ appears only inside the
-CR3BP model.
+free-body callback; the filter uses the Earth--Moon callback
+\eqref{eq:pf-earth-moon-acceleration} and its Jacobians.
+The numerical integrator advances $\tau$.
 
 \subsection{Initialization and initial
 uncertainty}\label{sec:pf-initialization-initial-uncertainty}
@@ -706,8 +802,8 @@ additional diffusion term. In particular, if $y=J_*x$ represents the
   F_{y,\tau}=\frac{dJ_*}{d\tau}J_*^{-1}
   +J_*F_\tau J_*^{-1}.
 \end{equation}
-This identity is not a claim that the demo's fixed-scale and pulsating
-CR3BP approximations are the same dynamics. The MATLAB packed state is
+This identity is not a claim that a fixed-scale and a pulsating CR3BP are the
+same dynamics. The MATLAB packed state is
 $[x;\operatorname{vec}(P)]$, with MATLAB column-major vectorization and
 $18+18^2=342$ entries.
 
@@ -725,53 +821,79 @@ the additional time scaling above is still required for a white-noise PSD.
 \subsubsection{Example calibration and its
 assumptions}\label{sec:pf-example-calibration-assumptions}
 
-The default example uses the four-hour ephemeris-minus-pulsating-CR3BP
-free-body acceleration mismatch, sampled every 30 seconds. For a mismatch
+The default noise comes from the free-body acceleration mismatch between the
+ephemeris and the filter's Earth--Moon model
+\eqref{eq:pf-earth-moon-acceleration} along the default four-hour truth,
+sampled every 30 seconds. For a mismatch
 $\Delta a_i$ in physical rotating acceleration, form
 \begin{equation}\label{eq:pf-mismatch-combinations}
   \Delta a_{\rm rel}=\Delta a_2-\Delta a_1,\qquad
   \Delta a_{\rm COM}=(1-\eta)\Delta a_1+\eta\Delta a_2.
 \end{equation}
-% IMPL: toolbox/+coa/+sim/+internal/+estimate/calibratedProcessNoise.m
+% IMPL:
+% experiments/tether_filter/+tetherFilterSupport/calibrateProcessNoise.m
 Over an interval of duration $T$, the RMS quantities used for calibration
 are the radial component and the transverse per-axis quantity
 \begin{equation}\label{eq:pf-mismatch-rms-tether}
   \sigma_R^2=\frac1T\int_0^T(e^{\mathsf T}\Delta a_{\rm rel})^2dt,\qquad
   \sigma_\perp^2=\frac1{2T}\int_0^T\|\Pi\Delta a_{\rm rel}\|^2dt,
 \end{equation}
-% IMPL: toolbox/+coa/+sim/+internal/+estimate/calibratedProcessNoise.m
+% IMPL:
+% experiments/tether_filter/+tetherFilterSupport/calibrateProcessNoise.m
 and the per-axis quantities
 \begin{equation}\label{eq:pf-mismatch-rms-body}
   \sigma_3^2=\frac1{3T}\int_0^T\|\Delta a_3\|^2dt,\qquad
   \sigma_C^2=\frac1{3T}\int_0^T\|\Delta a_{\rm COM}\|^2dt.
 \end{equation}
-% IMPL: toolbox/+coa/+sim/+internal/+estimate/calibratedProcessNoise.m
+% IMPL:
+% experiments/tether_filter/+tetherFilterSupport/calibrateProcessNoise.m
 The numerical calculation uses time-weighted samples. For the chosen
 averaging interval $\Delta=3300\ \mathrm{s}$, the effective physical PSDs
 are
 \begin{equation}\label{eq:pf-calibrated-psd}
   \begin{gathered}
     \gamma=\frac1{1-\eta}+\frac1\eta,\qquad
-    q_{R,\mathrm{phys}}=\frac{\Delta\sigma_R^2}{\gamma^2},\quad
-    q_{\perp,\mathrm{phys}}=\frac{\Delta\sigma_\perp^2}{\gamma^2},\\
-    q_{3,\mathrm{phys}}=\Delta\sigma_3^2,\qquad
-    q_{C,\mathrm{phys}}=\Delta\sigma_C^2.
+    q^{\mathrm{cal}}_R=\frac{\Delta\sigma_R^2}{\gamma^2},\quad
+    q^{\mathrm{cal}}_{\perp}=\frac{\Delta\sigma_\perp^2}{\gamma^2},\\
+    q^{\mathrm{cal}}_3=\Delta\sigma_3^2,\qquad
+    q^{\mathrm{cal}}_C=\Delta\sigma_C^2.
   \end{gathered}
 \end{equation}
-% IMPL: toolbox/+coa/+sim/+internal/+estimate/calibratedProcessNoise.m
+% IMPL:
+% experiments/tether_filter/+tetherFilterSupport/calibrateProcessNoise.m
 The divisor $\gamma^2$ accounts for the relative acceleration generated by
-the two force-shaped endpoint channels. For the default four-hour trajectory
-and $\eta=0.5$, the approximate PSDs in $\mathrm{m^2/s^3}$ are
+the two force-shaped endpoint channels.
+
+The mismatch depends on where the Moon is, so \texttt{tetherNoiseCalibration}
+repeats this at five start times, 0, 3.5, 6.9, 10 and 14 days after the
+default start, and one set of PSDs serves them all. The payload and common
+channels take the largest $q^{\mathrm{cal}}$ over the five starts. The tether
+channels are instead floored at 1/100 of the PSDs $q^{\mathrm C}$
+that the same calibration
+gave for the CR3BP in Kepler time (Section~\ref{sec:pf-cr3bp-model}) at the
+default start, $q^{\mathrm C}_R=5.05\times10^{-7}$ and
+$q^{\mathrm C}_\perp=4.24\times10^{-10}\ \mathrm{m^2/s^3}$:
+\begin{equation}\label{eq:pf-tether-noise-floor}
+  q_{R,\mathrm{phys}}=\frac{q^{\mathrm C}_R}{100},\qquad
+  q_{\perp,\mathrm{phys}}=\frac{q^{\mathrm C}_\perp}{100}.
+\end{equation}
+% IMPL: toolbox/+coa/+sim/+internal/+estimate/calibratedProcessNoise.m
+The calibrated tether values themselves are about $10^{-14}$: the Sun's tide
+pulls both ends almost equally. With so little noise the predicted relative
+motion is almost certain, the covariance is nearly singular, and the first
+update is inconsistent (whole-state ANEES 83 instead of 18 in a 30-run
+prototype). For $\eta=0.5$ the PSDs in $\mathrm{m^2/s^3}$ are
 
 \begin{center}
-  \begin{tabular}{lr}
+  \begin{tabular}{lrrl}
     \toprule
-    Channel & PSD \\
+    Channel & Largest calibrated & Used & Reason \\
     \midrule
-    Radial $q_R$ & $5.05\times10^{-7}$ \\
-    Transverse $q_\perp$ & $4.24\times10^{-10}$ \\
-    Payload $q_3$ & $2.99\times10^{-6}$ \\
-    Common $q_C$ & $1.22\times10^{-6}$ \\
+    Radial $q_R$ & $1.96\times10^{-14}$ & $5.05\times10^{-9}$ & Floor \\
+    Transverse $q_\perp$ & $8.33\times10^{-15}$ & $4.24\times10^{-12}$ &
+    Floor \\
+    Payload $q_3$ & $7.05\times10^{-7}$ & $7.05\times10^{-7}$ & Day 14 \\
+    Common $q_C$ & $7.08\times10^{-7}$ & $7.08\times10^{-7}$ & Day 14 \\
     \bottomrule
   \end{tabular}
 \end{center}
@@ -1020,13 +1142,42 @@ initial spin described above. See
 \texttt{coa.sim.ScenarioConfig}
 and \texttt{demoOptions}.
 
+With 100 runs (seed 1) at each of the five calibration start times, the
+filter's whole-state ANEES at the six updates, and at the end, after the
+30-minute coast, the RMS error of the tether vector (body 2 relative to body
+1) beside its predicted one-sigma size, are:
+
+\begin{center}
+  \begin{tabular}{lrrrrrrrr}
+    \toprule
+    Start & \multicolumn{6}{c}{ANEES at update} & Tether & Predicted \\
+    (days) & 1 & 2 & 3 & 4 & 5 & 6 & RMS (m) & sigma (m) \\
+    \midrule
+    0 & 17.27 & 14.52 & 15.28 & 14.03 & 14.29 & 14.94 & 7.10 & 10.57 \\
+    3.5 & 17.27 & 14.67 & 15.33 & 14.07 & 14.29 & 14.95 & 7.10 & 10.58 \\
+    6.9 & 17.25 & 13.89 & 14.94 & 13.70 & 13.89 & 14.64 & 7.12 & 10.58 \\
+    10 & 17.26 & 15.42 & 15.52 & 14.32 & 14.51 & 15.23 & 7.14 & 10.60 \\
+    14 & 17.27 & 14.34 & 15.21 & 13.93 & 14.22 & 14.83 & 7.15 & 10.60 \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+
+The nominal 95\% bounds are $[16.84,19.19]$. No value exceeds the upper one;
+after the first update all lie below the lower one, so the filter is somewhat
+cautious. With the CR3BP model and its own noise, a 30-run prototype gave
+ANEES up to 605 at day 6.9. The seed is the same at every start, so the rows
+are not independent.
+
 The former \texttt{examples/tetherFilterComparison.m}, removed from
 the repository
 but kept at Git tag \texttt{pre-reorganization}, ran 100 paired
 trials with seed 1
 for ephemeris truth with pulsating and fixed-scale filters, plus a matched
-CR3BP truth/filter control. It used the same
-calibrated physical noise channels, initial physical state and covariance,
+CR3BP truth/filter control. Both filters used the CR3BP: the pulsating one was
+that of Section~\ref{sec:pf-cr3bp-model}, not today's Earth--Moon model. It
+used the same
+physical noise channels, those calibrated for that model, initial
+physical state and covariance,
 and measurement schedule. The control's initial velocity and its covariance
 were adjusted for the initial frame-rate difference; its final state need
 not rendezvous. At the six update epochs, the independently propagated
@@ -1057,7 +1208,7 @@ scenario-specific and subject to the noise and nonlinearity caveats above;
 they are not a proof of consistency or a comparison with an earlier 24-hour
 scenario.
 
-Along the ephemeris truth, the RMS/peak magnitude of the free-body
+Along the ephemeris truth of that run, the RMS/peak magnitude of the free-body
 ephemeris-minus-pulsating-CR3BP acceleration mismatch, including frame-motion
 terms, was respectively $4.20/5.77$, $4.09/5.76$, $5.21/5.21$, $3.33/3.36$,
 and $4.95/4.98$, all times $10^{-5}\ \mathrm{m/s^2}$, for body 1, body 2,
@@ -1073,6 +1224,8 @@ The focused checks in the repository include:
 \begin{itemize}
   \item Circular and varying-separation frame scales, state and
     acceleration map round trips, and transformed ephemeris acceleration.
+  \item The Earth--Moon point-mass model against an inertial propagation
+    with a varying separation and a tilting orbital plane.
   \item Physical radial target, central correction, mass-weighted
     cancellation, and finite-difference endpoint and complete-state Jacobians.
   \item Fixed-scale/pulsating noise covariance equivalence, full
@@ -1081,6 +1234,9 @@ The focused checks in the repository include:
   \item Measurement values, chain-rule Jacobians, range rates,
     reporting transformations, and state-error NEES invariance.
   \item Synthetic ephemeris truth and rendezvous without DE440.
+  \item The modeled tether's inertial spin under a changing separation and
+    a tilting frame.
+  \item The process-noise calibration on a mismatch worked out by hand.
 \end{itemize}
 
 See the unit tests under \texttt{tests/unit} and the

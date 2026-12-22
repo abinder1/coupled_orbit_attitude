@@ -7,9 +7,9 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
 
         function comparesAccelerationsAtTruthStates(tc)
             % In m/s^2, the ephemeris values must equal the rotating RHS, and the
-            % CR3BP values an independent second difference via pulsating
-            % coordinates; columns 4 and 5 must be the mass-weighted mean and the
-            % difference.
+            % filter-model values Newton's law for the Earth and Moon written without
+            % pulsating coordinates; columns 4 and 5 must be the mass-weighted mean
+            % and the difference.
             import tetherFilterSupport.*
 
             % Three nearby states on a synthetic ephemeris.
@@ -19,21 +19,16 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             scale = 1000 * config.length_scale / config.time_scale^2;
             eta = config.mass_2_fraction;
             force = parameters.force;
-            total_gm = force.earth_gm + force.moon_gm;
-            mu = force.moon_gm / total_gm;
+            mu = force.moon_gm / (force.earth_gm + force.moon_gm);
 
             tc.verifySize(result.ephemeris_free, [3, 5, 3]);
-            tc.verifySize(result.cr3bp_free, [3, 5, 3]);
+            tc.verifySize(result.model_free, [3, 5, 3]);
             tc.verifyEqual(result.time_seconds, times * config.time_scale);
             tc.verifyEqual(result.mu, mu);
 
             for k = 1:numel(times)
-                % Independent frame scales from the Moon query.
                 x = states(:, k);
                 relative = parameters.ephemeris.moon(times(k));
-                frame = frameRates(relative, total_gm);
-
-                tc.verifyEqual(result.kepler_rate(k), frame.rate / config.time_scale);
 
                 for body = 1:3
                     % Ephemeris: the rotating RHS directly.
@@ -43,16 +38,15 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
                     tc.verifyEqual(result.ephemeris_free(:, body, k), ...
                                    free(4:6) * scale, 'AbsTol', 1e-15);
 
-                    % CR3BP: an independent path through EMB-inertial
-                    % coordinates and a second difference.
-                    finite_difference = cr3bpSecondDifference(body_state, relative, ...
-                                                              frame, mu);
-                    tc.verifyEqual(result.cr3bp_free(:, body, k), ...
-                                   finite_difference * scale, 'AbsTol', 1e-9);
+                    % Filter model: a few sums of terms of order one.
+                    expected = rotatingEarthMoonAcceleration(body_state, relative, ...
+                                                             force);
+                    tc.verifyEqual(result.model_free(:, body, k), ...
+                                   expected * scale, 'AbsTol', 100 * eps * scale);
                 end
 
                 % Center-of-mass and relative groups.
-                for field = ["ephemeris_free", "cr3bp_free"]
+                for field = ["ephemeris_free", "model_free"]
                     acceleration = result.(field);
 
                     tc.verifyEqual(acceleration(:, 4, k), ...
@@ -86,43 +80,14 @@ function [parameters, config, times, states] = comparisonInputs()
     states = [state, state + (1:18)' * 1e-4, state - (1:18)' * 1e-4];
 end
 
-function frame = frameRates(relative, total_gm)
-    % Earth-Moon frame kinematics from the Moon query relative = [r, v, a]:
-    % basis and omega, the separation l with its first two derivatives, and
-    % the Kepler rate n = sqrt(GM / l^3) with its derivative.
-    [frame.basis, frame.omega] = emframe.orbit.earthMoonFrameKinematics(relative);
-    separation = norm(relative(:, 1));
-    separation_rate = dot(relative(:, 1), relative(:, 2)) / separation;
-    frame.separation = separation;
-    frame.separation_rate = separation_rate;
-    frame.separation_accel = (dot(relative(:, 2), relative(:, 2)) + ...
-                              dot(relative(:, 1), relative(:, 3)) - ...
-                              separation_rate^2) / separation;
-    frame.rate = sqrt(total_gm / separation^3);
-    frame.rate_dot = -1.5 * frame.rate * separation_rate / separation;
-end
-
-function finite_difference = cr3bpSecondDifference(body_state, relative, frame, mu)
-    % CR3BP acceleration of one rotating body state by an independent path:
-    % to EMB-inertial, then pulsating coordinates, then a second difference of
-    % r = l * rho from the Taylor-expanded rho and l.
-    inertial = [frame.basis * body_state(1:3); ...
-                frame.basis * (body_state(4:6) + ...
-                               cross(frame.omega, body_state(1:3)))];
-    pulsating = emframe.orbit.embInertialToPulsating(inertial, relative);
-    rho = pulsating(1:3);
-    rho_dot = pulsating(4:6);
-    rho_prime = rho_dot / frame.rate;
-    rho_accel = frame.rate^2 * coa.orbit.cr3bp([rho; rho_prime], mu) + ...
-                frame.rate_dot * rho_prime;
-    step = 1e-3;
-    rho_plus = rho + step * rho_dot + step^2 / 2 * rho_accel;
-    rho_minus = rho - step * rho_dot + step^2 / 2 * rho_accel;
-    length_plus = frame.separation + step * frame.separation_rate + ...
-                  step^2 / 2 * frame.separation_accel;
-    length_minus = frame.separation - step * frame.separation_rate + ...
-                   step^2 / 2 * frame.separation_accel;
-    finite_difference = (length_plus * rho_plus - ...
-                         2 * frame.separation * rho + ...
-                         length_minus * rho_minus) / step^2;
+function acceleration = rotatingEarthMoonAcceleration(body_state, relative, force)
+    % Earth-Moon acceleration of one rotating body state, without pulsating
+    % coordinates: Newton's law in inertial axes, then the Coriolis, Euler and
+    % centrifugal terms of the turning axes.
+    [axes, omega, omega_dot] = emframe.orbit.earthMoonFrameKinematics(relative);
+    [position, velocity] = coa.util.splitState(body_state);
+    gravity = axes' * earthMoonGravity(axes * position, relative, force);
+    acceleration = gravity - 2 * cross(omega, velocity) - ...
+                   cross(omega_dot, position) - ...
+                   cross(omega, cross(omega, position));
 end
