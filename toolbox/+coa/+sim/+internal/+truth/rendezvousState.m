@@ -9,8 +9,10 @@ function state = rendezvousState(tether_state, duration, ...
     % duration the nondimensional end time.
     % Propagates the tether forward to duration, then propagates the catch
     % mechanism's final state backward to time 0 as a free body, both legs in
-    % absolute solver times. That gives a payload initial state that meets
-    % body 2 exactly at duration.
+    % absolute solver times, both at the truth tolerances
+    % (coa.sim.internal.truth.odeOptions). That gives a payload initial state
+    % that meets body 2 at duration to within that integration error, not
+    % exactly.
     % Returns the 18x1 pulsating state with the payload as body 3.
     arguments
         tether_state (12, 1) double

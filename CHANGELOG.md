@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- The payload's backward rendezvous leg (`propagateSingleBody`) integrates at
+  the truth tolerances (RelTol 1e-10, AbsTol 1e-12, was 1e-10 for both), from
+  one `coa.sim.internal.truth.odeOptions` that `propagateTruth` shares, so the
+  payload meets the catch as accurately as the truth is integrated.
 - `TetheredThreeBodyEkfPropagationStateTest` checks that covariance propagation
   fails without `common_acceleration_psd` too, as it does for the other three
   PSDs.
