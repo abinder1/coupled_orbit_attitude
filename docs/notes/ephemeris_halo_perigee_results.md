@@ -35,6 +35,27 @@ validation tolerances 1e-12 and 1e-13, the segment defect remained about
 these checks do not determine the true trajectory error. Accepted-step images
 and patch data are preserved in the run's `continuation-frames/`.
 
+The cause of that segment defect is the corrector's stopping rule, not the 2e-7
+integration tolerance: with `residual_tolerance` 3e-5 it accepts a KKT residual,
+and so a continuity defect, of up to 3e-5. `ephemerisHaloLongBaseline` now
+corrects only the epsilon-one point further, to 2e-8 (`landing_tolerance`). On
+Dec 22 2026, both with nine accepted steps and no rejections:
+
+| Long baseline run                        | Before the change | After the change |
+| ---------------------------------------- | ----------------: | ---------------: |
+| Maximum segment defect (gate 1e-7)       |          2.458e-7 |         4.330e-8 |
+| Maximum weighted cost                    |          1.461e-4 |         1.461e-4 |
+| Attempt residual evaluations             |                29 |               42 |
+| Elapsed, with other MATLAB runs going on |             421 s |            518 s |
+| Frame discrepancy                        |          2.265e-4 |            1.719 |
+| Validation                               |              fail |             pass |
+
+The remaining 4.3e-8 is the 2e-7 integration tolerance's own error. The frame
+discrepancy is reported, no longer a gate, for this run only (Andrew, Dec 22
+2026). The halo's unstable multiplier is about 267 per revolution, so over eight
+revolutions round-off grows past any useful threshold; a value of 2e-4 in one
+run and 1.7 in the next says nothing about the frame maps.
+
 A separate continuity-only endpoint correction, keeping the perigee anchor and
 starting from that result, reduced the independently checked maximum segment
 defect to 3.540e-10 and maximum position defect from 54.3 m to 8.4 cm. The cost
@@ -57,14 +78,14 @@ with one direct landing, eight attempt residual evaluations, maximum accepted
 cost 6.5205695833e-5, segment defect 9.129579e-8 and frame error 2.491162e-9. It
 used a 3e-7 continuation integration tolerance and raised the initial
 contraction guard to 1.5. Its segment defect is within about 9% of the 1e-7
-gate. The 2e-7 trial (`runs/ephemeris_halo/20261208_042617_076/report.md`)
-passed with a 4.686887e-8 segment defect in 122.6 s, offering more margin for
-about 4.5 s of observed elapsed time; it is the more conservative choice if a
-small runtime increase is acceptable. The observed 118.1 s is about 3.2 times
-faster than the 374.7 s multistep four-segment run, but different settings and
-machine loads make this a descriptive comparison, not a controlled benchmark.
-Its accepted cost is 6.52% of the specified cap. The slower 3e-8
-continuation-tolerance trial
+gate; the current code gives 6.171e-8 with the same settings and cost. The 2e-7
+trial (`runs/ephemeris_halo/20261208_042617_076/report.md`) passed with a
+4.686887e-8 segment defect in 122.6 s, offering more margin for about 4.5 s of
+observed elapsed time; it is the more conservative choice if a small runtime
+increase is acceptable. The observed 118.1 s is about 3.2 times faster than the
+374.7 s multistep four-segment run, but different settings and machine loads
+make this a descriptive comparison, not a controlled benchmark. Its accepted
+cost is 6.52% of the specified cap. The slower 3e-8 continuation-tolerance trial
 (`runs/ephemeris_halo/20261208_040019_907/report.md`) has still more
 segment-defect margin. The preceding 3e-7 run's KKT residual was 2.795714e-5,
 much weaker than the multistep trial's 7.530278e-9; independently passing the

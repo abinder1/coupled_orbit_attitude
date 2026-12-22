@@ -40,6 +40,21 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             tc.verifyEqual(coa.filter.computeNees(2, 4, struct('rows', 1)), 1);
         end
 
+        function rejectsCovarianceThatIsNotPositiveDefinite(tc)
+            % An indefinite covariance, as roundoff leaves without process noise,
+            % would give a negative NEES; a singular one would give Inf. A block
+            % that avoids the bad states still works.
+            errors = reshape([1, -1, 2], [1, 1, 3]);
+            id = 'coa:filter:computeNees:NotPositiveDefinite';
+            for corner = [1 + 1e-10, 1]
+                covariance = [1, corner, 0; corner, 1, 0; 0, 0, 4];
+                tc.verifyError(@() coa.filter.computeNees(errors, covariance, ...
+                                                          struct('rows', 1:3)), id);
+                tc.verifyEqual(coa.filter.computeNees(errors, covariance, ...
+                                                      struct('rows', 3)), 1);
+            end
+        end
+
         function invalidShapesAndBlocksAreRejected(tc)
             % 4-D or empty errors, a mismatched covariance and blocks missing rows or
             % holding bad indices each raise their own computeNees error id.

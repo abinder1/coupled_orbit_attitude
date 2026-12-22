@@ -83,10 +83,12 @@ distribution with $d$ degrees of freedom is written $\chisq{d}(p)$.
 These tests need no truth, so they are the primary diagnostics on real data.
 
 \subsection{Normalized innovation squared (NIS)}
-\begin{equation}
+\begin{equation}\label{eq:nis}
   \epsilon_{\nu,k} = \nuv_k\T \Sm_k^{-1} \nuv_k \;\sim\; \chisq{m}
   \quad\text{(if the filter is consistent).}
 \end{equation}
+% IMPL:
+% experiments/tether_filter/+tetherFilterSupport/+reports/reportFilterRun.m
 For a two-sided 95\% test at a single step, accept if
 $\chisq{m}(0.025) \le \epsilon_{\nu,k} \le \chisq{m}(0.975)$.
 Single-step tests are noisy, so use a time average over a window of $K$ steps:

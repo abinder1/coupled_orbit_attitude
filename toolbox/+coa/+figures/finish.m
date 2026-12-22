@@ -16,6 +16,8 @@ function finish(fig, options, key, finish_options)
     %   options.plot_formats (string array, e.g. ["fig", "png", "pdf"]) and
     %   options.plot_resolution [dots per inch]. fig is an editable MATLAB
     %   figure, pdf a vector PDF, and any other format a raster image.
+    %   Errors on an unknown mode, and on empty plot_formats in a mode that
+    %   writes files.
     arguments
         fig (1, 1) matlab.ui.Figure
         options (1, 1) struct
@@ -23,9 +25,12 @@ function finish(fig, options, key, finish_options)
         finish_options.name (1, 1) string = string(key)
     end
 
+    % An unknown mode would write nothing.
+    mode = string(options.plot_modes.(key));
+    coa.figures.checkModes(struct(char(key), mode), key);
+
     % One style for every experiment figure, shown or saved.
     coa.figures.style(fig);
-    mode = string(options.plot_modes.(key));
     if ~coa.figures.writesFiles(mode)
         return
     end
@@ -34,6 +39,10 @@ function finish(fig, options, key, finish_options)
     formats = "png";
     if isfield(options, 'plot_formats')
         formats = string(options.plot_formats);
+    end
+    if isempty(formats)
+        error('coa:figures:finish:NoFormats', ...
+              'plot_formats is empty, but mode "%s" writes files.', mode);
     end
     resolution = 150;  % dots per inch
     if isfield(options, 'plot_resolution')

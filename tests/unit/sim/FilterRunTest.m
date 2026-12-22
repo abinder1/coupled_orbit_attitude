@@ -178,7 +178,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             import coa.sim.runMonteCarlo
             import coa.sim.internal.report.reportingJacobian
 
-            [config, parameters, scenario, initial] = twoUpdateScenario();
+            [config, parameters, scenario, initial] = testInputs.twoUpdateScenario();
 
             % All the noise comes from this stream; the global one stays as it was.
             stream = RandStream("mt19937ar", "Seed", tc.run_seed);
@@ -220,7 +220,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             import coa.sim.runMonteCarlo
             import coa.sim.internal.report.reportingJacobian
 
-            [config, parameters, scenario, initial] = twoUpdateScenario();
+            [config, parameters, scenario, initial] = testInputs.twoUpdateScenario();
             stream = RandStream("mt19937ar", "Seed", tc.run_seed);
             sampled = perturbInitialState(stream, initial.state, initial.factor);
             replay = runFilter(stream, scenario, sampled, initial.covariance, ...
@@ -259,18 +259,6 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         end
 
     end
-end
-
-function [config, parameters, scenario, initial] = twoUpdateScenario()
-    % A short synthetic scenario with two updates of a noniterated EKF, its
-    % truth, and the initial struct coa.sim.runMonteCarlo takes.
-    [parameters, config] = testInputs.syntheticScenarioInputs();
-    config.measurement_sensors = ["dsn_range_rate", "gnss_position"];
-    config.ekf_iterations = 1;
-    config.measurement_times = [0.001, 0.002];
-    [state, covariance, factor] = coa.sim.makeInitialEstimate(config, parameters);
-    initial = struct('state', state, 'covariance', covariance, 'factor', factor);
-    scenario = coa.sim.propagateScenario(state, config, parameters);
 end
 
 function update = fixedFrameUpdate(stream, prior_state, prior_covariance, ...

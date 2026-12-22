@@ -126,6 +126,8 @@ function finishFrame(axes_list, layout, position_m, attempt, epsilon)
     ylabel(axes_list(3), 'z / Earth-Moon distance');
     title(axes_list(3), 'Out-of-plane evolution');
     semilogy(axes_list(4), 1:count, max(position_m, 1e-9), 'o-');
+    % hold on keeps the axes linear, even for semilogy.
+    set(axes_list(4), 'YScale', 'log');
     xlabel(axes_list(4), 'Segment');
     ylabel(axes_list(4), 'Position defect (m)');
     title(axes_list(4), 'Patch position defects (display floor 10^{-9} m)');

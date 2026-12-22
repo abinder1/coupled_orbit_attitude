@@ -23,5 +23,16 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             end
         end
 
+        function rejectsMismatchedCounts(tc)
+            % Fewer times than states would leave zero columns.
+            parameters = testInputs.circularEphemerisInputs();
+            states = repmat([0.8; 0; 0.1; 0; 0.3; 0], 1, 3);
+            for times = {0, [0, 1, 2, 3]}
+                convert = @() coa.frame.embInertialStates(times{1}, states, ...
+                                                          parameters);
+                tc.verifyError(convert, 'coa:frame:embInertialStates:SampleCount');
+            end
+        end
+
     end
 end

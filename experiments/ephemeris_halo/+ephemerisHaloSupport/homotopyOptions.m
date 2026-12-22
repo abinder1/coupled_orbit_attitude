@@ -40,16 +40,17 @@ function options = homotopyOptions()
     % are arclength in the unknowns and epsilon. A 1.1 first step with a
     % contraction guard of 1.5 (above the 0.5 default, so a first correction
     % may grow) landed on epsilon = 1 in one accepted step, the fastest
-    % passing run (results note). Corrector iteration limit 8 and
-    % target 4 per step.
+    % passing run (results note). The corrector iteration limit 8 and
+    % target 4 were found by trial; no derivation.
     options.continuation = struct('initial_step', 1.1, ...
                                   'max_step', 1.1, ...
                                   'max_corrector_iterations', 8, ...
                                   'target_iterations', 4, ...
                                   'max_contraction', 1.5);
 
-    % Continuation ode113 tolerance: 3e-7 was the fastest passing setting,
-    % its segment defect within about 9% of the 1e-7 gate (results note).
+    % Continuation ode113 tolerance: 3e-7 was the fastest passing setting
+    % (results note). The run's segment defect is now 6.17e-8, against the
+    % 1e-7 gate.
     options.segment = struct('ode', odeset('RelTol', 3e-7, 'AbsTol', 3e-7));
 
     % Independent validation: the frame check failed the 1e-7 gate at looser
@@ -58,6 +59,9 @@ function options = homotopyOptions()
     % continuity, frame agreement and the perigee anchor.
     options.validation_ode = odeset('RelTol', 3e-14, 'AbsTol', 3e-14);
     options.validation_tolerance = 1e-7;
+    % false reports the frame check without gating on it, for an arc too long
+    % for one propagation to follow the unstable halo.
+    options.enforce_frame_check = true;
 
     % Cap on the weighted least-change cost of every accepted point; a run
     % that exceeds it fails validation when enforced.

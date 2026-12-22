@@ -14,7 +14,8 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         function traversesFoldAndLandsOnDescendingBranch(tc)
             % Fixed steps follow epsilon = 4z(1 - z) through the fold with unit tangents
             % and exact arclength steps.
-            options = struct('target', -1, 'step_control', 'fixed');
+            options = struct('target', -1, 'start_direction', 'increasing', ...
+                             'step_control', 'fixed');
             [points, attempts, info] = ...
                 pseudoArclengthWithOptions(@toys.foldToy, 0, 0, options);
             tc.verifyTrue(info.converged, info.reason);
@@ -59,7 +60,8 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         function landingDetectsCorrectedCrossing(tc)
             % A target the predictor misses but the corrector crosses triggers the
             % crossing refinement.
-            options = struct('target', -1, 'step_control', 'fixed');
+            options = struct('target', -1, 'start_direction', 'increasing', ...
+                             'step_control', 'fixed');
             [reference, ~, info] = ...
                 pseudoArclengthWithOptions(@toys.foldToy, 0, 0, options);
             tc.assertTrue(info.converged);
@@ -76,6 +78,61 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
                 tc.verifyTrue(any(attempts.reason == "target crossing refinement"));
                 tc.verifyEqual(attempts.attempt, (1:height(attempts)).');
             end
+        end
+
+        function startsTowardATargetBelowTheStart(tc)
+            % From epsilon = 1 the walk goes down to a target of 0 in both step
+            % controls; 'increasing' walks away until the steps run out.
+            for control = {'fixed', 'adaptive'}
+                options = struct('target', 0, 'step_control', control{1}, ...
+                                 'metric_mask', [true; false]);
+                [points, ~, info] = ...
+                    pseudoArclengthWithOptions(@toys.linearToy, [2; 50], 1, options);
+                tc.verifyTrue(info.converged, info.reason);
+                tc.verifyEqual(points(end).epsilon, 0);
+                tc.verifyLessThan(max(diff([points.epsilon])), 0);
+            end
+            options = struct('target', 0, 'start_direction', 'increasing', ...
+                             'max_steps', 20);
+            [points, ~, info] = ...
+                pseudoArclengthWithOptions(@toys.linearToy, [2; 50], 1, options);
+            tc.verifyFalse(info.converged);
+            tc.verifyGreaterThan(points(end).epsilon, 1);
+        end
+
+        function landingToleranceTightensOnlyTheLanding(tc)
+            % Loose corrections leave accepted points off the curve; the landing
+            % one, corrected to landing_tolerance, is on it. A landing tolerance
+            % looser than the residual tolerance changes nothing.
+            options = struct('residual_tolerance', 1e-3, 'step_tolerance', 1e-2, ...
+                             'initial_step', 0.05, 'target', 0.5);
+            on_curve = @(point) abs(toys.foldToy(point.unknowns, point.epsilon));
+            loose = pseudoArclengthWithOptions(@toys.foldToy, 0, 0, options);
+            tc.assertGreaterThan(on_curve(loose(end)), 1e-10);
+
+            options.landing_tolerance = 1e-12;
+            points = pseudoArclengthWithOptions(@toys.foldToy, 0, 0, options);
+            tc.verifyLessThan(on_curve(points(end)), options.landing_tolerance);
+            tc.verifyEqual(points(1:end - 1), loose(1:end - 1));
+
+            options.landing_tolerance = 1;
+            tc.verifyEqual(pseudoArclengthWithOptions(@toys.foldToy, 0, 0, options), ...
+                           loose);
+        end
+
+        function failedLandingEvaluationIsLoggedAndStops(tc)
+            % An evaluation that fails at the landing epsilon rejects the landing
+            % and keeps the accepted points.
+            identifier = 'coa:util:integrateToEnd:IncompletePropagation';
+            options = struct('target', 0.5, 'step_control', 'fixed');
+            residual_fn = @(z, epsilon) failsAtHalfToy(identifier, z, epsilon);
+            [points, attempts, info] = ...
+                pseudoArclengthWithOptions(residual_fn, 0, 0, options);
+            tc.verifyFalse(info.converged);
+            tc.verifySubstring(info.reason, 'trial evaluation failed');
+            tc.verifyEqual(numel(points), 27);
+            tc.verifyTrue(attempts.landing(end));
+            tc.verifyFalse(attempts.accepted(end));
         end
 
         function failedLandingPolishIsLoggedAndStops(tc)
@@ -95,7 +152,8 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
 
         function failedCorrectorIsLoggedAndStops(tc)
             % In fixed mode a corrector failure is logged and stops the continuation.
-            options = struct('target', -1, 'initial_step', 0.3, ...
+            options = struct('target', -1, 'start_direction', 'increasing', ...
+                             'initial_step', 0.3, ...
                              'max_corrector_iterations', 1, 'step_control', 'fixed');
             [points, attempts, info] = ...
                 pseudoArclengthWithOptions(@toys.foldToy, 0, 0, options);
@@ -156,7 +214,8 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             end
 
             tc.progress_events = {};
-            options = struct('target', -1, 'initial_step', 0.3, ...
+            options = struct('target', -1, 'start_direction', 'increasing', ...
+                             'initial_step', 0.3, ...
                              'max_corrector_iterations', 1, ...
                              'progress_fn', @(event) recordProgressEvent(tc, event), ...
                              'step_control', 'fixed');
@@ -178,4 +237,13 @@ function [residual, jacobian, partial] = singularAtHalfToy(z, epsilon)
     if epsilon == 0.5
         jacobian = sparse(0);
     end
+end
+
+function [residual, jacobian, partial] = failsAtHalfToy(identifier, z, epsilon)
+    % toys.foldToy, but with an error at exactly epsilon = 0.5, which only the
+    % landing polish evaluates.
+    if epsilon == 0.5
+        error(identifier, 'Simulated failure.');
+    end
+    [residual, jacobian, partial] = toys.foldToy(z, epsilon);
 end

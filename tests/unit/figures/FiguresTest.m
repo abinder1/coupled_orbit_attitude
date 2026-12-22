@@ -100,6 +100,27 @@ classdef (SharedTestFixtures = {TestPathFixture}) FiguresTest < matlab.unittest.
             tc.verifyFalse(isvalid(fig));
         end
 
+        function finishRejectsSettingsThatWriteNothing(tc)
+            % A mistyped mode, or no formats in a mode that writes, would lose
+            % the figure without a word; "show" needs no formats.
+            folder = tc.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
+            fig = coa.figures.create("save");
+            options = plotOptions(folder.Folder, "Save");
+            tc.verifyError(@() coa.figures.finish(fig, options, 'plot'), ...
+                           'coa:figures:checkModes:InvalidMode');
+
+            for mode = ["save", "both"]
+                options = plotOptions(folder.Folder, mode);
+                options.plot_formats = strings(1, 0);
+                tc.verifyError(@() coa.figures.finish(fig, options, 'plot'), ...
+                               'coa:figures:finish:NoFormats');
+            end
+            tc.verifyTrue(isvalid(fig));
+            options = plotOptions(folder.Folder, "show");
+            options.plot_formats = strings(1, 0);
+            tc.verifyWarningFree(@() coa.figures.finish(fig, options, 'plot'));
+        end
+
         function finishStylesShownFigureWithoutSaving(tc)
             % "show" writes nothing and leaves the figure open, but still
             % applies the shared style.

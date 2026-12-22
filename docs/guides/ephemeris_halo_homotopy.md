@@ -82,4 +82,5 @@ the start-epoch partial uses its flow identity (`eq:epoch-sensitivity`).
   - It meets the patch continuity measurements. Its long-arc frame check does
     not close, as expected: an unstable halo cannot be followed by one
     uninterrupted propagation at MATLAB's attainable tolerances, which is why it
-    is stored as patched segments.
+    is stored as patched segments. `ephemerisHaloLongBaseline` therefore reports
+    that check instead of gating on it.

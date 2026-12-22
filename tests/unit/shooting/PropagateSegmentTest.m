@@ -79,12 +79,16 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         end
 
         function rejectsInvalidTimeSpanAndIncompletePropagation(tc)
-            % An unrepresentable end time and an early ODE stop raise errors.
+            % A duration that is not positive, an unrepresentable end time and
+            % an early ODE stop raise errors.
             [parameters, ~] = testInputs.circularEphemerisInputs();
             state = testInputs.cislunarState();
             propagate = @coa.shooting.propagateSegment;
-            tc.verifyError(@() propagate(1e12, 1e-6, state, 0, parameters), ...
-                           'coa:shooting:propagateSegment:InvalidTimeSpan');
+            for span = {[0.3, 0], [0.3, -0.02], [1e12, 1e-6]}
+                tc.verifyError(@() propagate(span{1}(1), span{1}(2), state, 0, ...
+                                             parameters), ...
+                               'coa:shooting:propagateSegment:InvalidTimeSpan');
+            end
             tc.verifyError(@() propagate(0.3, 0.02, state, 0, parameters, ...
                                          'ode', odeset('Events', @stopEarly)), ...
                            'coa:util:integrateToEnd:IncompletePropagation');

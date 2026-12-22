@@ -6,7 +6,8 @@ function validation = validateResult(result, parameters, options)
     %   options) repropagates every segment with pulsatingRotating, compares a
     %   retained ballistic arc with the shooting arcs, and independently
     %   propagates that ballistic arc in EMB-centered inertial coordinates.
-    %   Errors above the configured solver-unit tolerance fail validation.
+    %   Errors above the configured solver-unit tolerance fail validation,
+    %   except the inertial comparison when options.enforce_frame_check is false.
     if ~result.converged || result.path(end).epsilon ~= 1
         error('ephemerisHaloSupport:validateResult:IncompleteContinuation', ...
               'Validation requires a converged epsilon-one result.');
@@ -30,9 +31,10 @@ function validation = validateResult(result, parameters, options)
 
     maximum_segment = max(segments.error);
     maximum_epoch = max(segments.epoch_error);
+    frame_passed = ballistic.cross_error <= options.validation_tolerance;
     passed = maximum_segment <= options.validation_tolerance && ...
              maximum_epoch <= options.validation_tolerance && ...
-             ballistic.cross_error <= options.validation_tolerance;
+             (~options.enforce_frame_check || frame_passed);
     validation = struct('passed', passed, 'segment_error', segments.error, ...
                         'segment_state_defect', segments.state_defect, ...
                         'segment_position_m', segments.position_m, ...

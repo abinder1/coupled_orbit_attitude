@@ -205,6 +205,8 @@ function plotReference(patches, arcs, jacobian, defects, direction, options)
              'DisplayName', 'State defect (2-norm)');
     semilogy(ax, 1:numel(arcs), epoch_plot, '-s', ...
              'DisplayName', 'Epoch defect (absolute)');
+    % hold on keeps the axes linear, even for semilogy.
+    set(ax, 'YScale', 'log');
     grid(ax, 'on');
     xlabel(ax, 'Segment');
     ylabel(ax, 'Continuity defect');
@@ -259,6 +261,7 @@ function plotCorrection(patches, reference, correction, options)
              'DisplayName', 'Perturbed');
     semilogy(ax, 1:count, max(vecnorm(corrected_states), realmin), '-s', ...
              'DisplayName', 'Corrected');
+    set(ax, 'YScale', 'log');
     grid(ax, 'on');
     xlabel(ax, 'Patch');
     ylabel(ax, 'State displacement from reference');

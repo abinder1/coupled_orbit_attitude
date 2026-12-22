@@ -2,6 +2,60 @@
 
 ## [Unreleased]
 
+- Labels that say what is shown: `reportFilterRun` prints the normalized
+  innovation squared per measurement row instead of a norm over radians, ranges
+  and range rates; the post-fit residual figure counts the points whose
+  predicted sigma is raised to its floor (19 of 180 in the default run);
+  `tetherQuasiHaloDemo`'s panel (c) is the integration error in the tether's
+  length, not stretch; and `reportRelativeState` says its RMS includes the mean
+  error.
+- `ephemerisHaloLongBaseline` reports its frame check instead of gating on it
+  (new `enforce_frame_check` option, true by default), and now passes
+  validation. The halo's unstable multiplier is about 267 per revolution, so
+  over eight revolutions round-off grows past any useful threshold.
+  `ephemerisHaloHomotopy` still gates on it.
+- `ephemerisHaloLongBaseline` corrects its epsilon-one point to 2e-8, with the
+  new `landing_tolerance` option of `coa.shooting.pseudoArclength`. Its maximum
+  segment defect falls from 2.46e-7 to 4.33e-8 and meets the 1e-7 gate, for 13
+  more residual evaluations (42 instead of 29). The cause was the 3e-5 residual
+  tolerance, not the integration tolerance. `ephemerisHaloHomotopy` is
+  unchanged.
+- `coa.shooting.pseudoArclength`:
+  - it starts toward its target. A target below the starting epsilon used to
+    walk away until the steps ran out; `'start_direction', 'increasing'` keeps
+    the old direction, to reach a target behind a fold as `pseudoArclengthDemo`
+    does.
+  - a trial step that cannot be propagated is rejected and halved instead of
+    losing every accepted point: a segment duration that is not positive (now
+    `coa:shooting:propagateSegment:InvalidTimeSpan`), an epoch outside the
+    prepared ephemeris, or a trajectory into a singularity. Any other error
+    still stops the run.
+  - `info.reason` no longer keeps an earlier rejection's reason after an
+    accepted step.
+- `coa.orbit.correctHalo` rejects a solution that is an equilibrium point or
+  two, three or four revolutions of the orbit; it used to return them as
+  converged.
+- `coa.figures.finish` errors on an unknown plot mode, and on empty
+  `plot_formats` in a mode that writes files; both used to write nothing.
+- `coa.filter.computeNees` errors on a covariance block that is not positive
+  definite. A filter without process noise could give values such as -219.
+- **Breaking:** `coa.sim.ScenarioConfig` rejects a `tether_direction` that is
+  not a unit vector (`[1; 1; 0]` started a 200 km tether at 283 km), measurement
+  times at or before 0 or past the end of the scenario, and a `duration_s` no
+  longer than the default schedule's final margin. A negative `spin_rate` gives
+  positive damping. `coa.frame.embInertialStates` rejects a different number of
+  times and states instead of returning zero columns.
+- The residual and defect panels of `haloCorrectionDemo`,
+  `referenceContinuityDemo` and the continuation frames have the logarithmic
+  y-axes they were meant to have: `hold on` before `semilogy` kept them linear.
+- `coa.filter.ekfUpdate`'s `info` has `converged`, false when an iterated update
+  used all its iterations without settling. `coa.sim.runMonteCarlo` keeps it for
+  every run and update, and `tetherFilterDemo` prints how many did not converge
+  (0 of 600 in the default scenario).
+- `coa.sim.runMonteCarlo` keeps `anees` as `[update, block]` with a single
+  measurement update (it was `[block, 1]`, so `reportAnees` printed a wrong
+  value and then failed), and `plotRmse` plots one point per tile there instead
+  of 18.
 - `tetherAccelerationComparison` compares the ephemeris with the filter's
   Earth-Moon model. In `tetherFilterSupport.compareAccelerations`' result,
   `cr3bp_free` is now `model_free` and `kepler_rate` is gone.

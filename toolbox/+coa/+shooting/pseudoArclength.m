@@ -7,20 +7,19 @@ function [points, attempts, info] = pseudoArclength(residual_fn, unknowns, epsil
     %   unknowns, epsilon, Name=Value) uses residual_fn(z, epsilon) returning
     %   [residual, d_unknowns, d_epsilon]. The initial point must be a root.
     %   Name-value options (defaults in the arguments block):
-    %     metric_mask      unknowns in the arclength metric (default all);
-    %                      exclude multipliers
-    %     step_control     'adaptive' (default) or 'fixed', which keeps
-    %                      initial_step except at landing
+    %     metric_mask      unknowns in the arclength metric; not multipliers
+    %     step_control     'adaptive', or 'fixed' at initial_step until landing
     %     target           final epsilon
+    %     start_direction  'target', or 'increasing' (target behind a fold)
+    %     landing_tolerance  residual tolerance at the target, if tighter
     %     max_corrector_iterations, max_steps, residual_tolerance,
     %     step_tolerance, and the adaptive settings min_step, max_step,
     %     target_iterations, nominal_angle and max_contraction
-    %   Adaptive failures halve the step; fixed-mode failures stop.
-    %   progress_fn, if supplied, receives a struct after each attempt
-    %   with attempt, epsilon, step, iterations, accepted, landing, reason
-    %   and unknowns (the corrected vector for accepted attempts, [] otherwise).
-    %   points holds the accepted points, attempts (a table) records every
-    %   attempt, and info reports convergence or the reason for stopping.
+    %   Adaptive failures (a point that cannot be propagated is one) halve the
+    %   step; fixed-mode failures stop. progress_fn, if supplied, gets a struct
+    %   with attempt, epsilon, step, iterations, accepted, landing, reason and
+    %   unknowns (corrected; [] if rejected). points holds the accepted points,
+    %   attempts is a table of all, and info has converged and reason.
     %   Implements eq:hh-tangent, eq:hh-arclength and eq:hh-step-control
     %   (docs/derivations/ephemeris_halo_homotopy.tex).
     arguments
@@ -32,6 +31,9 @@ function [points, attempts, info] = pseudoArclength(residual_fn, unknowns, epsil
             {mustBeMember(options.step_control, {'adaptive', 'fixed'})} = 'adaptive'
         options.initial_step (1, 1) double {mustBeFinite, mustBePositive} = 0.02
         options.target (1, 1) double {mustBeReal, mustBeFinite} = 1
+        options.start_direction {mustBeMember(options.start_direction, ...
+                                              {'target', 'increasing'})} = 'target'
+        options.landing_tolerance (1, 1) double {mustBePositive} = Inf
         options.max_corrector_iterations (1, 1) double ...
             {mustBeInteger, mustBePositive} = 6
         options.max_steps (1, 1) double {mustBeInteger, mustBePositive} = 1000
@@ -81,9 +83,9 @@ end
 
 function tangent = initialTangent(evaluator, unknowns, epsilon, metric, settings)
     % INITIALTANGENT Unit tangent at the initial root (eq:hh-tangent).
-    %   Solves J dz = -d_epsilon with d_epsilon = 1, so it points toward
-    %   increasing epsilon; errors if the point is not a root or J is
-    %   ill-conditioned.
+    %   Solves J dz = -d_epsilon with d_epsilon = 1, then turns to a target
+    %   below epsilon unless start_direction is 'increasing'. Errors if the
+    %   point is not a root or J is ill-conditioned.
     [residual, jacobian, partial] = evaluator.checked(unknowns, epsilon);
     if norm(residual, Inf) >= settings.residual_tolerance
         error('coa:shooting:pseudoArclength:BadInitialPoint', ...
@@ -94,6 +96,9 @@ function tangent = initialTangent(evaluator, unknowns, epsilon, metric, settings
               'The initial unknown Jacobian is singular or ill-conditioned.');
     end
     tangent = [-(jacobian \ partial); 1];
+    if strcmp(settings.start_direction, 'target') && settings.target < epsilon
+        tangent = -tangent;
+    end
     tangent = coa.shooting.internal.normalizeTangent(tangent, metric);
 end
 
@@ -106,13 +111,13 @@ function [points, entries, info] = continuation(start, evaluator, metric, settin
     point = start;
     blank = struct('step', 0, 'predicted', 0, 'landing', false);
     entries = repmat(makeEntry(0, blank, blankOutcome(), 0), 0, 1);
+    out_of_steps = 'maximum steps reached';
     info = struct('converged', start.epsilon == settings.target, ...
-                  'reason', 'maximum steps reached');
+                  'reason', out_of_steps);
     if info.converged
         info.reason = 'target reached';
     end
     next_step = settings.initial_step;
-
     correct = @coa.shooting.internal.correctBordered;
     for attempt = 1:settings.max_steps
         if info.converged
@@ -161,6 +166,7 @@ function [points, entries, info] = continuation(start, evaluator, metric, settin
                        'tangent', outcome.tangent, 'step', prediction.step, ...
                        'iterations', outcome.iterations, 'turn_angle', outcome.turn);
         points(end + 1, 1) = point; %#ok<AGROW>
+        info.reason = out_of_steps;  % no longer an earlier rejection's
 
         % Fixed mode keeps next_step; adaptive mode divides by the step factor.
         if prediction.landing

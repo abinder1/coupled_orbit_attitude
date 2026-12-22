@@ -12,9 +12,10 @@ function plotRmse(monte_carlo, config, options)
     end
 
     % RMSE over runs and the reference run's predicted sigma, [update, state].
-    rmse = squeeze(sqrt(mean(monte_carlo.errors.^2, 1)));   % [update, state]
+    % reshape, not squeeze, which would turn a single update's row into a column.
+    rmse = reshape(sqrt(mean(monte_carlo.errors.^2, 1)), [], coa.util.stateLength());
     sigma = sqrt(max(reshape(diagBlocks(monte_carlo.covariances), ...
-                             18, []), 0))';
+                             coa.util.stateLength(), []), 0))';
     position_scale = config.length_scale;                      % km
     velocity_scale = config.length_scale / config.time_scale * ...
                      coa.util.metersPerKilometer();  % m/s

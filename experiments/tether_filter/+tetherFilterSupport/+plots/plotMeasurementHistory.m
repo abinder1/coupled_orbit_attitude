@@ -9,7 +9,9 @@ function plotMeasurementHistory(monte_carlo, config, options, value_field, ...
     % One tile per active sensor group. Values are normalized by their
     % predicted sigma, sqrt(diag(S)) for pre-fit innovations and
     % sqrt(diag(R - H P+ H')) for post-fit residuals, so every group shares
-    % the same axis and the +/-3 bounds mean the same thing everywhere. Gray
+    % the same axis and the +/-3 bounds mean the same thing everywhere; where
+    % a post-fit sigma falls below options.residual_sigma_floor of the sensor
+    % sigma, that floor replaces it and the title counts it. Gray
     % dots are all Monte Carlo runs (reused from the consistency check);
     % colored lines are the single reference filter run.
     % The plot key is the plural of value_field ('innovations' or 'residuals').
@@ -29,7 +31,9 @@ function plotMeasurementHistory(monte_carlo, config, options, value_field, ...
     % The noise sigma is the row norm of the Cholesky factor of R.
     noise_sigma = sqrt(cell2mat(arrayfun(@(u) sum(u.noise_chol.^2, 2), ...
                                          updates', 'UniformOutput', false)));
-    sigma = max(sigma, options.residual_sigma_floor * noise_sigma);
+    sigma_floor = options.residual_sigma_floor * noise_sigma;
+    floored = sigma < sigma_floor;
+    sigma = max(sigma, sigma_floor);
 
     % The Monte Carlo runs are normalized by the reference run's sigmas.
     reference = cell2mat(arrayfun(@(u) u.(value_field), updates', ...
@@ -67,11 +71,22 @@ function plotMeasurementHistory(monte_carlo, config, options, value_field, ...
 
     xlabel(layout, 'Time [min]');
     ylabel(layout, 'Value / predicted \sigma');
-    title(layout, ...
-          sprintf(['%s: reference run (colored, one per row) over %d ' ...
-                   'Monte Carlo runs (gray); dashed: \\pm3\\sigma'], ...
-                  title_text, monte_carlo.run_count));
+    title(layout, layoutTitle(title_text, monte_carlo.run_count, floored, options));
     finishFigure(fig, options, key);
+end
+
+function text = layoutTitle(title_text, run_count, floored, options)
+    % LAYOUTTITLE The figure's title, by line.
+    %   A floored sigma is not the predicted one, so a second line counts the
+    %   true entries of floored [row, update], if any.
+    text = string(sprintf(['%s: reference run (colored, one per row) over %d ' ...
+                           'Monte Carlo runs (gray); dashed: \\pm3\\sigma'], ...
+                          title_text, run_count));
+    if any(floored, 'all')
+        text(2) = sprintf(['Predicted \\sigma raised to %g of the sensor \\sigma ' ...
+                           'for %d of %d row-and-update pairs'], ...
+                          options.residual_sigma_floor, nnz(floored), numel(floored));
+    end
 end
 
 function name = plural(field)

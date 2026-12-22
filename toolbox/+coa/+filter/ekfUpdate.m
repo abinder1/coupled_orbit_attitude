@@ -6,9 +6,8 @@ function [state, covariance, info] = ekfUpdate(prior_state, prior_covariance, ..
     %   [state, covariance, info] = coa.filter.ekfUpdate(prior_state, ...
     %       prior_covariance, observation, measurement_model) corrects the
     %   n-by-1 prior estimate x^- and its n-by-n symmetric covariance P^- with
-    %   the m-by-1 observation z, returning the posterior x^+ and the
-    %   symmetrized P^+. It is deterministic and uses no truth or random
-    %   numbers, so it serves simulated and real measurements alike.
+    %   the m-by-1 observation z, returning the posterior x^+ and symmetrized
+    %   P^+. It uses no truth or random numbers, so it serves real data too.
     %
     %   measurement_model is a side-effect-free handle [h, H, R] = model(x)
     %   giving the m-by-1 prediction, the m-by-n Jacobian dh/dx and the m-by-m
@@ -27,8 +26,9 @@ function [state, covariance, info] = ekfUpdate(prior_state, prior_covariance, ..
     %   info holds the first-iteration innovation (wrapped) and
     %   innovation_covariance S, the final gain K, the post-fit residual
     %   z - h(x^+) (wrapped), residual_covariance R - H*P^+*H' (optimal gain,
-    %   final H) and the number of iterations (diagnostics on info:
-    %   docs/derivations/ekf_health_diagnostics.tex). A non-positive-definite
+    %   final H), the number of iterations and converged, whether the last step
+    %   met that stopping test (false for max_iterations 1, which has none);
+    %   see docs/derivations/ekf_health_diagnostics.tex. A non-positive-definite
     %   S raises coa:filter:ekfUpdate:SingularInnovationCovariance; a zero-row
     %   measurement returns the prior unchanged.
     %
@@ -43,7 +43,6 @@ function [state, covariance, info] = ekfUpdate(prior_state, prior_covariance, ..
         opts.angle_rows (:, 1) double {mustBeInteger, mustBePositive} = zeros(0, 1)
         opts.max_iterations (1, 1) double {mustBeInteger, mustBePositive} = 1
     end
-    % Four inputs are each update's minimum; info is an optional output.
     %| pragma Justify(metric, "parameters", "minimum inputs");
 
     state_count = numel(prior_state);
@@ -79,6 +78,7 @@ function [state, covariance, info] = ekfUpdate(prior_state, prior_covariance, ..
     info.residual_covariance = pass.noise_covariance - ...
                                pass.jacobian * covariance * pass.jacobian';
     info.iterations = pass.iterations;
+    info.converged = pass.converged;
 end
 
 function checkSizes(observation, prior_fit, state_count, angle_rows)
@@ -109,12 +109,14 @@ function pass = iterateUpdate(prior_state, prior_covariance, observation, ...
     %   Starts at the prior, so the first pass is the ordinary EKF update.
     %   pass has fields state (last iterate), gain, jacobian and
     %   noise_covariance (final iteration), innovation and
-    %   innovation_covariance (first iteration) and iterations.
+    %   innovation_covariance (first iteration), iterations and converged
+    %   (whether the last step met eq:pf-iekf-stop).
     STEP_TOLERANCE = 1e-6;  % squared Mahalanobis step, (1e-3 sigma)^2
     predicted_measurement = prior_fit.predicted;
     jacobian = prior_fit.jacobian;
     noise_covariance = prior_fit.noise_covariance;
     iterate = prior_state;
+    converged = false;
     for iteration = 1:opts.max_iterations
         if iteration > 1
             [predicted_measurement, jacobian, noise_covariance] = ...
@@ -145,6 +147,7 @@ function pass = iterateUpdate(prior_state, prior_covariance, observation, ...
         step = next_iterate - iterate;
         iterate = next_iterate;
         if iteration > 1 && step' * (prior_covariance \ step) < STEP_TOLERANCE
+            converged = true;
             break
         end
     end
@@ -154,6 +157,7 @@ function pass = iterateUpdate(prior_state, prior_covariance, observation, ...
     pass.jacobian = jacobian;
     pass.noise_covariance = noise_covariance;
     pass.iterations = iteration;
+    pass.converged = converged;
 end
 
 function values = wrapRows(values, rows)

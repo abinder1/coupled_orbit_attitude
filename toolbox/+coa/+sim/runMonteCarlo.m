@@ -39,11 +39,13 @@ function monte_carlo = runMonteCarlo(stream, scenario, initial, filter_run, ...
     monte_carlo.errors = errors;                  % [run, update, state]: truth - est.
     monte_carlo.innovations = trials.innovations; % [run, update, measurement row]
     monte_carlo.residuals = trials.residuals;     % post-fit, same shape
+    monte_carlo.converged = trials.converged;     % [run, update]: iterated EKF
     monte_carlo.reference_updates = updates;      % reference run shown in plots
     monte_carlo.covariances = cat(3, updates.posterior_covariance);
     monte_carlo.blocks = blocks;
     monte_carlo.nees = coa.filter.computeNees(errors, trials.covariances, blocks);
-    monte_carlo.anees = squeeze(mean(monte_carlo.nees, 1));
+    % [update, block]; squeeze would turn a single update's row into a column.
+    monte_carlo.anees = reshape(mean(monte_carlo.nees, 1), [], numel(blocks));
 
     % time_scale is seconds per solver time unit.
     to_minutes = config.time_scale / coa.util.secondsPerMinute();
@@ -75,7 +77,8 @@ function trials = runTrials(stream, scenario, initial, config, parameters, run_c
     % RUNTRIALS Run the filter run_count times from fresh initial samples.
     %   Initial errors and measurement noise come from stream.
     %   trials holds errors [run, update, state] (truth - estimate),
-    %   innovations and residuals [run, update, measurement row],
+    %   innovations and residuals [run, update, measurement row], converged
+    %   [run, update] (coa.filter.ekfUpdate's flag),
     %   covariances [state, state, update, run] and final_errors
     %   [run, state], the prediction-only error at the end in fixed-scale
     %   rotating units. Progress is printed at each further 10% of the runs.
@@ -88,6 +91,7 @@ function trials = runTrials(stream, scenario, initial, config, parameters, run_c
     trials.innovations = zeros(run_count, step_count, measurement_count);
     trials.residuals = zeros(size(trials.innovations));
     trials.covariances = zeros(state_length, state_length, step_count, run_count);
+    trials.converged = false(run_count, step_count);
     trials.final_errors = zeros(run_count, state_length);
 
     % Every run starts from its own sample but shares the truth trajectory,
@@ -106,6 +110,7 @@ function trials = runTrials(stream, scenario, initial, config, parameters, run_c
                                          reported.posterior_state;
             trials.innovations(trial, k, :) = pass.updates(k).innovation;
             trials.residuals(trial, k, :) = pass.updates(k).residual;
+            trials.converged(trial, k) = pass.updates(k).converged;
             trials.covariances(:, :, k, trial) = reported.posterior_covariance;
         end
 

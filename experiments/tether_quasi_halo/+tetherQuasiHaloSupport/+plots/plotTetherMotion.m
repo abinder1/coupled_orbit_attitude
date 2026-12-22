@@ -6,7 +6,8 @@ function plotTetherMotion(halo, result, options)
     %   (a) the center-of-mass path over the whole saved quasi-halo in
     %   pulsating coordinates, (b) body 1 relative to body 2 in rotating x-y
     %   [km] over the first spin period, colored by time [min], (c) the
-    %   tether length change from its start [mm], and (d) the tilt
+    %   tether length error from its constant start length [mm], which is
+    %   integration error, and (d) the tilt
     %   amplitude out of the x-y plane [deg], the largest tilt within each
     %   spin. (c) and (d) span the run in days.
     if string(options.plot_modes.tether) == "off"
@@ -21,15 +22,18 @@ function plotTetherMotion(halo, result, options)
     plotCenterPath(nexttile(layout), halo, result, colors);
     plotOneSpin(nexttile(layout), result, options, colors);
 
-    % (c) Length change from the start.
+    % (c) Length error. The spring-damper tether is modeled at a constant
+    % commanded length (coa.tether.radialTarget), so what remains is the
+    % truth propagation's integration error, not stretch.
     length_km = vecnorm(result.tether(1:3, :));
     stretch_axes = nexttile(layout);
-    % 1 km = 1e6 mm; the spring-damper holds the length to millimeters.
+    % 1 km = 1e6 mm.
     plot(stretch_axes, result.days, (length_km - length_km(1)) * 1e6, '-', ...
          'Color', colors.series(1, :), 'LineWidth', 1.1);
     xlabel(stretch_axes, 'Time [days]');
-    ylabel(stretch_axes, 'Length change [mm]');
-    title(stretch_axes, sprintf('(c) Tether stretch from %.0f km', length_km(1)), ...
+    ylabel(stretch_axes, 'Length error [mm]');
+    title(stretch_axes, sprintf('(c) Integration error in the %.0f km length', ...
+                                length_km(1)), ...
           'FontWeight', 'normal');
 
     % (d) Tilt out of the x-y plane.

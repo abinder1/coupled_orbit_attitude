@@ -89,6 +89,8 @@ function plotComparison(jpl, de440, mu_jpl, options)
     semilogy(residual_axes, 0:de440.info.iterations, ...
              max(de440.info.residual_history, realmin), '-s', ...
              'Color', de440_color, 'LineWidth', 1.4, 'DisplayName', 'DE440 mu');
+    % hold on keeps the axes linear, even for semilogy.
+    set(residual_axes, 'YScale', 'log');
     grid(residual_axes, 'on');
     xlabel(residual_axes, 'Newton iteration');
     ylabel(residual_axes, 'Symmetry residual, infinity norm');

@@ -33,7 +33,11 @@ continues its shooting variables from epsilon = 0 to epsilon = 1 using
 pseudo-arclength. Adaptive control starts at 0.02, bounds ordinary steps to
 `[1e-5, 0.2]`, and halves rejected attempts. Pass
 `'continuation', struct('step_control', 'fixed')` to retain fixed-step behavior:
-a failed correction stops rather than reducing the step. Always inspect
+a failed correction stops rather than reducing the step. A trial point that
+cannot be propagated (a segment duration that is not positive, an epoch outside
+the prepared ephemeris, a trajectory into a singularity) counts as a rejected
+attempt; any other error stops the run. `landing_tolerance` in the same struct
+tightens only the last correction, at epsilon = 1. Always inspect
 `result.converged` and `result.reason` before using the returned patches.
 `result.path`, `result.log`, and `result.options` retain the accepted points,
 attempts, and settings. The returned `patches.kepler_times` remain reference
@@ -67,12 +71,15 @@ eight-revolution baseline below replaces the planned eight-epoch sweep.
 revolutions on each side, and saves a reference frame plus an image and patch
 data for each accepted attempt in `continuation-frames/` (rejected attempts are
 only logged). Its 1e-3 weighted cost is a reported shape benchmark, not a
-validation gate. Both experiments build the CR3BP reference by stacking the
-corrected periodic halo one revolution at a time, scaling velocity by the local
-Kepler rate, and check one-revolution closure instead of accumulating drift over
-the full arc. Their per-patch position defects compare both states at the
-propagated segment end epoch; the solver-unit state infinity norm remains the
-continuity gate. The saved eight-revolution endpoint is in
+validation gate, and so is its frame check: the halo's unstable multiplier is
+about 267 per revolution, so over eight revolutions round-off grows past any
+useful threshold. The two-revolution run gates on both. Both experiments build
+the CR3BP reference by stacking the corrected periodic halo one revolution at a
+time, scaling velocity by the local Kepler rate, and check one-revolution
+closure instead of accumulating drift over the full arc. Their per-patch
+position defects compare both states at the propagated segment end epoch; the
+solver-unit state infinity norm remains the continuity gate. The saved
+eight-revolution endpoint is in
 [`data/ephemeris_halo/`](../../data/ephemeris_halo/README.md).
 
 The circular synthetic-fixture demo runs from the module root:
@@ -138,10 +145,12 @@ scenario = coa.sim.propagateScenario(initial, config, parameters);
 ```
 
 `coa.sim.ScenarioConfig` holds the validated scenario, tether, and filter
-settings with their units and defaults (see `help coa.sim.ScenarioConfig`). The
-nondimensional duration, the measurement times, the spring-damper parameters,
-and the process noise are derived from the other settings unless set explicitly.
-The loaded DE440 dynamics are not part of the configuration: pass
+settings with their units and defaults (see `help coa.sim.ScenarioConfig`). It
+rejects a `tether_direction` that is not a unit vector; measurement times
+outside the scenario are an error when set or, past its end, when first read.
+The nondimensional duration, the measurement times, the spring-damper
+parameters, and the process noise are derived from the other settings unless set
+explicitly. The loaded DE440 dynamics are not part of the configuration: pass
 `loadEphemeris` output as the `parameters` argument.
 `coa.sim.makeInitialEstimate` also returns a pulsating covariance and sampling
 factor; `coa.sim.runFilter` and `coa.sim.runMonteCarlo` run the EKF against the
@@ -241,8 +250,12 @@ name-value option `angle_rows` lists the angular measurement rows to wrap to
 `[-pi, pi)`.
 
 Besides the posterior state and covariance, an `info` struct returns the
-innovation, innovation covariance, gain, and post-fit residual and its
-covariance. See `help coa.filter.ekfUpdate` for the full contract, and
+innovation, innovation covariance, gain, post-fit residual and its covariance,
+the number of iterations, and `converged`, false when an iterated update used
+all its iterations without settling, and for the ordinary one-pass EKF, which
+does not test it. `runMonteCarlo` keeps that flag for every run and update, and
+the demo prints how many iterated updates did not converge. See
+`help coa.filter.ekfUpdate` for the full contract, and
 `docs/derivations/ekf_health_diagnostics.tex` for the mathematical background.
 
 `coa.filter.computeNees(errors, covariances, blocks)` computes normalized
@@ -250,7 +263,8 @@ estimation error squared for each trial, update, and caller-defined state block.
 Errors have shape `[run, update, state]`; covariances have shape
 `[state, state, update, run]` and use each trial's own covariance. Each block is
 a struct with a `rows` vector of state indices. Selected covariance blocks must
-be nonsingular.
+be positive definite; one that is not, as when a filter runs without process
+noise, is an error.
 
 `coa.filter.meanChiSquareBounds(run_count, dof, confidence)` returns two-sided
 acceptance bounds for the mean of independent chi-square statistics, such as

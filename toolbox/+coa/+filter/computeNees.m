@@ -9,7 +9,8 @@ function nees = computeNees(errors, covariances, blocks)
     %   [state, state, update, run], with each trial's own covariance.
     %   blocks is a nonempty struct array with a nonempty vector of state
     %   indices in each rows field. The output has size [run, update, block].
-    %   Each selected covariance block is expected to be nonsingular; no
+    %   Errors if a selected covariance block is not positive definite, as
+    %   when a filter without process noise becomes numerically singular; no
     %   symmetrization or other covariance repair is performed.
     %   Implements eq:pf-nees, eq:pf-anees (docs/derivations/pulsating_filter.tex).
     arguments
@@ -29,7 +30,14 @@ function nees = computeNees(errors, covariances, blocks)
             for b = 1:numel(blocks)
                 rows = blocks(b).rows;
                 e = squeeze(errors(trial, k, rows));
-                nees(trial, k, b) = e' * (covariances(rows, rows, k, trial) \ e);
+                block_covariance = covariances(rows, rows, k, trial);
+                [~, not_positive_definite] = chol(block_covariance);
+                if not_positive_definite
+                    error('coa:filter:computeNees:NotPositiveDefinite', ...
+                          ['The covariance of block %d is not positive definite ' ...
+                           'at run %d, update %d.'], b, trial, k);
+                end
+                nees(trial, k, b) = e' * (block_covariance \ e);
             end
         end
     end

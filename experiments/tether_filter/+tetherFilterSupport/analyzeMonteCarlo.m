@@ -9,6 +9,7 @@ function analyzeMonteCarlo(monte_carlo, config, options)
     import tetherFilterSupport.*
     import tetherFilterSupport.plots.*
     import tetherFilterSupport.reports.*
+    reportConvergence(monte_carlo, config);
     reportAnees(monte_carlo, options);
     plotAnees(monte_carlo, options);
     plotCorner(monte_carlo, options);
