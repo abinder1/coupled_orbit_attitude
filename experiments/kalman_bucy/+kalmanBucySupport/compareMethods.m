@@ -10,7 +10,8 @@ function comparison = compareMethods(scenario, truth, initial_estimate, options)
     %   transient  0 to options.transient_window_s, from the 100 km prior.
     %              ODE methods: coa.filter.kalmanBucy.runFilter with each
     %              transient form (covariance, information, square_root,
-    %              hamiltonian) and transient solver (ode15s, ode45), then
+    %              hamiltonian) and transient solver (ode15s, ode45; not
+    %              hamiltonian with ode15s, which runFilter refuses), then
     %              the covariance form with ode45, all at one RelTol from
     %              options.comparison_rel_tols. Fixed-step methods:
     %              coa.filter.kalmanBucy.splitStep at
@@ -65,11 +66,12 @@ function comparison = compareMethods(scenario, truth, initial_estimate, options)
     reference_times = unique([grid, log_times]);
     on_grid = ismember(reference_times, grid);
     runs = numel(forms) * numel(solvers) * numel(options.comparison_rel_tols);
+    transient_runs = runs - numel(options.comparison_rel_tols);
     log = @kalmanBucySupport.reports.progressLog;
     measure = @kalmanBucySupport.measureRun;
     log(['Transient arc: %g s, %d output times, %d ODE runs, %d split-step ', ...
          'and %d Euler-Maruyama runs'], options.transient_window_s, numel(grid), ...
-        runs, numel(options.transient_split_steps_s), ...
+        transient_runs, numel(options.transient_split_steps_s), ...
         numel(options.transient_euler_steps_s));
     reference_run = @(form, solver, times) ...
         odeRun(scenario, truth, initial_estimate, scenario.initial_covariance, ...
@@ -86,10 +88,13 @@ function comparison = compareMethods(scenario, truth, initial_estimate, options)
 
     rows = {};
     counter = 0;
-    total = runs + numel(options.transient_split_steps_s) + ...
+    total = transient_runs + numel(options.transient_split_steps_s) + ...
             numel(options.transient_euler_steps_s);
     for form = forms
         for solver = solvers
+            if form == "hamiltonian" && isequal(solver{1}, @ode15s)
+                continue  % runFilter refuses the pairing (eq:kb-gain-pulse)
+            end
             for rel_tol = options.comparison_rel_tols
                 name = string(func2str(solver{1}));
                 label = form + " / " + name + " -> covariance / ode45";

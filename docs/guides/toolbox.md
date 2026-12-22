@@ -306,10 +306,11 @@ MATLAB's ODE solvers apply. `H` and `R` must be constant.
   default `"information"`; `steady_form`, default `"covariance"`) and a solver
   (`transient_solver` and `steady_solver`, both default `ode45`). The defaults
   are the cheapest accurate pairing in the demo's comparison
-  (`docs/notes/kalman_bucy_comparison/`); do not pair `"hamiltonian"` with an
-  implicit solver in the transient (eq:kb-gain-pulse). The forms are
-  `"covariance"` (eq:kb-robust), `"information"` (eq:kb-information-robust),
-  `"square_root"` (eq:kb-sqrt) and `"hamiltonian"` (eq:kb-hamiltonian).
+  (`docs/notes/kalman_bucy_comparison/`). `"hamiltonian"` with an implicit
+  solver in the transient is an error, because the estimate comes out wrong
+  (eq:kb-gain-pulse). The forms are `"covariance"` (eq:kb-robust),
+  `"information"` (eq:kb-information-robust), `"square_root"` (eq:kb-sqrt) and
+  `"hamiltonian"` (eq:kb-hamiltonian).
 - `breakpoints` lists times where the record's derivative jumps (the sample
   times of a linearly interpolated record); both phases restart there, and the
   Hamiltonian form renormalizes. `abs_tol_scale` scales the default AbsTol, for

@@ -30,7 +30,8 @@
 %        every integration method (covariance, information, square-root and
 %        Hamiltonian forms with ode15s or ode45 over a RelTol sweep; split step
 %        and Euler-Maruyama over a step sweep) on the transient arc and on a
-%        steady arc, against tight references.
+%        steady arc, against tight references. The transient arc leaves out
+%        the Hamiltonian form with ode15s, which runFilter refuses.
 %     3. Monte Carlo consistency (ANEES and innovations over many runs).
 %   Settings: kalmanBucySupport.demoOptions. Output: figures (300-dpi PNG and
 %   .fig), report.md and results.mat in runs/kalmanBucyDemo/<timestamp>/.
