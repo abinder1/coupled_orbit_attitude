@@ -43,7 +43,8 @@ function monte_carlo = runMonteCarlo(stream, scenario, initial, filter_run, ...
     monte_carlo.covariances = cat(3, updates.posterior_covariance);
     monte_carlo.blocks = blocks;
     monte_carlo.nees = coa.filter.computeNees(errors, trials.covariances, blocks);
-    monte_carlo.anees = squeeze(mean(monte_carlo.nees, 1));
+    % [update, block]; squeeze would turn a single update's row into a column.
+    monte_carlo.anees = reshape(mean(monte_carlo.nees, 1), [], numel(blocks));
 
     % time_scale is seconds per solver time unit.
     to_minutes = config.time_scale / coa.util.secondsPerMinute();

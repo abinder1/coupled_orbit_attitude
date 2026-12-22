@@ -56,6 +56,29 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             end
         end
 
+        function rmsePlotsOneUpdate(tc)
+            % With one update, each tile holds one point per line; a transposed
+            % RMSE would broadcast to 18 lines.
+            monte_carlo.errors = reshape(1:36, [2, 1, 18]) / 100;
+            monte_carlo.covariances = eye(18);
+            monte_carlo.time_minutes = 1;
+            monte_carlo.run_count = 2;
+            config = struct('length_scale', 2, 'time_scale', 4);
+            options.body_names = ["A", "B", "C"];
+            options.plot_modes.rmse = "show";
+            existing = watchFigures(tc);
+
+            tetherFilterSupport.plots.plotRmse(monte_carlo, config, options);
+
+            rmse_lines = findall(newFigures(existing), 'Type', 'line', 'Marker', 'o');
+            plotted = sort(cell2mat(get(rmse_lines, 'YData')));
+            speed_scale = config.length_scale / config.time_scale * 1000;
+            scale = [config.length_scale * ones(1, 9), speed_scale * ones(1, 9)];
+            expected = sqrt(mean(reshape(monte_carlo.errors, 2, 18).^2, 1)) .* scale;
+            % The legend adds one more line without data to the 18 tiles.
+            tc.verifyEqual(plotted(isfinite(plotted)), sort(expected)');
+        end
+
     end
 
     methods (Test, TestTags = {'Slow'})

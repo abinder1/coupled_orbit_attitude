@@ -41,7 +41,7 @@ runtests('tests/unit/sim/QuasiHaloReferenceTest.m')  % one test class directly
 buildtool quick           % every test not tagged Slow: normal commits only
 ```
 
-- `buildtool quick` skips the 16 tests tagged `Slow` (`TestTags = {'Slow'}`:
+- `buildtool quick` skips the 17 tests tagged `Slow` (`TestTags = {'Slow'}`:
   experiment plots and reports, truth propagation, homotopy continuation, the
   sensor-subset sweep, a finite-difference Jacobian, the filter Monte Carlo
   run). It is for normal commits only: a commit that touches code a slow test

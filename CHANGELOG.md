@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- `coa.sim.runMonteCarlo` keeps `anees` as `[update, block]` with a single
+  measurement update (it was `[block, 1]`, so `reportAnees` printed a wrong
+  value and then failed), and `plotRmse` plots one point per tile there instead
+  of 18.
 - `tetherAccelerationComparison` compares the ephemeris with the filter's
   Earth-Moon model. In `tetherFilterSupport.compareAccelerations`' result,
   `cr3bp_free` is now `model_free` and `kepler_rate` is gone.
