@@ -2,6 +2,8 @@
 
 function [covariance, factor] = initialCovariance(config)
     % INITIALCOVARIANCE Fixed-scale rotating initial covariance and sampling factor.
+    %   [covariance, factor] = coa.sim.internal.initial.initialCovariance(config)
+    % covariance and factor are 18x18, with covariance = factor * factor'.
     % Converts config.initial_sigma (km and m/s) to nondimensional units and
     % returns coa.filter.tetherInitialCovariance output.
     arguments

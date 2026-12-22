@@ -2,6 +2,9 @@
 
 function update = reportingUpdate(update, time, parameters)
     % REPORTINGUPDATE Express a measurement update in fixed-scale rotating coordinates.
+    %   update = coa.sim.internal.report.reportingUpdate(update, time, parameters)
+    % update is the 1x1 struct from coa.sim.internal.estimate.measurementUpdate;
+    % its 18x1 states, 18x18 posterior covariance and 18xM gain come back mapped.
     %   Implements eq:pf-reporting-map (docs/derivations/pulsating_filter.tex).
     arguments
         update (1, 1) struct

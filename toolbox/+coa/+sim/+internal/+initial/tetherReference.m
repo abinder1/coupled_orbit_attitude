@@ -2,6 +2,8 @@
 
 function reference = tetherReference(time, config)
     % TETHERREFERENCE Spring-damper reference length, rate and gains at a time.
+    %   reference = coa.sim.internal.initial.tetherReference(time, config)
+    % reference is the 1x1 struct coa.tether.linearReference returns.
     % The scenario's reference grows linearly at config.tether_length_rate
     % from config.spring_damper.initial_length (coa.tether.linearReference).
     % time is nondimensional solver time; the reference is in the same

@@ -7,6 +7,11 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
     % linearized dynamics F and the covariance propagation (eq:lyapunov).
     % Its sweeps come from testInputs.TetheredReferenceParameters.
 
+    properties (Constant)
+        % Fixes randomCovariance's matrix, so every run checks the same one.
+        seed = 7
+    end
+
     methods (Test)
 
         % (4) Linearized dynamics F, via the zero-noise covariance derivative
@@ -221,7 +226,8 @@ end
 
 function covariance = randomCovariance()
     % Deterministic, symmetric positive definite.
-    generator = RandStream("mt19937ar", "Seed", 7);
+    seed = TetheredThreeBodyEkfPropagationCovarianceTest.seed;
+    generator = RandStream("mt19937ar", "Seed", seed);
     factor = randn(generator, 18);
     covariance = 1e-3 * (factor * factor' + 18 * eye(18));
 end

@@ -2,6 +2,8 @@
 
 function plotContinuationStep(patches, reference, epsilon, attempt, options, parameters)
     % PLOTCONTINUATIONSTEP Save an accepted trajectory and continuity snapshot.
+    %   ephemerisHaloSupport.output.plotContinuationStep(patches, ...
+    %       reference, epsilon, attempt, options, parameters)
     %   The reference is shown at epsilon zero; later frames are state-only
     %   propagations of each accepted shooting segment at its own epsilon.
     %   Per-segment defects are diagnostics, not epsilon-one validation.

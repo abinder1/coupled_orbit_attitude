@@ -2,6 +2,8 @@
 
 function blocks = neesBlocks()
     % NEESBLOCKS Whole-state NEES plus one block per body (position and velocity).
+    %   blocks = coa.sim.internal.report.neesBlocks()
+    % blocks is a 1x4 struct array: the whole state, then bodies 1-3.
     % Each block has a display name, its state rows and its chi-square dof.
     state_length = coa.util.stateLength();
     blocks = struct('name', "All states", 'rows', 1:state_length, 'dof', state_length);

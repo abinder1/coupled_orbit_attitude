@@ -2,7 +2,8 @@
 
 function analyzeMonteCarlo(monte_carlo, config, options)
     % ANALYZEMONTECARLO Run every Monte Carlo report and plot, in order.
-    % To add an analysis, write a function in this package taking
+    %   tetherFilterDemoSupport.analyzeMonteCarlo(monte_carlo, config, options)
+    % To add an analysis, write a function in +plots or +reports taking
     % (monte_carlo, config, options) -- a report, a plot, or both -- and call it here.
     % plotMeasurementHistory says how it normalizes innovations and residuals.
     import tetherFilterDemoSupport.*

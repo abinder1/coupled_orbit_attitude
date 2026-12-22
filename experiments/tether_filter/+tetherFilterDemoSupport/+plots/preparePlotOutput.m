@@ -2,6 +2,7 @@
 
 function preparePlotOutput(options)
     % PREPAREPLOTOUTPUT Check options.plot_modes and create the output folder.
+    %   tetherFilterDemoSupport.plots.preparePlotOutput(options)
     % Fail before the long run on a mistyped plot setting; create the output
     % folder if any plot is saved.
 

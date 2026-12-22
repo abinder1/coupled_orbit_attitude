@@ -1,4 +1,4 @@
-"""Tests for scripts/test_report.py, the HTML report of MATLAB test and coverage results."""
+"""Tests for scripts/html_report.py, the HTML report of MATLAB test and coverage results."""
 
 import json
 import os
@@ -77,7 +77,7 @@ def run_main(report: ModuleType, monkeypatch: pytest.MonkeyPatch, *args: str) ->
     """
     opened: list[str] = []
     monkeypatch.setattr(report.webbrowser, "open", opened.append)
-    monkeypatch.setattr(sys, "argv", ["test_report.py", *args])
+    monkeypatch.setattr(sys, "argv", ["html_report.py", *args])
     report.main()
     return opened
 
@@ -279,9 +279,9 @@ class TestMain:
         capsys: pytest.CaptureFixture[str],
     ) -> None:
         """Running the file as a script runs main()."""
-        monkeypatch.setattr(sys, "argv", ["test_report.py", "--results", str(results_folder(tmp_path))])
+        monkeypatch.setattr(sys, "argv", ["html_report.py", "--results", str(results_folder(tmp_path))])
 
-        runpy.run_path(str(scripts_folder / "test_report.py"), run_name="__main__")
+        runpy.run_path(str(scripts_folder / "html_report.py"), run_name="__main__")
 
         assert "Wrote" in capsys.readouterr().out
         assert json.loads((tmp_path / "results" / "report_data.js").read_text()[len("window.REPORT_DATA = ") : -1])

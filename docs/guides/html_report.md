@@ -9,7 +9,7 @@ packages to install. `--run` also needs `matlab` on `PATH`.
 1. From the repository root, start the report in live mode:
 
    ```powershell
-   python scripts/test_report.py --watch --open
+   python scripts/html_report.py --watch --open
    ```
 
    This opens `test_results/report.html` in your default browser and keeps
@@ -40,9 +40,9 @@ Notes:
 ## Other modes
 
 ```powershell
-python scripts/test_report.py              # write report.html once
-python scripts/test_report.py --open       # ...and open it
-python scripts/test_report.py --run --open # run buildtool clean test, then open
+python scripts/html_report.py              # write report.html once
+python scripts/html_report.py --open       # ...and open it
+python scripts/html_report.py --run --open # run buildtool clean test, then open
 ```
 
 Without `--watch`, the page is a snapshot of the results at the time you ran the

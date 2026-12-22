@@ -5,8 +5,8 @@ function result = circularContinuationDemo()
     %   result = circularContinuationDemo() uses one corrected halo revolution
     %   with four patches. It compares the continuation to its reference and
     %   independently propagates the endpoint trajectories at epsilon 0 and 1.
-    %   The fixture uses a 0.2 fixed step and 1e-10 segment tolerances; the
-    %   independent endpoint arcs use 1e-12 tolerances.
+    %   It prints the fixed continuation step and segment tolerance it uses;
+    %   the independent endpoint arcs use tighter tolerances.
     %   This uses the synthetic circular test fixture, not DE440.
     %   Clears its local workspace and the command window, and closes figures.
     clear;
@@ -34,8 +34,9 @@ function result = circularContinuationDemo()
                           'max_steps', 10, ...
                           'progress_fn', @reportProgress);
     segment = struct('ode', odeset('RelTol', 1e-10, 'AbsTol', 1e-10));
-    fprintf(['Starting fixed-step continuation: epsilon 0 to 1, step 0.2, ', ...
-             'segment tolerance 1e-10.\n']);
+    fprintf(['Starting fixed-step continuation: epsilon 0 to 1, step %g, ', ...
+             'segment tolerance %g.\n'], continuation.initial_step, ...
+            odeget(segment.ode, 'RelTol'));
     result = coa.shooting.continueHomotopy(reference, parameters, ...
                                            'continuation', continuation, ...
                                            'segment', segment);

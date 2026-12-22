@@ -39,6 +39,8 @@ scenario = coa.sim.propagateScenario(initial_state, config, parameters);
 
 % Every other fine-grid sample forms the approximately one-minute grid.
 intervals = ceil(config.duration_s / coa.util.secondsPerMinute());
+spacing.coarse_s = config.duration_s / intervals;
+spacing.fine_s = spacing.coarse_s / 2;
 time = linspace(0, config.duration, 2 * intervals + 1);
 truth = coa.sim.reportingStates(time, deval(scenario.truth_solution, time), ...
                                 parameters);
@@ -49,21 +51,26 @@ fprintf('DE440 mass ratio: %.12g; initial Kepler rate: %.12g rad/s\n', ...
 
 %% Summarize and plot acceleration differences
 
-% Odd samples form the 60 s grid; all samples form the 30 s grid.
+% Odd samples form the spacing.coarse_s grid; all samples form the
+% spacing.fine_s grid.
 coarse = 1:2:sample_count;
 reportComparison(comparison.ephemeris_free, comparison.cr3bp_free, comparison, ...
-                 coarse);
+                 coarse, spacing);
 plotComparison(comparison.ephemeris_free, comparison.cr3bp_free, comparison, ...
                coarse, config);
 
-function reportComparison(ephemeris, cr3bp, comparison, coarse)
-    % Print peak and time-RMS free-body mismatch per group on the 60 s and
-    % 30 s grids. ephemeris and cr3bp are [component, group, sample] in m/s^2.
+function reportComparison(ephemeris, cr3bp, comparison, coarse, spacing)
+    % Print peak and time-RMS free-body mismatch per group on the coarse and
+    % fine grids, whose sample spacings in seconds are spacing.coarse_s and
+    % spacing.fine_s. ephemeris and cr3bp are [component, group, sample] in m/s^2.
     delta = ephemeris - cr3bp;
     time = comparison.time_seconds;
     fprintf('\nFree-body acceleration mismatch (ephemeris - CR3BP) [m/s^2]\n');
-    fprintf('%-25s %12s %12s %12s %12s\n', ...
-            'Group', 'Peak 60 s', 'Peak 30 s', 'RMS 60 s', 'RMS 30 s');
+    coarse_label = sprintf('%.4g s', spacing.coarse_s);
+    fine_label = sprintf('%.4g s', spacing.fine_s);
+    fprintf('%-25s %12s %12s %12s %12s\n', 'Group', ...
+            "Peak " + coarse_label, "Peak " + fine_label, ...
+            "RMS " + coarse_label, "RMS " + fine_label);
     for group = 1:numel(comparison.labels)
         magnitude = vecnorm(reshape(delta(:, group, :), 3, []));
 

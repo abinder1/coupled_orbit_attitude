@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+- `scripts/test_report.py` is now `scripts/html_report.py`, so its name no
+  longer looks like a test to pytest; `pytest.ini`, which kept pytest away from
+  it, is gone. Run the report with `python scripts/html_report.py`; its guide is
+  now `docs/guides/html_report.md`.
+- The help of every `tetherFilterDemoSupport` helper, and of
+  `ephemerisHaloSupport.output.plotContinuationStep`, starts with its fully
+  qualified usage line.
+- The help of eighteen `coa.sim.internal` helpers now starts with its fully
+  qualified usage line and gives its inputs' and outputs' sizes.
 - Twelve functions that had no input validation get `arguments` blocks: nine
   `coa.shooting.internal` helpers, `coa.sim.internal.truth.rendezvousState`,
   `coa.figures.create` and `coa.figures.writesFiles`. A wrong size or type now
@@ -112,10 +121,10 @@
 - The tether filter's truth-trajectory plot labels the bodies and titles the
   range panel from `options.body_names`, like the other filter plots (was
   "Counterweight (m1)" and so on).
-- Tooling: the coding-standards pin is v1.18.0; a hook rejects leftover
-  merge-conflict markers; ruff now checks `scripts/test_report.py` like other
-  code; the VS Code LaTeX default is the biber recipe, which six of the seven
-  standalone papers need.
+- Tooling: the coding-standards pin moves to each new release; a hook rejects
+  leftover merge-conflict markers; ruff now checks `scripts/test_report.py` like
+  other code; the VS Code LaTeX default is the biber recipe, which six of the
+  seven standalone papers need.
 - The `ephem_integrator` submodule points at a commit on emframe's `main`
   (`52046f6`, past v0.4.0) instead of `fc1ef6b`, whose `miss_hit.cfg` differed
   from this repo's. emframe no longer keeps a copy of `scripts/test_report.py`,

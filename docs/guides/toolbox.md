@@ -248,14 +248,16 @@ acceptance bounds for the mean of independent chi-square statistics, such as
 ANEES. Degrees of freedom may be supplied as a scalar or matrix.
 
 Run `experiments/tether_filter/tetherFilterDemo.m` in MATLAB for an example that
-propagates the tethered three-body estimate and covariance for four hours,
-applying six noisy measurement updates, with the last update 30 minutes before
-the end. The iterated EKF uses Joseph-form covariance updates and all eight
-implemented measurement groups. The script holds the high-level workflow. The
-scenario, filter, Monte Carlo, coordinate, and ephemeris functions are in
-`coa.sim`; the configuration and analysis helpers are in
-`experiments/tether_filter/+tetherFilterDemoSupport`, with the plots in its
-`+plots` and the printed reports in its `+reports` subpackage.
+propagates the tethered three-body estimate and covariance over the scenario
+`coa.sim.ScenarioConfig` sets by default (its duration, measurement count and
+final-measurement margin), applying a noisy measurement update at each
+measurement time. The iterated EKF uses Joseph-form covariance updates and the
+measurement groups `config.measurement_sensors` names (all of them by default).
+The script holds the high-level workflow. The scenario, filter, Monte Carlo,
+coordinate, and ephemeris functions are in `coa.sim`; the configuration and
+analysis helpers are in `experiments/tether_filter/+tetherFilterDemoSupport`,
+with the plots in its `+plots` and the printed reports in its `+reports`
+subpackage.
 
 The demo displays the truth trajectories of the three bodies, alongside the
 payload-to-catch range and inbound speed. The prediction history creates one

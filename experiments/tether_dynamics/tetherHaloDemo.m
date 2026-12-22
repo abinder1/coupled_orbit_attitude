@@ -57,8 +57,9 @@ halo_IC = config.halo_state;
 halo_PD = config.halo_period;       % Halo period (nondimensional)
 
 % Propagation span and the reel-rate cases to compare. Over two days, +-0.5 m/s
-% changes the length by +-86 km, which keeps the 200 km tether well away from
-% zero length (where the separation constraint is singular).
+% changes the length by +-86 km. That keeps the tether (L, ScenarioConfig's
+% tether_length_km) away from zero length, where the separation constraint is
+% singular, as long as L is well above 86 km.
 prop_days = 2;
 rates_ms = [-0.5, 0, 0.5];  % Prescribed Ldot [m/s]
 n_samples = 3000;

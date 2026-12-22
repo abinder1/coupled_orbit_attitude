@@ -4,6 +4,11 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         KktResidualTest < matlab.unittest.TestCase
     % Tests for coa.shooting.kktResidual (eq:hh-kkt) and its Gauss-Newton
     % approximations.
+    properties (Constant)
+        % Fixes the random linear problem, so a failure repeats.
+        seed = 19
+    end
+
     methods (Test)
 
         function referenceSatisfiesKkt(tc)
@@ -66,7 +71,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         function linearProblemMatchesWeightedProjection(tc)
             % With linear constraints, Newton on the KKT system gives the closed-form
             % weighted projection.
-            stream = RandStream("mt19937ar", "Seed", 19);
+            stream = RandStream("mt19937ar", "Seed", tc.seed);
             matrix = randn(stream, 2, 5);
             reference = randn(stream, 5, 1);
             target = randn(stream, 2, 1);

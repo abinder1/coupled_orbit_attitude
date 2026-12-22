@@ -61,5 +61,3 @@ Each stage runs these hooks, by their id in `.pre-commit-config.yaml`:
   scripts keeps their copies as `.git/hooks/*.legacy`, which pre-commit runs
   too, so every hook runs twice. Delete them: `rm .git/hooks/*.legacy`.
 - MISS_HIT rules are configured in `miss_hit.cfg`.
-- Emergency bypass:
-  [`COMMIT_CHECKLIST.md`](COMMIT_CHECKLIST.md#emergency-bypass).

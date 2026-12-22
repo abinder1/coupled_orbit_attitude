@@ -1,9 +1,9 @@
 % Copyright (c) 2026 Andrew Binder
 
 classdef (SharedTestFixtures = {TestPathFixture}) ...
-        TetherQuasiHaloDemoTest < matlab.unittest.TestCase
-    % Tests for the experiments/tether_quasi_halo demo's run-window check,
-    % which runs before any DE440 data is loaded (no derivation equation).
+        RunDemoTest < matlab.unittest.TestCase
+    % Tests for tetherQuasiHaloSupport.runDemo's run-window check, which runs
+    % before any DE440 data is loaded (no derivation equation).
     methods (Test)
 
         function rejectsRunsOffTheQuasiHalo(tc)
