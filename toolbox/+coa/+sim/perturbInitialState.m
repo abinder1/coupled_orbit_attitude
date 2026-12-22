@@ -13,5 +13,5 @@ function state = perturbInitialState(stream, initial_state, initial_factor)
         initial_factor (18, 18) double
     end
 
-    state = initial_state + initial_factor * randn(stream, 18, 1);
+    state = initial_state + initial_factor * randn(stream, coa.util.stateLength(), 1);
 end

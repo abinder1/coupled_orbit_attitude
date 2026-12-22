@@ -85,11 +85,12 @@ function trials = runTrials(stream, scenario, initial, config, parameters, ...
     %   rotating units. Progress is printed at each further 10% of the runs.
     import coa.sim.internal.estimate.filterPass
     step_count = numel(config.measurement_times);
-    trials.errors = zeros(run_count, step_count, 18);
+    state_length = coa.util.stateLength();
+    trials.errors = zeros(run_count, step_count, state_length);
     trials.innovations = zeros(run_count, step_count, measurement_count);
     trials.residuals = zeros(size(trials.innovations));
-    trials.covariances = zeros(18, 18, step_count, run_count);
-    trials.final_errors = zeros(run_count, 18);
+    trials.covariances = zeros(state_length, state_length, step_count, run_count);
+    trials.final_errors = zeros(run_count, state_length);
 
     % Every run starts from its own sample but shares the truth trajectory,
     % so the map of the final error to fixed-scale rotating units is shared.

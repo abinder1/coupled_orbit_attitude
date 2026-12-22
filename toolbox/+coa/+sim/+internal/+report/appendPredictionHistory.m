@@ -20,8 +20,8 @@ function history = appendPredictionHistory(history, time, packed, truth, config,
     end
     import coa.sim.internal.report.reportingJacobian
 
-    state_error = zeros(18, numel(time));
-    variance = zeros(18, numel(time));
+    state_error = zeros(coa.util.stateLength(), numel(time));
+    variance = zeros(size(state_error));
     for k = 1:numel(time)
         J = reportingJacobian(time(k), parameters);
         [state, covariance] = coa.filter.unpackStateCovariance(packed(:, k));

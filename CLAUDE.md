@@ -106,9 +106,9 @@ searching files: `graphify query "..."`, `graphify explain X`,
   `[r1; r2; r3; v1; v2; v3]`; tether helpers use `[p1; p2; v1; v2]` or per-body
   `[p; v]`. All follow positions-then-velocities, body-major: use
   `coa.util.splitState` / `joinState` (and `positionRows` / `velocityRows` /
-  `bodyRows`) rather than hand-written index ranges. Packed filter vectors
-  `[x; P(:)]` go through `coa.filter.packStateCovariance` /
-  `unpackStateCovariance`.
+  `bodyRows`, and `stateLength` for the 18) rather than hand-written index
+  ranges. Packed filter vectors `[x; P(:)]` go through
+  `coa.filter.packStateCovariance` / `unpackStateCovariance`.
 - Filter code is observation-driven and deterministic: random draws for
   simulated measurements belong to the caller (demos, Monte Carlo), not to
   `coa.filter.*`.

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- `coa.util.stateLength()` holds the 18 elements of the three-body filter state;
+  the filter tolerances, covariance unpacking, prediction history, Monte Carlo
+  arrays, initial-state draw, NEES blocks and measurement Jacobians read it
+  instead of typing 18, 324 or 342. Values are unchanged.
 - `coa.shooting.internal.variableLayout(count)` holds where every patch state,
   duration and free epoch sits in the packed shooting variables, and every
   segment's defect rows in the continuity constraints. It replaces

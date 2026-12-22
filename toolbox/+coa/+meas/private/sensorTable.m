@@ -122,12 +122,12 @@ end
 
 function selector = positionSelector(body)
     % 3x18 matrix picking the position of body 1, 2, or 3.
-    identity = eye(18);
+    identity = eye(coa.util.stateLength());
     selector = identity(coa.util.positionRows(body), :);
 end
 
 function selector = velocitySelector(body)
     % 3x18 matrix picking the velocity of body 1, 2, or 3.
-    identity = eye(18);
+    identity = eye(coa.util.stateLength());
     selector = identity(coa.util.velocityRows(body), :);
 end

@@ -33,8 +33,9 @@ function pass = filterPass(stream, scenario, initial_state, initial_covariance, 
     filter_rhs = @(time, packed) filterDerivative(time, packed, config, parameters, ...
                                                   config.process_noise);
     % Covariance entries are about the squares of state errors, hence the
-    % much smaller absolute tolerance for the 324 packed covariance elements.
-    abs_tolerance = [1e-10 * ones(18, 1); 1e-24 * ones(324, 1)];
+    % much smaller absolute tolerance for the packed covariance elements.
+    state_length = coa.util.stateLength();
+    abs_tolerance = [1e-10 * ones(state_length, 1); 1e-24 * ones(state_length^2, 1)];
     filter_options = odeset('RelTol', 1e-9, 'AbsTol', abs_tolerance);
 
     % Sensor noise in the configuration's length and speed units, and the

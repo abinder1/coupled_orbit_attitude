@@ -77,7 +77,7 @@ function [h, dh_dstate, noise_cov] = stackGroups(groups, state, meas_covs, ...
     %   not requested, and dh_dstate rows are zero unless compute_jacobian.
     catalog = sensorTable();
     h = zeros(0, 1);
-    dh_dstate = zeros(0, 18);
+    dh_dstate = zeros(0, coa.util.stateLength());
     noise_cov = zeros(0, 0);
 
     % Stack each group's observations and grow the block-diagonal noise.
@@ -102,7 +102,7 @@ function [h, dh_dstate] = evaluate(entry, state, compute_jacobian)
                      'UniformOutput', false);
     if ~compute_jacobian
         h = entry.primitive(inputs{:});
-        dh_dstate = zeros(numel(h), 18);
+        dh_dstate = zeros(numel(h), numel(state));
         return
     end
 
