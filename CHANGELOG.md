@@ -27,6 +27,11 @@
   the truth tolerances (RelTol 1e-10, AbsTol 1e-12, was 1e-10 for both), from
   one `coa.sim.internal.truth.odeOptions` that `propagateTruth` shares, so the
   payload meets the catch as accurately as the truth is integrated.
+- `coa.figures.checkModes(plot_modes, expected_keys)` also checks the plot
+  names: an unknown or missing key fails with
+  `coa:figures:checkModes:PlotModeKeys`. The tether filter demo, the quasi-halo
+  demo and the ephemeris-halo homotopy pass their default options' keys;
+  `preparePlotOutput`'s own key list and check are gone.
 - `ephemerisHaloSupport.runExperiment` is now `runWithFailureReport` and
   `runPerigee` is now `runPerigeeHomotopy`, naming what each does; their error
   IDs follow. The error IDs of the moved experiment helpers give their full

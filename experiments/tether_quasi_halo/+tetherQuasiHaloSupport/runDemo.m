@@ -16,7 +16,8 @@ function result = runDemo(options)
     %   and the center-of-mass deviation in rotating axes [km; km/s].
 
     % Fail on a mistyped plot mode before the long run.
-    coa.figures.checkModes(options.plot_modes);
+    expected_keys = fieldnames(tetherQuasiHaloSupport.demoOptions().plot_modes);
+    coa.figures.checkModes(options.plot_modes, expected_keys);
 
     % Load the saved quasi-halo; an empty start_et means the retained perigee.
     halo = load(options.halo_path, 'halo').halo;

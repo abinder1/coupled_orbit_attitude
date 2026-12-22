@@ -17,18 +17,36 @@ classdef (SharedTestFixtures = {TestPathFixture}) FiguresTest < matlab.unittest.
         function checkModesAcceptsEveryMode(tc)
             % Each of the four modes passes, as a string or a char vector.
             modes = struct('a', "off", 'b', 'show', 'c', "save", 'd', 'both');
+            keys = ["a", "b", "c", "d"];
 
-            tc.verifyWarningFree(@() coa.figures.checkModes(modes));
+            tc.verifyWarningFree(@() coa.figures.checkModes(modes, keys));
+        end
+
+        function checkModesNamesUnknownAndMissingKeys(tc)
+            % A key the experiment lacks, or a plot left out, fails before the
+            % run, and the message names both.
+            modes = struct('kept', "show", 'typo', "off");
+
+            tc.verifyError(@() coa.figures.checkModes(modes, ["kept", "missed"]), ...
+                           'coa:figures:checkModes:PlotModeKeys');
+            try
+                coa.figures.checkModes(modes, {'kept'; 'missed'});
+            catch problem
+                tc.verifySubstring(problem.message, 'typo');
+                tc.verifySubstring(problem.message, 'missed');
+            end
         end
 
         function checkModesNamesTheInvalidPlot(tc)
             % A mistyped mode fails, and the message names its plot.
             modes = struct('good', "show", 'typo', "draw");
 
-            tc.verifyError(@() coa.figures.checkModes(modes), ...
+            keys = fieldnames(modes);
+
+            tc.verifyError(@() coa.figures.checkModes(modes, keys), ...
                            'coa:figures:checkModes:InvalidMode');
             try
-                coa.figures.checkModes(modes);
+                coa.figures.checkModes(modes, keys);
             catch problem
                 tc.verifySubstring(problem.message, 'typo');
             end

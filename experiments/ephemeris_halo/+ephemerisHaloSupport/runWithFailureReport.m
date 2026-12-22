@@ -6,7 +6,8 @@ function runWithFailureReport(options)
     %   runPerigeeHomotopy in a new options.output_folder (it refuses to
     %   overwrite a run) and, if it fails, writes failure.txt and a failure
     %   report there before rethrowing.
-    coa.figures.checkModes(options.plot_modes);
+    expected_keys = fieldnames(ephemerisHaloSupport.homotopyOptions().plot_modes);
+    coa.figures.checkModes(options.plot_modes, expected_keys);
     if isfolder(options.output_folder)
         error('ephemerisHaloSupport:runWithFailureReport:OutputExists', ...
               'Refusing to overwrite an existing run folder.');

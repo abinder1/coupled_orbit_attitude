@@ -269,9 +269,10 @@ corner plots show velocity uncertainty in m/s.
 The scenario is the default `coa.sim.ScenarioConfig`. Monte Carlo, analysis, and
 plot settings are in
 `experiments/tether_filter/+tetherFilterSupport/demoOptions.m`. Each plot is
-controlled by `options.plot_modes` (`prediction_history`, `trajectory`, `anees`,
-`rmse`, `innovations`, `residuals`, `corner`, `relative_corner`). Set a plot to
-`"off"` to skip it (including its data preparation), `"save"` to export it to
+controlled by `options.plot_modes`, whose keys `demoOptions` names;
+`coa.figures.checkModes` stops the run before it starts on a key `demoOptions`
+does not name, a missing one, or a mistyped mode. Set a plot to `"off"` to skip
+it (including its data preparation), `"save"` to export it to
 `options.plot_output_folder` as `options.plot_file_format` at
 `options.plot_resolution` dpi and close it, `"show"` to display it, or `"both"`
 to display and export it. For batch or parallel runs, set every mode to `"off"`
