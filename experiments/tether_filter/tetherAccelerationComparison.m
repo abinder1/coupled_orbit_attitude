@@ -97,7 +97,7 @@ function plotComparison(ephemeris, cr3bp, comparison, coarse, config, options)
         return
     end
     time = comparison.time_seconds(coarse) / coa.util.secondsPerMinute();
-    updates = toMinutes(config.measurement_times, config);
+    updates = tetherFilterSupport.toMinutes(config.measurement_times, config);
     fig = coa.figures.create(options.plot_modes.accelerations, ...
                              'Name', 'Free-body acceleration comparison', ...
                              'Color', 'w', 'Position', [50, 50, 1300, 900]);
