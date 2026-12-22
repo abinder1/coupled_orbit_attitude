@@ -9,6 +9,8 @@
 - **Breaking:** renamed so that each name says what the function returns; an ODE
   right-hand side ends in `Rhs`. Results are unchanged.
   - `coa.filter.propagate` -> `coa.filter.stateCovarianceRhs`
+  - `coa.tether.correction` -> `coa.tether.pulsatingTetherAccel`; its input
+    checks raise `MATLAB:pulsatingTetherAccel:` ids (was `MATLAB:correction:`)
 - Tests that gave both `RelTol` and `AbsTol` (which passes when either holds)
   use `RelTol` alone for nonzero values, and covariance, gain and Jacobian-block
   checks scale `AbsTol` by the matrix's norm: `FilterRunTest`'s 1e-14 on

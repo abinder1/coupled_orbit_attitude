@@ -104,9 +104,9 @@ to the tether filter's DE440 config.
 
 ## Tether and simulation
 
-`coa.tether.radialTarget` and `coa.tether.correction` provide the radial
-prescription and two-endpoint tether correction. The latter accepts a free-body
-acceleration callback and can return fixed-time Jacobians.
+`coa.tether.radialTarget` and `coa.tether.pulsatingTetherAccel` provide the
+radial prescription and two-endpoint tether correction. The latter accepts a
+free-body acceleration callback and can return fixed-time Jacobians.
 `coa.tether.threeBodyRhs` provides the corresponding state-only three-body RHS
 in the supplied time units, with body 3 free.
 `coa.orbit.ephemerisPulsatingAcceleration` returns the `emframe` ephemeris

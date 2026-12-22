@@ -1,10 +1,10 @@
 % Copyright (c) 2026 Andrew Binder
 
 function [acceleration, da_dp, da_du, tension] = ...
-        correction(time, state_1, state_2, eta, frame, reference, accel_fn)
-    % CORRECTION Apply a central tether in pulsating coordinates.
-    %   [a, da_dp, da_du, tension] = coa.tether.correction(time, state_1, ...
-    %       state_2, eta, frame, reference, accel_fn)
+        pulsatingTetherAccel(time, state_1, state_2, eta, frame, reference, accel_fn)
+    % PULSATINGTETHERACCEL Accelerations of a tethered pair in pulsating coordinates.
+    %   [a, da_dp, da_du, tension] = coa.tether.pulsatingTetherAccel(time, ...
+    %       state_1, state_2, eta, frame, reference, accel_fn)
     % States are [rho; v], where v = d(rho)/dt. eta is m2 / (m1 + m2); body 1
     % takes the fraction eta of the correction and body 2 the rest, so the
     % mass-weighted acceleration is unchanged. The callback

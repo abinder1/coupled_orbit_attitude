@@ -340,7 +340,7 @@ The tether acts only between bodies 1 and 2. Set
   \ell=\|d\|>0,\quad e=\frac d\ell,\quad
   \Pi=I_3-ee^{\mathsf T},\quad q=\dot\ell=e^{\mathsf T}w.
 \end{equation}
-% IMPL: toolbox/+coa/+tether/correction.m
+% IMPL: toolbox/+coa/+tether/pulsatingTetherAccel.m
 The dimensional endpoint separation, its physical rate, and its physical
 acceleration are
 \begin{equation}\label{eq:pf-tether-dimensional-length}
@@ -355,7 +355,7 @@ The geometric radial identity is
   b=\frac{w^{\mathsf T}w-q^2}{\ell}
   =\frac{w^{\mathsf T}\Pi w}{\ell}.
 \end{equation}
-% IMPL: toolbox/+coa/+tether/correction.m
+% IMPL: toolbox/+coa/+tether/pulsatingTetherAccel.m
 The reference $D_{\mathrm{ref}}(t)$ is specified in physical length, not as
 a fixed fraction of Earth--Moon separation. The implemented spring-damper
 target is
@@ -370,10 +370,10 @@ The corresponding pulsating radial target is
   g\equiv\ddot\ell_{\mathrm{des}}=
   \frac{\ddot D_{\mathrm{des}}-\ddot L\ell-2\dot Lq}{L}.
 \end{equation}
-% IMPL: toolbox/+coa/+tether/correction.m
+% IMPL: toolbox/+coa/+tether/pulsatingTetherAccel.m
 \texttt{coa.tether.radialTarget}
 computes $D$, $\dot D$, and $\ddot D_{\mathrm{des}}$;
-\texttt{coa.tether.correction}
+\texttt{coa.tether.pulsatingTetherAccel}
 performs the conversion to $g$.
 
 For the demo, the reference is linear in solver time:
@@ -409,7 +409,7 @@ $\ddot\rho_i$ and
   \Delta a^0=a_2^0-a_1^0,\qquad
   T=e^{\mathsf T}\Delta a^0+b-g,\qquad q_T=Te.
 \end{equation}
-% IMPL: toolbox/+coa/+tether/correction.m
+% IMPL: toolbox/+coa/+tether/pulsatingTetherAccel.m
 $T$ is a signed \textbf{relative acceleration}, not a force. The corrected
 accelerations are
 \begin{equation}\label{eq:pf-corrected-accelerations}
@@ -417,7 +417,7 @@ accelerations are
   a_2=a_2^0-(1-\eta)q_T,\qquad
   a_3=a_3^0.
 \end{equation}
-% IMPL: toolbox/+coa/+tether/correction.m
+% IMPL: toolbox/+coa/+tether/pulsatingTetherAccel.m
 Consequently $e^{\mathsf T}(a_2-a_1)+b=g$, and the correction has no
 mass-weighted center-of-mass acceleration:
 $(1-\eta)(a_1-a_1^0)+\eta(a_2-a_2^0)=0$.
@@ -435,7 +435,7 @@ reference values, and mass fraction as known inputs. Define the row vector
   \frac{\partial q}{\partial w}=e^{\mathsf T},\qquad
   \frac{\partial e}{\partial d}=\frac{\Pi}{\ell}.
 \end{equation}
-% IMPL: toolbox/+coa/+tether/correction.m
+% IMPL: toolbox/+coa/+tether/pulsatingTetherAccel.m
 Then
 \begin{equation}\label{eq:pf-curvature-partials}
   \frac{\partial b}{\partial d}
@@ -444,13 +444,13 @@ Then
   \frac{\partial b}{\partial w}
   =\frac{2(w-qe)^{\mathsf T}}{\ell}.
 \end{equation}
-% IMPL: toolbox/+coa/+tether/correction.m
+% IMPL: toolbox/+coa/+tether/pulsatingTetherAccel.m
 Define the effective coefficients
 \begin{equation}\label{eq:pf-effective-gains}
   K=\frac{kL+c\dot L+\ddot L}{L},\qquad
   C_d=\frac{cL+2\dot L}{L}.
 \end{equation}
-% IMPL: toolbox/+coa/+tether/correction.m
+% IMPL: toolbox/+coa/+tether/pulsatingTetherAccel.m
 They are not new physical spring constants: they are the fixed-time
 coefficients arising after converting the radial target to pulsating
 coordinates.
@@ -459,7 +459,7 @@ The derivatives of $g$ are
   \frac{\partial g}{\partial d}=-K e^{\mathsf T}-C_d p,\qquad
   \frac{\partial g}{\partial w}=-C_d e^{\mathsf T}.
 \end{equation}
-% IMPL: toolbox/+coa/+tether/correction.m
+% IMPL: toolbox/+coa/+tether/pulsatingTetherAccel.m
 Holding the free accelerations fixed while differentiating the geometric
 terms of $T$, define the two row vectors
 \begin{equation}\label{eq:pf-tension-geometry-partials}
@@ -470,7 +470,7 @@ terms of $T$, define the two row vectors
     t_w&=\frac{2(w-qe)^{\mathsf T}}{\ell}+C_d e^{\mathsf T}.
   \end{aligned}
 \end{equation}
-% IMPL: toolbox/+coa/+tether/correction.m
+% IMPL: toolbox/+coa/+tether/pulsatingTetherAccel.m
 \subsubsection{Include free-body partials and assemble endpoint
 blocks}\label{sec:pf-free-body-partials}
 
@@ -484,7 +484,7 @@ $B_i=\partial a_i^0/\partial v_i$. The total scalar-tension derivatives are
     T_{v_2}=\phantom{-}t_w+e^{\mathsf T}B_2.
   \end{array}
 \end{equation}
-% IMPL: toolbox/+coa/+tether/correction.m
+% IMPL: toolbox/+coa/+tether/pulsatingTetherAccel.m
 For $q_T=Te$, define its $3\times3$ partial blocks
 \begin{equation}\label{eq:pf-correction-partials}
   \begin{aligned}
@@ -494,7 +494,7 @@ For $q_T=Te$, define its $3\times3$ partial blocks
     Q_{v_2}&=eT_{v_2}.
   \end{aligned}
 \end{equation}
-% IMPL: toolbox/+coa/+tether/correction.m
+% IMPL: toolbox/+coa/+tether/pulsatingTetherAccel.m
 The position and velocity Jacobians of $[a_1;a_2]$ are therefore
 \begin{equation}\label{eq:pf-endpoint-jacobians}
   \mathcal A_{12}=
@@ -508,10 +508,10 @@ The position and velocity Jacobians of $[a_1;a_2]$ are therefore
     -(1-\eta)Q_{v_1}&B_2-(1-\eta)Q_{v_2}
   \end{bmatrix}.
 \end{equation}
-% IMPL: toolbox/+coa/+tether/correction.m
+% IMPL: toolbox/+coa/+tether/pulsatingTetherAccel.m
 This includes changes in tether direction, curvature, radial target, and
 both free accelerations. It is the calculation in
-\texttt{coa.tether.correction}.
+\texttt{coa.tether.pulsatingTetherAccel}.
 The formulas are valid for consistent physical or fixed-scaled frame
 quantities. The state-only tether helper allows $0\le\eta\le1$; the noise
 model and covariance propagator require $0<\eta<1$.
