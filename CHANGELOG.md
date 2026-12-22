@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- The continuation test toys `foldToy` and `linearToy` moved into
+  `tests/support/+toys`; tests pass them as `@toys.foldToy` and
+  `@toys.linearToy`.
 - Test fixtures `circularEphemerisInputs`, `syntheticEphemerisInputs`,
   `syntheticScenarioInputs` and `tetheredEkfInputs` moved into
   `tests/support/+testInputs`; tests and `circularContinuationDemo` call them as

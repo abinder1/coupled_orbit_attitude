@@ -36,7 +36,8 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             % the log counts them.
             options = struct('target', -1, 'initial_step', 0.2, ...
                              'max_contraction', 1e-12, 'max_steps', 1);
-            [~, attempts, info] = pseudoArclengthWithOptions(@foldToy, 0, 0, options);
+            [~, attempts, info] = ...
+                pseudoArclengthWithOptions(@toys.foldToy, 0, 0, options);
             tc.verifyFalse(info.converged);
             tc.verifyFalse(attempts.accepted);
             tc.verifyEqual(attempts.reason, "contraction threshold exceeded");
@@ -49,7 +50,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             % Contraction rejections halve the step until one is accepted.
             options = struct('target', -1, 'initial_step', 0.2, ...
                              'max_contraction', 0.001, 'max_steps', 10);
-            [~, attempts, ~] = pseudoArclengthWithOptions(@foldToy, 0, 0, options);
+            [~, attempts, ~] = pseudoArclengthWithOptions(@toys.foldToy, 0, 0, options);
             tc.assertEqual(attempts.reason(1), "contraction threshold exceeded");
             first_accepted = find(attempts.accepted, 1);
             tc.assertNotEmpty(first_accepted);
@@ -63,7 +64,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             options = struct('target', -1, 'initial_step', 0.2, ...
                              'progress_fn', @(event) recordProgressEvent(tc, event));
             [points, attempts, info] = ...
-                pseudoArclengthWithOptions(@foldToy, 0, 0, options);
+                pseudoArclengthWithOptions(@toys.foldToy, 0, 0, options);
             tc.assertTrue(info.converged, info.reason);
             tc.verifyGreaterThan(max([points.unknowns]), 0.5);
             tc.verifyEqual(points(end).epsilon, -1);
@@ -87,7 +88,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             options = struct('target', -1, 'initial_step', 0.2, ...
                              'min_step', 0.1, 'max_corrector_iterations', 1);
             [points, attempts, info] = ...
-                pseudoArclengthWithOptions(@foldToy, 0, 0, options);
+                pseudoArclengthWithOptions(@toys.foldToy, 0, 0, options);
             tc.verifyFalse(info.converged);
             tc.verifyTrue(contains(info.reason, 'minimum step'));
             tc.verifyEqual(numel(points), 1);
@@ -149,7 +150,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             % controls, pinned so a refactor that changes the path shows up.
             options = struct('target', -1, 'step_control', 'fixed');
             [points, attempts, info] = ...
-                pseudoArclengthWithOptions(@foldToy, 0, 0, options);
+                pseudoArclengthWithOptions(@toys.foldToy, 0, 0, options);
             tc.verifyEqual(info.reason, 'target reached');
             counts = [numel(points), height(attempts), sum(attempts.accepted)];
             tc.verifyEqual(counts, [169, 168, 168]);
@@ -159,7 +160,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
 
             options.step_control = 'adaptive';
             [points, attempts, info] = ...
-                pseudoArclengthWithOptions(@foldToy, 0, 0, options);
+                pseudoArclengthWithOptions(@toys.foldToy, 0, 0, options);
             tc.verifyEqual(info.reason, 'target reached');
             counts = [numel(points), height(attempts), sum(attempts.accepted)];
             tc.verifyEqual(counts, [43, 43, 42]);
@@ -174,9 +175,9 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
 end
 
 function varargout = countedLinear(tc, z, epsilon)
-    % linearToy that counts its calls on the test case.
+    % toys.linearToy that counts its calls on the test case.
     tc.evaluation_count = tc.evaluation_count + 1;
-    [varargout{1:nargout}] = linearToy(z, epsilon);
+    [varargout{1:nargout}] = toys.linearToy(z, epsilon);
 end
 
 function [residual, jacobian, partial] = multiplierOnlyToy(z, epsilon)

@@ -16,7 +16,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             % and exact arclength steps.
             options = struct('target', -1, 'step_control', 'fixed');
             [points, attempts, info] = ...
-                pseudoArclengthWithOptions(@foldToy, 0, 0, options);
+                pseudoArclengthWithOptions(@toys.foldToy, 0, 0, options);
             tc.verifyTrue(info.converged, info.reason);
             states = [points.unknowns];
             epsilons = [points.epsilon];
@@ -47,7 +47,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             % the linear toy lands exactly.
             options = struct('metric_mask', [true; false], 'step_control', 'fixed');
             [points, attempts, info] = ...
-                pseudoArclengthWithOptions(@linearToy, [0; 0], 0, options);
+                pseudoArclengthWithOptions(@toys.linearToy, [0; 0], 0, options);
             tc.verifyTrue(info.converged, info.reason);
             tc.verifyEqual(points(1).tangent, [2; 50; 1] / sqrt(5), 'AbsTol', 1e-12);
             tc.verifyEqual(points(end).epsilon, 1);
@@ -61,7 +61,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             % crossing refinement.
             options = struct('target', -1, 'step_control', 'fixed');
             [reference, ~, info] = ...
-                pseudoArclengthWithOptions(@foldToy, 0, 0, options);
+                pseudoArclengthWithOptions(@toys.foldToy, 0, 0, options);
             tc.assertTrue(info.converged);
             first_past = find([reference.epsilon] < -0.1, 1);
             previous = reference(first_past - 1);
@@ -69,7 +69,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             options.target = (predicted + reference(first_past).epsilon) / 2;
             options.max_steps = 400;
             [points, attempts, info] = ...
-                pseudoArclengthWithOptions(@foldToy, 0, 0, options);
+                pseudoArclengthWithOptions(@toys.foldToy, 0, 0, options);
             tc.verifyTrue(info.converged, info.reason);
             if info.converged
                 tc.verifyEqual(points(end).epsilon, options.target);
@@ -98,7 +98,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             options = struct('target', -1, 'initial_step', 0.3, ...
                              'max_corrector_iterations', 1, 'step_control', 'fixed');
             [points, attempts, info] = ...
-                pseudoArclengthWithOptions(@foldToy, 0, 0, options);
+                pseudoArclengthWithOptions(@toys.foldToy, 0, 0, options);
             tc.verifyFalse(info.converged);
             tc.verifyEqual(info.reason, 'maximum corrector iterations reached');
             tc.verifyEqual(numel(points), 1);
@@ -111,7 +111,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             % Running out of steps reports converged = false.
             options = struct('max_steps', 2, 'step_control', 'fixed');
             [points, attempts, info] = ...
-                pseudoArclengthWithOptions(@linearToy, [0; 0], 0, options);
+                pseudoArclengthWithOptions(@toys.linearToy, [0; 0], 0, options);
             tc.verifyFalse(info.converged);
             tc.verifyEqual(info.reason, 'maximum steps reached');
             tc.verifyEqual(numel(points), 3);
@@ -120,21 +120,21 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
 
         function rejectsBadInitialPoint(tc)
             % A starting point that is not a root raises an error.
-            tc.verifyError(@() coa.shooting.pseudoArclength(@foldToy, 0.1, 0), ...
+            tc.verifyError(@() coa.shooting.pseudoArclength(@toys.foldToy, 0.1, 0), ...
                            'coa:shooting:pseudoArclength:BadInitialPoint');
         end
 
         function failureWithoutInfoRaisesWarning(tc)
             % A failed run without the info output warns instead of failing silently.
             options = struct('max_steps', 1, 'step_control', 'fixed');
-            run_one_step = @() pseudoArclengthWithOptions(@linearToy, [0; 0], 0, ...
-                                                          options);
+            run_one_step = @() pseudoArclengthWithOptions(@toys.linearToy, [0; 0], ...
+                                                          0, options);
             tc.verifyWarning(run_one_step, 'coa:shooting:pseudoArclength:NotConverged');
         end
 
         function rejectsSingularInitialTangent(tc)
             % Starting at the fold, where the Jacobian is singular, raises an error.
-            tc.verifyError(@() coa.shooting.pseudoArclength(@foldToy, 0.5, 1), ...
+            tc.verifyError(@() coa.shooting.pseudoArclength(@toys.foldToy, 0.5, 1), ...
                            'coa:shooting:pseudoArclength:BadInitialTangent');
         end
 
@@ -145,7 +145,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
                              'progress_fn', @(event) recordProgressEvent(tc, event), ...
                              'step_control', 'fixed');
             [points, attempts, info] = ...
-                pseudoArclengthWithOptions(@linearToy, [0; 0], 0, options);
+                pseudoArclengthWithOptions(@toys.linearToy, [0; 0], 0, options);
             tc.assertTrue(info.converged);
             tc.verifyEqual(numel(tc.progress_events), height(attempts));
             tc.verifyTrue(all(cellfun(@(event) event.accepted, tc.progress_events)));
@@ -160,7 +160,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
                              'max_corrector_iterations', 1, ...
                              'progress_fn', @(event) recordProgressEvent(tc, event), ...
                              'step_control', 'fixed');
-            [~, ~, info] = pseudoArclengthWithOptions(@foldToy, 0, 0, options);
+            [~, ~, info] = pseudoArclengthWithOptions(@toys.foldToy, 0, 0, options);
             tc.verifyFalse(info.converged);
             tc.verifyEqual(numel(tc.progress_events), 1);
             tc.verifyFalse(tc.progress_events{1}.accepted);
@@ -172,9 +172,9 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
 end
 
 function [residual, jacobian, partial] = singularAtHalfToy(z, epsilon)
-    % foldToy, but with a zero Jacobian at exactly epsilon = 0.5, which only the
+    % toys.foldToy, but with a zero Jacobian at exactly epsilon = 0.5, which only the
     % landing polish evaluates.
-    [residual, jacobian, partial] = foldToy(z, epsilon);
+    [residual, jacobian, partial] = toys.foldToy(z, epsilon);
     if epsilon == 0.5
         jacobian = sparse(0);
     end
