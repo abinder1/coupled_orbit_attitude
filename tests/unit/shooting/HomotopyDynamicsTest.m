@@ -43,9 +43,8 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
                 tc.verifyEqual(flow_only, flow, 'AbsTol', 1e-14);
                 flow_of = @(x) coa.shooting.homotopyDynamics(time, x, epsilon, ...
                                                              parameters);
-                numeric = centralDifferenceJacobian(flow_of, state, "step", 1e-5);
-                relative_error = norm(actual - numeric, 'fro') / norm(numeric, 'fro');
-                tc.verifyLessThan(relative_error, 1e-8);
+                verifyCentralDifferenceJacobian(tc, actual, flow_of, state, ...
+                                                "step", 1e-5);
             end
         end
 

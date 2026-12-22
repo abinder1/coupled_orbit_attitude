@@ -32,14 +32,13 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             tc.verifyEqual(constraints, stateOnlyConstraints(variables, epsilon, ...
                                                              patches, parameters), ...
                            'AbsTol', 1e-11);
-            step = 1e-5;
+            verify = @(partial, f, x) ...
+                verifyCentralDifferenceJacobian(tc, partial, f, x, "step", 1e-5, ...
+                                                "noise", referenceOdeTolerance());
             of_variables = @(v) stateOnlyConstraints(v, epsilon, patches, parameters);
-            numeric = centralDifferenceJacobian(of_variables, variables, "step", step);
             of_epsilon = @(e) stateOnlyConstraints(variables, e, patches, parameters);
-            numeric_epsilon = centralDifferenceJacobian(of_epsilon, epsilon, ...
-                                                        "step", step);
-            tc.verifyLessThan(norm(full(jacobian) - numeric, 'fro'), 1e-7);
-            tc.verifyLessThan(norm(partial - numeric_epsilon), 1e-7);
+            verify(jacobian, of_variables, variables);
+            verify(partial, of_epsilon, epsilon);
             tc.verifyEqual(partial(7:7:end), zeros(3, 1));
         end
 
@@ -52,7 +51,8 @@ function constraints = stateOnlyConstraints(variables, epsilon, template, parame
     patches = coa.shooting.unpackVariables(variables, template);
     count = size(patches.states, 2);
     constraints = zeros(7 * (count - 1), 1);
-    options = odeset('RelTol', 1e-13, 'AbsTol', 1e-13);
+    tolerance = referenceOdeTolerance();
+    options = odeset('RelTol', tolerance, 'AbsTol', tolerance);
     rhs = @(time, state) ...
         coa.shooting.homotopyDynamics(time, state, epsilon, parameters);
     for k = 1:count - 1

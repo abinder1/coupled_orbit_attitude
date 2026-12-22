@@ -126,10 +126,13 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
                 packed = [state; reshape(eye(18), [], 1)];
                 packed_derivative = tetheredThreeBodyEkfPropagation(t, packed, model);
                 state_rhs = @(x) tetheredThreeBodyEkfPropagation(t, x, model);
-                jacobian = centralDifferenceJacobian(state_rhs, state);
+                step = 1e-6;
+                jacobian = centralDifferenceJacobian(state_rhs, state, "step", step);
+                tolerance = centralDifferenceTolerance(state_rhs, state, "step", step);
 
+                % F + F' adds two finite-difference errors.
                 tc.verifyEqual(reshape(packed_derivative(19:end), [18, 18]), ...
-                               jacobian + jacobian', "AbsTol", 1e-8);
+                               jacobian + jacobian', "AbsTol", 2 * tolerance);
             end
         end
 
@@ -177,12 +180,12 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             actual = reshape(d(19:end), [18, 18]);
 
             state_rhs = @(x) tetheredThreeBodyEkfPropagation(0.2, x, model);
-            jacobian = centralDifferenceJacobian(state_rhs, state, "step", 1e-6);
+            step = 1e-6;
+            jacobian = centralDifferenceJacobian(state_rhs, state, "step", step);
+            tolerance = centralDifferenceTolerance(state_rhs, state, "step", step);
 
-            expected = jacobian + jacobian';
-
-            tc.verifyEqual(actual, expected, ...
-                           "AbsTol", 1e-5 * max(abs(expected(:))));
+            % F + F' adds two finite-difference errors.
+            tc.verifyEqual(actual, jacobian + jacobian', "AbsTol", 2 * tolerance);
         end
 
         % (3) State derivative

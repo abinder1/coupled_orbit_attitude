@@ -116,9 +116,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) Cr3bpTest < matlab.unittest.Te
             % position, over three mass ratios and three states.
             [~, da_dp] = coa.orbit.cr3bp(state, mu);
             accel = @(r) coa.orbit.cr3bp([r; state(4:6)], mu);
-            da_dp_fd = centralDifferenceJacobian(accel, state(1:3));
-
-            tc.verifyEqual(da_dp, da_dp_fd, "AbsTol", 1e-6, "RelTol", 1e-6);
+            verifyCentralDifferenceJacobian(tc, da_dp, accel, state(1:3), "step", 1e-6);
         end
 
         function velocityPartialMatchesCentralDifference(tc, state, mu)
@@ -126,9 +124,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) Cr3bpTest < matlab.unittest.Te
             % velocity, over three mass ratios and three states.
             [~, ~, da_dv] = coa.orbit.cr3bp(state, mu);
             accel = @(v) coa.orbit.cr3bp([state(1:3); v], mu);
-            da_dv_fd = centralDifferenceJacobian(accel, state(4:6));
-
-            tc.verifyEqual(da_dv, da_dv_fd, "AbsTol", 1e-6, "RelTol", 1e-6);
+            verifyCentralDifferenceJacobian(tc, da_dv, accel, state(4:6), "step", 1e-6);
         end
 
     end

@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+- The 13 test files that compare an analytic Jacobian with
+  `centralDifferenceJacobian` take their tolerance from the new
+  `tests/support/centralDifferenceTolerance`, derived from the step, the size of
+  f and its third derivative, and the evaluation noise (eps, or the reference
+  ODE tolerance), instead of fixed 1e-9 to 1e-5 values with `RelTol` beside
+  them; `verifyCentralDifferenceJacobian` runs the comparison. The tolerances
+  are about 1e-10 to 1e-7, with observed errors at most a quarter of them.
+  `tests/unit/support/CentralDifferenceToleranceTest` checks the bound on `sin`
+  and that a Jacobian off by one part in a million fails. The 1e-13 reference
+  ODE tolerance is one `tests/support/referenceOdeTolerance`.
+  `centralDifferenceJacobian` now always takes its `"step"`. The Lyapunov check
+  scales its tolerance by the covariance's norm.
 - `coa.orbit.correctHalo`, `coa.shooting.discretizeReference` and
   `coa.shooting.propagateSegment` name their ODE tolerances and say why each
   sits where it does. Values are unchanged.

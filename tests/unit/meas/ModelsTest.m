@@ -23,11 +23,8 @@ classdef (SharedTestFixtures = {TestPathFixture}) ModelsTest < matlab.unittest.T
             tc.verifySize(dh_dstate, [30, 18]);
             tc.verifySize(noise_cov, [30, 30]);
 
-            model_of_state = @(x) coa.meas.models(x);
-            numeric_jacobian = centralDifferenceJacobian(model_of_state, tc.state);
-
-            tc.verifyEqual(dh_dstate, numeric_jacobian, ...
-                           "AbsTol", 2e-6, "RelTol", 2e-6);
+            verifyCentralDifferenceJacobian(tc, dh_dstate, @(x) coa.meas.models(x), ...
+                                            tc.state, "step", 1e-6);
         end
 
         function pulsatingMeasurementsMatchRotatingModelsAndJacobians(tc)
@@ -53,11 +50,9 @@ classdef (SharedTestFixtures = {TestPathFixture}) ModelsTest < matlab.unittest.T
                                'AbsTol', 1e-14);
             end
 
-            model = @(x) adapter(x, J);
             [~, H] = adapter(tc.state, J);
-            numeric = centralDifferenceJacobian(model, tc.state);
-
-            tc.verifyEqual(H, numeric, 'AbsTol', 3e-6, 'RelTol', 3e-6);
+            verifyCentralDifferenceJacobian(tc, H, @(x) adapter(x, J), tc.state, ...
+                                            "step", 1e-6);
 
             J_without_rate = coa.frame.pulsatingThreeBodyJacobian(1.3, 0);
             with_rate = adapter(tc.state, J, "dsn_range_rate");

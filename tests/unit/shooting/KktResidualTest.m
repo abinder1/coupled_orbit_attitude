@@ -60,9 +60,11 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
                                       sparse(dc), sparse(2, 2)]);
             tc.verifyEqual(partial, [zeros(3, 1); slope * variables], 'AbsTol', 1e-14);
             residual_of = @(e) coa.shooting.kktResidual(unknowns, e, problem);
-            numerical = centralDifferenceJacobian(residual_of, epsilon, "step", 1e-6);
+            step = 1e-6;
+            numerical = centralDifferenceJacobian(residual_of, epsilon, "step", step);
             omitted = [slope.' * multipliers; zeros(2, 1)];
-            tc.verifyEqual(numerical - partial, omitted, 'AbsTol', 1e-9);
+            tolerance = centralDifferenceTolerance(residual_of, epsilon, "step", step);
+            tc.verifyEqual(numerical - partial, omitted, 'AbsTol', tolerance);
             displacement = variables - problem.reference;
             tc.verifyEqual(info.cost, 0.5 * displacement.' * problem.weights * ...
                            displacement, 'AbsTol', 1e-14);

@@ -41,9 +41,8 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             rate_dot = -0.04;
             accel = @(x) coa.orbit.pulsatingCr3bp(x, tc.mu, rate, rate_dot);
             [~, a_dp, a_dv] = coa.orbit.pulsatingCr3bp(tc.state, tc.mu, rate, rate_dot);
-            numeric = centralDifferenceJacobian(accel, tc.state, "step", 1e-6);
-
-            tc.verifyEqual([a_dp, a_dv], numeric, 'AbsTol', 1e-7, 'RelTol', 1e-7);
+            verifyCentralDifferenceJacobian(tc, [a_dp, a_dv], accel, tc.state, ...
+                                            "step", 1e-6);
         end
 
         function rejectsNonpositiveRate(tc)

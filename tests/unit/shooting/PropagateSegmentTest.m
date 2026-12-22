@@ -36,20 +36,19 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             of_epsilon = @(e) finalState(start_time, duration, state, e, parameters);
             of_duration = @(d) finalState(start_time, d, state, epsilon, parameters);
             of_start = @(t) finalState(t, duration, state, epsilon, parameters);
-            numeric_stm = centralDifferenceJacobian(of_state, state, "step", step);
-            numeric_epsilon = centralDifferenceJacobian(of_epsilon, epsilon, ...
-                                                        "step", step);
-            numeric_duration = centralDifferenceJacobian(of_duration, duration, ...
-                                                         "step", step);
-            numeric_start = centralDifferenceJacobian(of_start, start_time, ...
-                                                      "step", epoch_step);
+            noise = referenceOdeTolerance();
+            verify = @(partial, f, x, h) ...
+                verifyCentralDifferenceJacobian(tc, partial, f, x, ...
+                                                "step", h, "noise", noise);
 
             nominal = finalState(start_time, duration, state, epsilon, parameters);
             tc.verifyEqual(actual.final_state, nominal, 'AbsTol', 1e-11);
-            tc.verifyLessThan(norm(actual.stm - numeric_stm, 'fro'), 1e-7);
-            tc.verifyLessThan(norm(actual.d_depsilon - numeric_epsilon), 1e-7);
-            tc.verifyLessThan(norm(actual.d_dduration - numeric_duration), 1e-7);
-            tc.verifyLessThan(norm(actual.d_dstart - numeric_start), 1e-7);
+            verify(actual.stm, of_state, state, step);
+            verify(actual.d_depsilon, of_epsilon, epsilon, step);
+            verify(actual.d_dduration, of_duration, duration, step);
+            verify(actual.d_dstart, of_start, start_time, epoch_step);
+            numeric_start = centralDifferenceJacobian(of_start, start_time, ...
+                                                      "step", epoch_step);
             tc.verifyGreaterThan(norm(numeric_start), 1e-8);
         end
 
@@ -74,8 +73,9 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             actual = coa.shooting.propagateSegment(start_time, duration, state, ...
                                                    1, parameters);
             of_start = @(t) finalState(t, duration, state, 1, parameters);
-            numeric = centralDifferenceJacobian(of_start, start_time, "step", 1e-5);
-            tc.verifyLessThan(norm(actual.d_dstart - numeric), 1e-7);
+            verifyCentralDifferenceJacobian(tc, actual.d_dstart, of_start, ...
+                                            start_time, "step", 1e-5, ...
+                                            "noise", referenceOdeTolerance());
         end
 
         function rejectsInvalidTimeSpanAndIncompletePropagation(tc)
@@ -104,7 +104,8 @@ end
 function final = finalState(start_time, duration, state, epsilon, parameters)
     % Final state of a plain ode113 propagation of the homotopy dynamics.
     rhs = @(time, x) coa.shooting.homotopyDynamics(time, x, epsilon, parameters);
-    options = odeset('RelTol', 1e-13, 'AbsTol', 1e-13);
+    tolerance = referenceOdeTolerance();
+    options = odeset('RelTol', tolerance, 'AbsTol', tolerance);
     solution = ode113(rhs, [start_time, start_time + duration], state, options);
     final = solution.y(:, end);
 end
