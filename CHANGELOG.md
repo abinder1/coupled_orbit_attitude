@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Twelve functions that had no input validation get `arguments` blocks: nine
+  `coa.shooting.internal` helpers, `coa.sim.internal.truth.rendezvousState`,
+  `coa.figures.create` and `coa.figures.writesFiles`. A wrong size or type now
+  fails at the call with MATLAB's validation error.
 - `coa.util.stateLength()` holds the 18 elements of the three-body filter state;
   the filter tolerances, covariance unpacking, prediction history, Monte Carlo
   arrays, initial-state draw, NEES blocks and measurement Jacobians read it

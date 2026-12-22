@@ -9,6 +9,13 @@ function prediction = predictStep(previous, tangent, step, target)
     %   prediction has fields previous, old_tangent (tangent), step,
     %   predicted ([z; epsilon]) and landing (true when shortened to the
     %   target), as coa.shooting.internal.correctBordered takes them.
+    arguments
+        previous (:, 1) double
+        tangent (:, 1) double
+        step (1, 1) double
+        target (1, 1) double
+    end
+
     epsilon = previous(end);
     predicted = previous + step * tangent;
     landing = (epsilon - target) * (predicted(end) - target) <= 0 && ...

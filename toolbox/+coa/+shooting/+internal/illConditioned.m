@@ -5,6 +5,10 @@ function result = illConditioned(jacobian)
     %   result = coa.shooting.internal.illConditioned(jacobian) is true when the
     %   1-norm condition estimate (condest) is nonfinite or at least 1/eps.
     %   condest draws random vectors, so the global random stream is restored.
+    arguments
+        jacobian (:, :) double
+    end
+
     state = rng;
     cleanup = onCleanup(@() rng(state));
     condition = condest(jacobian);

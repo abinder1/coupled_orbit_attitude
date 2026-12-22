@@ -7,8 +7,15 @@ function fig = create(mode, varargin)
     %   "save", so a batch run draws offscreen and skips the cost of
     %   drawing to the display; on for "show" and "both". Callers skip
     %   "off" plots before drawing them.
+    arguments
+        mode (1, 1) string
+    end
+    arguments (Repeating)
+        varargin
+    end
+
     visible = 'on';
-    if string(mode) == "save"
+    if mode == "save"
         visible = 'off';
     end
     fig = figure(varargin{:}, 'Visible', visible);

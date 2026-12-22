@@ -15,6 +15,13 @@ function result = correctBordered(evaluate_fn, prediction, metric, settings)
     %   progress ratio omega, first contraction ratio, diagnostic string).
     %   Implements eq:hh-arclength and eq:hh-step-control
     %   (docs/derivations/ephemeris_halo_homotopy.tex).
+    arguments
+        evaluate_fn (1, 1) function_handle
+        prediction (1, 1) struct
+        metric (:, 1) double
+        settings (1, 1) struct
+    end
+
     adaptive = strcmp(settings.step_control, 'adaptive');
     result = startingResult(prediction.predicted);
     first_norm = NaN;

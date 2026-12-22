@@ -15,6 +15,13 @@ function [factor, diagnostic, reject] = adaptiveStepFactor(iterations, omega, tu
     %   a converged step is otherwise kept, as in Den Heijer & Rheinboldt.
     %   Implements eq:hh-step-control
     %   (docs/derivations/ephemeris_halo_homotopy.tex).
+    arguments
+        iterations (1, 1) double {mustBeInteger, mustBeNonnegative}
+        omega (1, 1) double
+        turn (1, 1) double
+        settings (1, 1) struct
+    end
+
     diagnostic = "";
     reject = false;
     % Zero or one iteration means the corrector barely worked: allow doubling.
