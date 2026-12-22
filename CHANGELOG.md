@@ -10,9 +10,12 @@
   new `coa.filter.tetherCurvatureCovariance` (`eq:pf-curvature-split`). After a
   long coast the tether's direction is known much worse than its length, so its
   error lies on an arc that a covariance misses, and the filter was
-  overconfident at its next update. Its RMS size grows with the square of the
-  direction sigma: 0.2 m along the tether after a 35-minute coast, 7.1 m after
-  210 minutes. `coa.sim.runFilter`'s sigma bands between updates leave it out.
+  overconfident at its next update. With one update after 210 minutes the ANEES
+  falls from 23.9 to 17.9 (95% bounds 16.8 to 19.2), and with the default six
+  updates the results stay the same. The term's RMS size grows with the square
+  of the direction sigma: 0.2 m along the tether after a 35-minute coast, 7.1 m
+  after 210 minutes. `coa.sim.runFilter`'s sigma bands between updates leave it
+  out.
 - **Breaking:** two `coa.tether` functions take named structs instead of long
   lists of scalars. Results are bit-identical.
   - `coa.tether.springDamperAccel(t, x1, x2, eta, initial_length, length_dot, stiffness, damping, accel_fn)`

@@ -1384,6 +1384,38 @@ cautious. With the CR3BP model and its own noise, a 30-run prototype gave
 ANEES up to 605 at day 6.9. The seed is the same at every start, so the rows
 are not independent.
 
+\paragraph{A single update after a long coast.}
+The same scenario from day 0 with one measurement update only, at the given
+time, shows what the curvature term
+(Section~\ref{sec:pf-tether-curvature}) and the limit of 20 iterations do.
+Each row is 100 runs. ``Before'' is the filter without the term and with at most
+5 iterations. The tether error is the RMS error of the tether vector right after
+the update.
+
+\begin{center}
+  \begin{tabular}{rrrrrrrrrr}
+    \toprule
+    Update & Seed & \multicolumn{2}{c}{ANEES} & \multicolumn{2}{c}{Largest NEES}
+    & \multicolumn{2}{c}{Not converged} & \multicolumn{2}{c}{Tether
+    error (m)} \\
+    (min) & & Before & Now & Before & Now & Before & Now & Before & Now \\
+    \midrule
+    105 & 1 & 17.89 & 17.75 & 36 & 36 & 0 & 0 & 9.10 & 9.06 \\
+    105 & 2 & 18.82 & 18.75 & 47 & 47 & 0 & 0 & 9.14 & 9.13 \\
+    175 & 1 & 20.46 & 18.00 & 85 & 37 & 2 & 0 & 9.89 & 9.33 \\
+    175 & 2 & 21.11 & 19.10 & 83 & 50 & 0 & 0 & 10.18 & 9.81 \\
+    210 & 1 & 23.92 & 17.89 & 173 & 39 & 6 & 0 & 10.81 & 9.40 \\
+    210 & 2 & 24.11 & 18.97 & 151 & 51 & 7 & 0 & 10.76 & 9.66 \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+
+The bounds are again $[16.84,19.19]$. Without the term the filter is
+overconfident at 175 and 210 minutes; with it every case is inside. With the
+default six updates the two filters agree to within $0.01$ in ANEES and
+$0.01$ m in the tether errors, at start days 0, 6.9 and 14 and both seeds,
+so the table of start times above still holds.
+
 The former \texttt{examples/tetherFilterComparison.m}, removed from
 the repository
 but kept at Git tag \texttt{pre-reorganization}, ran 100 paired
