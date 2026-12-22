@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- `pseudoArclengthDemo` puts `tests/support` on the path and uses
+  `toys.foldToy`, dropping its own copy of the fold toy: demos may use
+  `tests/support`, as `circularContinuationDemo` already did. Output is
+  unchanged.
 - The continuation test toys `foldToy` and `linearToy` moved into
   `tests/support/+toys`; tests pass them as `@toys.foldToy` and
   `@toys.linearToy`.
