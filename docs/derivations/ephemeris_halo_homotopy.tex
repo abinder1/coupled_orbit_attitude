@@ -223,7 +223,9 @@ and its normalization are
   {\sqrt{\widehat\psi_{k+1}^{\mathsf T}\widetilde S\widehat\psi_{k+1}}},
 \end{equation}
 where $\widetilde S_Z=\operatorname{diag}(S_X,0_\gamma)$; choose the
-orientation consistent with the previous tangent.
+orientation consistent with the previous tangent. The first tangent points
+toward the target $\epsilon$, unless the caller asks for increasing $\epsilon$
+to reach a target behind a fold.
 % IMPL: toolbox/+coa/+shooting/pseudoArclength.m
 % IMPL: toolbox/+coa/+shooting/+internal/landingTangent.m
 % IMPL: toolbox/+coa/+shooting/+internal/normalizeTangent.m

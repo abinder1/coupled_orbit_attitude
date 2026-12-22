@@ -9,7 +9,8 @@ function outcome = polishLanding(outcome, old_tangent, evaluator, metric, settin
     %   old_tangent. evaluator.raw is the residual and evaluator.checked its
     %   checked form (coa.shooting.internal.checkedResidual). The landing
     %   iterations are added to outcome.iterations and residual_norm becomes
-    %   the polished one. reason is set on failure.
+    %   the polished one. reason is set on failure, a point that cannot be
+    %   propagated (trialFailureReason) included.
     arguments
         outcome (1, 1) struct
         old_tangent (:, 1) double
@@ -21,9 +22,14 @@ function outcome = polishLanding(outcome, old_tangent, evaluator, metric, settin
     target = settings.target;
     tolerances = {'residual_tolerance', settings.residual_tolerance, ...
                   'step_tolerance', settings.step_tolerance};
-    [landed, landing_info] = ...
-        coa.shooting.newtonCorrect(evaluator.raw, outcome.corrected(1:end - 1), ...
-                                   target, tolerances{:});
+    try
+        [landed, landing_info] = ...
+            coa.shooting.newtonCorrect(evaluator.raw, outcome.corrected(1:end - 1), ...
+                                       target, tolerances{:});
+    catch problem
+        outcome.reason = trialFailureReason(problem);
+        return
+    end
     outcome.iterations = outcome.iterations + landing_info.iterations;
     outcome.residual_norm = landing_info.final_residual;
     if ~landing_info.converged

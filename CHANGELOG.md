@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+- `coa.shooting.pseudoArclength`:
+  - it starts toward its target. A target below the starting epsilon used to
+    walk away until the steps ran out; `'start_direction', 'increasing'` keeps
+    the old direction, to reach a target behind a fold as `pseudoArclengthDemo`
+    does.
+  - a trial step that cannot be propagated is rejected and halved instead of
+    losing every accepted point: a segment duration that is not positive (now
+    `coa:shooting:propagateSegment:InvalidTimeSpan`), an epoch outside the
+    prepared ephemeris, or a trajectory into a singularity. Any other error
+    still stops the run.
+  - `info.reason` no longer keeps an earlier rejection's reason after an
+    accepted step.
 - `coa.orbit.correctHalo` rejects a solution that is an equilibrium point or
   two, three or four revolutions of the orbit; it used to return them as
   converged.

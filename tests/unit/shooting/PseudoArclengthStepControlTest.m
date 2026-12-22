@@ -34,7 +34,8 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         function contractionAbortCountsAppliedCorrections(tc)
             % Exceeding max_contraction aborts after the two applied corrections, and
             % the log counts them.
-            options = struct('target', -1, 'initial_step', 0.2, ...
+            options = struct('target', -1, 'start_direction', 'increasing', ...
+                             'initial_step', 0.2, ...
                              'max_contraction', 1e-12, 'max_steps', 1);
             [~, attempts, info] = ...
                 pseudoArclengthWithOptions(@toys.foldToy, 0, 0, options);
@@ -48,7 +49,8 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
 
         function contractionRejectionHalvesUntilAccepted(tc)
             % Contraction rejections halve the step until one is accepted.
-            options = struct('target', -1, 'initial_step', 0.2, ...
+            options = struct('target', -1, 'start_direction', 'increasing', ...
+                             'initial_step', 0.2, ...
                              'max_contraction', 0.001, 'max_steps', 10);
             [~, attempts, ~] = pseudoArclengthWithOptions(@toys.foldToy, 0, 0, options);
             tc.assertEqual(attempts.reason(1), "contraction threshold exceeded");
@@ -61,7 +63,8 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         function adaptiveFoldRejectsAndRetries(tc)
             % Around a fold the adaptive control rejects, halves, grows and shrinks
             % steps, and reports every attempt.
-            options = struct('target', -1, 'initial_step', 0.2, ...
+            options = struct('target', -1, 'start_direction', 'increasing', ...
+                             'initial_step', 0.2, ...
                              'progress_fn', @(event) recordProgressEvent(tc, event));
             [points, attempts, info] = ...
                 pseudoArclengthWithOptions(@toys.foldToy, 0, 0, options);
@@ -83,9 +86,51 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
                            attempts.accepted);
         end
 
+        function failedTrialEvaluationsHalveTheStep(tc)
+            % A trial point too far off the curve cannot be evaluated: each error
+            % a too-large step causes rejects the step, and a smaller one passes.
+            identifiers = {'coa:shooting:propagateSegment:InvalidTimeSpan', ...
+                           'coa:util:integrateToEnd:IncompletePropagation', ...
+                           'emframe:de440:prepareScalar:PreparedOutOfCoverage'};
+            options = struct('initial_step', 0.2);
+            for identifier = identifiers
+                residual_fn = @(z, epsilon) failsOffCurve(identifier{1}, z, epsilon);
+                [points, attempts, info] = ...
+                    pseudoArclengthWithOptions(residual_fn, 0, 0, options);
+                tc.verifyTrue(info.converged, info.reason);
+                tc.verifyEqual(points(end).unknowns, 1, 'AbsTol', 1e-10);
+                tc.verifyFalse(attempts.accepted(1));
+                tc.verifyTrue(startsWith(attempts.reason(1), ...
+                                         "trial evaluation failed"));
+                tc.verifyEqual(attempts.step(2), attempts.step(1) / 2);
+            end
+        end
+
+        function otherTrialErrorsPropagate(tc)
+            % A programming error must not look like a too-large step.
+            residual_fn = @(z, epsilon) failsOffCurve('MATLAB:UndefinedFunction', ...
+                                                      z, epsilon);
+            options = struct('initial_step', 0.2);
+            tc.verifyError(@() pseudoArclengthWithOptions(residual_fn, 0, 0, ...
+                                                          options), ...
+                           'MATLAB:UndefinedFunction');
+        end
+
+        function acceptedStepClearsAnEarlierRejectionReason(tc)
+            % Out of steps right after an accepted one, the reason is the steps,
+            % not the earlier rejection.
+            options = struct('initial_step', 0.2, 'max_steps', 3);
+            parabola = @(z, epsilon) deal(z - epsilon^2, sparse(1), -2 * epsilon);
+            [~, attempts, info] = pseudoArclengthWithOptions(parabola, 0, 0, options);
+            tc.assertFalse(attempts.accepted(1));
+            tc.assertTrue(attempts.accepted(end));
+            tc.verifyEqual(info.reason, 'maximum steps reached');
+        end
+
         function adaptiveStopsAtMinimumStep(tc)
             % Repeated failures halve the step until it drops below min_step, then stop.
-            options = struct('target', -1, 'initial_step', 0.2, ...
+            options = struct('target', -1, 'start_direction', 'increasing', ...
+                             'initial_step', 0.2, ...
                              'min_step', 0.1, 'max_corrector_iterations', 1);
             [points, attempts, info] = ...
                 pseudoArclengthWithOptions(@toys.foldToy, 0, 0, options);
@@ -148,7 +193,8 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         function foldRunAttemptCountsArePinned(tc)
             % The fold run's attempt, iteration and evaluation counts in both step
             % controls, pinned so a refactor that changes the path shows up.
-            options = struct('target', -1, 'step_control', 'fixed');
+            options = struct('target', -1, 'start_direction', 'increasing', ...
+                             'step_control', 'fixed');
             [points, attempts, info] = ...
                 pseudoArclengthWithOptions(@toys.foldToy, 0, 0, options);
             tc.verifyEqual(info.reason, 'target reached');
@@ -186,4 +232,14 @@ function [residual, jacobian, partial] = multiplierOnlyToy(z, epsilon)
     residual = [z(1); z(2) - epsilon^2];
     jacobian = sparse(diag([1, 1.5]));
     partial = [0; -2 * epsilon];
+end
+
+function [residual, jacobian, partial] = failsOffCurve(identifier, z, epsilon)
+    % The curve z = epsilon^2, with an error where the point is over 0.01 off it.
+    residual = z - epsilon^2;
+    if abs(residual) > 0.01
+        error(identifier, 'Simulated failure.');
+    end
+    jacobian = sparse(1);
+    partial = -2 * epsilon;
 end

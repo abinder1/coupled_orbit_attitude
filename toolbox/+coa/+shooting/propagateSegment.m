@@ -19,7 +19,7 @@ function segment = propagateSegment(start_time, duration, state_0, epsilon, ...
     %   (docs/derivations/ephemeris_halo_homotopy.tex).
     arguments
         start_time (1, 1) double {mustBeReal, mustBeFinite}
-        duration (1, 1) double {mustBeReal, mustBeFinite, mustBePositive}
+        duration (1, 1) double {mustBeReal, mustBeFinite}
         state_0 (6, 1) double {mustBeReal, mustBeFinite}
         epsilon (1, 1) double {mustBeReal, mustBeFinite}
         parameters (1, 1) struct
@@ -76,8 +76,8 @@ function derivative = augmentedDerivative(time, augmented, epsilon, parameters)
 end
 
 function solution = integrate(rhs, start_time, duration, initial, ode_options)
-    % ode113 from start_time over duration; errors if it stops early
-    % (coa.util.integrateToEnd).
+    % ode113 from start_time over duration; errors if duration does not move
+    % the time forward, or if ode113 stops early (coa.util.integrateToEnd).
     final_time = start_time + duration;
     if ~isfinite(final_time) || final_time <= start_time
         error('coa:shooting:propagateSegment:InvalidTimeSpan', ...

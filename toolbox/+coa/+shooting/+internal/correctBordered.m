@@ -3,16 +3,12 @@
 function result = correctBordered(evaluate_fn, prediction, metric, settings)
     % CORRECTBORDERED Correct a pseudo-arclength predictor with bordered Newton steps.
     %   result = coa.shooting.internal.correctBordered(evaluate_fn, prediction,
-    %   metric, settings) solves the residual and the arclength condition from
-    %   prediction.predicted, a [z; epsilon] column; prediction also holds
-    %   previous and old_tangent (the last accepted point and its unit
-    %   tangent) and step (the arclength). evaluate_fn returns the checked
-    %   [residual, sparse d_unknowns, d_epsilon], metric is the 0/1 arclength
-    %   weight and settings holds the coa.shooting.pseudoArclength options.
-    %   result has fields corrected (the last iterate), tangent (the new unit
-    %   tangent on convergence), iterations, residual_norm (of the last
-    %   evaluated system), reason ('' on convergence) and stats (iterations,
-    %   progress ratio omega, first contraction ratio, diagnostic string).
+    %   metric, settings) solves the residual and arclength conditions from
+    %   prediction.predicted, a [z; epsilon] column (coa.shooting.internal.
+    %   predictStep). evaluate_fn returns the checked [residual, sparse
+    %   d_unknowns, d_epsilon], metric is the 0/1 arclength weight and settings
+    %   the coa.shooting.pseudoArclength options. result has corrected (last),
+    %   tangent, iterations, residual_norm, reason ('' if converged) and stats.
     %   Implements eq:hh-arclength and eq:hh-step-control
     %   (docs/derivations/ephemeris_halo_homotopy.tex).
     arguments
@@ -29,8 +25,12 @@ function result = correctBordered(evaluate_fn, prediction, metric, settings)
 
     for iteration = 0:settings.max_corrector_iterations
         result.iterations = iteration;
-        [augmented, bordered] = borderedSystem(evaluate_fn, result.corrected, ...
-                                               prediction, metric);
+        [augmented, bordered, failure] = ...
+            borderedSystem(evaluate_fn, result.corrected, prediction, metric);
+        if ~isempty(failure)
+            result.reason = failure;
+            return
+        end
         result.residual_norm = norm(augmented, Inf);
         if coa.shooting.internal.illConditioned(bordered)
             result.reason = 'singular or ill-conditioned bordered Jacobian';
@@ -83,7 +83,9 @@ end
 
 function result = startingResult(predicted)
     % STARTINGRESULT The result before the first iteration, at the predictor.
-    %   reason holds the failure that stands if the iterations run out.
+    %   reason holds the failure that stands if the iterations run out; stats
+    %   has the iterations, the progress ratio omega, the first contraction
+    %   ratio and a diagnostic string.
     result = struct('corrected', predicted, 'tangent', [], ...
                     'iterations', 0, 'residual_norm', NaN, ...
                     'reason', 'maximum corrector iterations reached', ...
@@ -119,12 +121,22 @@ function result = convergedResult(result, factor, last_corrected, prediction, ..
     result.reason = '';
 end
 
-function [augmented, bordered] = borderedSystem(evaluate_fn, corrected, ...
-                                                prediction, metric)
+function [augmented, bordered, reason] = borderedSystem(evaluate_fn, corrected, ...
+                                                        prediction, metric)
     % BORDEREDSYSTEM Residual plus arclength row, and its bordered Jacobian.
     %   H(z, epsilon) = 0 is bordered by the old tangent's arclength row
     %   t' M (y - y_prev) = step (eq:hh-arclength); corrected is [z; epsilon].
-    [residual, jacobian, partial] = evaluate_fn(corrected(1:end - 1), corrected(end));
+    %   reason is '' unless the point cannot be propagated (trialFailureReason).
+    augmented = [];
+    bordered = [];
+    reason = '';
+    try
+        [residual, jacobian, partial] = evaluate_fn(corrected(1:end - 1), ...
+                                                    corrected(end));
+    catch problem
+        reason = trialFailureReason(problem);
+        return
+    end
     border = (metric .* prediction.old_tangent).';
     arclength = border * (corrected - prediction.previous) - prediction.step;
     augmented = [residual; arclength];
