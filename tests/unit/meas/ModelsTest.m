@@ -5,18 +5,18 @@ classdef (SharedTestFixtures = {TestPathFixture}) ModelsTest < matlab.unittest.T
     % (eq:pf-measurement-chain-rule, eq:pf-relative-scaled-state,
     % eq:pf-sensor-group-jacobians)
 
-    properties (TestParameter)
-        state = {testInputs.measurementState()}
+    properties (Constant)
+        state = testInputs.measurementState()
     end
 
     methods (Test)
 
-        function allMeasurementJacobiansMatchFiniteDifferences(tc, state)
+        function allMeasurementJacobiansMatchFiniteDifferences(tc)
             % The stacked 30x18 Jacobian over all sensors must match central
             % differences of the stacked measurement; h, H and R must have their sizes.
             covariances = coa.meas.covariances(1, 1);
             model = @coa.meas.models;
-            [h, dh_dstate, noise_cov] = model(state, coa.meas.sensorNames(), ...
+            [h, dh_dstate, noise_cov] = model(tc.state, coa.meas.sensorNames(), ...
                                               covariances);
 
             tc.verifySize(h, [30, 1]);
@@ -24,13 +24,13 @@ classdef (SharedTestFixtures = {TestPathFixture}) ModelsTest < matlab.unittest.T
             tc.verifySize(noise_cov, [30, 30]);
 
             model_of_state = @(x) coa.meas.models(x);
-            numeric_jacobian = centralDifferenceJacobian(model_of_state, state);
+            numeric_jacobian = centralDifferenceJacobian(model_of_state, tc.state);
 
             tc.verifyEqual(dh_dstate, numeric_jacobian, ...
                            "AbsTol", 2e-6, "RelTol", 2e-6);
         end
 
-        function pulsatingMeasurementsMatchRotatingModelsAndJacobians(tc, state)
+        function pulsatingMeasurementsMatchRotatingModelsAndJacobians(tc)
             % For each sensor selection the adapter must give the rotating model at J*x,
             % with H = H_rot*J and the same R; H must match central differences, and
             % range rate must gain l_dot times each body's pulsating radius.
@@ -43,25 +43,26 @@ classdef (SharedTestFixtures = {TestPathFixture}) ModelsTest < matlab.unittest.T
 
             for selection = selections
                 sensors = selection{1};
-                [actual, H, R] = adapter(state, J, sensors, covariances);
-                [expected, H_rot, R_rot] = rotating_model(J * state, sensors, ...
+                [actual, H, R] = adapter(tc.state, J, sensors, covariances);
+                [expected, H_rot, R_rot] = rotating_model(J * tc.state, sensors, ...
                                                           covariances);
                 tc.verifyEqual(actual, expected, 'AbsTol', 1e-14);
                 tc.verifyEqual(H, H_rot * J, 'AbsTol', 1e-14);
                 tc.verifyEqual(R, R_rot, 'AbsTol', 0);
-                tc.verifyEqual(adapter(state, J, sensors), expected, 'AbsTol', 1e-14);
+                tc.verifyEqual(adapter(tc.state, J, sensors), expected, ...
+                               'AbsTol', 1e-14);
             end
 
             model = @(x) adapter(x, J);
-            [~, H] = adapter(state, J);
-            numeric = centralDifferenceJacobian(model, state);
+            [~, H] = adapter(tc.state, J);
+            numeric = centralDifferenceJacobian(model, tc.state);
 
             tc.verifyEqual(H, numeric, 'AbsTol', 3e-6, 'RelTol', 3e-6);
 
             J_without_rate = coa.frame.pulsatingThreeBodyJacobian(1.3, 0);
-            with_rate = adapter(state, J, "dsn_range_rate");
-            without_rate = adapter(state, J_without_rate, "dsn_range_rate");
-            radii = vecnorm(reshape(state(1:9), 3, 3))';
+            with_rate = adapter(tc.state, J, "dsn_range_rate");
+            without_rate = adapter(tc.state, J_without_rate, "dsn_range_rate");
+            radii = vecnorm(reshape(tc.state(1:9), 3, 3))';
 
             tc.verifyEqual(with_rate - without_rate, 0.08 * radii, 'AbsTol', 1e-14);
         end
@@ -89,46 +90,47 @@ classdef (SharedTestFixtures = {TestPathFixture}) ModelsTest < matlab.unittest.T
             tc.verifyEqual(covariances.gnss_position, (10 * meter)^2 * eye(3));
         end
 
-        function unknownSensorNamesAreRejected(tc, state)
+        function unknownSensorNamesAreRejected(tc)
             % An unknown name or a number given to groups, and an unknown name passed
             % through models, must raise coa:meas:groups:UnknownSensor.
             tc.verifyError(@() coa.meas.groups("laser_range"), ...
                            'coa:meas:groups:UnknownSensor');
             tc.verifyError(@() coa.meas.groups(255), ...
                            'coa:meas:groups:UnknownSensor');
-            tc.verifyError(@() coa.meas.models(state, ...
+            tc.verifyError(@() coa.meas.models(tc.state, ...
                                                ["dsn_range", "laser"]), ...
                            'coa:meas:groups:UnknownSensor');
         end
 
-        function measurementGroupsOnlyValidateRequestedCovariances(tc, state)
+        function measurementGroupsOnlyValidateRequestedCovariances(tc)
             % Values and Jacobians need no covariances; a struct holding only the GNSS
             % covariance suffices for a GNSS-only R of three eye(3) blocks; an empty
             % selection gives empty outputs with 18 Jacobian columns.
-            [h, dh_dstate] = coa.meas.models(state, "gnss_position");
+            [h, dh_dstate] = coa.meas.models(tc.state, "gnss_position");
 
             tc.verifySize(h, [9, 1]);
             tc.verifySize(dh_dstate, [9, 18]);
 
             gnss_cov = struct("gnss_position", eye(3));
             model = @coa.meas.models;
-            [h, dh_dstate, noise_cov] = model(state, "gnss_position", gnss_cov);
+            [h, dh_dstate, noise_cov] = model(tc.state, "gnss_position", gnss_cov);
 
             tc.verifySize(h, [9, 1]);
             tc.verifySize(dh_dstate, [9, 18]);
             tc.verifyEqual(noise_cov, eye(9));
 
             [h_empty, dh_empty, cov_empty] = ...
-                coa.meas.models(state, strings(1, 0));
+                coa.meas.models(tc.state, strings(1, 0));
             tc.verifyEmpty(h_empty);
             tc.verifySize(dh_empty, [0, 18]);
             tc.verifySize(cov_empty, [0, 0]);
         end
 
-        function measurementValueOnlyCallDoesNotRequireJacobian(tc, state)
+        function measurementValueOnlyCallDoesNotRequireJacobian(tc)
             % With body 1 at the origin, a value-only call must return its DSN range
             % of 0, while asking for the Jacobian there must raise
             % coa:meas:range:Singular.
+            state = tc.state;
             state(1:3) = 0;
             range_measurements = coa.meas.models(state, "dsn_range");
 
@@ -137,19 +139,19 @@ classdef (SharedTestFixtures = {TestPathFixture}) ModelsTest < matlab.unittest.T
                            'coa:meas:range:Singular');
         end
 
-        function measurementCovarianceMustBePositiveDefinite(tc, state)
+        function measurementCovarianceMustBePositiveDefinite(tc)
             % A missing covariance must raise MissingCovariance; an asymmetric and a
             % singular GNSS covariance must each raise InvalidCovariance.
             gnss = "gnss_position";
             bad_cov_1 = struct("gnss_position", [1, 1, 0; 0, 1, 0; 0, 0, 1]);
             bad_cov_2 = struct("gnss_position", diag([1, 1, 0]));
 
-            tc.verifyError(@() requestMeasurementCovariance(state, gnss, struct()), ...
-                           'coa:meas:models:MissingCovariance');
-            tc.verifyError(@() requestMeasurementCovariance(state, gnss, bad_cov_1), ...
-                           'coa:meas:models:InvalidCovariance');
-            tc.verifyError(@() requestMeasurementCovariance(state, gnss, bad_cov_2), ...
-                           'coa:meas:models:InvalidCovariance');
+            request = @(covariances) ...
+                requestMeasurementCovariance(tc.state, gnss, covariances);
+
+            tc.verifyError(@() request(struct()), 'coa:meas:models:MissingCovariance');
+            tc.verifyError(@() request(bad_cov_1), 'coa:meas:models:InvalidCovariance');
+            tc.verifyError(@() request(bad_cov_2), 'coa:meas:models:InvalidCovariance');
         end
 
         function invalidInputsAreRejected(tc)
@@ -168,7 +170,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ModelsTest < matlab.unittest.T
     methods (Test, TestTags = {'Slow'})
         % Slow: skipped by the quick command for normal commits (CLAUDE.md).
 
-        function groupMetadataMatchesAllSensorSelections(tc, state)
+        function groupMetadataMatchesAllSensorSelections(tc)
             % For every subset of the 8 sensor groups, requested in reverse order, the
             % stacked names, labels, rows, angle rows, h, H and R must match the groups
             % evaluated one at a time, in catalog order.
@@ -189,7 +191,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ModelsTest < matlab.unittest.T
             for group = 1:group_count
                 [single_h{group}, single_jacobian{group}, ...
                  single_covariance{group}] = ...
-                    coa.meas.models(state, names(group), covariances);
+                    coa.meas.models(tc.state, names(group), covariances);
             end
 
             % Each bit of subset turns one group on: every selection once.
@@ -199,7 +201,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ModelsTest < matlab.unittest.T
                 sensors = names(fliplr(active));
                 [groups, angle_rows] = coa.meas.groups(sensors);
                 [h, jacobian, covariance] = ...
-                    coa.meas.models(state, sensors, covariances);
+                    coa.meas.models(tc.state, sensors, covariances);
                 tc.verifyEqual(reshape(string({groups.name}), 1, []), names(active));
                 tc.verifyEqual(angle_rows, ...
                                (1:(6 * bitget(subset, 1) + 4 * bitget(subset, 2)))');
