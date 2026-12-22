@@ -7,15 +7,20 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
     % closed-form Riccati solutions, the exact information-form solution and
     % direct ode15s integration of the non-robust filter equations.
     properties (TestParameter)
-        % Every transient form with a stiff and a nonstiff solver.
+        % Every transient form with a stiff and a nonstiff solver, but for
+        % the Hamiltonian form with a stiff one, which runFilter refuses.
         transient = struct('covariance_ode15s', {{"covariance", @ode15s}}, ...
                            'covariance_ode45', {{"covariance", @ode45}}, ...
                            'information_ode15s', {{"information", @ode15s}}, ...
                            'information_ode45', {{"information", @ode45}}, ...
                            'square_root_ode15s', {{"square_root", @ode15s}}, ...
                            'square_root_ode45', {{"square_root", @ode45}}, ...
-                           'hamiltonian_ode15s', {{"hamiltonian", @ode15s}}, ...
                            'hamiltonian_ode45', {{"hamiltonian", @ode45}})
+
+        % Implicit solvers, bare and wrapped in an anonymous function.
+        implicit_solver = struct('ode15s', @ode15s, 'ode23s', @ode23s, ...
+                                 'ode23t', @ode23t, 'ode23tb', @ode23tb, ...
+                                 'wrapped', @(varargin) ode15s(varargin{:}))
     end
 
     methods (Test)
@@ -28,6 +33,47 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             run = @() coa.filter.kalmanBucy.runFilter([0, 1, 1], 0, 1, record, ...
                                                       dynamics, model, 1);
             tc.verifyError(run, 'coa:filter:kalmanBucy:Times');
+        end
+
+        function refusesImplicitSolverInHamiltonianTransient(tc, implicit_solver)
+            % The pairing steps over the gain-collapse pulse (eq:kb-gain-pulse).
+            record = @(~) deal(0, 0);
+            dynamics = @(~, ~) deal(0, 0, 1);
+            model = @(x) deal(x, 1, 1);
+            run = @() coa.filter.kalmanBucy.runFilter([0, 1], 0, 1, record, ...
+                                                      dynamics, model, 1, ...
+                                                      'transient_form', ...
+                                                      "hamiltonian", ...
+                                                      'transient_solver', ...
+                                                      implicit_solver);
+            tc.verifyError(run, 'coa:filter:kalmanBucy:ImplicitHamiltonian');
+        end
+
+        function implicitSolverRunsHamiltonianSteadyPhase(tc)
+            % From a prior that skips the transient, the steady phase may pair
+            % the two. Without dynamics or process noise the exact answer is
+            % P = 1 / (1 / p0 + t / r), x = P (x0 / p0 + z(t) / r); the estimate
+            % is checked too, as it is what the pairing gets wrong in a transient.
+            r = 0.05;
+            p0 = 0.2;
+            x0 = 1;
+            dynamics = @(~, ~) deal(0, 0, 0);
+            model = @(x) deal(x, 1, r);
+            path = @(t) 2 * t + 0.1 * sin(9 * t);
+            record = @(t) deal(path(t), 0);
+            times = linspace(0, 1, 11);
+            run_filter = @coa.filter.kalmanBucy.runFilter;
+            [x, P, info] = run_filter(times, x0, p0, record, dynamics, model, 10, ...
+                                      'steady_form', "hamiltonian", ...
+                                      'steady_solver', @ode15s);
+
+            % The solver's local RelTol is 1e-10; 1e-7 leaves room for the error
+            % it accumulates over the run.
+            expected_P = 1 ./ (1 / p0 + times / r);
+            tc.verifyEqual(squeeze(P)', expected_P, 'RelTol', 1e-7);
+            tc.verifyEqual(x, expected_P .* (x0 / p0 + path(times) / r), ...
+                           'AbsTol', 1e-7);
+            tc.verifyEmpty(info.transient_stats);
         end
 
         function scalarCovarianceMatchesAnalyticRiccati(tc, transient)

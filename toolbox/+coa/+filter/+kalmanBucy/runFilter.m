@@ -40,9 +40,15 @@ function [states, covariances, info] = ...
     %                        through the gain collapse with ode45 (see the
     %                        method comparison in experiments/kalman_bucy).
     %     steady_form        Default "covariance".
-    %     transient_solver   ODE solver handle, default @ode45. Avoid implicit
-    %                        solvers with "hamiltonian": they step over the
-    %                        gain-collapse spike in -K-dot z~ (eq:kb-hamiltonian).
+    %     transient_solver   ODE solver handle, default @ode45. An implicit
+    %                        solver (ode15s, ode23s, ode23t, ode23tb) with
+    %                        "hamiltonian" is an error: it steps over the
+    %                        gain-collapse pulse in -K-dot z~
+    %                        (eq:kb-gain-pulse) and returns a wrong estimate.
+    %                        The steady phase allows the pairing, which is
+    %                        accurate once the gain has collapsed; don't use it
+    %                        with a switch_rate so high that a large prior
+    %                        skips the transient.
     %     steady_solver      ODE solver handle, default @ode45.
     %     transient_options, steady_options
     %                        odeset structs, merged over the defaults: RelTol
@@ -115,6 +121,7 @@ function [states, covariances, info] = ...
     if any(diff(times) <= 0)
         error('coa:filter:kalmanBucy:Times', 'times must increase.');
     end
+    refuseImplicitHamiltonian(options.transient_form, options.transient_solver);
     n = numel(initial_state);
     if ~isequal(size(initial_covariance), [n, n])
         error('coa:filter:kalmanBucy:SizeMismatch', ...
@@ -186,6 +193,21 @@ function [states, covariances, info] = ...
         segment = segments(find(segment_ends >= times(k), 1));
         [~, states(:, k), covariances(:, :, k)] = ...
             segment.rhs(times(k), deval(segment.solution, times(k)));
+    end
+end
+
+function refuseImplicitHamiltonian(form, solver)
+    % The linear-fractional factors are smooth through the gain collapse, so an
+    % implicit solver steps over the pulse that sets the estimate
+    % (eq:kb-gain-pulse): kilometres of error behind a correct covariance.
+    implicit_solvers = ["ode15s", "ode23s", "ode23t", "ode23tb"];
+
+    % contains also catches a solver named inside an anonymous function.
+    if form == "hamiltonian" && contains(func2str(solver), implicit_solvers)
+        error('coa:filter:kalmanBucy:ImplicitHamiltonian', ...
+              ['The "hamiltonian" transient form gives a wrong estimate with ', ...
+               'the implicit solver %s (eq:kb-gain-pulse). Use ode45, or ', ...
+               'another transient form.'], func2str(solver));
     end
 end
 

@@ -234,7 +234,8 @@ decaying mode that limits explicit step sizes, is treated
 in~\cite{hairer1996}. \texttt{coa.filter.kalmanBucy.runFilter} therefore
 integrates a transient phase, in any form and with a stiff (\texttt{ode15s},
 numerical differentiation formulas) or non-stiff (\texttt{ode45},
-Dormand--Prince) MATLAB solver~\cite{shampine1997,dormand1980}, until that
+Dormand--Prince) MATLAB solver~\cite{shampine1997,dormand1980} (but not the
+linear-fractional form with a stiff one, see below), until that
 rate falls to a threshold, then continues with a non-stiff solver; the
 switching rule is a design choice of this work. Its defaults, the
 information form through the transient and the covariance form after, both

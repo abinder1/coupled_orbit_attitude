@@ -15,6 +15,11 @@
   moves by 6e-8 m, because `rendezvousState` now integrates more tightly.
 - `coa.filter.kalmanBucy.runFilter` reports times that don't increase as
   `coa:filter:kalmanBucy:Times` (was `coa:filter:kalmanBucyFilter:Times`).
+- **Breaking:** `coa.filter.kalmanBucy.runFilter` refuses the `"hamiltonian"`
+  transient form with an implicit solver
+  (`coa:filter:kalmanBucy:ImplicitHamiltonian`): its estimate was wrong by up to
+  3 km behind a correct covariance (`eq:kb-gain-pulse`). `kalmanBucyDemo`'s
+  method comparison leaves that pairing out.
 - `tetherFilterDemo`'s corner plots print the runs' correlation in each upper
   cell, with the mismatch (sample minus predicted) below it in parentheses. They
   printed only the mismatch. The color still shows the mismatch.

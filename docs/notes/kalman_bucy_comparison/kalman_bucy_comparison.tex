@@ -377,6 +377,8 @@ has neither constraint, steps over decades of the tail, and a relative
 quadrature error $\epsilon$ becomes $\epsilon e_0\ln(\lambda T)$: with
 $e_0\approx10^5$\,m, $\ln(\lambda T)\approx17$ and $\sigma$ of a few
 metres, $\epsilon=10^{-3}$ is already hundreds of $\sigma$.
+\texttt{runFilter} now refuses this pairing in the transient, so a new run of
+the comparison no longer has these rows.
 
 \section{Steady arc: 60--660\,s}
 \label{sec:steady}
@@ -640,8 +642,7 @@ measured.
 \paragraph{Recommendations.}
 \begin{enumerate}
   \item Do not pair the linear-fractional form with an implicit solver in a
-    transient. Whether the filter should warn or refuse that combination is
-    open.
+    transient; \texttt{runFilter} refuses that combination.
   \item Keep a record-sample MaxStep and breakpoints; tolerance below
     $10^{-8}$ buys nothing in steady state.
   \item Use Euler--Maruyama only with a midpoint measurement evaluation, if
