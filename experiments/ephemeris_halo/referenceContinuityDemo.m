@@ -143,8 +143,9 @@ function [constraints, arcs] = stateOnlyConstraints(variables, epsilon, ...
     % Continuity constraints and 100-sample arcs from independent propagations, without
     % the STM.
     patches = coa.shooting.unpackVariables(variables, template);
+    layout = coa.shooting.internal.variableLayout(size(patches.states, 2));
     count = size(patches.states, 2) - 1;
-    constraints = zeros(7 * count, 1);
+    constraints = zeros(layout.constraint_count, 1);
     arcs = cell(1, count);
     options = odeset('RelTol', 1e-13, 'AbsTol', 1e-13);
     for k = 1:count
@@ -154,9 +155,9 @@ function [constraints, arcs] = stateOnlyConstraints(variables, epsilon, ...
                                                   patches.states(:, k), epsilon, ...
                                                   parameters, options);
         arcs{k} = deval(solution, linspace(start_time, end_time, 100));
-        rows = 7 * (k - 1) + (1:6);
-        constraints(rows) = solution.y(:, end) - patches.states(:, k + 1);
-        constraints(7 * k) = end_time - patches.epochs(k + 1);
+        constraints(layout.state_defects(:, k)) = ...
+            solution.y(:, end) - patches.states(:, k + 1);
+        constraints(layout.epoch_defects(k)) = end_time - patches.epochs(k + 1);
     end
 end
 
@@ -222,9 +223,9 @@ function plotCorrection(patches, reference, initial, corrected, jacobian, info, 
     % Perturbed and corrected patches, the KKT sparsity pattern, and the residual
     % history.
     count = size(patches.states, 2);
-    initial_states = reshape(initial(1:6 * count) - reference(1:6 * count), 6, count);
-    corrected_states = reshape(corrected(1:6 * count) - reference(1:6 * count), ...
-                               6, count);
+    state_columns = coa.shooting.internal.variableLayout(count).states;
+    initial_states = initial(state_columns) - reference(state_columns);
+    corrected_states = corrected(state_columns) - reference(state_columns);
     fig = figure('Name', 'Multiple shooting KKT correction', 'Color', 'w');
     layout = tiledlayout(fig, 2, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
     ax = nexttile(layout);

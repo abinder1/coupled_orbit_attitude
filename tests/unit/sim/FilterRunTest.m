@@ -11,7 +11,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             % Jacobian J, and the filter RHS must give the payload the pulsating CR3BP.
             import coa.sim.makeInitialEstimate
             import coa.sim.internal.estimate.calibratedProcessNoise
-            import coa.sim.internal.estimate.filterDynamicsFunction
+            import coa.sim.internal.estimate.filterDerivative
             import coa.sim.internal.initial.initialCovariance
 
             % The pulsating covariance maps back to the rotating one through J,
@@ -30,9 +30,9 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
 
             % The payload rows of the filter RHS are the pulsating CR3BP.
             noise = calibratedProcessNoise(config);
-            rhs = filterDynamicsFunction(config, parameters, noise);
             time = config.duration / 2;
-            derivative = rhs(time, [state; covariance(:)]);
+            derivative = filterDerivative(time, [state; covariance(:)], config, ...
+                                          parameters, noise);
             frame = coa.frame.scales(time, parameters);
             force = parameters.force;
             mu = force.moon_gm / (force.earth_gm + force.moon_gm);
@@ -65,8 +65,10 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             stream = RandStream("mt19937ar", "Seed", 12);
             prior = coa.filter.packStateCovariance(J \ rotating_prior, ...
                                                    (J \ rotating_P) / J');
+            [~, angle_rows] = coa.meas.groups(config.measurement_sensors);
+            sensing = struct('covariances', covariances, 'angle_rows', angle_rows);
             update = measurementUpdate(stream, prior, J \ rotating_truth, ...
-                                       covariances, config, parameters, time);
+                                       sensing, config, parameters, time);
             reset(stream);
             fixed = fixedFrameUpdate(stream, rotating_prior, rotating_P, ...
                                      rotating_truth, covariances, config);

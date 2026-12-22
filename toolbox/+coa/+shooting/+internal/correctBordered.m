@@ -3,26 +3,27 @@
 function result = correctBordered(evaluate_fn, prediction, metric, settings)
     % CORRECTBORDERED Correct a pseudo-arclength predictor with bordered Newton steps.
     %   result = coa.shooting.internal.correctBordered(evaluate_fn, prediction,
-    %   metric, settings) solves the residual and the arclength condition
-    %   from prediction.predicted, a [z; epsilon] column. evaluate_fn
-    %   returns the checked [residual, sparse d_unknowns, d_epsilon].
-    %   prediction also holds previous and old_tangent (the last accepted
-    %   point and its unit tangent) and step (the arclength). metric is the
-    %   0/1 arclength weight and settings holds the
-    %   coa.shooting.pseudoArclength options.
+    %   metric, settings) solves the residual and the arclength condition from
+    %   prediction.predicted, a [z; epsilon] column; prediction also holds
+    %   previous and old_tangent (the last accepted point and its unit
+    %   tangent) and step (the arclength). evaluate_fn returns the checked
+    %   [residual, sparse d_unknowns, d_epsilon], metric is the 0/1 arclength
+    %   weight and settings holds the coa.shooting.pseudoArclength options.
     %   result has fields corrected (the last iterate), tangent (the new unit
     %   tangent on convergence), iterations, residual_norm (of the last
-    %   evaluated system), reason ('' on convergence) and stats: the
-    %   corrector iterations, progress ratio omega, first contraction ratio
-    %   and a diagnostic string.
+    %   evaluated system), reason ('' on convergence) and stats (iterations,
+    %   progress ratio omega, first contraction ratio, diagnostic string).
     %   Implements eq:hh-arclength and eq:hh-step-control
     %   (docs/derivations/ephemeris_halo_homotopy.tex).
+    arguments
+        evaluate_fn (1, 1) function_handle
+        prediction (1, 1) struct
+        metric (:, 1) double
+        settings (1, 1) struct
+    end
+
     adaptive = strcmp(settings.step_control, 'adaptive');
-    result = struct('corrected', prediction.predicted, 'tangent', [], ...
-                    'iterations', 0, 'residual_norm', NaN, ...
-                    'reason', 'maximum corrector iterations reached', ...
-                    'stats', struct('iterations', 0, 'omega', NaN, ...
-                                    'contraction', NaN, 'diagnostic', ""));
+    result = startingResult(prediction.predicted);
     first_norm = NaN;
     last_corrected = result.corrected;
 
@@ -78,6 +79,16 @@ function result = correctBordered(evaluate_fn, prediction, metric, settings)
             return
         end
     end
+end
+
+function result = startingResult(predicted)
+    % STARTINGRESULT The result before the first iteration, at the predictor.
+    %   reason holds the failure that stands if the iterations run out.
+    result = struct('corrected', predicted, 'tangent', [], ...
+                    'iterations', 0, 'residual_norm', NaN, ...
+                    'reason', 'maximum corrector iterations reached', ...
+                    'stats', struct('iterations', 0, 'omega', NaN, ...
+                                    'contraction', NaN, 'diagnostic', ""));
 end
 
 function result = convergedResult(result, factor, last_corrected, prediction, ...

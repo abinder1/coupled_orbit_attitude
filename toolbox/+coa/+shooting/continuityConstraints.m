@@ -28,11 +28,12 @@ function [constraints, constraint_jacobian, d_depsilon] = ...
     end
     patches = coa.shooting.unpackVariables(variables, problem.template);
     count = size(patches.states, 2);
-    constraints = zeros(7 * (count - 1), 1);
+    layout = coa.shooting.internal.variableLayout(count);
+    constraints = zeros(layout.constraint_count, 1);
     if nargout > 1
-        constraint_jacobian = spalloc(7 * (count - 1), 8 * count - 2, ...
-                                      66 * (count - 1));
-        d_depsilon = zeros(7 * (count - 1), 1);
+        constraint_jacobian = spalloc(layout.constraint_count, ...
+                                      layout.variable_count, 66 * (count - 1));
+        d_depsilon = zeros(layout.constraint_count, 1);
     end
 
     propagate = @coa.shooting.propagateSegment;
@@ -42,14 +43,14 @@ function [constraints, constraint_jacobian, d_depsilon] = ...
                             patches.states(:, k), epsilon, problem.parameters, ...
                             segment_options{:});
 
-        % Column blocks follow the packed layout: states, durations, then the
-        % free epochs t_2..t_n (the first epoch is fixed and has no column).
-        state_rows = 7 * (k - 1) + (1:6);
-        epoch_row = 7 * k;
-        current_columns = 6 * (k - 1) + (1:6);
-        next_columns = 6 * k + (1:6);
-        duration_column = 6 * count + k;
-        next_epoch_column = coa.shooting.internal.epochColumn(count, k + 1);
+        % Rows and columns of this segment in the packed layout; the first
+        % epoch is fixed and has no column.
+        state_rows = layout.state_defects(:, k);
+        epoch_row = layout.epoch_defects(k);
+        current_columns = layout.states(:, k);
+        next_columns = layout.states(:, k + 1);
+        duration_column = layout.durations(k);
+        next_epoch_column = layout.epochs(k + 1);
 
         constraints(state_rows) = segment.final_state - patches.states(:, k + 1);
         constraints(epoch_row) = patches.epochs(k) + patches.durations(k) - ...
@@ -63,7 +64,7 @@ function [constraints, constraint_jacobian, d_depsilon] = ...
             % The first segment starts at the fixed epoch, so it has no start
             % epoch partial.
             if k > 1
-                epoch_column = coa.shooting.internal.epochColumn(count, k);
+                epoch_column = layout.epochs(k);
                 constraint_jacobian(state_rows, epoch_column) = segment.d_dstart;
                 constraint_jacobian(epoch_row, epoch_column) = 1;
             end

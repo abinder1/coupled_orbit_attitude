@@ -5,5 +5,9 @@ function writes = writesFiles(mode)
     %   writes = coa.figures.writesFiles(mode) is true for "save" and "both"
     %   (see coa.figures.checkModes) and false otherwise, for each mode of a
     %   string array.
-    writes = ismember(string(mode), ["save", "both"]);
+    arguments
+        mode string
+    end
+
+    writes = ismember(mode, ["save", "both"]);
 end

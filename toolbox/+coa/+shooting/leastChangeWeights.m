@@ -17,8 +17,9 @@ function weights = leastChangeWeights(count)
     % state change of the same size.
     epoch_weight = 1e-3;
 
-    diagonal = [ones(6 * count, 1); zeros(count - 1, 1); ...
-                epoch_weight * ones(count - 1, 1)];
-    variable_count = numel(diagonal);
-    weights = spdiags(diagonal, 0, variable_count, variable_count);
+    layout = coa.shooting.internal.variableLayout(count);
+    diagonal = zeros(layout.variable_count, 1);
+    diagonal(layout.states) = 1;
+    diagonal(layout.epochs(2:end)) = epoch_weight;
+    weights = spdiags(diagonal, 0, layout.variable_count, layout.variable_count);
 end

@@ -8,6 +8,12 @@ function [residual, jacobian, partial] = checkedResidual(residual_fn, unknowns, 
     %   and the n-by-1 d_epsilon partial are real and finite, with n =
     %   numel(unknowns). The jacobian is returned sparse. Error messages name
     %   coa.shooting.pseudoArclength, the function whose input this checks.
+    arguments
+        residual_fn (1, 1) function_handle
+        unknowns (:, 1) double
+        epsilon (1, 1) double
+    end
+
     [residual, jacobian, partial] = residual_fn(unknowns, epsilon);
 
     caller = 'pseudoArclength';

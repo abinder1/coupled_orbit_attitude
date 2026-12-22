@@ -72,17 +72,17 @@ end
 function [h, dh_dstate, noise_cov] = stackGroups(groups, state, meas_covs, ...
                                                  compute_jacobian)
     % STACKGROUPS Stack the selected groups' measurements, Jacobian and noise.
-    %   groups comes from coa.meas.groups; meas_covs is empty when noise is
+    %   groups comes from coa.meas.groups; their observations come from the
+    %   sensor table (private/sensorTable). meas_covs is empty when noise is
     %   not requested, and dh_dstate rows are zero unless compute_jacobian.
     catalog = sensorTable();
     h = zeros(0, 1);
-    dh_dstate = zeros(0, 18);
+    dh_dstate = zeros(0, coa.util.stateLength());
     noise_cov = zeros(0, 0);
 
     % Stack each group's observations and grow the block-diagonal noise.
     for group = groups
-        group_size = 0;
-        for observation = catalog.(group.name)
+        for observation = catalog([catalog.name] == group.name).observations
             [observation_h, observation_dh] = ...
                 evaluate(observation, state, compute_jacobian);
             h = [h; observation_h]; %#ok<AGROW>
@@ -90,90 +90,19 @@ function [h, dh_dstate, noise_cov] = stackGroups(groups, state, meas_covs, ...
             noise_cov = blkdiag(noise_cov, ...
                                 requireCovariance(meas_covs, observation.covariance, ...
                                                   numel(observation_h)));
-            group_size = group_size + numel(observation_h);
-        end
-
-        % Guards against a table edit that is not mirrored in coa.meas.groups.
-        if group_size ~= numel(group.rows)
-            error('coa:meas:models:GroupSizeMismatch', ...
-                  'Measurement group %s does not match its metadata.', group.name);
         end
     end
 end
 
-%% Sensor table
-% Each group is a list of observations. An observation applies one primitive
-% of this package (angles, range, rangeRate, angularSize or pnt) to linear
-% selections of the state, input_k = S_k * state, so its Jacobian is
-% sum_k dz/dinput_k * S_k; it names the meas_covs field of its noise. To add
-% a group, add its observations to sensorTable, append its name to
-% coa.meas.sensorNames, and add its metadata to coa.meas.groups in the same
-% order. Sensor numbers in the comments are the rows of tab:sensor_list in
-% docs/derivations/ekf_equations.tex, which lists the groups in this order.
-
-function catalog = sensorTable()
-    % Observations of each group, in coa.meas.sensorNames order.
-    P = @positionSelector;
-    V = @velocitySelector;
-    angles = @coa.meas.angles;
-    slant_range = @coa.meas.range;
-    range_rate = @coa.meas.rangeRate;
-
-    catalog = struct();
-    % Ground optical angles of r1, r2, r3 (eq:measurement-angles, sensors 1-3).
-    catalog.ground_angles = [observation(angles, 'ground_angles', P(1)), ...
-                             observation(angles, 'ground_angles', P(2)), ...
-                             observation(angles, 'ground_angles', P(3))];
-    % Onboard camera angles of the catch mechanism seen from the payload,
-    % r2 - r3, and star-tracker angles of the tether, r2 - r1 (sensors 4-5).
-    catalog.onboard_angles = ...
-        [observation(angles, 'camera_angles', P(2) - P(3)), ...
-         observation(angles, 'star_tracker_angles', P(2) - P(1))];
-    % Angle between the lines of sight from the payload to the tether ends,
-    % r1 - r3 and r2 - r3 (eq:measurement-angular-size, sensor 6).
-    catalog.camera_angular_size = observation(@coa.meas.angularSize, ...
-                                              'camera_angular_size', ...
-                                              P(1) - P(3), P(2) - P(3));
-    % DSN range and range rate of each body (eq:measurement-range,
-    % eq:measurement-range-rate, sensors 7-12).
-    catalog.dsn_range = [observation(slant_range, 'dsn_range', P(1)), ...
-                         observation(slant_range, 'dsn_range', P(2)), ...
-                         observation(slant_range, 'dsn_range', P(3))];
-    catalog.dsn_range_rate = [observation(range_rate, 'dsn_range_rate', P(1), V(1)), ...
-                              observation(range_rate, 'dsn_range_rate', P(2), V(2)), ...
-                              observation(range_rate, 'dsn_range_rate', P(3), V(3))];
-    % RF crosslink range and Doppler, payload to catch mechanism (r2 - r3)
-    % and catch mechanism to tether end (r2 - r1) (sensors 13-16).
-    catalog.crosslink_range = ...
-        [observation(slant_range, 'crosslink_range', P(2) - P(3)), ...
-         observation(slant_range, 'crosslink_range', P(2) - P(1))];
-    catalog.crosslink_range_rate = ...
-        [observation(range_rate, 'crosslink_range_rate', P(2) - P(3), V(2) - V(3)), ...
-         observation(range_rate, 'crosslink_range_rate', P(2) - P(1), V(2) - V(1))];
-    % Lunar PN&T/GNSS position fix of each body (eq:measurement-pnt,
-    % sensors 17-19).
-    catalog.gnss_position = [observation(@coa.meas.pnt, 'gnss_position', P(1)), ...
-                             observation(@coa.meas.pnt, 'gnss_position', P(2)), ...
-                             observation(@coa.meas.pnt, 'gnss_position', P(3))];
-end
-
-function entry = observation(primitive, covariance, varargin)
-    % One primitive applied to the selected inputs, with its noise field.
-    % primitive is a handle such as @coa.meas.range; covariance names the
-    % meas_covs field; varargin holds one selector matrix per input.
-    entry = struct('primitive', primitive, 'covariance', covariance, ...
-                   'selectors', {varargin});
-end
-
 function [h, dh_dstate] = evaluate(entry, state, compute_jacobian)
     % Evaluate one observation and, if requested, its chain-rule Jacobian.
-    % entry comes from observation; returns the measurement and its rows of
-    % dh/dstate (zeros when compute_jacobian is false).
+    % entry is one observation of the sensor table; returns the measurement
+    % and its rows of dh/dstate (zeros when compute_jacobian is false).
     inputs = cellfun(@(selector) selector * state, entry.selectors, ...
                      'UniformOutput', false);
     if ~compute_jacobian
         h = entry.primitive(inputs{:});
-        dh_dstate = zeros(numel(h), 18);
+        dh_dstate = zeros(numel(h), numel(state));
         return
     end
 
@@ -184,24 +113,6 @@ function [h, dh_dstate] = evaluate(entry, state, compute_jacobian)
     for k = 2:numel(partials)
         dh_dstate = dh_dstate + partials{k} * entry.selectors{k};
     end
-end
-
-%% State selectors
-% A primitive's input is a linear function of the state, input = S * state,
-% so the measurement Jacobian follows from the chain rule, dh/dstate =
-% dh/dinput * S. Differences of bodies are differences of selectors, for
-% example positionSelector(2) - positionSelector(3) for r2 - r3.
-
-function selector = positionSelector(body)
-    % 3x18 matrix picking the position of body 1, 2, or 3.
-    identity = eye(18);
-    selector = identity(coa.util.positionRows(body), :);
-end
-
-function selector = velocitySelector(body)
-    % 3x18 matrix picking the velocity of body 1, 2, or 3.
-    identity = eye(18);
-    selector = identity(coa.util.velocityRows(body), :);
 end
 
 %% Noise helpers

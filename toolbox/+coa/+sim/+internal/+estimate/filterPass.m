@@ -25,22 +25,24 @@ function pass = filterPass(stream, scenario, initial_state, initial_covariance, 
         parameters (1, 1) struct
     end
     import coa.filter.packStateCovariance
+    import coa.sim.internal.estimate.filterDerivative
     import coa.sim.internal.estimate.measurementUpdate
-    import coa.sim.internal.estimate.propagateFilter
     import coa.sim.internal.report.reportingUpdate
 
-    filter_rhs = ...
-        coa.sim.internal.estimate.filterDynamicsFunction(config, parameters, ...
-                                                         config.process_noise);
+    % The filter's CR3BP state and covariance rates, with the configured noise.
+    filter_rhs = @(time, packed) filterDerivative(time, packed, config, parameters, ...
+                                                  config.process_noise);
     % Covariance entries are about the squares of state errors, hence the
-    % much smaller absolute tolerance for the 324 packed covariance elements.
-    abs_tolerance = [1e-10 * ones(18, 1); 1e-24 * ones(324, 1)];
+    % much smaller absolute tolerance for the packed covariance elements.
+    state_length = coa.util.stateLength();
+    abs_tolerance = [1e-10 * ones(state_length, 1); 1e-24 * ones(state_length^2, 1)];
     filter_options = odeset('RelTol', 1e-9, 'AbsTol', abs_tolerance);
 
-    % Sensor noise in the configuration's length and speed units.
-    measurement_covariances = ...
-        coa.meas.covariances(config.length_scale, ...
-                             config.length_scale / config.time_scale);
+    % Sensor noise in the configuration's length and speed units, and the
+    % angular rows the update wraps: both fixed over the run.
+    sensing.covariances = coa.meas.covariances(config.length_scale, ...
+                                               config.length_scale / config.time_scale);
+    [~, sensing.angle_rows] = coa.meas.groups(config.measurement_sensors);
 
     times = config.measurement_times;
     pass.segments = cell(1, numel(times) + 1);
@@ -48,15 +50,14 @@ function pass = filterPass(stream, scenario, initial_state, initial_covariance, 
     previous_time = 0;
     for k = 1:numel(times)
         time = times(k);
-        solution = propagateFilter(filter_rhs, [previous_time, time], ...
-                                   packed_state, filter_options);
+        solution = coa.util.integrateToEnd(filter_rhs, [previous_time, time], ...
+                                           packed_state, filter_options);
 
         % Simulate the measurement from truth, update, and restart from the
         % posterior.
         truth_state = deval(scenario.truth_solution, time);
         update = measurementUpdate(stream, solution.y(:, end), truth_state, ...
-                                   measurement_covariances, config, parameters, ...
-                                   time);
+                                   sensing, config, parameters, time);
         pass.segments{k} = solution;
         pass.updates(k, 1) = update;
         pass.reported(k, 1) = reportingUpdate(update, time, parameters);
@@ -67,8 +68,9 @@ function pass = filterPass(stream, scenario, initial_state, initial_covariance, 
 
     % Coast from the last update to the end of the scenario.
     if previous_time < config.duration
-        solution = propagateFilter(filter_rhs, [previous_time, config.duration], ...
-                                   packed_state, filter_options);
+        solution = coa.util.integrateToEnd(filter_rhs, ...
+                                           [previous_time, config.duration], ...
+                                           packed_state, filter_options);
         pass.segments{end} = solution;
         packed_state = solution.y(:, end);
     end

@@ -2,6 +2,51 @@
 
 ## [Unreleased]
 
+- Twelve functions that had no input validation get `arguments` blocks: nine
+  `coa.shooting.internal` helpers, `coa.sim.internal.truth.rendezvousState`,
+  `coa.figures.create` and `coa.figures.writesFiles`. A wrong size or type now
+  fails at the call with MATLAB's validation error.
+- `coa.util.stateLength()` holds the 18 elements of the three-body filter state;
+  the filter tolerances, covariance unpacking, prediction history, Monte Carlo
+  arrays, initial-state draw, NEES blocks and measurement Jacobians read it
+  instead of typing 18, 324 or 342. Values are unchanged.
+- `coa.shooting.internal.variableLayout(count)` holds where every patch state,
+  duration and free epoch sits in the packed shooting variables, and every
+  segment's defect rows in the continuity constraints. It replaces
+  `coa.shooting.internal.epochColumn` and the index arithmetic copied in
+  `continuityConstraints`, `leastChangeWeights`, `unpackVariables`,
+  `continueHomotopy`, `referenceContinuityDemo` and the tests' reference helper
+  `continuityRowCount`. Results are unchanged.
+- One sensor table (`toolbox/+coa/+meas/private/sensorTable.m`) holds each
+  sensor group's name, label and observations, with each observation's row count
+  and whether its rows are angles. `coa.meas.sensorNames`, `coa.meas.groups` and
+  `coa.meas.models` all read it, so a new group is added in one place; the
+  `coa:meas:models:GroupSizeMismatch` guard, which caught a table edit not
+  mirrored in `groups`, is gone. The table is built once per session, which
+  makes `coa.meas.models` slightly faster. Results are unchanged.
+- The filter finds the angular measurement rows once per run instead of at every
+  update: `coa.sim.internal.estimate.measurementUpdate` takes a `sensing` struct
+  (`covariances`, `angle_rows`) in place of the covariances alone. Results are
+  unchanged.
+- The simulated observation of eq:pf-simulated-measurement (truth measurement
+  plus noise drawn from the run's stream) has its own internal helper and test,
+  `coa.sim.internal.estimate.simulateObservation`. Results are unchanged.
+- The internal `filterDynamicsFunction`, a one-line closure over
+  `filterDerivative`, is folded into `coa.sim.internal.estimate.filterPass`.
+- `coa.util.integrateToEnd` runs ode113 and errors with
+  `coa:util:integrateToEnd:IncompletePropagation` when the solver stops before
+  the end of its span. The filter, truth, single-body, quasi-halo and
+  homotopy-segment propagations all use it, so each raises that one id (was
+  `coa:sim:internal:propagateFilter:IncompletePropagation`,
+  `coa:sim:internal:propagateTruth:IncompleteTruthPropagation`,
+  `coa:sim:internal:propagateSingleBody:IncompletePropagation`,
+  `coa:sim:quasiHaloReference:IncompletePropagation` and
+  `coa:shooting:propagateSegment:IncompletePropagation`). The internal
+  `propagateFilter`, which only repeated it, is deleted.
+- The ephemeris-halo experiments call `coa.util.integrateToEnd`, which replaces
+  `ephemerisHaloSupport.integrateToEnd`; an early stop there now raises
+  `coa:util:integrateToEnd:IncompletePropagation` (was
+  `ephemerisHaloSupport:integrateToEnd:IncompletePropagation`).
 - `coa.filter.processNoise` places its noise shapes with
   `coa.util.velocityRows`, and `tetherHaloDemo` and the spring-damper demo's
   `runCases` split and join their 12-element tether states with

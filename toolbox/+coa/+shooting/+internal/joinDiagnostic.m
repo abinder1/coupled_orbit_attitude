@@ -6,6 +6,11 @@ function combined = joinDiagnostic(first, second)
     %   first + "; " + second, or the nonempty one of the two (second when
     %   both are empty). The corrector and step judge record their notes in
     %   outcome.stats.diagnostic this way.
+    arguments
+        first (1, 1) string
+        second (1, 1) string
+    end
+
     if strlength(first) == 0
         combined = second;
     elseif strlength(second) == 0

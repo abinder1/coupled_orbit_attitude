@@ -2,8 +2,8 @@
 
 classdef (SharedTestFixtures = {TestPathFixture}) ...
         StateRowsTest < matlab.unittest.TestCase
-    % Tests for coa.util.positionRows, velocityRows, bodyRows, splitState and
-    % joinState.
+    % Tests for coa.util.positionRows, velocityRows, bodyRows, splitState,
+    % joinState and stateLength.
     methods (Test)
 
         function returnsAllRowsWithoutBody(tc)
@@ -22,10 +22,12 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         end
 
         function bodiesPartitionTheState(tc)
-            % The three bodies' rows, sorted, must be exactly 1:18: no gaps or overlaps.
+            % The three bodies' rows, sorted, must be exactly 1:18: no gaps or overlaps,
+            % and stateLength must count all 18.
             rows = [coa.util.bodyRows(1), coa.util.bodyRows(2), coa.util.bodyRows(3)];
 
             tc.verifyEqual(sort(rows), 1:18);
+            tc.verifyEqual(coa.util.stateLength(), 18);
         end
 
         function rejectsUnknownBody(tc)

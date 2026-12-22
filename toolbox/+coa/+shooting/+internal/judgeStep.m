@@ -13,6 +13,14 @@ function outcome = judgeStep(outcome, old_tangent, corrector_iterations, ...
     %   iterations. Diagnostics join outcome.stats.diagnostic.
     %   Implements eq:hh-step-control
     %   (docs/derivations/ephemeris_halo_homotopy.tex).
+    arguments
+        outcome (1, 1) struct
+        old_tangent (:, 1) double
+        corrector_iterations (1, 1) double {mustBeInteger, mustBeNonnegative}
+        metric (:, 1) double
+        settings (1, 1) struct
+    end
+
     outcome.accepted = isempty(outcome.reason);
     outcome.turn = NaN;
     outcome.factor = NaN;

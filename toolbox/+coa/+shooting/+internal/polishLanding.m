@@ -10,6 +10,14 @@ function outcome = polishLanding(outcome, old_tangent, evaluator, metric, settin
     %   checked form (coa.shooting.internal.checkedResidual). The landing
     %   iterations are added to outcome.iterations and residual_norm becomes
     %   the polished one. reason is set on failure.
+    arguments
+        outcome (1, 1) struct
+        old_tangent (:, 1) double
+        evaluator (1, 1) struct
+        metric (:, 1) double
+        settings (1, 1) struct
+    end
+
     target = settings.target;
     tolerances = {'residual_tolerance', settings.residual_tolerance, ...
                   'step_tolerance', settings.step_tolerance};

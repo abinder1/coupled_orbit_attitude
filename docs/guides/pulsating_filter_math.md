@@ -181,9 +181,9 @@ the derivation.
 
 ### 10.3 Measurement covariance and units
 
-| Label                         | Implementation                                                                                                   |
-| ----------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `eq:pf-simulated-measurement` | [`coa.sim.internal.estimate.measurementUpdate`](../../toolbox/+coa/+sim/+internal/+estimate/measurementUpdate.m) |
+| Label                         | Implementation                                                                                                       |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `eq:pf-simulated-measurement` | [`coa.sim.internal.estimate.simulateObservation`](../../toolbox/+coa/+sim/+internal/+estimate/simulateObservation.m) |
 
 ## 11. Discrete iterated EKF update
 

@@ -8,6 +8,12 @@ function state = rendezvousState(tether_state, duration, ...
     % absolute solver times. That gives a payload initial state that meets
     % body 2 exactly at duration.
     % Returns the 18x1 pulsating state with the payload as body 3.
+    arguments
+        tether_state (12, 1) double
+        duration (1, 1) double
+        tether_rhs (1, 1) function_handle
+        payload_rhs (1, 1) function_handle
+    end
 
     % Body 3 is a placeholder here; it does not affect the tether dynamics.
     % Body 2 doubles as a placeholder payload until the rendezvous time.
