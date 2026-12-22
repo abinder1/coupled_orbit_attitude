@@ -7,7 +7,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) FiguresTest < matlab.unittest.
 
         function closeFiguresAfterEachTest(tc)
             % Close every figure a test opens.
-            tc.addTeardown(@closeNewFigures, findall(groot, 'Type', 'figure'));
+            watchFigures(tc);
         end
 
     end

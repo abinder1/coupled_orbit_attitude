@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Plot tests track their figures with `existing = watchFigures(tc)`, which
+  registers the teardown that closes new figures, and `newFigures(existing)`;
+  they replace `closeNewFigures` and the bookkeeping pasted into seven tests.
+  `PlotPredictionHistoryTest`'s "off" test now closes any figure it opens.
 - `CorrectHaloTest`, `DiscretizeReferenceTest` and `EphemerisHaloSupportTest`
   integrate their plain-CR3BP reference with the shared
   `tests/support/cr3bpReferenceSolution` (one 1e-13 tolerance, with its reason),

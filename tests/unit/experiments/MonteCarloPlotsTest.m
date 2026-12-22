@@ -17,11 +17,10 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             config.time_scale = 4;
             options.body_names = ["A", "B", "C"];
             options.plot_modes.rmse = "show";
-            existing = findall(groot, 'Type', 'figure');
-            tc.addTeardown(@closeNewFigures, existing);
+            existing = watchFigures(tc);
 
             tetherFilterDemoSupport.plots.plotRmse(monte_carlo, config, options);
-            fig = setdiff(findall(groot, 'Type', 'figure'), existing);
+            fig = newFigures(existing);
 
             tc.assertNumElements(fig, 1);
             axes_list = findall(fig, 'Type', 'axes');
@@ -85,11 +84,10 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             options.plot_modes.relative_corner = "show";
             relative = relativeStateDistribution(endpoint, config);
             expected_sigma = sqrt(diag(relative.covariance)) / 1000;
-            existing = findall(groot, 'Type', 'figure');
-            tc.addTeardown(@closeNewFigures, existing);
+            existing = watchFigures(tc);
 
             plotRelativeCorner(monte_carlo, config, options);
-            figures = setdiff(findall(groot, 'Type', 'figure'), existing);
+            figures = newFigures(existing);
 
             tc.assertNumElements(figures, 2);
 
