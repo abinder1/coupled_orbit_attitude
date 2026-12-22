@@ -11,13 +11,13 @@ function state = makeInitialState(config, parameters)
     end
     import coa.sim.internal.initial.initialTetherState
     import coa.sim.internal.truth.rendezvousState
-    import coa.sim.internal.truth.singleBodyFunction
     import coa.sim.internal.truth.truthDynamicsFunction
 
     rotating = initialTetherState(config, parameters);
     tether = coa.sim.internal.initial.pulsatingTetherState(rotating, parameters);
     tether_rhs = truthDynamicsFunction(config, parameters);
-    payload_rhs = singleBodyFunction(parameters);
+    payload_rhs = @(time, payload) ...
+        emframe.dynamics.pulsatingRotating(time, payload, parameters);
     state = rendezvousState(tether, config.duration, tether_rhs, ...
                             payload_rhs);
 end

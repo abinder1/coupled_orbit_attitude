@@ -9,8 +9,8 @@ function derivative = ...
     % packed is [state; P(:)] and frame uses fixed-scaled solver units.
     % eta, frame, reference and accel_fn are as in coa.tether.threeBodyRhs.
     % derivative is [state_dot; P_dot(:)], the 342x1 rate of packed.
-    % process_noise PSDs are in fixed-scaled units per solver time, including
-    % common_acceleration_psd for equal acceleration of the tether endpoints.
+    % process_noise PSDs are in fixed-scaled units per solver time, with the
+    % fields coa.filter.processNoise requires.
     %   Implements eq:pf-covariance-propagation, eq:pf-covariance-propagation-physical
     %   (docs/derivations/pulsating_filter.tex).
     arguments
@@ -26,10 +26,6 @@ function derivative = ...
     % An ODE right-hand side: (time, packed) plus the model it is bound to.
     %| pragma Justify(metric, "parameters", "ODE right-hand side");
 
-    % Unlike coa.filter.processNoise, the common PSD is required here.
-    validateattributes(process_noise.common_acceleration_psd, {'double'}, ...
-                       {'scalar', 'real', 'finite', 'nonnegative'}, ...
-                       mfilename, 'common_acceleration_psd');
     [state, P] = coa.filter.unpackStateCovariance(packed);
     rhs = @coa.tether.threeBodyRhs;
     [state_dot, F] = rhs(time, state, eta, frame, reference, accel_fn);

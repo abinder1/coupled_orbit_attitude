@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+- `coa.filter.processNoise` places its noise shapes with
+  `coa.util.velocityRows`, and `tetherHaloDemo` and the spring-damper demo's
+  `runCases` split and join their 12-element tether states with
+  `coa.util.splitState` and `joinState`, instead of hand-written index ranges.
+  Results are unchanged.
+- **Breaking:** `coa.filter.processNoise` requires `common_acceleration_psd`
+  like the other three PSDs (set it to 0 to turn the common channel off); it was
+  optional there but required by `coa.filter.propagate`, which no longer checks
+  it twice. A negative value now raises
+  `MATLAB:processNoise:expectedNonnegative` from `coa.filter.propagate` too.
+  Results are unchanged.
+- The payload's backward rendezvous leg calls
+  `emframe.dynamics.pulsatingRotating` directly; the internal
+  `singleBodyDerivative` and `singleBodyFunction`, which only repeated it, are
+  deleted. Results are unchanged.
 - `buildtool` stops at its setup step with "The emframe submodule is missing ...
   Run: git submodule update --init --recursive" in a clone made without
   `--recurse-submodules`, instead of failing later in the tests with no word of
