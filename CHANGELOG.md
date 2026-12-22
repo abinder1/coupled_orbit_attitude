@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- `coa.filter.computeNees` errors on a covariance block that is not positive
+  definite. A filter without process noise could give values such as -219.
 - **Breaking:** `coa.sim.ScenarioConfig` rejects a `tether_direction` that is
   not a unit vector (`[1; 1; 0]` started a 200 km tether at 283 km), measurement
   times at or before 0 or past the end of the scenario, and a `duration_s` no

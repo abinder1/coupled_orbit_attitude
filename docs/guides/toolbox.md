@@ -256,7 +256,8 @@ estimation error squared for each trial, update, and caller-defined state block.
 Errors have shape `[run, update, state]`; covariances have shape
 `[state, state, update, run]` and use each trial's own covariance. Each block is
 a struct with a `rows` vector of state indices. Selected covariance blocks must
-be nonsingular.
+be positive definite; one that is not, as when a filter runs without process
+noise, is an error.
 
 `coa.filter.meanChiSquareBounds(run_count, dof, confidence)` returns two-sided
 acceptance bounds for the mean of independent chi-square statistics, such as
