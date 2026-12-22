@@ -3,9 +3,10 @@
 function result = homotopySegmentDemo(config_path)
     % HOMOTOPYSEGMENTDEMO Visualize a real-DE440 segment and its partials.
     %   result = homotopySegmentDemo() loads the tether-filter DE440 config,
-    %   propagates 1.4 days at epsilon = 0, 0.5 and 1, and compares the
-    %   epsilon = 1 segment sensitivities with independent state-only central
-    %   differences. Pass a DE440 JSON config path to override the default.
+    %   propagates one segment, segment_days long, at epsilon = 0, 0.5 and 1,
+    %   and compares the epsilon = 1 segment sensitivities with independent
+    %   state-only central differences. Pass a DE440 JSON config path to
+    %   override the default.
     %   Requires the local DE440 files described in docs/guides/ephemeris_setup.md.
     %   Clears its local workspace except config_path and the command window,
     %   and closes open figures.
@@ -23,16 +24,17 @@ function result = homotopySegmentDemo(config_path)
             fullfile(root, 'external', 'ephem_integrator', 'toolbox'));
 
     % The margin covers the independent shifted-epoch validation integrations.
+    segment_days = 1.4;
     base = coa.sim.ScenarioConfig();
     day_s = coa.util.secondsPerDay();
     margin = 0.1 * day_s;
     origin = base.ephemeris_start_et - margin;
-    window_seconds = 1.4 * day_s + 2 * margin;
+    window_seconds = segment_days * day_s + 2 * margin;
     config = coa.sim.ScenarioConfig('ephemeris_start_et', origin, ...
                                     'duration_s', window_seconds);
     parameters = coa.sim.loadEphemeris(config, string(config_path));
     start_time = margin / config.time_scale;
-    duration = 1.4 * day_s / config.time_scale;
+    duration = segment_days * day_s / config.time_scale;
     frame = coa.frame.scales(start_time, parameters);
     [state_0, ~] = coa.orbit.correctHalo(config.halo_state, config.halo_period, ...
                                          frame.mu);
@@ -61,11 +63,11 @@ function result = homotopySegmentDemo(config_path)
                 segment.d_dduration, segment.d_dstart];
     errors = vecnorm(computed - numerical, 2, 1);
 
-    fprintf('DE440 1.4-day epsilon = 1 segment: %.3f s\n', elapsed);
+    fprintf('DE440 %g-day epsilon = 1 segment: %.3f s\n', segment_days, elapsed);
     fprintf('Partial errors (2-norm): STM max %.3e, epsilon %.3e, ', ...
             max(errors(1:6)), errors(7));
     fprintf('duration %.3e, start epoch %.3e\n', errors(8), errors(9));
-    plotComparison(trajectories, epsilons, computed, numerical, errors);
+    plotComparison(trajectories, epsilons, computed, numerical, errors, segment_days);
 
     result = struct('segment', segment, 'state_0', state_0, ...
                     'start_time', start_time, 'duration', duration, ...
@@ -123,9 +125,11 @@ function solution = integrateState(start_time, duration, state, epsilon, ...
                                               state, epsilon, parameters, options);
 end
 
-function plotComparison(trajectories, epsilons, computed, numerical, errors)
+function plotComparison(trajectories, epsilons, computed, numerical, errors, ...
+                        segment_days)
     % Trajectories at three epsilons, the computed and numerical partials, and their
-    % column errors. trajectories(:, :, k) is the propagation at epsilons(k).
+    % column errors. trajectories(:, :, k) is the propagation at epsilons(k), over
+    % a segment segment_days long.
     labels = {'x0', 'y0', 'z0', 'vx0', 'vy0', 'vz0', 'epsilon', 'duration', 'epoch'};
     state_labels = {'x', 'y', 'z', 'vx', 'vy', 'vz'};
     colors = [0, 0.447, 0.698; 0, 0.619, 0.451; 0.835, 0.369, 0];
@@ -144,7 +148,7 @@ function plotComparison(trajectories, epsilons, computed, numerical, errors)
     xlabel(ax, 'x');
     ylabel(ax, 'y');
     zlabel(ax, 'z');
-    title(ax, '1.4-day pulsating-frame segment');
+    title(ax, sprintf('%g-day pulsating-frame segment', segment_days));
     legend(ax, 'Location', 'best');
 
     scale = max(abs([computed(:); numerical(:)]));

@@ -4,10 +4,11 @@ function fig = plotEndpointMotion(tether, span_days)
     % PLOTENDPOINTMOTION Endpoint paths of one tether, with a zoom.
     %   fig = tetherDynamicsSupport.halo.plotEndpointMotion(tether,
     %   span_days) draws both endpoints of one case in the rotating x-y
-    %   plane over the first span_days. At full scale the 200 km tether is
-    %   far smaller than the path, so the left panel shows the whole arc
-    %   and the right panel zooms in on the highlighted window, where the
-    %   spin of the two masses about their center of mass becomes visible.
+    %   plane over the first span_days. At full scale the tether
+    %   (coa.sim.ScenarioConfig's tether_length_km) is far smaller than the
+    %   path, so the left panel shows the whole arc and the right panel zooms
+    %   in on the highlighted window, where the spin of the two masses about
+    %   their center of mass becomes visible.
     zoom_hours = 2;            % Width of the zoomed time window
 
     % Path colors shared by both panels: vermilion for the counterweight (cw)
