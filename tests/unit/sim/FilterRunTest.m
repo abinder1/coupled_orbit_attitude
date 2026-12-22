@@ -17,7 +17,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             % Jacobian J, and the filter RHS must give the payload the pulsating CR3BP.
             import coa.sim.makeInitialEstimate
             import coa.sim.internal.estimate.calibratedProcessNoise
-            import coa.sim.internal.estimate.filterDerivative
+            import coa.sim.internal.estimate.filterRhs
             import coa.sim.internal.initial.initialCovariance
 
             % The pulsating covariance maps back to the rotating one through J,
@@ -44,8 +44,8 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             % The payload rows of the filter RHS are the pulsating CR3BP.
             noise = calibratedProcessNoise(config);
             time = config.duration / 2;
-            derivative = filterDerivative(time, [state; covariance(:)], config, ...
-                                          parameters, noise);
+            derivative = filterRhs(time, [state; covariance(:)], config, ...
+                                   parameters, noise);
             frame = coa.frame.scales(time, parameters);
             force = parameters.force;
             mu = force.moon_gm / (force.earth_gm + force.moon_gm);

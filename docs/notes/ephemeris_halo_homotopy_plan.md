@@ -236,8 +236,8 @@ unless stated. Each function's help ends with
 ```
 
 - `frame = coa.frame.scales(time, parameters)` supplies n̄, n̄_τ and μ, exactly
-  as in `coa.sim.internal.estimate.filterDerivative`. f_C = \[v;
-  pulsatingCr3bp(state, mu, frame.rate, frame.rate_dot)\], and f_P =
+  as in `coa.sim.internal.estimate.filterRhs`. f_C = \[v; pulsatingCr3bp(state,
+  mu, frame.rate, frame.rate_dot)\], and f_P =
   `emframe.dynamics.pulsatingRotating(time, state, parameters)`.
 - `jacobian` (6×6) is computed when `nargout > 1`; `d_depsilon` = f_P − f_C is
   returned when `nargout > 2`.
@@ -245,7 +245,7 @@ unless stated. Each function's help ends with
   1\. Validate `epsilon` as real and finite only.
 - Implements `eq:hh-dynamics`, `eq:hh-jacobian`.
 - **Test** `tests/unit/shooting/HomotopyRhsTest.m`:
-  - ε = 0 equals `filterDerivative`'s free-body model and ε = 1 equals
+  - ε = 0 equals `filterRhs`'s free-body model and ε = 1 equals
     `pulsatingRotating`.
   - `d_depsilon` = f_P − f_C, and the Jacobian matches central differences.
   - On the circular fixture f_C = f_P.

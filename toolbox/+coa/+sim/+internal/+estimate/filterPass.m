@@ -25,13 +25,13 @@ function pass = filterPass(stream, scenario, initial_state, initial_covariance, 
         parameters (1, 1) struct
     end
     import coa.filter.packStateCovariance
-    import coa.sim.internal.estimate.filterDerivative
+    import coa.sim.internal.estimate.filterRhs
     import coa.sim.internal.estimate.measurementUpdate
     import coa.sim.internal.report.reportingUpdate
 
     % The filter's CR3BP state and covariance rates, with the configured noise.
-    filter_rhs = @(time, packed) filterDerivative(time, packed, config, parameters, ...
-                                                  config.process_noise);
+    filter_rhs = @(time, packed) filterRhs(time, packed, config, parameters, ...
+                                           config.process_noise);
     % Covariance entries are about the squares of state errors, hence the
     % much smaller absolute tolerance for the packed covariance elements.
     state_length = coa.util.stateLength();

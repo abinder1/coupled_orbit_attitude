@@ -157,11 +157,11 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             % tether rows, give the payload the single-body RHS, and raise the ephemeris
             % out-of-coverage error past the prepared window.
             import coa.sim.internal.initial.makeInitialState
-            import coa.sim.internal.truth.truthDynamicsFunction
+            import coa.sim.internal.truth.truthRhsFunction
 
             [parameters, config] = testInputs.syntheticScenarioInputs();
             initial = makeInitialState(config, parameters);
-            rhs = truthDynamicsFunction(config, parameters);
+            rhs = truthRhsFunction(config, parameters);
             first = rhs(0, initial);
             later = rhs(config.duration, initial);
             changed = initial;

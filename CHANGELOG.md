@@ -13,6 +13,9 @@
     checks raise `MATLAB:pulsatingTetherAccel:` ids (was `MATLAB:correction:`)
   - `coa.meas.pulsatingMeasurementModels` -> `coa.meas.pulsatingModels`
   - `coa.shooting.homotopyDynamics` -> `coa.shooting.homotopyRhs`
+  - internal `coa.sim.internal` helpers: `filterDerivative` -> `filterRhs`,
+    `truthDerivative` -> `truthRhs`, `truthDynamicsFunction` ->
+    `truthRhsFunction`
 - Tests that gave both `RelTol` and `AbsTol` (which passes when either holds)
   use `RelTol` alone for nonzero values, and covariance, gain and Jacobian-block
   checks scale `AbsTol` by the matrix's norm: `FilterRunTest`'s 1e-14 on
