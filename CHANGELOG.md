@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- `CorrectHaloTest`, `DiscretizeReferenceTest` and `EphemerisHaloSupportTest`
+  integrate their plain-CR3BP reference with the shared
+  `tests/support/cr3bpReferenceSolution` (one 1e-13 tolerance, with its reason),
+  which replaces `tests/reference/cr3bpDerivative` and the three pasted `ode113`
+  setups.
 - The two `tetheredThreeBodyEkfPropagation` reference tests call it directly
   with a model struct from `testInputs.tetheredEkfInputs().model`; the
   `tests/support/tetheredEkf` wrapper, which took five positional inputs and an

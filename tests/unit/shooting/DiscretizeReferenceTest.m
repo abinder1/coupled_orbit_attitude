@@ -22,9 +22,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             tc.verifyEqual(patches.durations, diff(patches.epochs));
             tc.verifyEqual(patches.kepler_times(end), period, 'AbsTol', 1e-10);
 
-            rhs = @(~, state) cr3bpDerivative(state, mu);
-            ode_options = odeset('RelTol', 1e-13, 'AbsTol', 1e-13);
-            solution = ode113(rhs, [0, max(patches.kepler_times)], halo, ode_options);
+            solution = cr3bpReferenceSolution(halo, mu, max(patches.kepler_times));
             expected = deval(solution, patches.kepler_times);
             tc.verifyLessThan(max(abs(patches.states - expected), [], 'all'), 1e-10);
             variables = coa.shooting.packVariables(patches);

@@ -22,9 +22,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             tc.verifyEqual(info.residual_history(end), info.final_residual);
             tc.verifyLessThan(abs(period - period_guess), 1e-6);
 
-            solver_options = odeset('AbsTol', 1e-13, 'RelTol', 1e-13);
-            solution = ode113(@(~, state) cr3bpDerivative(state, mu), ...
-                              [0, period], state_0, solver_options);
+            solution = cr3bpReferenceSolution(state_0, mu, period);
             return_error = norm(solution.y(:, end) - state_0, Inf);
             tc.verifyLessThan(return_error, 1e-10);
         end
