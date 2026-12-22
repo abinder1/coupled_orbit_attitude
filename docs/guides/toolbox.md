@@ -252,9 +252,10 @@ name-value option `angle_rows` lists the angular measurement rows to wrap to
 Besides the posterior state and covariance, an `info` struct returns the
 innovation, innovation covariance, gain, post-fit residual and its covariance,
 the number of iterations, and `converged`, false when an iterated update used
-all its iterations without settling, and for the ordinary one-pass EKF, which
-does not test it. `runMonteCarlo` keeps that flag for every run and update, and
-the demo prints how many iterated updates did not converge. See
+all its iterations without settling (at most `config.ekf_iterations`, 20 by
+default, in the `coa.sim` runs), and for the ordinary one-pass EKF, which does
+not test it. `runMonteCarlo` keeps that flag for every run and update, and the
+demo prints how many iterated updates did not converge. See
 `help coa.filter.ekfUpdate` for the full contract, and
 `docs/derivations/ekf_health_diagnostics.tex` for the mathematical background.
 

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- `coa.sim.ScenarioConfig`'s default `ekf_iterations` is 20 (was 5). After a
+  coast of about three hours or more some updates needed more than 5 iterations.
+  Updates still stop as soon as they converge.
 - **Filter results change:** the predicted covariance is widened for the
   tether's curvature before every update and at the end of the scenario, by the
   new `coa.filter.tetherCurvatureCovariance` (`eq:pf-curvature-split`). After a

@@ -1282,7 +1282,10 @@ The returned pre-fit innovation and its covariance are from the \textbf{first}
 iteration; the returned gain and residual covariance use the final
 linearization. The latter is reported as
 $R_i-H_iP^+H_i^{\mathsf T}$. These quantities remain available for the
-innovation and residual plots. The demo uses at most five iterations.
+innovation and residual plots. The demo allows
+at most 20 iterations. An update stops as soon as it converges, so the limit
+costs nothing when the prior is good. After a long coast the prior is far off
+and five iterations are not always enough.
 
 \subsection{Reporting, error covariance, and
 consistency}\label{sec:pf-reporting-error-covariance}
