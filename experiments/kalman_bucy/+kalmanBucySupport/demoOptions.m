@@ -39,6 +39,10 @@ function options = demoOptions()
     options.mu = 0.012150585609624;
     options.noise_sigma_m = [10, 10, 10];
     options.noise_tau_s = 10;
+
+    % Frozen on purpose: the values the report was computed with. The first two
+    % also stand in coa.sim.internal.estimate.calibratedProcessNoise; don't
+    % follow recalibrations made there.
     options.process_noise_psd = struct('tension_psd', 5.05351136458e-7, ...
                                        'transverse_psd', 4.23983572528e-10, ...
                                        'body_3_acceleration_psd', 2.9859779473e-6, ...
