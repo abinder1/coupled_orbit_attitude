@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- The Kalman-Bucy experiments draw their figures in `coa.figures.style`, so they
+  are light even where MATLAB uses its dark theme.
+- `kalmanBucyGpsCases` survives a crash: its Monte Carlo is saved after every
+  run (`checkpoint_file` in `kalmanBucySupport.runMonteCarlo`), and running the
+  script again continues after the last finished run. It also writes
+  `sigma_history.png`, each case's position 1-sigma over time.
 - The Kalman-Bucy experiments set their own process-noise PSDs
   (`process_noise_psd` in `kalmanBucySupport.demoOptions`), the values their
   report was computed with. `coa.sim.ScenarioConfig`'s defaults have since been

@@ -1,9 +1,10 @@
 % Copyright (c) 2026 Andrew Binder
 
-function monte_carlo = runMonteCarlo(scenarios, options, labels)
+function monte_carlo = runMonteCarlo(scenarios, options, labels, checkpoint_file)
     % RUNMONTECARLO Independent filter runs for the consistency check.
     %   monte_carlo = kalmanBucySupport.runMonteCarlo(scenario, options)
     %   monte_carlo = kalmanBucySupport.runMonteCarlo(scenarios, options, labels)
+    %   monte_carlo = kalmanBucySupport.runMonteCarlo(___, checkpoint_file)
     %   repeats options.monte_carlo_runs times, from the current rng state:
     %   draw an initial estimate from N(truth_state, P0), a truth realization
     %   and a measurement record (kalmanBucySupport.simulateTruth), then run
@@ -14,6 +15,13 @@ function monte_carlo = runMonteCarlo(scenarios, options, labels)
     %   and the same truth and noise draws, rescaled to that scenario's R
     %   (kalmanBucySupport.withNoise): common random numbers across cases.
     %   labels (1xK string) name the cases in the log.
+    %   With a checkpoint_file (.mat path), the results so far and the rng state
+    %   are saved there after every run. A call that finds the file continues
+    %   after its last finished run and returns what an uninterrupted call
+    %   would (wall times aside). It must start from the same scenarios,
+    %   options.monte_carlo_runs and rng state, or it errors. A change to the
+    %   filter's code is not noticed: delete the file after one. The caller
+    %   deletes the file once the results are safe.
     %   monte_carlo (1xK struct array) holds, per scenario,
     %     time_s        1xN grid times [s].
     %     nees          runs x N full-state NEES (18 dof).
@@ -28,6 +36,7 @@ function monte_carlo = runMonteCarlo(scenarios, options, labels)
         scenarios (1, :) struct
         options (1, 1) struct
         labels (1, :) string = "run"
+        checkpoint_file (1, 1) string = ""
     end
     %| pragma Justify(metric, "function_length", "one loop and its log");
 
@@ -47,9 +56,18 @@ function monte_carlo = runMonteCarlo(scenarios, options, labels)
     empty.failures = strings(0, 1);
     monte_carlo = repmat(empty, 1, cases);
     filter_options = odeset('MaxStep', scenarios(1).record_step);
-    loop_timer = tic;
     say = @kalmanBucySupport.reports.progressLog;
-    for run = 1:runs
+
+    % Continue after the last run the checkpoint holds, if there is one.
+    finished = 0;
+    setup = checkpointSetup(scenarios, runs);
+    if isfile(checkpoint_file)
+        [monte_carlo, finished] = resumeCheckpoint(checkpoint_file, setup);
+        say('  Resuming after run %d/%d from %s', finished, runs, checkpoint_file);
+    end
+
+    loop_timer = tic;
+    for run = finished + 1:runs
         say('  Monte Carlo run %d/%d: start', run, runs);
         estimate = scenarios(1).truth_state + ...
                    scenarios(1).initial_factor * randn(18, 1);
@@ -107,7 +125,41 @@ function monte_carlo = runMonteCarlo(scenarios, options, labels)
                  'running ANEES (all runs, last time) %.1f'], ...
                 analysis.nees(end), mean(analysis.nees, 'omitnan'), running(end));
         end
+        if checkpoint_file ~= ""
+            saveCheckpoint(checkpoint_file, setup, monte_carlo, run);
+        end
         say('  Monte Carlo run %d/%d done; about %.0f min left', run, runs, ...
-            toc(loop_timer) / run * (runs - run) / 60);
+            toc(loop_timer) / (run - finished) * (runs - run) / 60);
     end
+end
+
+function setup = checkpointSetup(scenarios, runs)
+    % What fixes the results of a Monte Carlo: a checkpoint resumes only on the
+    % same setup. The handles are left out: they never compare equal once
+    % loaded, and the scenario's numbers already describe them.
+    handles = {'dynamics', 'measurement_model', 'noise_factor'};
+    setup = struct('scenarios', rmfield(scenarios, handles), 'runs', runs, ...
+                   'rng_state', rng());
+end
+
+function [monte_carlo, finished] = resumeCheckpoint(file, setup)
+    % Load the finished runs and put the rng where the last of them left it.
+    checkpoint = load(file);
+    if ~isequaln(checkpoint.setup, setup)
+        error('kalmanBucySupport:runMonteCarlo:CheckpointMismatch', ...
+              ['%s was saved with other scenarios, run count or rng state. ', ...
+               'Move or delete it to start over.'], file);
+    end
+    monte_carlo = checkpoint.monte_carlo;
+    finished = checkpoint.finished;
+    rng(checkpoint.rng_state);
+end
+
+function saveCheckpoint(file, setup, monte_carlo, finished)
+    % Write beside the old checkpoint, then swap: a crash while saving leaves
+    % the old one whole.
+    rng_state = rng();
+    partial_file = file + ".partial";
+    save(partial_file, 'setup', 'monte_carlo', 'finished', 'rng_state', '-mat');
+    movefile(partial_file, file, 'f');
 end
