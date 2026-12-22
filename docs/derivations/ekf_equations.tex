@@ -272,6 +272,11 @@ is
   \label{eq:sd-radial-accel}
 \end{equation}
 % IMPL: toolbox/+coa/+tether/springDamperAccel.m
+In \texttt{coa.tether.springDamperAccel}, the \texttt{reference} struct
+holds $L_{\mathrm{ref}}(t)$, $\dot L_{\mathrm{ref}}$, $k$, $c$ and
+$\ddot L_{\mathrm{ref}}$, which the code adds to
+$\ddot L_{\mathrm{des}}$; \texttt{coa.tether.linearReference} evaluates it
+at $t$, with $\ddot L_{\mathrm{ref}}=0$ as here.
 The geometric contribution from transverse relative velocity is
 \begin{equation}
   a_{\mathrm{c}} =

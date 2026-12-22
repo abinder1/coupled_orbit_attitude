@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+- **Breaking:** two `coa.tether` functions take named structs instead of long
+  lists of scalars. Results are bit-identical.
+  - `coa.tether.springDamperAccel(t, x1, x2, eta, initial_length, length_dot, stiffness, damping, accel_fn)`
+    -> `coa.tether.springDamperAccel(t, x1, x2, eta, reference, accel_fn)`, with
+    the struct `coa.tether.linearReference` returns at the same `t`. A nonzero
+    `reference.acceleration` now counts. The struct fields must be doubles.
+  - `coa.tether.initialState(com_state, length_nd, eta, spin_rate_nd, length_dot, direction)`
+    -> `coa.tether.initialState(com_state, eta, tether)`, with fields `length`,
+    `length_rate`, `spin_rate` and `direction`, all doubles. A `direction` that
+    is not a 3x1 unit vector is now an error, as in `coa.sim.ScenarioConfig`.
 - Labels that say what is shown: `reportFilterRun` prints the normalized
   innovation squared per measurement row instead of a norm over radians, ranges
   and range rates; the post-fit residual figure counts the points whose
@@ -40,11 +50,12 @@
 - `coa.filter.computeNees` errors on a covariance block that is not positive
   definite. A filter without process noise could give values such as -219.
 - **Breaking:** `coa.sim.ScenarioConfig` rejects a `tether_direction` that is
-  not a unit vector (`[1; 1; 0]` started a 200 km tether at 283 km), measurement
-  times at or before 0 or past the end of the scenario, and a `duration_s` no
-  longer than the default schedule's final margin. A negative `spin_rate` gives
-  positive damping. `coa.frame.embInertialStates` rejects a different number of
-  times and states instead of returning zero columns.
+  not a unit vector (`[1; 1; 0]` started a 200 km tether at 283 km; error id
+  `coa:validate:mustBeUnitVector:NotUnit`), measurement times at or before 0 or
+  past the end of the scenario, and a `duration_s` no longer than the default
+  schedule's final margin. A negative `spin_rate` gives positive damping.
+  `coa.frame.embInertialStates` rejects a different number of times and states
+  instead of returning zero columns.
 - The residual and defect panels of `haloCorrectionDemo`,
   `referenceContinuityDemo` and the continuation frames have the logarithmic
   y-axes they were meant to have: `hold on` before `semilogy` kept them linear.

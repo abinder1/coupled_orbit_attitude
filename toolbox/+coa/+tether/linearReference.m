@@ -5,7 +5,8 @@ function reference = linearReference(time, initial_length, length_rate, ...
     % LINEARREFERENCE Spring-damper reference whose length grows linearly.
     %   reference = coa.tether.linearReference(time, initial_length, ...
     %       length_rate, stiffness, damping) returns the reference struct
-    %   coa.tether.pulsatingTetherAccel reads at a scalar time: length =
+    %   coa.tether.pulsatingTetherAccel and coa.tether.springDamperAccel read
+    %   at a scalar time: length =
     %   initial_length + length_rate * time, rate = length_rate,
     %   acceleration = 0, and the gains stiffness (1/time^2) and damping
     %   (1/time). Lengths, rates and gains share the caller's length and

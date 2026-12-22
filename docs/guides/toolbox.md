@@ -182,12 +182,12 @@ fixed-time state map and transforms their Jacobians.
 
 ## Tether initial state
 
-`coa.tether.initialState(com_state, length_nd, eta, spin_rate_nd, length_dot, direction)`
-constructs the rotating-frame state `[p1; p2; v1; v2]` from a center-of-mass
-state. The direction is a unit vector from the center of mass toward body 1 and
-is used without normalization. The spin is inertial about +z; the nondimensional
-frame rotates about +z at rate 1. See the function help for the input
-conventions.
+`coa.tether.initialState(com_state, eta, tether)` constructs the rotating-frame
+state `[p1; p2; v1; v2]` from a center-of-mass state and a struct `tether` with
+the nondimensional fields `length`, `length_rate`, `spin_rate` and `direction`.
+The direction is a unit vector from the center of mass toward body 1; any other
+length is an error. The spin is inertial about +z; the nondimensional frame
+rotates about +z at rate 1. See the function help for the input conventions.
 
 `coa.tether.alignedAxes(relative_position, relative_velocity)` constructs a
 right-handed tether-aligned orientation using relative vectors in the same

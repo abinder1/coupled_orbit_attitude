@@ -36,7 +36,7 @@ classdef ScenarioConfig
         tether_length_rate (1, 1) double {mustBeFinite} = 0
         % Initial unit direction from body 2 toward body 1 (from the center
         % of mass toward body 1), rotating axes [-].
-        tether_direction (3, 1) double {mustBeUnitVector} = [1; 0; 0]
+        tether_direction (3, 1) double {coa.validate.mustBeUnitVector} = [1; 0; 0]
         % Tether center-of-mass state at scenario time 0, CR3BP rotating
         % [nondimensional].
         halo_state (6, 1) double {mustBeFinite} = ...
@@ -182,17 +182,6 @@ classdef ScenarioConfig
             config.custom_process_noise = value;
         end
 
-    end
-end
-
-function mustBeUnitVector(value)
-    % Unit 2-norm to rounding: a direction is used as given, so any other
-    % length would scale the initial tether.
-    ROUNDING = 1e-12;  % far above a normalized vector's few eps
-    if ~(abs(norm(value) - 1) <= ROUNDING)
-        error('coa:sim:ScenarioConfig:TetherDirection', ...
-              'tether_direction must be a unit vector; its norm is %.15g.', ...
-              norm(value));
     end
 end
 

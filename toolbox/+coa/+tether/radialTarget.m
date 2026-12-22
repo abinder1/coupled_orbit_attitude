@@ -57,28 +57,19 @@ end
 
 function mustBeRadialFrame(frame)
     % The Earth-Moon separation is positive; its rate may have either sign.
-    mustBeFiniteScalar(frame.separation);
+    coa.validate.mustBeFiniteScalar(frame.separation);
     mustBePositive(frame.separation);
-    mustBeFiniteScalar(frame.separation_rate);
+    coa.validate.mustBeFiniteScalar(frame.separation_rate);
 end
 
 function mustBeRadialReference(reference)
     % The reference length is positive and the gains are nonnegative.
-    mustBeFiniteScalar(reference.length);
+    coa.validate.mustBeFiniteScalar(reference.length);
     mustBePositive(reference.length);
-    mustBeFiniteScalar(reference.rate);
-    mustBeFiniteScalar(reference.acceleration);
-    mustBeFiniteScalar(reference.stiffness);
+    coa.validate.mustBeFiniteScalar(reference.rate);
+    coa.validate.mustBeFiniteScalar(reference.acceleration);
+    coa.validate.mustBeFiniteScalar(reference.stiffness);
     mustBeNonnegative(reference.stiffness);
-    mustBeFiniteScalar(reference.damping);
+    coa.validate.mustBeFiniteScalar(reference.damping);
     mustBeNonnegative(reference.damping);
-end
-
-function mustBeFiniteScalar(value)
-    % A real, finite double scalar; integer types would round the law silently.
-    mustBeA(value, 'double');
-    mustBeScalarOrEmpty(value);
-    mustBeNonempty(value);
-    mustBeReal(value);
-    mustBeFinite(value);
 end
