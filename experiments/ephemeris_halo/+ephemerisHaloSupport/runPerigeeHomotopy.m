@@ -12,7 +12,7 @@ function runPerigeeHomotopy(options)
     % Load DE440 and correct the CR3BP halo at the DE440 Earth-Moon mass ratio.
     started = tic;
     fprintf('Loading DE440 data...\n');
-    data = emframe.de440.load(string(options.config_path));
+    data = emframe.de440.readConfigured(string(options.config_path));
     force = emframe.makeForceModel(emframe.de440.constants(data));
     mu = coa.orbit.massRatioFromGm(force);
     [halo, period, halo_info] = coa.orbit.correctHalo(options.halo_state, ...
