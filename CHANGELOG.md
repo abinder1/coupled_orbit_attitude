@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- `TetheredThreeBodyEkfPropagationStateTest` checks that covariance propagation
+  fails without `common_acceleration_psd` too, as it does for the other three
+  PSDs.
 - Plot tests track their figures with `existing = watchFigures(tc)`, which
   registers the teardown that closes new figures, and `newFigures(existing)`;
   they replace `closeNewFigures` and the bookkeeping pasted into seven tests.

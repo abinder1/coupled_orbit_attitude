@@ -27,13 +27,15 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
 
         function covarianceModeRequiresEveryPsdField(tc)
             % Propagating covariance needs every process-noise PSD, so removing any one
-            % of the tension, transverse or body-3 fields must raise an error.
+            % of the tension, transverse, body-3 or common fields must raise an error.
             inputs = testInputs.tetheredEkfInputs();
             x = inputs.state;
             P = inputs.covariance;
             model = inputs.model;
 
-            for field = ["tension_psd", "transverse_psd", "body_3_acceleration_psd"]
+            fields = ["tension_psd", "transverse_psd", "body_3_acceleration_psd", ...
+                      "common_acceleration_psd"];
+            for field = fields
                 model.process_noise = rmfield(inputs.noise, field);
                 propagate = @() tetheredThreeBodyEkfPropagation(0, [x; P(:)], model);
                 tc.verifyError(propagate, 'MATLAB:nonExistentField');
