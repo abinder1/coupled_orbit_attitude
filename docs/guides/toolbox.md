@@ -304,15 +304,13 @@ repository root:
 matlab -batch "run(fullfile('experiments', 'tether_filter', 'tetherFilterDemo.m'))"
 ```
 
-For a standalone comparison of free-body ephemeris and CR3BP accelerations along
-the same ephemeris truth trajectory, run
+For a standalone comparison of the ephemeris and the filter model's free-body
+accelerations along the same ephemeris truth trajectory, run
 `experiments/tether_filter/tetherAccelerationComparison.m`. It propagates the
 demo's pulsating truth and maps it to fixed-scale rotating coordinates before
 comparing. The truth propagation retains tether coupling, but the comparison
 excludes tether forces. It uses the shared scenario configuration and DE440
-setup, without running the filter or Monte Carlo trials. CR3BP is evaluated
-using the DE440 Earth--Moon mass ratio, instantaneous Earth--Moon separation,
-and Kepler rate `sqrt((GM_Earth + GM_Moon) / separation^3)`. The inverse
-transformation includes separation and Kepler-rate derivatives. Differences are
-rotating-coordinate accelerations, including frame-motion terms, rather than
-gravity alone.
+setup, without running the filter or Monte Carlo trials. The filter's model is
+`coa.orbit.pulsatingEarthMoon`, so the difference is what the filter leaves out,
+chiefly the Sun's tide. Differences are rotating-coordinate accelerations,
+including frame-motion terms, rather than gravity alone.

@@ -22,7 +22,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
                 [x(4:6); ...
                  coa.orbit.pulsatingEarthMoon(x, coa.frame.scales(t, parameters))];
             inertial_rhs = @(t, x) ...
-                [x(4:6); newtonianGravity(x(1:3), moon(t), parameters.force)];
+                [x(4:6); earthMoonGravity(x(1:3), moon(t), parameters.force)];
             to_inertial = @emframe.orbit.pulsatingToEmbInertial;
 
             tolerance = referenceOdeTolerance();
@@ -106,14 +106,4 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         end
 
     end
-end
-
-function acceleration = newtonianGravity(position, relative, force)
-    % Acceleration at an EMB-centered inertial position from the Earth and Moon,
-    % placed on either side of the EMB by the Moon query relative = [r, v, ...].
-    total_gm = force.earth_gm + force.moon_gm;
-    to_earth = -force.moon_gm / total_gm * relative(:, 1) - position;
-    to_moon = force.earth_gm / total_gm * relative(:, 1) - position;
-    acceleration = force.earth_gm * to_earth / norm(to_earth)^3 + ...
-                   force.moon_gm * to_moon / norm(to_moon)^3;
 end

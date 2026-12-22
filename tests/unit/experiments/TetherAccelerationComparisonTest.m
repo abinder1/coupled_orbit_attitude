@@ -16,6 +16,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
 
             printed = evalc('runScript(script)');
 
+            tc.verifySubstring(printed, 'ephemeris - filter model');
             tc.verifySubstring(printed, 'Body 2 minus body 1');
             fig = newFigures(existing);
             tc.assertNumElements(fig, 1);

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- `tetherAccelerationComparison` compares the ephemeris with the filter's
+  Earth-Moon model. In `tetherFilterSupport.compareAccelerations`' result,
+  `cr3bp_free` is now `model_free` and `kepler_rate` is gone.
 - New `tetherFilterSupport.calibrateProcessNoise` and the script
   `experiments/tether_filter/tetherNoiseCalibration.m`: the process-noise
   calibration, which existed only as four numbers. With the former model it
