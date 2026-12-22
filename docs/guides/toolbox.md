@@ -302,7 +302,9 @@ figure per body, with absolute componentwise position and velocity errors and
 shaded regions below the positive 3-sigma bounds on logarithmic y-axes. Exact
 zero values cannot appear on a logarithmic axis. The range plot marks
 measurement times, the RMSE plot uses logarithmic y-axes, and relative-state
-corner plots show velocity uncertainty in m/s.
+corner plots show velocity uncertainty in m/s. The
+[corner-plot note](../notes/corner_plot_correlations.md) explains the
+correlations the corner plots show and why the runs disagree with some of them.
 
 The scenario is the default `coa.sim.ScenarioConfig`. Monte Carlo, analysis, and
 plot settings are in
