@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- `coa.figures.finish` errors on an unknown plot mode, and on empty
+  `plot_formats` in a mode that writes files; both used to write nothing.
 - `coa.filter.computeNees` errors on a covariance block that is not positive
   definite. A filter without process noise could give values such as -219.
 - **Breaking:** `coa.sim.ScenarioConfig` rejects a `tether_direction` that is
