@@ -59,11 +59,8 @@ function states = quasiHaloReference(halo, times, config, parameters)
             end
             [~, farthest] = max(abs(times(side) - anchor_time));
             target = times(side(farthest));
-            solution = ode113(rhs, [anchor_time, target], anchor, ode_options);
-            if solution.x(end) ~= target
-                error('coa:sim:quasiHaloReference:IncompletePropagation', ...
-                      'Quasi-halo propagation stopped before the requested time.');
-            end
+            solution = coa.util.integrateToEnd(rhs, [anchor_time, target], anchor, ...
+                                               ode_options);
             states(:, side) = deval(solution, times(side));
         end
     end

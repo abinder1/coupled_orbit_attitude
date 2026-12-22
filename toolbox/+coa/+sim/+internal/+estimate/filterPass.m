@@ -26,7 +26,6 @@ function pass = filterPass(stream, scenario, initial_state, initial_covariance, 
     end
     import coa.filter.packStateCovariance
     import coa.sim.internal.estimate.measurementUpdate
-    import coa.sim.internal.estimate.propagateFilter
     import coa.sim.internal.report.reportingUpdate
 
     filter_rhs = ...
@@ -48,8 +47,8 @@ function pass = filterPass(stream, scenario, initial_state, initial_covariance, 
     previous_time = 0;
     for k = 1:numel(times)
         time = times(k);
-        solution = propagateFilter(filter_rhs, [previous_time, time], ...
-                                   packed_state, filter_options);
+        solution = coa.util.integrateToEnd(filter_rhs, [previous_time, time], ...
+                                           packed_state, filter_options);
 
         % Simulate the measurement from truth, update, and restart from the
         % posterior.
@@ -67,8 +66,9 @@ function pass = filterPass(stream, scenario, initial_state, initial_covariance, 
 
     % Coast from the last update to the end of the scenario.
     if previous_time < config.duration
-        solution = propagateFilter(filter_rhs, [previous_time, config.duration], ...
-                                   packed_state, filter_options);
+        solution = coa.util.integrateToEnd(filter_rhs, ...
+                                           [previous_time, config.duration], ...
+                                           packed_state, filter_options);
         pass.segments{end} = solution;
         packed_state = solution.y(:, end);
     end

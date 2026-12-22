@@ -72,15 +72,13 @@ function derivative = augmentedDerivative(time, augmented, epsilon, parameters)
 end
 
 function solution = integrate(rhs, start_time, duration, initial, ode_options)
-    % ode113 from start_time over duration; errors if it stops early.
+    % ode113 from start_time over duration; errors if it stops early
+    % (coa.util.integrateToEnd).
     final_time = start_time + duration;
     if ~isfinite(final_time) || final_time <= start_time
         error('coa:shooting:propagateSegment:InvalidTimeSpan', ...
               'The segment end time must be finite and greater than its start.');
     end
-    solution = ode113(rhs, [start_time, final_time], initial, ode_options);
-    if solution.x(end) ~= final_time
-        error('coa:shooting:propagateSegment:IncompletePropagation', ...
-              'Integration did not reach the requested segment end time.');
-    end
+    solution = coa.util.integrateToEnd(rhs, [start_time, final_time], initial, ...
+                                       ode_options);
 end

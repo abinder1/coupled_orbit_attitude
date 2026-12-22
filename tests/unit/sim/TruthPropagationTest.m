@@ -126,8 +126,8 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
 
         function rejectsIncompleteRendezvousAndTruthPropagation(tc)
             % A right-hand side that blows up at t = 0.01 stops ode113 short of 0.02;
-            % each propagator must raise its own incomplete-propagation error id.
-            import coa.sim.internal.estimate.propagateFilter
+            % the tether leg, the payload leg and the truth propagator must each
+            % raise the shared coa.util.integrateToEnd error id.
             import coa.sim.internal.truth.propagateTruth
             import coa.sim.internal.truth.rendezvousState
 
@@ -137,22 +137,14 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             failing_rhs = @(t, x) ones(size(x)) ./ (0.01 - t)^2;
             zero_rhs = @(~, x) zeros(size(x));
             tether = zeros(12, 1);
-            id = 'coa:sim:internal:propagateTruth:IncompleteTruthPropagation';
+            id = 'coa:util:integrateToEnd:IncompletePropagation';
 
             tc.verifyError(@() rendezvousState(tether, 0.02, failing_rhs, ...
                                                zero_rhs), id);
-            id = 'coa:sim:internal:propagateSingleBody:IncompletePropagation';
-
             tc.verifyError(@() rendezvousState(tether, 0.02, zero_rhs, ...
                                                failing_rhs), id);
-            id = 'coa:sim:internal:propagateTruth:IncompleteTruthPropagation';
-
             tc.verifyError(@() propagateTruth(zeros(18, 1), 0.02, ...
                                               failing_rhs), id);
-            id = 'coa:sim:internal:propagateFilter:IncompletePropagation';
-            propagate = @() propagateFilter(failing_rhs, [0, 0.02], zeros(18, 1), ...
-                                            odeset('RelTol', 1e-10));
-            tc.verifyError(propagate, id);
         end
 
     end

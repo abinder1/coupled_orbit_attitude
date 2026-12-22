@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+- `coa.util.integrateToEnd` runs ode113 and errors with
+  `coa:util:integrateToEnd:IncompletePropagation` when the solver stops before
+  the end of its span. The filter, truth, single-body, quasi-halo and
+  homotopy-segment propagations all use it, so each raises that one id (was
+  `coa:sim:internal:propagateFilter:IncompletePropagation`,
+  `coa:sim:internal:propagateTruth:IncompleteTruthPropagation`,
+  `coa:sim:internal:propagateSingleBody:IncompletePropagation`,
+  `coa:sim:quasiHaloReference:IncompletePropagation` and
+  `coa:shooting:propagateSegment:IncompletePropagation`). The internal
+  `propagateFilter`, which only repeated it, is deleted.
 - `coa.filter.processNoise` places its noise shapes with
   `coa.util.velocityRows`, and `tetherHaloDemo` and the spring-damper demo's
   `runCases` split and join their 12-element tether states with
