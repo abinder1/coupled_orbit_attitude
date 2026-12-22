@@ -121,10 +121,10 @@
 - The tether filter's truth-trajectory plot labels the bodies and titles the
   range panel from `options.body_names`, like the other filter plots (was
   "Counterweight (m1)" and so on).
-- Tooling: the coding-standards pin is v1.18.0; a hook rejects leftover
-  merge-conflict markers; ruff now checks `scripts/test_report.py` like other
-  code; the VS Code LaTeX default is the biber recipe, which six of the seven
-  standalone papers need.
+- Tooling: the coding-standards pin moves to each new release; a hook rejects
+  leftover merge-conflict markers; ruff now checks `scripts/test_report.py` like
+  other code; the VS Code LaTeX default is the biber recipe, which six of the
+  seven standalone papers need.
 - The `ephem_integrator` submodule points at a commit on emframe's `main`
   (`52046f6`, past v0.4.0) instead of `fc1ef6b`, whose `miss_hit.cfg` differed
   from this repo's. emframe no longer keeps a copy of `scripts/test_report.py`,
