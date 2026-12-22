@@ -72,18 +72,14 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         end
 
         function rejectsNonUnitTetherDirection(tc)
-            % [1; 1; 0] would start the tether sqrt(2) too long; a direction
-            % normalized in double precision passes.
-            id = 'coa:sim:ScenarioConfig:TetherDirection';
-            for direction = {[1; 1; 0], [0; 0; 0], [1; NaN; 0], [1 + 1e-9; 0; 0]}
-                tc.verifyError(@() coa.sim.ScenarioConfig('tether_direction', ...
-                                                          direction{1}), id);
-            end
-            for phase = linspace(0, 2 * pi, 50)
-                direction = [cos(phase); sin(phase); 0];
-                config = coa.sim.ScenarioConfig('tether_direction', direction);
-                tc.verifyEqual(config.tether_direction, direction);
-            end
+            % [1; 1; 0] would start the tether sqrt(2) too long; a unit direction is
+            % kept as given (coa.validate.mustBeUnitVector has its own tests).
+            tc.verifyError(@() coa.sim.ScenarioConfig('tether_direction', ...
+                                                      [1; 1; 0]), ...
+                           'coa:validate:mustBeUnitVector:NotUnit');
+            direction = [cos(0.3); sin(0.3); 0];
+            config = coa.sim.ScenarioConfig('tether_direction', direction);
+            tc.verifyEqual(config.tether_direction, direction);
         end
 
         function rejectsMeasurementsOutsideTheScenario(tc)

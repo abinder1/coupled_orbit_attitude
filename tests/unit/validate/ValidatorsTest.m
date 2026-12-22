@@ -27,5 +27,18 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             end
         end
 
+        function unitVectorAllowsOnlyRounding(tc)
+            % Directions normalized in double precision pass; a norm off by 1e-9, a
+            % zero vector and a NaN fail.
+            check = @coa.validate.mustBeUnitVector;
+            for phase = linspace(0, 2 * pi, 50)
+                tc.verifyWarningFree(@() check([cos(phase); sin(phase); 0]));
+            end
+            for direction = {[1; 1; 0], [0; 0; 0], [1; NaN; 0], [1 + 1e-9; 0; 0]}
+                tc.verifyError(@() check(direction{1}), ...
+                               'coa:validate:mustBeUnitVector:NotUnit');
+            end
+        end
+
     end
 end
