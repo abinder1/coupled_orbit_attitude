@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+- The filter runs about twice as fast again: one pass of the default scenario,
+  and so one Monte Carlo trial, takes 0.5 s (was 1.0 s). A call of its rate
+  function takes 0.31 ms (was 0.70 ms). `coa.sim.internal.estimate.filterRhs`
+  now takes `(config, parameters)`, reads and checks the settings once, and
+  returns the function ode113 integrates. The math of the public `coa.orbit`,
+  `coa.tether` and `coa.filter` functions it needs moved to unchecked functions
+  in their `internal` packages, which the public functions call after checking
+  their inputs. Results change by less than 1e-6 sigma. Two error identifiers
+  change: a bad `accel_fn` output is now `MATLAB:freeAccelerations:...`, and a
+  bad `frame.separation_accel` is `MATLAB:validators:...`.
+- A state or covariance that turns NaN or Inf during a filter run stops it with
+  `coa:sim:internal:filterRhs:NonFinite` (was an input-check error of
+  `coa.filter.stateCovarianceRhs`).
 - The filter runs about twice as fast: one pass of the default scenario takes
   1.0 s (was 2.5 s). Each propagation segment now sets the covariance's `AbsTol`
   from the sigmas expected by its end

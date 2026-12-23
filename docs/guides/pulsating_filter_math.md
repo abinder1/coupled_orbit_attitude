@@ -10,6 +10,13 @@ standalone papers it cites (`latexmk -pdf ekf_equations.tex` and
 `.aux` files), then `latexmk -pdf main.tex`. To build in VS Code instead, see
 [Building the derivations](developer_setup.md#building-the-derivations).
 
+Where a row names a public function and one in an `internal` package, the math
+is in the internal one, which checks no inputs. The public function checks its
+inputs and calls it; the filter's own rate function,
+[`coa.sim.internal.estimate.filterRhs`](../../toolbox/+coa/+sim/+internal/+estimate/filterRhs.m),
+checks its settings once and calls the internal functions directly at every
+step.
+
 This page maps each equation label to the code that implements it; the `% IMPL:`
 lines in the LaTeX name the same files.
 [`CLAUDE.md`](../../CLAUDE.md#derivation--code-traceability) gives the rule that

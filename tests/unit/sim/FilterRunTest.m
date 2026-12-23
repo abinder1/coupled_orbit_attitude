@@ -17,7 +17,6 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             % The initial estimate must map to the rotating one through the three-body
             % Jacobian J, and the filter RHS must give the payload the Earth-Moon model.
             import coa.sim.makeInitialEstimate
-            import coa.sim.internal.estimate.calibratedProcessNoise
             import coa.sim.internal.estimate.filterRhs
             import coa.sim.internal.initial.initialCovariance
 
@@ -43,10 +42,9 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             tc.verifyGreaterThan(norm(covariance(1:9, 10:18), 'fro'), 1e-15);
 
             % The payload rows of the filter RHS are the Earth-Moon model.
-            noise = calibratedProcessNoise(config);
             time = config.duration / 2;
-            derivative = filterRhs(time, [state; covariance(:)], config, ...
-                                   parameters, noise);
+            rhs = filterRhs(config, parameters);
+            derivative = rhs(time, [state; covariance(:)]);
             frame = coa.frame.scales(time, parameters);
             payload = state([7:9, 16:18]);
             expected = coa.orbit.pulsatingEarthMoon(payload, frame);

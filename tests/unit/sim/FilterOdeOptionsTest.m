@@ -14,7 +14,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
 
     properties (TestParameter)
         % ScenarioConfig settings far from the default scenario's.
-        settings = scenarioSettings()
+        settings = testInputs.scenarioSettings()
     end
 
     methods (Test)
@@ -67,7 +67,8 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
                 packed = coa.filter.packStateCovariance(state, start);
                 options = filterOdeOptions(packed, config.duration, ...
                                            config.mass_2_fraction, noise);
-                rhs = @(time, y) filterRhs(time, y, config, parameters, noise);
+                config.process_noise = noise;
+                rhs = filterRhs(config, parameters);
                 solution = coa.util.integrateToEnd(rhs, [0, config.duration], ...
                                                    packed, options);
                 % These take under 200 steps; a stuck run takes thousands.
@@ -114,37 +115,6 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
     end
 end
 
-function settings = scenarioSettings()
-    % Name-value lists for ScenarioConfig, by scenario name.
-    base = coa.sim.ScenarioConfig();
-    scaled = @(factor) structfun(@(sigma) factor * sigma, base.initial_sigma, ...
-                                 'UniformOutput', false);
-    known_tether = base.initial_sigma;
-    known_tether.relative_position = 0;
-    known_tether.relative_velocity = 0;
-    known_payload = base.initial_sigma;
-    known_payload.payload_position = 0;
-    known_payload.payload_velocity = 0;
-
-    settings.default_scenario = {};
-    settings.long_tether = {'tether_length_km', 1000, 'spin_rate', base.spin_rate / 4};
-    settings.short_reversed_tether = {'tether_length_km', 20, ...
-                                      'spin_rate', -4 * base.spin_rate};
-    settings.uneven_masses_reeling_out = {'mass_2_fraction', 0.1, ...
-                                          'tether_length_rate', 1e-3};
-    settings.small_sigmas = {'initial_sigma', scaled(1e-3)};
-    settings.large_sigmas = {'initial_sigma', scaled(5)};
-    settings.zero_relative_sigmas = {'initial_sigma', known_tether};
-    settings.zero_payload_sigmas = {'initial_sigma', known_payload};
-    settings.all_sigmas_zero = {'initial_sigma', scaled(0)};
-    settings.one_sensor_group = {'measurement_count', 2, 'measurement_sensors', ...
-                                 base.measurement_sensors(1)};
-    settings.half_day = {'duration_s', 12 * coa.util.secondsPerHour(), ...
-                         'measurement_count', 24};
-    settings.one_late_update = {'measurement_times', ...
-                                3.5 * coa.util.secondsPerHour() / base.time_scale};
-end
-
 function noise = noNoise()
     % Process noise with every source off.
     noise = struct('tension_psd', 0, 'transverse_psd', 0, ...
@@ -186,7 +156,8 @@ function [state, factor] = referenceEnd(segment, start_factor, config, parameter
     tolerance = RELATIVE * [ones(18, 1); transition_scale(:); noise_scale];
     options = odeset('RelTol', RELATIVE, 'AbsTol', tolerance);
 
-    rhs = @(time, y) referenceRates(time, y, config, parameters);
+    filter_rhs = coa.sim.internal.estimate.filterRhs(config, parameters);
+    rhs = @(time, y) referenceRates(time, y, filter_rhs, config, parameters);
     start = [state; reshape(eye(18), [], 1); zeros(18^2, 1)];
     solution = coa.util.integrateToEnd(rhs, span, start, options);
     last = solution.y(:, end);
@@ -197,10 +168,10 @@ function [state, factor] = referenceEnd(segment, start_factor, config, parameter
     factor = qr(columns', "econ")';
 end
 
-function rates = referenceRates(time, y, config, parameters)
-    % Rates of [x; Phi(:); N(:)], from the filter's own model.
-    rates = coa.sim.internal.estimate.filterRhs(time, y([1:18, 343:666]), config, ...
-                                                parameters, config.process_noise);
+function rates = referenceRates(time, y, filter_rhs, config, parameters)
+    % Rates of [x; Phi(:); N(:)], from the filter's own model, whose rate
+    % filter_rhs gives x and N.
+    rates = filter_rhs(time, y([1:18, 343:666]));
     frame = coa.frame.scales(time, parameters);
     free = @(~, x) coa.orbit.pulsatingEarthMoon(x, frame);
     reference = coa.sim.internal.initial.tetherReference(time, config);
