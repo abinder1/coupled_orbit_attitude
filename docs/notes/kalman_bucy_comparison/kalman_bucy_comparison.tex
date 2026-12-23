@@ -22,7 +22,7 @@
 Three-Body System:\\ A Method Comparison and a Full Account of the Run}
 \author{Andrew Binder\\
 \small School of Aeronautics and Astronautics, Purdue University}
-\date{Technical note, December 11, 2026}
+\date{Technical note, December 22, 2026}
 
 \begin{document}
 \sloppy
@@ -50,7 +50,10 @@ Three-Body System:\\ A Method Comparison and a Full Account of the Run}
   order but costs more than the ODE methods. The filter is consistent:
   full-state ANEES 17.66 for 18 degrees of freedom, each body's position
   ANEES within 1\% of 3, and innovations with mean $-4\times10^{-4}$ and
-  variance 1.0017.
+  variance 1.0017. With position fixes from GPS sidelobes at $L_1$, if the
+  receiver can track them, 30\,min of filtering gives 17--28\,m across the
+  Earth--Moon line but only 420--820\,m along it; adding lunar signals on
+  the same clock brings the latter to 1.3--8.3\,m.
 \end{abstract}
 
 \noindent\textbf{Provenance.} Equations are cited by their labels in
@@ -91,6 +94,13 @@ explanations and design choices that are this note's own work are marked
   \item \textbf{Defaults now in the toolbox} \orig: information form and
     \texttt{ode45} through the transient, covariance form and \texttt{ode45}
     after, switching at $\lambda_{\max}=1$\,s$^{-1}$.
+  \item \textbf{GPS near $L_1$} (Section~\ref{sec:gps}). GPS sidelobes alone,
+    if the receiver can track them, locate the free payload to
+    17--28\,m across the Earth--Moon line and
+    420--820\,m along it after 30\,min; the second would come within
+    10\% of its limit, 233--440\,m, after 1.7--2.5\,h. Lunar signals
+    on the same clock bring it to
+    1.3--8.3\,m. The filter stays consistent in all four noise cases.
 \end{enumerate}
 
 \section{Problem and scenario}
@@ -591,7 +601,181 @@ $1/\omega_n$:
 Along the Earth--Moon line with GPS alone the time scale exceeds the
 30\,min run, so the run ends before steady state on that axis.
 
-%%GPS-RESULTS%%
+\subsection{Results: how far the filter gets in 30 minutes}
+The numbers in this and the next two subsections are from the run
+\texttt{runs/kalmanBucyGpsCases/20261222\_161134} (\texttt{report.md} and
+\texttt{metrics.txt} there), except the settling times, the standard errors of
+the ANEES and the innovation autocorrelations, which were computed separately
+and have no script in the repository. The toolbox defaults
+carried over unchanged: the measurement rate at the start ranged from
+$6.9\times10^{4}$ to $2.2\times10^{8}$\,s$^{-1}$, and in every case the
+transient ended at 1.0\,s after 73--110 dynamics evaluations.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{gps_sigma_history}
+  \caption{Position $1\sigma$ along (left) and across (right, $y$) the
+    Earth--Moon line: free body~3 (solid), tethered body~1 (dashed) and
+  the steady limit of body~3 (dotted).}
+  \label{fig:gps-sigma}
+\end{figure}
+
+\paragraph{Sigma against the analytic limit.} Final position $1\sigma$ of
+the free body, its ratio to $\sigma_\infty$, and the improvement on a
+single fix:
+\begin{center}
+  \begin{tabular}{lrrrrrr}
+    \toprule
+    & \multicolumn{3}{c}{Along} & \multicolumn{3}{c}{Across} \\
+    \cmidrule(lr){2-4}\cmidrule(lr){5-7}
+    Case & $1\sigma$ [m] & $/\sigma_\infty$ & fix$/1\sigma$ &
+    $1\sigma$ [m] & $/\sigma_\infty$ & fix$/1\sigma$ \\
+    \midrule
+    GPS only, best & 420 & 1.80 & 7.1 & 16.8 & 1.00 & 5.3 \\
+    GPS only, worst & 824 & 1.87 & 8.5 & 28.0 & 1.03 & 6.1 \\
+    GPS + lunar, best & 1.31 & 1.00 & 2.3 & 10.8 & 1.00 & 4.6 \\
+    GPS + lunar, worst & 8.27 & 1.00 & 4.2 & 97.5 & 1.32 & 6.7 \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+Where the run is long against $1/\omega_n$ the filter lands on the limit.
+The other three entries are short of it because the run is too short, not
+because of the filter: integrating the two-state Riccati equation of the
+double integrator from the same prior (100\,km, 1\,m/s) \orig\ gives 420,
+824 and 97.5\,m at 30\,min, the filter's values to three digits. The same
+calculation says when each would come within 10\% of its limit: after
+1.7\,h (GPS only, best) and 2.5\,h (GPS only, worst) along the line, and
+after 47\,min across it for the worst combined case. Until then the
+sigma is set by how well the velocity is known, which is why the curves in
+Figure~\ref{fig:gps-sigma} flatten near the time when the 1\,m/s velocity
+prior starts to matter and fall again once the fixes have improved on it.
+
+The tethered bodies do better along the line with GPS alone, 306 and
+638\,m, because the tether ties them together to far less than a fix
+error, so the filter in effect averages two receivers: $1/\sqrt2$ of
+the free body's sigma would be 297 and 583\,m. The rest of the difference
+is the 1\,m/s velocity prior, which the two bodies share and so does not
+average down.
+
+\paragraph{Time to reach a given sigma.} Seconds until the free body's
+$1\sigma$ falls to a level and stays there; a dash means not within
+30\,min. The first sample is at 1\,s.
+\begin{center}
+  \begin{tabular}{llrrrrrrr}
+    \toprule
+    & Case & 1000\,m & 500\,m & 200\,m & 100\,m & 50\,m & 20\,m &
+    10\,m \\
+    \midrule
+    Along & GPS only, best & 91 & 439 & -- & -- & -- & -- & -- \\
+    & GPS only, worst & 526 & -- & -- & -- & -- & -- & -- \\
+    & GPS + lunar, best & 1 & 1 & 1 & 1 & 1 & 1 & 1 \\
+    & GPS + lunar, worst & 1 & 1 & 1 & 2 & 5 & 115 & 509 \\
+    \midrule
+    Across & GPS only, best & 1 & 1 & 3 & 9 & 38 & 845 & -- \\
+    & GPS only, worst & 1 & 2 & 8 & 30 & 451 & -- & -- \\
+    & GPS + lunar, best & 1 & 1 & 1 & 3 & 11 & 247 & -- \\
+    & GPS + lunar, worst & 5 & 17 & 115 & 1702 & -- & -- & -- \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+These times treat the measurement as continuous. With a real fix every
+10\,s nothing happens before the first fix, so read entries below about
+10\,s as ``at the first fix or two''.
+
+\paragraph{Final errors.} Estimate minus truth is one draw per case,
+so it shows only that no error is large against its sigma. Final
+position error magnitude of bodies 1, 2 and 3: 87, 72 and 17\,m (GPS only,
+best); 149, 130 and 168\,m (GPS only, worst); 12, 10 and 5\,m (GPS +
+lunar, best); 83, 59 and 133\,m (GPS + lunar, worst).
+Figure~\ref{fig:gps-errors} shows the first case over time. Whether the
+sigmas can be trusted is a question for the Monte Carlo runs.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.8\linewidth]{gps_errors_best}
+  \caption{GPS only, best case: position errors of one realization with
+  the filter's $\pm1\sigma$ (dashed).}
+  \label{fig:gps-errors}
+\end{figure}
+
+\subsection{Consistency}
+100 runs per case, none failed. After 120\,s, with ``in'' the share of
+times inside the two-sided 95\% bounds, $[16.84, 19.19]$ for the full
+state and $[2.54, 3.50]$ for an axis:
+\begin{center}
+  \begin{tabular}{lrrrrr}
+    \toprule
+    Case & ANEES (18) & in & $x$ / $y$ / $z$ ANEES (3) & \multicolumn{2}{c}{
+    Innovation mean, variance} \\
+    \midrule
+    GPS only, best & 17.42 & 97\% & 2.89 / 3.03 / 3.02 & 0.0004 & 1.0016 \\
+    GPS only, worst & 17.43 & 99\% & 2.87 / 3.08 / 2.95 & 0.0005 & 1.0016 \\
+    GPS + lunar, best & 17.90 & 98\% & 3.03 / 3.02 / 3.06 & 0.0001 &
+    1.0016 \\
+    GPS + lunar, worst & 17.71 & 100\% & 2.95 / 3.10 / 2.89 & $-0.0002$ &
+    1.0016 \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+The filter's sigmas are honest in every case, on every axis and for every
+body (position ANEES of bodies 1--3 between 2.86 and 3.05, 3 expected).
+The full-state values sit below 18 in all four cases, but that is one
+finding, not four: the cases share their truths and noise draws. Taking
+each run's time average as one sample, the standard error of the ANEES is
+0.30--0.45, so the lowest value, 17.42, is 1.4 standard errors low.
+In the single realizations the innovation autocorrelation, pooled over the
+nine channels, is below 0.009 at lags 1--4\,s. At 5\,s it is 0.022--0.023, 2.8
+standard errors from zero for white noise; with the same draws in every case
+that is one value out of five, not four.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{gps_anees}
+  \caption{ANEES per degree of freedom over 100 runs of each case: full
+    state (top) and position by rotating axis (bottom), with two-sided
+  95\% bounds (dashed).}
+  \label{fig:gps-anees}
+\end{figure}
+
+\subsection{How well does GPS work near \texorpdfstring{$L_1$}{L1}?}
+\orig\ Well across the Earth--Moon line and poorly along it, provided there
+are fixes at all, which GPS alone may not give. The companion study's link
+budget finds no GPS-only fix at $L_1$ above a 15\,dB-Hz tracking
+threshold~\cite{binder2026dop}; the GPS-only cases here assume sidelobes
+usable out to 60--90$^\circ$ off boresight regardless. With all five GNSS
+constellations the same link budget gives fixes all the time at thresholds up
+to 23\,dB-Hz, with errors of 2.3--7.9\,km along and 70--190\,m across. That
+is nearly the GPS-only range used here, so the GPS-only results are best read
+as those of a sensitive multi-GNSS receiver.
+\begin{itemize}
+  \item \textbf{GPS alone, across the line:} 17--28\,m after 30\,min, and
+    100\,m within half a minute. That is within a factor of three of the
+    best combined case.
+  \item \textbf{GPS alone, along the line:} 420--820\,m after 30\,min.
+    More time helps, but slowly: the limit is 233--440\,m, and it takes
+    1.7--2.5\,h to get within 10\% of it. No amount of filtering reaches
+    100\,m with these fixes and this process noise.
+  \item \textbf{Adding lunar signals on one clock} removes the weak
+    direction: 1.3--8.3\,m along the line. Across it, the best case
+    (11\,m) beats GPS alone and the worst (97\,m) does not. The worst
+    case is not a like-for-like comparison: the companion study's
+    combined range reaches down to a 40$^\circ$ GPS cutoff (its GPS-only range
+    only to 60$^\circ$) and allows larger range errors for the lunar signals
+    than for GPS. The gain also needs lunar time tied to GPS time: with the
+    offset estimated, the study's single-fix error along the line is back at
+    0.4--15\,km.
+\end{itemize}
+For the payload catch at the end of this scenario, 420--820\,m along the
+line is too coarse, so a ranging or relative measurement along the line would
+be needed; whether 17--28\,m across it is enough depends on the capture
+tolerance, which this note does not set. GPS alone suits tasks that tolerate
+about a kilometre along the line.
+
+These numbers are optimistic in the three ways listed under the noise
+model: independent white fix errors, no receiver clock state, and fixes
+always available. They also assume the filter's dynamics and process noise
+match the truth. Correlated errors would hurt most where the filter
+averages longest, which is GPS alone along the line.
 
 \section{Pros and cons}
 \label{sec:proscons}
@@ -652,9 +836,8 @@ measured.
 \paragraph{Open items.}
 \begin{itemize}
   \item Which side of the $1.18\times10^{-4}\sigma$ transient floor is exact.
-  \item Realistic position-fix noise for an $L_1$ user (anisotropic,
-    kilometre-level along the Earth--Moon line for GPS-only fixes): runs in
-    progress (\texttt{kalmanBucyGpsCases.m}).
+  \item GPS fixes with correlated errors, a receiver clock state and gaps
+    (Section~\ref{sec:gps} assumes white, clock-free, continuous fixes).
 \end{itemize}
 
 \section{Reproducing the results}
@@ -665,6 +848,9 @@ R2024a or later:
 
 \noindent Output goes to \texttt{runs/kalmanBucyDemo/<timestamp>/}. The
 figures here are copies from \texttt{runs/kalmanBucyDemo/20261210\_202033}.
+Section~\ref{sec:gps} comes from \texttt{kalmanBucyGpsCases.m} in the same
+folder (about 3\,h); its figures are copies from
+\texttt{runs/kalmanBucyGpsCases/20261222\_161134}.
 Unit tests: \texttt{tests/unit/filter/KalmanBucy*Test.m}.
 
 \printbibliography
