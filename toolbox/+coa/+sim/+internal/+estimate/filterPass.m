@@ -28,18 +28,8 @@ function pass = filterPass(stream, scenario, initial_state, initial_covariance, 
         parameters (1, 1) struct
     end
     import coa.filter.packStateCovariance
-    import coa.sim.internal.estimate.filterRhs
     import coa.sim.internal.estimate.measurementUpdate
     import coa.sim.internal.report.reportingUpdate
-
-    % The filter model's state and covariance rates, with the configured noise.
-    filter_rhs = @(time, packed) filterRhs(time, packed, config, parameters, ...
-                                           config.process_noise);
-    % Covariance entries are about the squares of state errors, hence the
-    % much smaller absolute tolerance for the packed covariance elements.
-    state_length = coa.util.stateLength();
-    abs_tolerance = [1e-10 * ones(state_length, 1); 1e-24 * ones(state_length^2, 1)];
-    filter_options = odeset('RelTol', 1e-9, 'AbsTol', abs_tolerance);
 
     % Sensor noise in the configuration's length and speed units, and the
     % angular rows the update wraps: both fixed over the run.
@@ -53,8 +43,8 @@ function pass = filterPass(stream, scenario, initial_state, initial_covariance, 
     previous_time = 0;
     for k = 1:numel(times)
         time = times(k);
-        solution = coa.util.integrateToEnd(filter_rhs, [previous_time, time], ...
-                                           packed_state, filter_options);
+        solution = propagateSegment(packed_state, [previous_time, time], ...
+                                    config, parameters);
 
         % Simulate the measurement from truth, update, and restart from the
         % posterior.
@@ -72,13 +62,26 @@ function pass = filterPass(stream, scenario, initial_state, initial_covariance, 
 
     % Coast from the last update to the end of the scenario.
     if previous_time < config.duration
-        solution = coa.util.integrateToEnd(filter_rhs, ...
-                                           [previous_time, config.duration], ...
-                                           packed_state, filter_options);
+        solution = propagateSegment(packed_state, ...
+                                    [previous_time, config.duration], ...
+                                    config, parameters);
         pass.segments{end} = solution;
         packed_state = addTetherCurvature(solution.y(:, end), config.mass_2_fraction);
     end
     pass.final_packed = packed_state;
+end
+
+function solution = propagateSegment(packed, time_span, config, parameters)
+    % PROPAGATESEGMENT Integrate the filter's state and covariance over a segment.
+    %   packed is the 342x1 [x; P(:)] at time_span(1), and solution the ode113
+    %   struct to time_span(2), in solver time.
+    import coa.sim.internal.estimate.filterOdeOptions
+    import coa.sim.internal.estimate.filterRhs
+    process_noise = config.process_noise;
+    rhs = @(time, y) filterRhs(time, y, config, parameters, process_noise);
+    options = filterOdeOptions(packed, diff(time_span), config.mass_2_fraction, ...
+                               process_noise);
+    solution = coa.util.integrateToEnd(rhs, time_span, packed, options);
 end
 
 function packed = addTetherCurvature(packed, eta)

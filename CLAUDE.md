@@ -41,11 +41,12 @@ runtests('tests/unit/sim/QuasiHaloReferenceTest.m')  % one test class directly
 buildtool quick           % every test not tagged Slow: normal commits only
 ```
 
-- `buildtool quick` skips the 22 tests tagged `Slow` (`TestTags = {'Slow'}`:
+- `buildtool quick` skips the 24 tests tagged `Slow` (`TestTags = {'Slow'}`:
   experiment plots and reports, truth propagation, homotopy continuation, the
-  sensor-subset sweep, a finite-difference Jacobian, the filter Monte Carlo
-  run). It is for normal commits only: a commit that touches code a slow test
-  covers still runs that test, and `buildtool` and `./check.sh` run them all.
+  sensor-subset sweep, a finite-difference Jacobian, the filter Monte Carlo run,
+  the filter's integration accuracy). It is for normal commits only: a commit
+  that touches code a slow test covers still runs that test, and `buildtool` and
+  `./check.sh` run them all.
 - Every test class shares `tests/support/TestPathFixture`
   (`SharedTestFixtures = {TestPathFixture}`), which puts every folder the tests
   use on the path for the run and restores the path after it. The class and its

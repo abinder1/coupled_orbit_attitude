@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+- The filter runs about twice as fast: one pass of the default scenario takes
+  1.0 s (was 2.5 s). Each propagation segment now sets the covariance's `AbsTol`
+  from the sigmas expected by its end
+  (`coa.sim.internal.estimate.filterOdeOptions`), with the old fixed 1e-24 as
+  the floor. That value alone was below round-off and forced needless steps.
+  `RelTol` is 1e-10 (was 1e-9) and the state's `AbsTol` 1e-12 (was 1e-10), both
+  the truth's. Over 12 scenarios, zero initial sigmas included, every segment
+  ends within 1e-3 sigma in state and 1e-3 of the variance in the worst
+  covariance direction. Filter results change slightly.
 - `tetherFilterDemo`'s corner plots print the runs' correlation in each upper
   cell, with the mismatch (sample minus predicted) below it in parentheses. They
   printed only the mismatch. The color still shows the mismatch.
