@@ -184,7 +184,7 @@ function [state, factor] = referenceEnd(segment, start_factor, config, parameter
                                                            config.process_noise);
     noise_scale = from_zero.AbsTol(19:end) / from_zero.RelTol;
     tolerance = RELATIVE * [ones(18, 1); transition_scale(:); noise_scale];
-    options = odeset('RelTol', RELATIVE, 'AbsTol', max(tolerance, realmin));
+    options = odeset('RelTol', RELATIVE, 'AbsTol', tolerance);
 
     rhs = @(time, y) referenceRates(time, y, config, parameters);
     start = [state; reshape(eye(18), [], 1); zeros(18^2, 1)];
