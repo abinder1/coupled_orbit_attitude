@@ -183,7 +183,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
 
         function rejectsCoincidentEndpointsAndInvalidFrame(tc)
             % Coincident endpoints must raise coa:tether:radialTarget:Coincident, and a
-            % NaN frame acceleration the expectedFinite validator error.
+            % NaN frame acceleration the mustBeFinite validator error.
             in = testInputs.pulsatingTether();
             x1 = in.state(coa.util.bodyRows(1));
             tether = @coa.tether.pulsatingTetherAccel;
@@ -196,7 +196,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
 
             tc.verifyError(@() tether(0, x1, x2, in.eta, in.frame, in.reference, ...
                                       in.free), ...
-                           'MATLAB:pulsatingTetherAccel:expectedFinite');
+                           'MATLAB:validators:mustBeFinite');
         end
 
     end

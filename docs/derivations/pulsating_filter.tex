@@ -441,6 +441,7 @@ The tether acts only between bodies 1 and 2. Set
   \Pi=I_3-ee^{\mathsf T},\quad q=\dot\ell=e^{\mathsf T}w.
 \end{equation}
 % IMPL: toolbox/+coa/+tether/pulsatingTetherAccel.m
+% IMPL: toolbox/+coa/+tether/+internal/tetherAccelerations.m
 The dimensional endpoint separation, its physical rate, and its physical
 acceleration are
 \begin{equation}\label{eq:pf-tether-dimensional-length}
@@ -449,6 +450,7 @@ acceleration are
   \ddot D=\ddot L\ell+2\dot Lq+L\ddot\ell.
 \end{equation}
 % IMPL: toolbox/+coa/+tether/radialTarget.m
+% IMPL: toolbox/+coa/+tether/+internal/radialLaw.m
 The geometric radial identity is
 \begin{equation}\label{eq:pf-radial-identity}
   \ddot\ell=e^{\mathsf T}(a_2-a_1)+b,\qquad
@@ -456,6 +458,7 @@ The geometric radial identity is
   =\frac{w^{\mathsf T}\Pi w}{\ell}.
 \end{equation}
 % IMPL: toolbox/+coa/+tether/pulsatingTetherAccel.m
+% IMPL: toolbox/+coa/+tether/+internal/tetherAccelerations.m
 The reference $D_{\mathrm{ref}}(t)$ is specified in physical length, not as
 a fixed fraction of Earth--Moon separation. The implemented spring-damper
 target is
@@ -464,6 +467,7 @@ target is
   -k(D-D_{\mathrm{ref}})-c(\dot D-\dot D_{\mathrm{ref}}),
 \end{equation}
 % IMPL: toolbox/+coa/+tether/radialTarget.m
+% IMPL: toolbox/+coa/+tether/+internal/radialLaw.m
 where $k$ has units $1/\mathrm{s}^2$ and $c$ has units $1/\mathrm{s}$.
 The corresponding pulsating radial target is
 \begin{equation}\label{eq:pf-pulsating-radial-target}
@@ -471,6 +475,7 @@ The corresponding pulsating radial target is
   \frac{\ddot D_{\mathrm{des}}-\ddot L\ell-2\dot Lq}{L}.
 \end{equation}
 % IMPL: toolbox/+coa/+tether/pulsatingTetherAccel.m
+% IMPL: toolbox/+coa/+tether/+internal/tetherAccelerations.m
 \texttt{coa.tether.radialTarget}
 computes $D$, $\dot D$, and $\ddot D_{\mathrm{des}}$;
 \texttt{coa.tether.pulsatingTetherAccel}
@@ -493,6 +498,7 @@ The scaled values supplied to it obey
   \bar k=T_*^2k,\quad \bar c=T_*c.
 \end{equation}
 % IMPL: toolbox/+coa/+tether/radialTarget.m
+% IMPL: toolbox/+coa/+tether/+internal/radialLaw.m
 Replacing every physical-time quantity in the preceding tether equations by
 its consistently scaled counterpart gives the same dimensionless $g$.
 The default $D_{\mathrm{ref},0}$ is 200 km, $\dot D_{\mathrm{ref}}=0$,
@@ -510,6 +516,7 @@ $\ddot\rho_i$ and
   T=e^{\mathsf T}\Delta a^0+b-g,\qquad q_T=Te.
 \end{equation}
 % IMPL: toolbox/+coa/+tether/pulsatingTetherAccel.m
+% IMPL: toolbox/+coa/+tether/+internal/tetherAccelerations.m
 $T$ is a signed \textbf{relative acceleration}, not a force. The corrected
 accelerations are
 \begin{equation}\label{eq:pf-corrected-accelerations}
@@ -518,6 +525,7 @@ accelerations are
   a_3=a_3^0.
 \end{equation}
 % IMPL: toolbox/+coa/+tether/pulsatingTetherAccel.m
+% IMPL: toolbox/+coa/+tether/+internal/tetherAccelerations.m
 Consequently $e^{\mathsf T}(a_2-a_1)+b=g$, and the correction has no
 mass-weighted center-of-mass acceleration:
 $(1-\eta)(a_1-a_1^0)+\eta(a_2-a_2^0)=0$.
@@ -536,6 +544,7 @@ reference values, and mass fraction as known inputs. Define the row vector
   \frac{\partial e}{\partial d}=\frac{\Pi}{\ell}.
 \end{equation}
 % IMPL: toolbox/+coa/+tether/pulsatingTetherAccel.m
+% IMPL: toolbox/+coa/+tether/+internal/tetherAccelerations.m
 Then
 \begin{equation}\label{eq:pf-curvature-partials}
   \frac{\partial b}{\partial d}
@@ -545,12 +554,14 @@ Then
   =\frac{2(w-qe)^{\mathsf T}}{\ell}.
 \end{equation}
 % IMPL: toolbox/+coa/+tether/pulsatingTetherAccel.m
+% IMPL: toolbox/+coa/+tether/+internal/tetherAccelerations.m
 Define the effective coefficients
 \begin{equation}\label{eq:pf-effective-gains}
   K=\frac{kL+c\dot L+\ddot L}{L},\qquad
   C_d=\frac{cL+2\dot L}{L}.
 \end{equation}
 % IMPL: toolbox/+coa/+tether/pulsatingTetherAccel.m
+% IMPL: toolbox/+coa/+tether/+internal/tetherAccelerations.m
 They are not new physical spring constants: they are the fixed-time
 coefficients arising after converting the radial target to pulsating
 coordinates.
@@ -560,6 +571,7 @@ The derivatives of $g$ are
   \frac{\partial g}{\partial w}=-C_d e^{\mathsf T}.
 \end{equation}
 % IMPL: toolbox/+coa/+tether/pulsatingTetherAccel.m
+% IMPL: toolbox/+coa/+tether/+internal/tetherAccelerations.m
 Holding the free accelerations fixed while differentiating the geometric
 terms of $T$, define the two row vectors
 \begin{equation}\label{eq:pf-tension-geometry-partials}
@@ -571,6 +583,7 @@ terms of $T$, define the two row vectors
   \end{aligned}
 \end{equation}
 % IMPL: toolbox/+coa/+tether/pulsatingTetherAccel.m
+% IMPL: toolbox/+coa/+tether/+internal/tetherAccelerations.m
 \subsubsection{Include free-body partials and assemble endpoint
 blocks}\label{sec:pf-free-body-partials}
 
@@ -585,6 +598,7 @@ $B_i=\partial a_i^0/\partial v_i$. The total scalar-tension derivatives are
   \end{array}
 \end{equation}
 % IMPL: toolbox/+coa/+tether/pulsatingTetherAccel.m
+% IMPL: toolbox/+coa/+tether/+internal/tetherAccelerations.m
 For $q_T=Te$, define its $3\times3$ partial blocks
 \begin{equation}\label{eq:pf-correction-partials}
   \begin{aligned}
@@ -595,6 +609,7 @@ For $q_T=Te$, define its $3\times3$ partial blocks
   \end{aligned}
 \end{equation}
 % IMPL: toolbox/+coa/+tether/pulsatingTetherAccel.m
+% IMPL: toolbox/+coa/+tether/+internal/tetherAccelerations.m
 The position and velocity Jacobians of $[a_1;a_2]$ are therefore
 \begin{equation}\label{eq:pf-endpoint-jacobians}
   \mathcal A_{12}=
@@ -609,6 +624,7 @@ The position and velocity Jacobians of $[a_1;a_2]$ are therefore
   \end{bmatrix}.
 \end{equation}
 % IMPL: toolbox/+coa/+tether/pulsatingTetherAccel.m
+% IMPL: toolbox/+coa/+tether/+internal/tetherAccelerations.m
 This includes changes in tether direction, curvature, radial target, and
 both free accelerations. It is the calculation in
 \texttt{coa.tether.pulsatingTetherAccel}.
@@ -627,6 +643,7 @@ Using any one selected free-body model, the state derivative is
   \end{bmatrix}.
 \end{equation}
 % IMPL: toolbox/+coa/+tether/threeBodyRhs.m
+% IMPL: toolbox/+coa/+tether/+internal/threeBodyRates.m
 In solver units the same expression gives $dx/d\tau$, with the velocities
 and accelerations per $\tau$. At fixed time, the complete $18\times18$
 state Jacobian is
@@ -640,6 +657,7 @@ state Jacobian is
   \end{bmatrix}.
 \end{equation}
 % IMPL: toolbox/+coa/+tether/threeBodyRhs.m
+% IMPL: toolbox/+coa/+tether/+internal/threeBodyRates.m
 The payload has no tether cross blocks. The time variation of $n$, $L$,
 and the reference is already present in the time-dependent RHS; it is not
 differentiated with respect to the estimated state. Truth uses the ephemeris

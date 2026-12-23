@@ -19,41 +19,23 @@ function [derivative, jacobian] = ...
         eta (1, 1) double {mustBeReal, mustBeFinite, ...
                            mustBeGreaterThanOrEqual(eta, 0), ...
                            mustBeLessThanOrEqual(eta, 1)}
-        frame (1, 1) struct
-        reference (1, 1) struct
+        frame (1, 1) struct {coa.validate.mustBeTetherFrame}
+        reference (1, 1) struct {coa.validate.mustBeRadialReference}
         accel_fn (1, 1) function_handle
     end
     % An ODE right-hand side: (time, state) plus the model it is bound to.
     %| pragma Justify(metric, "parameters", "ODE right-hand side");
 
-    x1 = state(coa.util.bodyRows(1));
-    x2 = state(coa.util.bodyRows(2));
-    x3 = state(coa.util.bodyRows(3));
+    [positions, velocities] = coa.util.splitState(state);
 
-    if nargout > 1
-        [tether, tether_dp, tether_du] = ...
-            coa.tether.pulsatingTetherAccel(time, x1, x2, eta, frame, ...
-                                            reference, accel_fn);
-        [a3, a3_dp, a3_du] = accel_fn(time, x3);
+    % Forward only the requested outputs, so callbacks without Jacobians work.
+    with_jacobian = nargout > 1;
+    free = coa.tether.internal.freeAccelerations(time, [positions; velocities], ...
+                                                 accel_fn, with_jacobian);
+    rates = @coa.tether.internal.threeBodyRates;
+    if with_jacobian
+        [derivative, jacobian] = rates(state, eta, frame, reference, free);
     else
-        tether = coa.tether.pulsatingTetherAccel(time, x1, x2, eta, ...
-                                                 frame, reference, accel_fn);
-        a3 = accel_fn(time, x3);
-    end
-    validateattributes(a3, {'double'}, {'real', 'finite', 'size', [3, 1]}, ...
-                       mfilename, 'body 3 free acceleration');
-
-    % Accelerations follow the state order: tethered bodies 1-2, then body 3.
-    derivative = [state(coa.util.velocityRows()); tether; a3];
-    if nargout > 1
-        validateattributes(a3_dp, {'double'}, {'real', 'finite', 'size', [3, 3]}, ...
-                           mfilename, 'body 3 position Jacobian');
-        validateattributes(a3_du, {'double'}, {'real', 'finite', 'size', [3, 3]}, ...
-                           mfilename, 'body 3 velocity Jacobian');
-
-        % d(velocities)/d(velocities) = I; the acceleration rows are
-        % block-diagonal because body 3 does not see the tether.
-        jacobian = [zeros(9), eye(9); ...
-                    blkdiag(tether_dp, a3_dp), blkdiag(tether_du, a3_du)];
+        derivative = rates(state, eta, frame, reference, free);
     end
 end
