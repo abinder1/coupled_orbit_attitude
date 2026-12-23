@@ -297,7 +297,7 @@ The free-body acceleration per $\lambda^2$ is
   -\Omega^2\rho-2\Omega u.
 \end{equation}
 % IMPL: toolbox/+coa/+orbit/cr3bp.m
-% IMPL: toolbox/+coa/+orbit/private/pointMassGravity.m
+% IMPL: toolbox/+coa/+orbit/+internal/pointMassGravity.m
 In components, with $g_E=(1-\mu)/R_E^3$ and $g_M=\mu/R_M^3$,
 \begin{equation}\label{eq:pf-cr3bp-components}
   \begin{aligned}
@@ -319,7 +319,7 @@ The fixed-time partial derivatives supplied by
   \end{aligned}
 \end{equation}
 % IMPL: toolbox/+coa/+orbit/cr3bp.m
-% IMPL: toolbox/+coa/+orbit/private/pointMassGravity.m
+% IMPL: toolbox/+coa/+orbit/+internal/pointMassGravity.m
 Since $\dot\rho=nu$ and $\ddot\rho=n^2\rho''+\dot nu$, the free-body
 acceleration of the state $[\rho;v]$ is
 \begin{equation}\label{eq:pf-pulsating-cr3bp}
@@ -353,7 +353,7 @@ From the two primaries alone, the acceleration relative to the EMB is
   a_{\mathrm
   g}(\rho)=-n^2\left[(1-\mu)\frac{r_E}{R_E^3}+\mu\frac{r_M}{R_M^3}\right],
 \end{equation}
-% IMPL: toolbox/+coa/+orbit/private/pointMassGravity.m
+% IMPL: toolbox/+coa/+orbit/+internal/pointMassGravity.m
 with $r_E$ and $r_M$ of \eqref{eq:pf-cr3bp-geometry}. The factor
 $n^2=(GM_E+GM_M)/L^3$ collects the masses and the powers of $L$; in gravity
 it is exact, not a choice of time scale. The Moon's distance and orbital
@@ -369,6 +369,8 @@ $\dot r=\dot L\rho+Lv$, then use the acceleration map
   -\dot\omega\times\rho-\omega\times(\omega\times\rho).
 \end{equation}
 % IMPL: toolbox/+coa/+orbit/pulsatingEarthMoon.m
+% IMPL: toolbox/+coa/+orbit/+internal/earthMoonFrameTerms.m
+% IMPL: toolbox/+coa/+orbit/+internal/earthMoonAcceleration.m
 The terms after gravity are the stretching unit of length acting on the
 velocity and on the position, Coriolis, Coriolis of the stretching velocity
 $\dot L\rho$, Euler, and centrifugal. All of them are linear in the state, so
@@ -386,6 +388,8 @@ the fixed-time partial derivatives are
   \end{aligned}
 \end{equation}
 % IMPL: toolbox/+coa/+orbit/pulsatingEarthMoon.m
+% IMPL: toolbox/+coa/+orbit/+internal/earthMoonFrameTerms.m
+% IMPL: toolbox/+coa/+orbit/+internal/earthMoonAcceleration.m
 For a circular, planar Moon orbit, $\dot L=\ddot L=0$, $\dot\omega=0$ and
 $\omega=ne_z$, and $a_{\mathrm{EM}}$ equals $a_{\mathrm C}$ of
 \eqref{eq:pf-pulsating-cr3bp}. The filter omits what remains in the truth:
@@ -437,6 +441,7 @@ The tether acts only between bodies 1 and 2. Set
   \Pi=I_3-ee^{\mathsf T},\quad q=\dot\ell=e^{\mathsf T}w.
 \end{equation}
 % IMPL: toolbox/+coa/+tether/pulsatingTetherAccel.m
+% IMPL: toolbox/+coa/+tether/+internal/tetherAccelerations.m
 The dimensional endpoint separation, its physical rate, and its physical
 acceleration are
 \begin{equation}\label{eq:pf-tether-dimensional-length}
@@ -445,6 +450,7 @@ acceleration are
   \ddot D=\ddot L\ell+2\dot Lq+L\ddot\ell.
 \end{equation}
 % IMPL: toolbox/+coa/+tether/radialTarget.m
+% IMPL: toolbox/+coa/+tether/+internal/radialLaw.m
 The geometric radial identity is
 \begin{equation}\label{eq:pf-radial-identity}
   \ddot\ell=e^{\mathsf T}(a_2-a_1)+b,\qquad
@@ -452,6 +458,7 @@ The geometric radial identity is
   =\frac{w^{\mathsf T}\Pi w}{\ell}.
 \end{equation}
 % IMPL: toolbox/+coa/+tether/pulsatingTetherAccel.m
+% IMPL: toolbox/+coa/+tether/+internal/tetherAccelerations.m
 The reference $D_{\mathrm{ref}}(t)$ is specified in physical length, not as
 a fixed fraction of Earth--Moon separation. The implemented spring-damper
 target is
@@ -460,6 +467,7 @@ target is
   -k(D-D_{\mathrm{ref}})-c(\dot D-\dot D_{\mathrm{ref}}),
 \end{equation}
 % IMPL: toolbox/+coa/+tether/radialTarget.m
+% IMPL: toolbox/+coa/+tether/+internal/radialLaw.m
 where $k$ has units $1/\mathrm{s}^2$ and $c$ has units $1/\mathrm{s}$.
 The corresponding pulsating radial target is
 \begin{equation}\label{eq:pf-pulsating-radial-target}
@@ -467,6 +475,7 @@ The corresponding pulsating radial target is
   \frac{\ddot D_{\mathrm{des}}-\ddot L\ell-2\dot Lq}{L}.
 \end{equation}
 % IMPL: toolbox/+coa/+tether/pulsatingTetherAccel.m
+% IMPL: toolbox/+coa/+tether/+internal/tetherAccelerations.m
 \texttt{coa.tether.radialTarget}
 computes $D$, $\dot D$, and $\ddot D_{\mathrm{des}}$;
 \texttt{coa.tether.pulsatingTetherAccel}
@@ -489,6 +498,7 @@ The scaled values supplied to it obey
   \bar k=T_*^2k,\quad \bar c=T_*c.
 \end{equation}
 % IMPL: toolbox/+coa/+tether/radialTarget.m
+% IMPL: toolbox/+coa/+tether/+internal/radialLaw.m
 Replacing every physical-time quantity in the preceding tether equations by
 its consistently scaled counterpart gives the same dimensionless $g$.
 The default $D_{\mathrm{ref},0}$ is 200 km, $\dot D_{\mathrm{ref}}=0$,
@@ -506,6 +516,7 @@ $\ddot\rho_i$ and
   T=e^{\mathsf T}\Delta a^0+b-g,\qquad q_T=Te.
 \end{equation}
 % IMPL: toolbox/+coa/+tether/pulsatingTetherAccel.m
+% IMPL: toolbox/+coa/+tether/+internal/tetherAccelerations.m
 $T$ is a signed \textbf{relative acceleration}, not a force. The corrected
 accelerations are
 \begin{equation}\label{eq:pf-corrected-accelerations}
@@ -514,6 +525,7 @@ accelerations are
   a_3=a_3^0.
 \end{equation}
 % IMPL: toolbox/+coa/+tether/pulsatingTetherAccel.m
+% IMPL: toolbox/+coa/+tether/+internal/tetherAccelerations.m
 Consequently $e^{\mathsf T}(a_2-a_1)+b=g$, and the correction has no
 mass-weighted center-of-mass acceleration:
 $(1-\eta)(a_1-a_1^0)+\eta(a_2-a_2^0)=0$.
@@ -532,6 +544,7 @@ reference values, and mass fraction as known inputs. Define the row vector
   \frac{\partial e}{\partial d}=\frac{\Pi}{\ell}.
 \end{equation}
 % IMPL: toolbox/+coa/+tether/pulsatingTetherAccel.m
+% IMPL: toolbox/+coa/+tether/+internal/tetherAccelerations.m
 Then
 \begin{equation}\label{eq:pf-curvature-partials}
   \frac{\partial b}{\partial d}
@@ -541,12 +554,14 @@ Then
   =\frac{2(w-qe)^{\mathsf T}}{\ell}.
 \end{equation}
 % IMPL: toolbox/+coa/+tether/pulsatingTetherAccel.m
+% IMPL: toolbox/+coa/+tether/+internal/tetherAccelerations.m
 Define the effective coefficients
 \begin{equation}\label{eq:pf-effective-gains}
   K=\frac{kL+c\dot L+\ddot L}{L},\qquad
   C_d=\frac{cL+2\dot L}{L}.
 \end{equation}
 % IMPL: toolbox/+coa/+tether/pulsatingTetherAccel.m
+% IMPL: toolbox/+coa/+tether/+internal/tetherAccelerations.m
 They are not new physical spring constants: they are the fixed-time
 coefficients arising after converting the radial target to pulsating
 coordinates.
@@ -556,6 +571,7 @@ The derivatives of $g$ are
   \frac{\partial g}{\partial w}=-C_d e^{\mathsf T}.
 \end{equation}
 % IMPL: toolbox/+coa/+tether/pulsatingTetherAccel.m
+% IMPL: toolbox/+coa/+tether/+internal/tetherAccelerations.m
 Holding the free accelerations fixed while differentiating the geometric
 terms of $T$, define the two row vectors
 \begin{equation}\label{eq:pf-tension-geometry-partials}
@@ -567,6 +583,7 @@ terms of $T$, define the two row vectors
   \end{aligned}
 \end{equation}
 % IMPL: toolbox/+coa/+tether/pulsatingTetherAccel.m
+% IMPL: toolbox/+coa/+tether/+internal/tetherAccelerations.m
 \subsubsection{Include free-body partials and assemble endpoint
 blocks}\label{sec:pf-free-body-partials}
 
@@ -581,6 +598,7 @@ $B_i=\partial a_i^0/\partial v_i$. The total scalar-tension derivatives are
   \end{array}
 \end{equation}
 % IMPL: toolbox/+coa/+tether/pulsatingTetherAccel.m
+% IMPL: toolbox/+coa/+tether/+internal/tetherAccelerations.m
 For $q_T=Te$, define its $3\times3$ partial blocks
 \begin{equation}\label{eq:pf-correction-partials}
   \begin{aligned}
@@ -591,6 +609,7 @@ For $q_T=Te$, define its $3\times3$ partial blocks
   \end{aligned}
 \end{equation}
 % IMPL: toolbox/+coa/+tether/pulsatingTetherAccel.m
+% IMPL: toolbox/+coa/+tether/+internal/tetherAccelerations.m
 The position and velocity Jacobians of $[a_1;a_2]$ are therefore
 \begin{equation}\label{eq:pf-endpoint-jacobians}
   \mathcal A_{12}=
@@ -605,6 +624,7 @@ The position and velocity Jacobians of $[a_1;a_2]$ are therefore
   \end{bmatrix}.
 \end{equation}
 % IMPL: toolbox/+coa/+tether/pulsatingTetherAccel.m
+% IMPL: toolbox/+coa/+tether/+internal/tetherAccelerations.m
 This includes changes in tether direction, curvature, radial target, and
 both free accelerations. It is the calculation in
 \texttt{coa.tether.pulsatingTetherAccel}.
@@ -623,6 +643,7 @@ Using any one selected free-body model, the state derivative is
   \end{bmatrix}.
 \end{equation}
 % IMPL: toolbox/+coa/+tether/threeBodyRhs.m
+% IMPL: toolbox/+coa/+tether/+internal/threeBodyRates.m
 In solver units the same expression gives $dx/d\tau$, with the velocities
 and accelerations per $\tau$. At fixed time, the complete $18\times18$
 state Jacobian is
@@ -636,6 +657,7 @@ state Jacobian is
   \end{bmatrix}.
 \end{equation}
 % IMPL: toolbox/+coa/+tether/threeBodyRhs.m
+% IMPL: toolbox/+coa/+tether/+internal/threeBodyRates.m
 The payload has no tether cross blocks. The time variation of $n$, $L$,
 and the reference is already present in the time-dependent RHS; it is not
 differentiated with respect to the estimated state. Truth uses the ephemeris
@@ -741,6 +763,7 @@ tether direction $e$ and $\Pi=I_3-ee^{\mathsf T}$, define
   \end{bmatrix},
 \end{equation}
 % IMPL: toolbox/+coa/+filter/processNoise.m
+% IMPL: toolbox/+coa/+filter/+internal/noiseCovariance.m
 \begin{equation}\label{eq:pf-noise-common-inputs}
   G_3=
   \begin{bmatrix}0_{15\times3}\\I_3
@@ -750,6 +773,7 @@ tether direction $e$ and $\Pi=I_3-ee^{\mathsf T}$, define
   \end{bmatrix}.
 \end{equation}
 % IMPL: toolbox/+coa/+filter/processNoise.m
+% IMPL: toolbox/+coa/+filter/+internal/noiseCovariance.m
 The fixed-scale diffusion covariance contribution is
 \begin{equation}\label{eq:pf-fixed-scale-diffusion}
   W_*=q_R G_RG_R^{\mathsf T}
@@ -757,6 +781,7 @@ The fixed-scale diffusion covariance contribution is
   +q_3G_3G_3^{\mathsf T}+q_CG_CG_C^{\mathsf T}.
 \end{equation}
 % IMPL: toolbox/+coa/+filter/processNoise.m
+% IMPL: toolbox/+coa/+filter/+internal/noiseCovariance.m
 Equivalently, stack these four matrices as
 $G=[G_R\ G_\perp\ G_3\ G_C]$ and let
 $Q=\operatorname{diag}(q_R,q_\perp I_3,q_3I_3,q_CI_3)$. For white input
@@ -766,6 +791,7 @@ $\xi$ per unit $\tau$,
   \qquad W_*=GQG^{\mathsf T}.
 \end{equation}
 % IMPL: toolbox/+coa/+filter/processNoise.m
+% IMPL: toolbox/+coa/+filter/+internal/noiseCovariance.m
 Radial and transverse terms are equal-and-opposite \emph{force-shaped} noises,
 scaled by inverse endpoint mass fractions. $G_C$ is equal acceleration on
 both endpoints, so it drives COM but not relative acceleration. $G_3$ drives
@@ -788,12 +814,21 @@ Consequently the diffusion contribution in pulsating coordinates is
   \frac{dP}{d\tau}=F_\tau P+PF_\tau^{\mathsf T}+W_\tau.
 \end{equation}
 % IMPL: toolbox/+coa/+filter/stateCovarianceRhs.m
+% IMPL: toolbox/+coa/+filter/+internal/covarianceRate.m
+Every column of $G$ in \eqref{eq:pf-noise-psd} is zero in the position rows,
+and $J_*^{-1}$ of \eqref{eq:pf-three-body-jacobian} maps $[0;\,g]$ to
+$[0;\,g/\bar L]$, so
+\begin{equation}\label{eq:pf-velocity-noise-transform}
+  W_\tau=W_*/\bar L^2.
+\end{equation}
+% IMPL: toolbox/+coa/+filter/+internal/covarianceRate.m
 For a physical-time derivative,
 \begin{equation}\label{eq:pf-covariance-propagation-physical}
   W_t=\frac{1}{T_*}J_*^{-1}W_*J_*^{-\mathsf T},\qquad
   \dot P=F_tP+PF_t^{\mathsf T}+W_t.
 \end{equation}
 % IMPL: toolbox/+coa/+filter/stateCovarianceRhs.m
+% IMPL: toolbox/+coa/+filter/+internal/covarianceRate.m
 The noise transform acts on covariance \textbf{per unit time}. The derivative
 of $J_*$ belongs in the transformed deterministic dynamics, not as an
 additional diffusion term. In particular, if $y=J_*x$ represents the

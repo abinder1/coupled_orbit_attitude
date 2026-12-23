@@ -10,6 +10,13 @@ standalone papers it cites (`latexmk -pdf ekf_equations.tex` and
 `.aux` files), then `latexmk -pdf main.tex`. To build in VS Code instead, see
 [Building the derivations](developer_setup.md#building-the-derivations).
 
+Where a row names a public function and one in an `internal` package, the math
+is in the internal one, which checks no inputs. The public function checks its
+inputs and calls it; the filter's own rate function,
+[`coa.sim.internal.estimate.filterRhs`](../../toolbox/+coa/+sim/+internal/+estimate/filterRhs.m),
+checks its settings once and calls the internal functions directly at every
+step.
+
 This page maps each equation label to the code that implements it; the `% IMPL:`
 lines in the LaTeX name the same files.
 [`CLAUDE.md`](../../CLAUDE.md#derivation--code-traceability) gives the rule that
@@ -79,11 +86,11 @@ the derivation.
 
 ### 4.3 Exact Earth--Moon point-mass model (the filter's)
 
-| Label                           | Implementation                                                                                 |
-| ------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `eq:pf-earth-moon-gravity`      | `pointMassGravity` in [`+orbit/private`](../../toolbox/+coa/+orbit/private/pointMassGravity.m) |
-| `eq:pf-earth-moon-acceleration` | [`coa.orbit.pulsatingEarthMoon`](../../toolbox/+coa/+orbit/pulsatingEarthMoon.m)               |
-| `eq:pf-earth-moon-jacobian`     | [`coa.orbit.pulsatingEarthMoon`](../../toolbox/+coa/+orbit/pulsatingEarthMoon.m)               |
+| Label                           | Implementation                                                                                                                                                                                                                                                                                     |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `eq:pf-earth-moon-gravity`      | [`coa.orbit.internal.pointMassGravity`](../../toolbox/+coa/+orbit/+internal/pointMassGravity.m)                                                                                                                                                                                                    |
+| `eq:pf-earth-moon-acceleration` | [`coa.orbit.pulsatingEarthMoon`](../../toolbox/+coa/+orbit/pulsatingEarthMoon.m), [`coa.orbit.internal.earthMoonFrameTerms`](../../toolbox/+coa/+orbit/+internal/earthMoonFrameTerms.m), [`coa.orbit.internal.earthMoonAcceleration`](../../toolbox/+coa/+orbit/+internal/earthMoonAcceleration.m) |
+| `eq:pf-earth-moon-jacobian`     | [`coa.orbit.pulsatingEarthMoon`](../../toolbox/+coa/+orbit/pulsatingEarthMoon.m), [`coa.orbit.internal.earthMoonFrameTerms`](../../toolbox/+coa/+orbit/+internal/earthMoonFrameTerms.m), [`coa.orbit.internal.earthMoonAcceleration`](../../toolbox/+coa/+orbit/+internal/earthMoonAcceleration.m) |
 
 ### 4.4 Tether spin in the two models
 
@@ -94,47 +101,47 @@ the derivation.
 
 ## 5. Tether geometry and radial law
 
-| Label                             | Implementation                                                                                                                                                                           |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `eq:pf-tether-geometry`           | [`coa.tether.pulsatingTetherAccel`](../../toolbox/+coa/+tether/pulsatingTetherAccel.m)                                                                                                   |
-| `eq:pf-tether-dimensional-length` | [`coa.tether.radialTarget`](../../toolbox/+coa/+tether/radialTarget.m)                                                                                                                   |
-| `eq:pf-radial-identity`           | [`coa.tether.pulsatingTetherAccel`](../../toolbox/+coa/+tether/pulsatingTetherAccel.m)                                                                                                   |
-| `eq:pf-spring-damper-target`      | [`coa.tether.radialTarget`](../../toolbox/+coa/+tether/radialTarget.m)                                                                                                                   |
-| `eq:pf-pulsating-radial-target`   | [`coa.tether.pulsatingTetherAccel`](../../toolbox/+coa/+tether/pulsatingTetherAccel.m)                                                                                                   |
-| `eq:pf-reference-length`          | [`coa.tether.linearReference`](../../toolbox/+coa/+tether/linearReference.m), [`coa.sim.internal.initial.tetherReference`](../../toolbox/+coa/+sim/+internal/+initial/tetherReference.m) |
-| `eq:pf-scaled-tether`             | [`coa.tether.radialTarget`](../../toolbox/+coa/+tether/radialTarget.m)                                                                                                                   |
+| Label                             | Implementation                                                                                                                                                                                  |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `eq:pf-tether-geometry`           | [`coa.tether.pulsatingTetherAccel`](../../toolbox/+coa/+tether/pulsatingTetherAccel.m), [`coa.tether.internal.tetherAccelerations`](../../toolbox/+coa/+tether/+internal/tetherAccelerations.m) |
+| `eq:pf-tether-dimensional-length` | [`coa.tether.radialTarget`](../../toolbox/+coa/+tether/radialTarget.m), [`coa.tether.internal.radialLaw`](../../toolbox/+coa/+tether/+internal/radialLaw.m)                                     |
+| `eq:pf-radial-identity`           | [`coa.tether.pulsatingTetherAccel`](../../toolbox/+coa/+tether/pulsatingTetherAccel.m), [`coa.tether.internal.tetherAccelerations`](../../toolbox/+coa/+tether/+internal/tetherAccelerations.m) |
+| `eq:pf-spring-damper-target`      | [`coa.tether.radialTarget`](../../toolbox/+coa/+tether/radialTarget.m), [`coa.tether.internal.radialLaw`](../../toolbox/+coa/+tether/+internal/radialLaw.m)                                     |
+| `eq:pf-pulsating-radial-target`   | [`coa.tether.pulsatingTetherAccel`](../../toolbox/+coa/+tether/pulsatingTetherAccel.m), [`coa.tether.internal.tetherAccelerations`](../../toolbox/+coa/+tether/+internal/tetherAccelerations.m) |
+| `eq:pf-reference-length`          | [`coa.tether.linearReference`](../../toolbox/+coa/+tether/linearReference.m), [`coa.sim.internal.initial.tetherReference`](../../toolbox/+coa/+sim/+internal/+initial/tetherReference.m)        |
+| `eq:pf-scaled-tether`             | [`coa.tether.radialTarget`](../../toolbox/+coa/+tether/radialTarget.m), [`coa.tether.internal.radialLaw`](../../toolbox/+coa/+tether/+internal/radialLaw.m)                                     |
 
 ## 6. Central correction and its complete Jacobians
 
-| Label                           | Implementation                                                                         |
-| ------------------------------- | -------------------------------------------------------------------------------------- |
-| `eq:pf-tension`                 | [`coa.tether.pulsatingTetherAccel`](../../toolbox/+coa/+tether/pulsatingTetherAccel.m) |
-| `eq:pf-corrected-accelerations` | [`coa.tether.pulsatingTetherAccel`](../../toolbox/+coa/+tether/pulsatingTetherAccel.m) |
+| Label                           | Implementation                                                                                                                                                                                  |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `eq:pf-tension`                 | [`coa.tether.pulsatingTetherAccel`](../../toolbox/+coa/+tether/pulsatingTetherAccel.m), [`coa.tether.internal.tetherAccelerations`](../../toolbox/+coa/+tether/+internal/tetherAccelerations.m) |
+| `eq:pf-corrected-accelerations` | [`coa.tether.pulsatingTetherAccel`](../../toolbox/+coa/+tether/pulsatingTetherAccel.m), [`coa.tether.internal.tetherAccelerations`](../../toolbox/+coa/+tether/+internal/tetherAccelerations.m) |
 
 ### 6.1 Geometry and target derivatives
 
-| Label                             | Implementation                                                                         |
-| --------------------------------- | -------------------------------------------------------------------------------------- |
-| `eq:pf-rate-partials`             | [`coa.tether.pulsatingTetherAccel`](../../toolbox/+coa/+tether/pulsatingTetherAccel.m) |
-| `eq:pf-curvature-partials`        | [`coa.tether.pulsatingTetherAccel`](../../toolbox/+coa/+tether/pulsatingTetherAccel.m) |
-| `eq:pf-effective-gains`           | [`coa.tether.pulsatingTetherAccel`](../../toolbox/+coa/+tether/pulsatingTetherAccel.m) |
-| `eq:pf-target-partials`           | [`coa.tether.pulsatingTetherAccel`](../../toolbox/+coa/+tether/pulsatingTetherAccel.m) |
-| `eq:pf-tension-geometry-partials` | [`coa.tether.pulsatingTetherAccel`](../../toolbox/+coa/+tether/pulsatingTetherAccel.m) |
+| Label                             | Implementation                                                                                                                                                                                  |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `eq:pf-rate-partials`             | [`coa.tether.pulsatingTetherAccel`](../../toolbox/+coa/+tether/pulsatingTetherAccel.m), [`coa.tether.internal.tetherAccelerations`](../../toolbox/+coa/+tether/+internal/tetherAccelerations.m) |
+| `eq:pf-curvature-partials`        | [`coa.tether.pulsatingTetherAccel`](../../toolbox/+coa/+tether/pulsatingTetherAccel.m), [`coa.tether.internal.tetherAccelerations`](../../toolbox/+coa/+tether/+internal/tetherAccelerations.m) |
+| `eq:pf-effective-gains`           | [`coa.tether.pulsatingTetherAccel`](../../toolbox/+coa/+tether/pulsatingTetherAccel.m), [`coa.tether.internal.tetherAccelerations`](../../toolbox/+coa/+tether/+internal/tetherAccelerations.m) |
+| `eq:pf-target-partials`           | [`coa.tether.pulsatingTetherAccel`](../../toolbox/+coa/+tether/pulsatingTetherAccel.m), [`coa.tether.internal.tetherAccelerations`](../../toolbox/+coa/+tether/+internal/tetherAccelerations.m) |
+| `eq:pf-tension-geometry-partials` | [`coa.tether.pulsatingTetherAccel`](../../toolbox/+coa/+tether/pulsatingTetherAccel.m), [`coa.tether.internal.tetherAccelerations`](../../toolbox/+coa/+tether/+internal/tetherAccelerations.m) |
 
 ### 6.2 Include free-body partials and assemble endpoint blocks
 
-| Label                       | Implementation                                                                         |
-| --------------------------- | -------------------------------------------------------------------------------------- |
-| `eq:pf-tension-partials`    | [`coa.tether.pulsatingTetherAccel`](../../toolbox/+coa/+tether/pulsatingTetherAccel.m) |
-| `eq:pf-correction-partials` | [`coa.tether.pulsatingTetherAccel`](../../toolbox/+coa/+tether/pulsatingTetherAccel.m) |
-| `eq:pf-endpoint-jacobians`  | [`coa.tether.pulsatingTetherAccel`](../../toolbox/+coa/+tether/pulsatingTetherAccel.m) |
+| Label                       | Implementation                                                                                                                                                                                  |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `eq:pf-tension-partials`    | [`coa.tether.pulsatingTetherAccel`](../../toolbox/+coa/+tether/pulsatingTetherAccel.m), [`coa.tether.internal.tetherAccelerations`](../../toolbox/+coa/+tether/+internal/tetherAccelerations.m) |
+| `eq:pf-correction-partials` | [`coa.tether.pulsatingTetherAccel`](../../toolbox/+coa/+tether/pulsatingTetherAccel.m), [`coa.tether.internal.tetherAccelerations`](../../toolbox/+coa/+tether/+internal/tetherAccelerations.m) |
+| `eq:pf-endpoint-jacobians`  | [`coa.tether.pulsatingTetherAccel`](../../toolbox/+coa/+tether/pulsatingTetherAccel.m), [`coa.tether.internal.tetherAccelerations`](../../toolbox/+coa/+tether/+internal/tetherAccelerations.m) |
 
 ## 7. Continuous prediction and its linearization
 
-| Label                    | Implementation                                                         |
-| ------------------------ | ---------------------------------------------------------------------- |
-| `eq:pf-state-derivative` | [`coa.tether.threeBodyRhs`](../../toolbox/+coa/+tether/threeBodyRhs.m) |
-| `eq:pf-state-jacobian`   | [`coa.tether.threeBodyRhs`](../../toolbox/+coa/+tether/threeBodyRhs.m) |
+| Label                    | Implementation                                                                                                                                                        |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `eq:pf-state-derivative` | [`coa.tether.threeBodyRhs`](../../toolbox/+coa/+tether/threeBodyRhs.m), [`coa.tether.internal.threeBodyRates`](../../toolbox/+coa/+tether/+internal/threeBodyRates.m) |
+| `eq:pf-state-jacobian`   | [`coa.tether.threeBodyRhs`](../../toolbox/+coa/+tether/threeBodyRhs.m), [`coa.tether.internal.threeBodyRates`](../../toolbox/+coa/+tether/+internal/threeBodyRates.m) |
 
 ## 8. Initialization and initial uncertainty
 
@@ -155,21 +162,22 @@ the derivation.
 
 ### 9.1 Fixed-scale noise channels
 
-| Label                         | Implementation                                                         |
-| ----------------------------- | ---------------------------------------------------------------------- |
-| `eq:pf-noise-tether-inputs`   | [`coa.filter.processNoise`](../../toolbox/+coa/+filter/processNoise.m) |
-| `eq:pf-noise-common-inputs`   | [`coa.filter.processNoise`](../../toolbox/+coa/+filter/processNoise.m) |
-| `eq:pf-fixed-scale-diffusion` | [`coa.filter.processNoise`](../../toolbox/+coa/+filter/processNoise.m) |
-| `eq:pf-noise-psd`             | [`coa.filter.processNoise`](../../toolbox/+coa/+filter/processNoise.m) |
+| Label                         | Implementation                                                                                                                                                          |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `eq:pf-noise-tether-inputs`   | [`coa.filter.processNoise`](../../toolbox/+coa/+filter/processNoise.m), [`coa.filter.internal.noiseCovariance`](../../toolbox/+coa/+filter/+internal/noiseCovariance.m) |
+| `eq:pf-noise-common-inputs`   | [`coa.filter.processNoise`](../../toolbox/+coa/+filter/processNoise.m), [`coa.filter.internal.noiseCovariance`](../../toolbox/+coa/+filter/+internal/noiseCovariance.m) |
+| `eq:pf-fixed-scale-diffusion` | [`coa.filter.processNoise`](../../toolbox/+coa/+filter/processNoise.m), [`coa.filter.internal.noiseCovariance`](../../toolbox/+coa/+filter/+internal/noiseCovariance.m) |
+| `eq:pf-noise-psd`             | [`coa.filter.processNoise`](../../toolbox/+coa/+filter/processNoise.m), [`coa.filter.internal.noiseCovariance`](../../toolbox/+coa/+filter/+internal/noiseCovariance.m) |
 
 ### 9.2 Transform diffusion and propagate covariance
 
-| Label                                   | Implementation                                                                                                             |
-| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `eq:pf-covariance-propagation`          | [`coa.filter.stateCovarianceRhs`](../../toolbox/+coa/+filter/stateCovarianceRhs.m)                                         |
-| `eq:pf-covariance-propagation-physical` | [`coa.filter.stateCovarianceRhs`](../../toolbox/+coa/+filter/stateCovarianceRhs.m)                                         |
-| `eq:pf-transformed-dynamics`            | —                                                                                                                          |
-| `eq:pf-psd-scaling`                     | [`coa.sim.internal.estimate.calibratedProcessNoise`](../../toolbox/+coa/+sim/+internal/+estimate/calibratedProcessNoise.m) |
+| Label                                   | Implementation                                                                                                                                                                    |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `eq:pf-covariance-propagation`          | [`coa.filter.stateCovarianceRhs`](../../toolbox/+coa/+filter/stateCovarianceRhs.m), [`coa.filter.internal.covarianceRate`](../../toolbox/+coa/+filter/+internal/covarianceRate.m) |
+| `eq:pf-covariance-propagation-physical` | [`coa.filter.stateCovarianceRhs`](../../toolbox/+coa/+filter/stateCovarianceRhs.m), [`coa.filter.internal.covarianceRate`](../../toolbox/+coa/+filter/+internal/covarianceRate.m) |
+| `eq:pf-velocity-noise-transform`        | [`coa.filter.internal.covarianceRate`](../../toolbox/+coa/+filter/+internal/covarianceRate.m)                                                                                     |
+| `eq:pf-transformed-dynamics`            | —                                                                                                                                                                                 |
+| `eq:pf-psd-scaling`                     | [`coa.sim.internal.estimate.calibratedProcessNoise`](../../toolbox/+coa/+sim/+internal/+estimate/calibratedProcessNoise.m)                                                        |
 
 ### 9.3 Example calibration and its assumptions
 

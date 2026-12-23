@@ -37,6 +37,7 @@ function pass = filterPass(stream, scenario, initial_state, initial_covariance, 
                                                config.length_scale / config.time_scale);
     [~, sensing.angle_rows] = coa.meas.groups(config.measurement_sensors);
 
+    rhs = coa.sim.internal.estimate.filterRhs(config, parameters);
     times = config.measurement_times;
     pass.segments = cell(1, numel(times) + 1);
     packed_state = packStateCovariance(initial_state, initial_covariance);
@@ -44,7 +45,7 @@ function pass = filterPass(stream, scenario, initial_state, initial_covariance, 
     for k = 1:numel(times)
         time = times(k);
         solution = propagateSegment(packed_state, [previous_time, time], ...
-                                    config, parameters);
+                                    rhs, config);
 
         % Simulate the measurement from truth, update, and restart from the
         % posterior.
@@ -64,23 +65,21 @@ function pass = filterPass(stream, scenario, initial_state, initial_covariance, 
     if previous_time < config.duration
         solution = propagateSegment(packed_state, ...
                                     [previous_time, config.duration], ...
-                                    config, parameters);
+                                    rhs, config);
         pass.segments{end} = solution;
         packed_state = addTetherCurvature(solution.y(:, end), config.mass_2_fraction);
     end
     pass.final_packed = packed_state;
 end
 
-function solution = propagateSegment(packed, time_span, config, parameters)
+function solution = propagateSegment(packed, time_span, rhs, config)
     % PROPAGATESEGMENT Integrate the filter's state and covariance over a segment.
-    %   packed is the 342x1 [x; P(:)] at time_span(1), and solution the ode113
-    %   struct to time_span(2), in solver time.
+    %   packed is the 342x1 [x; P(:)] at time_span(1), rhs its rate from
+    %   coa.sim.internal.estimate.filterRhs, and solution the ode113 struct to
+    %   time_span(2), in solver time.
     import coa.sim.internal.estimate.filterOdeOptions
-    import coa.sim.internal.estimate.filterRhs
-    process_noise = config.process_noise;
-    rhs = @(time, y) filterRhs(time, y, config, parameters, process_noise);
     options = filterOdeOptions(packed, diff(time_span), config.mass_2_fraction, ...
-                               process_noise);
+                               config.process_noise);
     solution = coa.util.integrateToEnd(rhs, time_span, packed, options);
 end
 
