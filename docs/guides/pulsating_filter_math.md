@@ -79,11 +79,11 @@ the derivation.
 
 ### 4.3 Exact Earth--Moon point-mass model (the filter's)
 
-| Label                           | Implementation                                                                                 |
-| ------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `eq:pf-earth-moon-gravity`      | `pointMassGravity` in [`+orbit/private`](../../toolbox/+coa/+orbit/private/pointMassGravity.m) |
-| `eq:pf-earth-moon-acceleration` | [`coa.orbit.pulsatingEarthMoon`](../../toolbox/+coa/+orbit/pulsatingEarthMoon.m)               |
-| `eq:pf-earth-moon-jacobian`     | [`coa.orbit.pulsatingEarthMoon`](../../toolbox/+coa/+orbit/pulsatingEarthMoon.m)               |
+| Label                           | Implementation                                                                                                                                                                                                                                                                                     |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `eq:pf-earth-moon-gravity`      | [`coa.orbit.internal.pointMassGravity`](../../toolbox/+coa/+orbit/+internal/pointMassGravity.m)                                                                                                                                                                                                    |
+| `eq:pf-earth-moon-acceleration` | [`coa.orbit.pulsatingEarthMoon`](../../toolbox/+coa/+orbit/pulsatingEarthMoon.m), [`coa.orbit.internal.earthMoonFrameTerms`](../../toolbox/+coa/+orbit/+internal/earthMoonFrameTerms.m), [`coa.orbit.internal.earthMoonAcceleration`](../../toolbox/+coa/+orbit/+internal/earthMoonAcceleration.m) |
+| `eq:pf-earth-moon-jacobian`     | [`coa.orbit.pulsatingEarthMoon`](../../toolbox/+coa/+orbit/pulsatingEarthMoon.m), [`coa.orbit.internal.earthMoonFrameTerms`](../../toolbox/+coa/+orbit/+internal/earthMoonFrameTerms.m), [`coa.orbit.internal.earthMoonAcceleration`](../../toolbox/+coa/+orbit/+internal/earthMoonAcceleration.m) |
 
 ### 4.4 Tether spin in the two models
 

@@ -28,11 +28,11 @@ function [acceleration, da_dp, da_dv] = cr3bp(state, mu)
 
     % Derivative outputs are only computed when requested.
     if nargout > 1
-        [gravity, gravity_dp] = pointMassGravity(r, mu);
+        [gravity, gravity_dp] = coa.orbit.internal.pointMassGravity(r, mu);
         da_dp = gravity_dp - Wx2;
         da_dv = -2 * Wx;
     else
-        gravity = pointMassGravity(r, mu);
+        gravity = coa.orbit.internal.pointMassGravity(r, mu);
     end
 
     acceleration = gravity - Wx2 * r - 2 * Wx * v;

@@ -297,7 +297,7 @@ The free-body acceleration per $\lambda^2$ is
   -\Omega^2\rho-2\Omega u.
 \end{equation}
 % IMPL: toolbox/+coa/+orbit/cr3bp.m
-% IMPL: toolbox/+coa/+orbit/private/pointMassGravity.m
+% IMPL: toolbox/+coa/+orbit/+internal/pointMassGravity.m
 In components, with $g_E=(1-\mu)/R_E^3$ and $g_M=\mu/R_M^3$,
 \begin{equation}\label{eq:pf-cr3bp-components}
   \begin{aligned}
@@ -319,7 +319,7 @@ The fixed-time partial derivatives supplied by
   \end{aligned}
 \end{equation}
 % IMPL: toolbox/+coa/+orbit/cr3bp.m
-% IMPL: toolbox/+coa/+orbit/private/pointMassGravity.m
+% IMPL: toolbox/+coa/+orbit/+internal/pointMassGravity.m
 Since $\dot\rho=nu$ and $\ddot\rho=n^2\rho''+\dot nu$, the free-body
 acceleration of the state $[\rho;v]$ is
 \begin{equation}\label{eq:pf-pulsating-cr3bp}
@@ -353,7 +353,7 @@ From the two primaries alone, the acceleration relative to the EMB is
   a_{\mathrm
   g}(\rho)=-n^2\left[(1-\mu)\frac{r_E}{R_E^3}+\mu\frac{r_M}{R_M^3}\right],
 \end{equation}
-% IMPL: toolbox/+coa/+orbit/private/pointMassGravity.m
+% IMPL: toolbox/+coa/+orbit/+internal/pointMassGravity.m
 with $r_E$ and $r_M$ of \eqref{eq:pf-cr3bp-geometry}. The factor
 $n^2=(GM_E+GM_M)/L^3$ collects the masses and the powers of $L$; in gravity
 it is exact, not a choice of time scale. The Moon's distance and orbital
@@ -369,6 +369,8 @@ $\dot r=\dot L\rho+Lv$, then use the acceleration map
   -\dot\omega\times\rho-\omega\times(\omega\times\rho).
 \end{equation}
 % IMPL: toolbox/+coa/+orbit/pulsatingEarthMoon.m
+% IMPL: toolbox/+coa/+orbit/+internal/earthMoonFrameTerms.m
+% IMPL: toolbox/+coa/+orbit/+internal/earthMoonAcceleration.m
 The terms after gravity are the stretching unit of length acting on the
 velocity and on the position, Coriolis, Coriolis of the stretching velocity
 $\dot L\rho$, Euler, and centrifugal. All of them are linear in the state, so
@@ -386,6 +388,8 @@ the fixed-time partial derivatives are
   \end{aligned}
 \end{equation}
 % IMPL: toolbox/+coa/+orbit/pulsatingEarthMoon.m
+% IMPL: toolbox/+coa/+orbit/+internal/earthMoonFrameTerms.m
+% IMPL: toolbox/+coa/+orbit/+internal/earthMoonAcceleration.m
 For a circular, planar Moon orbit, $\dot L=\ddot L=0$, $\dot\omega=0$ and
 $\omega=ne_z$, and $a_{\mathrm{EM}}$ equals $a_{\mathrm C}$ of
 \eqref{eq:pf-pulsating-cr3bp}. The filter omits what remains in the truth:

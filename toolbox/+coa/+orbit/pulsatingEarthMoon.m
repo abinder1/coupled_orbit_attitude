@@ -19,29 +19,13 @@ function [acceleration, da_dp, da_dv] = pulsatingEarthMoon(state, frame)
         frame (1, 1) struct {mustBeEarthMoonFrame}
     end
 
-    position = state(1:3);
-    velocity = state(4:6);
-
-    % Every term except gravity is linear in the state. The stretching unit
-    % of length brings the separation's relative rates; the turning axes
-    % bring the Coriolis, Euler and centrifugal terms.
-    stretch_rate = frame.separation_rate / frame.separation;
-    stretch_accel = frame.separation_accel / frame.separation;
-    Wx = coa.util.skew(frame.angular_velocity);
-    Wx_dot = coa.util.skew(frame.angular_accel);
-    frame_dp = -stretch_accel * eye(3) - 2 * stretch_rate * Wx - Wx_dot - Wx * Wx;
-    da_dv = -2 * stretch_rate * eye(3) - 2 * Wx;
-
-    % GM / separation^3 = rate^2, so scaling unit-separation gravity by the
-    % squared Kepler rate is exact.
+    terms = coa.orbit.internal.earthMoonFrameTerms(frame);
     if nargout > 1
-        [gravity, gravity_dp] = pointMassGravity(position, frame.mu);
-        da_dp = frame.rate^2 * gravity_dp + frame_dp;
+        [acceleration, da_dp, da_dv] = ...
+            coa.orbit.internal.earthMoonAcceleration(state, terms);
     else
-        gravity = pointMassGravity(position, frame.mu);
+        acceleration = coa.orbit.internal.earthMoonAcceleration(state, terms);
     end
-
-    acceleration = frame.rate^2 * gravity + frame_dp * position + da_dv * velocity;
 end
 
 function mustBeEarthMoonFrame(frame)
