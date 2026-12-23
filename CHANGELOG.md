@@ -7,7 +7,11 @@
 - `kalmanBucyGpsCases` survives a crash: its Monte Carlo is saved after every
   run (`checkpoint_file` in `kalmanBucySupport.runMonteCarlo`), and running the
   script again continues after the last finished run. It also writes
-  `sigma_history.png`, each case's position 1-sigma over time.
+  `sigma_history.png`, each case's position 1-sigma over time, and
+  `metrics.txt`, its final sigmas and errors and the times to reach given
+  sigmas.
+- The Kalman-Bucy comparison report has the GPS results: how far 30 minutes of
+  filtering gets with GPS and lunar PNT position fixes near L1.
 - The Kalman-Bucy experiments set their own process-noise PSDs
   (`process_noise_psd` in `kalmanBucySupport.demoOptions`), the values their
   report was computed with. `coa.sim.ScenarioConfig`'s defaults have since been

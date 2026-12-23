@@ -16,8 +16,8 @@
 %        (common random numbers).
 %   Filter: coa.filter.kalmanBucy.runFilter defaults (information form and ode45
 %   through the transient, covariance form and ode45 after).
-%   Output: figures (300-dpi PNG and .fig), report.md and results.mat in
-%   runs/kalmanBucyGpsCases/<timestamp>/.
+%   Output: figures (300-dpi PNG and .fig), report.md, metrics.txt and
+%   results.mat in runs/kalmanBucyGpsCases/<timestamp>/.
 %   If a run is cut short, run the script again: it repeats section 1 (a few
 %   minutes) and continues section 2 after the last finished Monte Carlo run,
 %   kept in runs/kalmanBucyGpsCases/checkpoint.mat until results.mat is saved.
@@ -130,6 +130,7 @@ results.figures = kalmanBucySupport.plots.makeGpsFigures(results, options);
 results.figures(end + 1) = ...
     kalmanBucySupport.plots.gpsSigmaFigure(results, options);
 report = kalmanBucySupport.reports.writeGpsReport(results, options);
+kalmanBucySupport.reports.writeGpsMetrics(results, options);
 save(fullfile(options.output_folder, 'results.mat'), 'results', 'options', '-v7.3');
 delete(checkpoint_file);
 say('Report: %s', report);
