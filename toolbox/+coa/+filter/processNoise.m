@@ -16,15 +16,7 @@ function covariance = processNoise(state, eta, process_noise)
         state (18, 1) double {mustBeReal, mustBeFinite}
         eta (1, 1) double {mustBeReal, mustBeFinite, ...
                            mustBeGreaterThan(eta, 0), mustBeLessThan(eta, 1)}
-        process_noise (1, 1) struct
-    end
-
-    fields = ["tension_psd", "transverse_psd", "body_3_acceleration_psd", ...
-              "common_acceleration_psd"];
-    for field = fields
-        validateattributes(process_noise.(field), {'double'}, ...
-                           {'scalar', 'real', 'finite', 'nonnegative'}, ...
-                           mfilename, char(field));
+        process_noise (1, 1) struct {coa.validate.mustBeNoisePsds}
     end
 
     % Tether line of sight from body 1 to body 2.
@@ -35,33 +27,5 @@ function covariance = processNoise(state, eta, process_noise)
     end
 
     direction = direction / norm(direction);
-    transverse = eye(3) - direction * direction';
-
-    % Noise enters the velocity rows. An internal tether force F gives body 1
-    % F / m1 and body 2 -F / m2; with unit total mass, m1 = 1 - eta and m2 = eta.
-    % Common noise is the same acceleration on both tether endpoints, and the
-    % payload noise acts on body 3 alone.
-    body_1 = coa.util.velocityRows(1);
-    body_2 = coa.util.velocityRows(2);
-    body_3 = coa.util.velocityRows(3);
-    radial_shape = zeros(numel(state), 1);
-    radial_shape(body_1) = direction / (1 - eta);
-    radial_shape(body_2) = -direction / eta;
-    transverse_shape = zeros(numel(state), 3);
-    transverse_shape(body_1, :) = transverse / (1 - eta);
-    transverse_shape(body_2, :) = -transverse / eta;
-    payload_shape = zeros(numel(state), 3);
-    payload_shape(body_3, :) = eye(3);
-    common_shape = zeros(numel(state), 3);
-    common_shape([body_1, body_2], :) = [eye(3); eye(3)];
-
-    radial_covariance = process_noise.tension_psd * (radial_shape * radial_shape');
-    transverse_covariance = process_noise.transverse_psd * ...
-                            (transverse_shape * transverse_shape');
-    payload_covariance = process_noise.body_3_acceleration_psd * ...
-                         (payload_shape * payload_shape');
-    common_covariance = process_noise.common_acceleration_psd * ...
-                        (common_shape * common_shape');
-    covariance = radial_covariance + transverse_covariance + ...
-                 payload_covariance + common_covariance;
+    covariance = coa.filter.internal.noiseCovariance(direction, eta, process_noise);
 end

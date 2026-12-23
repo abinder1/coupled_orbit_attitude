@@ -30,14 +30,7 @@ function derivative = ...
     rhs = @coa.tether.threeBodyRhs;
     [state_dot, F] = rhs(time, state, eta, frame, reference, accel_fn);
 
-    % The noise is defined on the rotating state; J maps pulsating to rotating
-    % at fixed time, so the pulsating noise is J^-1 W J^-T.
-    W = coa.filter.processNoise(state, eta, process_noise);
-    J = coa.frame.pulsatingThreeBodyJacobian(frame.separation, ...
-                                             frame.separation_rate);
-    W = (J \ W) / J';
-
-    % Continuous Lyapunov equation for the covariance.
-    P_dot = F * P + P * F' + W;
+    noise = coa.filter.processNoise(state, eta, process_noise);
+    P_dot = coa.filter.internal.covarianceRate(P, F, noise, frame.separation);
     derivative = [state_dot; P_dot(:)];
 end

@@ -5,7 +5,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
     % Tests for coa.filter.stateCovarianceRhs and coa.filter.processNoise
     % (eq:pf-covariance-propagation, eq:pf-covariance-propagation-physical,
     % eq:pf-noise-tether-inputs, eq:pf-noise-common-inputs,
-    % eq:pf-fixed-scale-diffusion, eq:pf-noise-psd)
+    % eq:pf-fixed-scale-diffusion, eq:pf-noise-psd, eq:pf-velocity-noise-transform)
     methods (Test)
 
         function stateAndCovarianceMapPreserveCrossTerms(tc)

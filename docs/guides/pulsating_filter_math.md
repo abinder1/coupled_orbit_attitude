@@ -155,21 +155,22 @@ the derivation.
 
 ### 9.1 Fixed-scale noise channels
 
-| Label                         | Implementation                                                         |
-| ----------------------------- | ---------------------------------------------------------------------- |
-| `eq:pf-noise-tether-inputs`   | [`coa.filter.processNoise`](../../toolbox/+coa/+filter/processNoise.m) |
-| `eq:pf-noise-common-inputs`   | [`coa.filter.processNoise`](../../toolbox/+coa/+filter/processNoise.m) |
-| `eq:pf-fixed-scale-diffusion` | [`coa.filter.processNoise`](../../toolbox/+coa/+filter/processNoise.m) |
-| `eq:pf-noise-psd`             | [`coa.filter.processNoise`](../../toolbox/+coa/+filter/processNoise.m) |
+| Label                         | Implementation                                                                                                                                                          |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `eq:pf-noise-tether-inputs`   | [`coa.filter.processNoise`](../../toolbox/+coa/+filter/processNoise.m), [`coa.filter.internal.noiseCovariance`](../../toolbox/+coa/+filter/+internal/noiseCovariance.m) |
+| `eq:pf-noise-common-inputs`   | [`coa.filter.processNoise`](../../toolbox/+coa/+filter/processNoise.m), [`coa.filter.internal.noiseCovariance`](../../toolbox/+coa/+filter/+internal/noiseCovariance.m) |
+| `eq:pf-fixed-scale-diffusion` | [`coa.filter.processNoise`](../../toolbox/+coa/+filter/processNoise.m), [`coa.filter.internal.noiseCovariance`](../../toolbox/+coa/+filter/+internal/noiseCovariance.m) |
+| `eq:pf-noise-psd`             | [`coa.filter.processNoise`](../../toolbox/+coa/+filter/processNoise.m), [`coa.filter.internal.noiseCovariance`](../../toolbox/+coa/+filter/+internal/noiseCovariance.m) |
 
 ### 9.2 Transform diffusion and propagate covariance
 
-| Label                                   | Implementation                                                                                                             |
-| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `eq:pf-covariance-propagation`          | [`coa.filter.stateCovarianceRhs`](../../toolbox/+coa/+filter/stateCovarianceRhs.m)                                         |
-| `eq:pf-covariance-propagation-physical` | [`coa.filter.stateCovarianceRhs`](../../toolbox/+coa/+filter/stateCovarianceRhs.m)                                         |
-| `eq:pf-transformed-dynamics`            | —                                                                                                                          |
-| `eq:pf-psd-scaling`                     | [`coa.sim.internal.estimate.calibratedProcessNoise`](../../toolbox/+coa/+sim/+internal/+estimate/calibratedProcessNoise.m) |
+| Label                                   | Implementation                                                                                                                                                                    |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `eq:pf-covariance-propagation`          | [`coa.filter.stateCovarianceRhs`](../../toolbox/+coa/+filter/stateCovarianceRhs.m), [`coa.filter.internal.covarianceRate`](../../toolbox/+coa/+filter/+internal/covarianceRate.m) |
+| `eq:pf-covariance-propagation-physical` | [`coa.filter.stateCovarianceRhs`](../../toolbox/+coa/+filter/stateCovarianceRhs.m), [`coa.filter.internal.covarianceRate`](../../toolbox/+coa/+filter/+internal/covarianceRate.m) |
+| `eq:pf-velocity-noise-transform`        | [`coa.filter.internal.covarianceRate`](../../toolbox/+coa/+filter/+internal/covarianceRate.m)                                                                                     |
+| `eq:pf-transformed-dynamics`            | —                                                                                                                                                                                 |
+| `eq:pf-psd-scaling`                     | [`coa.sim.internal.estimate.calibratedProcessNoise`](../../toolbox/+coa/+sim/+internal/+estimate/calibratedProcessNoise.m)                                                        |
 
 ### 9.3 Example calibration and its assumptions
 

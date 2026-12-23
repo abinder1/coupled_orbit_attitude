@@ -763,6 +763,7 @@ tether direction $e$ and $\Pi=I_3-ee^{\mathsf T}$, define
   \end{bmatrix},
 \end{equation}
 % IMPL: toolbox/+coa/+filter/processNoise.m
+% IMPL: toolbox/+coa/+filter/+internal/noiseCovariance.m
 \begin{equation}\label{eq:pf-noise-common-inputs}
   G_3=
   \begin{bmatrix}0_{15\times3}\\I_3
@@ -772,6 +773,7 @@ tether direction $e$ and $\Pi=I_3-ee^{\mathsf T}$, define
   \end{bmatrix}.
 \end{equation}
 % IMPL: toolbox/+coa/+filter/processNoise.m
+% IMPL: toolbox/+coa/+filter/+internal/noiseCovariance.m
 The fixed-scale diffusion covariance contribution is
 \begin{equation}\label{eq:pf-fixed-scale-diffusion}
   W_*=q_R G_RG_R^{\mathsf T}
@@ -779,6 +781,7 @@ The fixed-scale diffusion covariance contribution is
   +q_3G_3G_3^{\mathsf T}+q_CG_CG_C^{\mathsf T}.
 \end{equation}
 % IMPL: toolbox/+coa/+filter/processNoise.m
+% IMPL: toolbox/+coa/+filter/+internal/noiseCovariance.m
 Equivalently, stack these four matrices as
 $G=[G_R\ G_\perp\ G_3\ G_C]$ and let
 $Q=\operatorname{diag}(q_R,q_\perp I_3,q_3I_3,q_CI_3)$. For white input
@@ -788,6 +791,7 @@ $\xi$ per unit $\tau$,
   \qquad W_*=GQG^{\mathsf T}.
 \end{equation}
 % IMPL: toolbox/+coa/+filter/processNoise.m
+% IMPL: toolbox/+coa/+filter/+internal/noiseCovariance.m
 Radial and transverse terms are equal-and-opposite \emph{force-shaped} noises,
 scaled by inverse endpoint mass fractions. $G_C$ is equal acceleration on
 both endpoints, so it drives COM but not relative acceleration. $G_3$ drives
@@ -810,12 +814,21 @@ Consequently the diffusion contribution in pulsating coordinates is
   \frac{dP}{d\tau}=F_\tau P+PF_\tau^{\mathsf T}+W_\tau.
 \end{equation}
 % IMPL: toolbox/+coa/+filter/stateCovarianceRhs.m
+% IMPL: toolbox/+coa/+filter/+internal/covarianceRate.m
+Every column of $G$ in \eqref{eq:pf-noise-psd} is zero in the position rows,
+and $J_*^{-1}$ of \eqref{eq:pf-three-body-jacobian} maps $[0;\,g]$ to
+$[0;\,g/\bar L]$, so
+\begin{equation}\label{eq:pf-velocity-noise-transform}
+  W_\tau=W_*/\bar L^2.
+\end{equation}
+% IMPL: toolbox/+coa/+filter/+internal/covarianceRate.m
 For a physical-time derivative,
 \begin{equation}\label{eq:pf-covariance-propagation-physical}
   W_t=\frac{1}{T_*}J_*^{-1}W_*J_*^{-\mathsf T},\qquad
   \dot P=F_tP+PF_t^{\mathsf T}+W_t.
 \end{equation}
 % IMPL: toolbox/+coa/+filter/stateCovarianceRhs.m
+% IMPL: toolbox/+coa/+filter/+internal/covarianceRate.m
 The noise transform acts on covariance \textbf{per unit time}. The derivative
 of $J_*$ belongs in the transformed deterministic dynamics, not as an
 additional diffusion term. In particular, if $y=J_*x$ represents the
