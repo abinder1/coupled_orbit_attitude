@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- The filter's rate forms only the upper triangle of the covariance's rate
+  (`coa.sim.internal.estimate.filterRate`) and skips the zero blocks of its
+  Jacobian. Its settings are read and checked once (`filterModel`).
 - `coa.frame.epochParameters` evaluates the ephemeris once for everything at one
   time. The truth's three bodies share it, so a truth rate call takes about half
   the time. `coa.sim.internal.truth.truthRhs` is replaced by `truthRate`, which

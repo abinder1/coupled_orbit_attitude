@@ -13,9 +13,9 @@ standalone papers it cites (`latexmk -pdf ekf_equations.tex` and
 Where a row names a public function and one in an `internal` package, the math
 is in the internal one, which checks no inputs. The public function checks its
 inputs and calls it; the filter's own rate function,
-[`coa.sim.internal.estimate.filterRhs`](../../toolbox/+coa/+sim/+internal/+estimate/filterRhs.m),
-checks its settings once and calls the internal functions directly at every
-step.
+[`coa.sim.internal.estimate.filterRate`](../../toolbox/+coa/+sim/+internal/+estimate/filterRate.m),
+calls the internal functions directly at every step, with settings that
+`coa.sim.internal.estimate.filterModel` checked once.
 
 This page maps each equation label to the code that implements it; the `% IMPL:`
 lines in the LaTeX name the same files.
@@ -171,13 +171,13 @@ the derivation.
 
 ### 9.2 Transform diffusion and propagate covariance
 
-| Label                                   | Implementation                                                                                                                                                                    |
-| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `eq:pf-covariance-propagation`          | [`coa.filter.stateCovarianceRhs`](../../toolbox/+coa/+filter/stateCovarianceRhs.m), [`coa.filter.internal.covarianceRate`](../../toolbox/+coa/+filter/+internal/covarianceRate.m) |
-| `eq:pf-covariance-propagation-physical` | [`coa.filter.stateCovarianceRhs`](../../toolbox/+coa/+filter/stateCovarianceRhs.m), [`coa.filter.internal.covarianceRate`](../../toolbox/+coa/+filter/+internal/covarianceRate.m) |
-| `eq:pf-velocity-noise-transform`        | [`coa.filter.internal.covarianceRate`](../../toolbox/+coa/+filter/+internal/covarianceRate.m)                                                                                     |
-| `eq:pf-transformed-dynamics`            | —                                                                                                                                                                                 |
-| `eq:pf-psd-scaling`                     | [`coa.sim.internal.estimate.calibratedProcessNoise`](../../toolbox/+coa/+sim/+internal/+estimate/calibratedProcessNoise.m)                                                        |
+| Label                                   | Implementation                                                                                                                                                                                                                                                                        |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `eq:pf-covariance-propagation`          | [`coa.filter.stateCovarianceRhs`](../../toolbox/+coa/+filter/stateCovarianceRhs.m), [`coa.filter.internal.covarianceRate`](../../toolbox/+coa/+filter/+internal/covarianceRate.m), [`coa.sim.internal.estimate.filterRate`](../../toolbox/+coa/+sim/+internal/+estimate/filterRate.m) |
+| `eq:pf-covariance-propagation-physical` | [`coa.filter.stateCovarianceRhs`](../../toolbox/+coa/+filter/stateCovarianceRhs.m), [`coa.filter.internal.covarianceRate`](../../toolbox/+coa/+filter/+internal/covarianceRate.m)                                                                                                     |
+| `eq:pf-velocity-noise-transform`        | [`coa.filter.internal.covarianceRate`](../../toolbox/+coa/+filter/+internal/covarianceRate.m)                                                                                                                                                                                         |
+| `eq:pf-transformed-dynamics`            | —                                                                                                                                                                                                                                                                                     |
+| `eq:pf-psd-scaling`                     | [`coa.sim.internal.estimate.calibratedProcessNoise`](../../toolbox/+coa/+sim/+internal/+estimate/calibratedProcessNoise.m)                                                                                                                                                            |
 
 ### 9.3 Example calibration and its assumptions
 
