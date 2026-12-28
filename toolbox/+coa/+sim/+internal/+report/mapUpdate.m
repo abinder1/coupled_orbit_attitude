@@ -3,7 +3,7 @@
 function update = mapUpdate(update, map)
     % MAPUPDATE Apply the map to fixed-scale rotating coordinates to an update.
     %   update = coa.sim.internal.report.mapUpdate(update, map) is
-    %   coa.sim.internal.report.reportingUpdate, which documents update, for a
+    %   coa.sim.internal.report.mapUpdate, which documents update, for a
     %   caller that has the 18x18 map of its time.
     %   Implements eq:pf-reporting-map (docs/derivations/pulsating_filter.tex).
 

@@ -2,7 +2,7 @@
 
 function rhs = filterRhs(config, parameters)
     % FILTERRHS State and covariance rate of the filter's Earth-Moon model.
-    %   rhs = coa.sim.internal.estimate.filterRhs(config, parameters)
+    %   rhs = filterSteps.filterRhs(config, parameters)
     % returns the function rate = rhs(time, packed) that ode113 integrates.
     % packed is [x; P(:)], pulsating, at nondimensional time, and rate its
     % 342x1 rate per solver time. The filter keeps only the Earth's and Moon's

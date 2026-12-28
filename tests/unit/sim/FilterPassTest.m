@@ -10,6 +10,11 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         seeds = [1, 2]
         run_count = 40
         confidence = 0.999
+        % Compiled code may order a sum differently from MATLAB. An update adds
+        % and subtracts terms the size of the prior covariance in a solve and a
+        % few 18x18 products, so entries differ by this much of
+        % sigma(i) * sigma(j) at most.
+        rounding = 1000 * eps
     end
 
     methods (Test)
@@ -18,7 +23,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             % The covariance an update starts from, and the one at the end of the
             % scenario, must be the propagated one plus its curvature term.
             import coa.sim.internal.estimate.filterPass
-            import coa.sim.internal.estimate.measurementUpdate
+            import filterSteps.measurementUpdate
             [config, parameters, truth, uncertainty] = longCoastInputs();
             scenario = coa.sim.propagateScenario(truth, config, parameters);
             % Range rates alone leave the tether's direction uncertain.
@@ -33,15 +38,27 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             sensing = struct('covariances', ...
                              coa.meas.covariances(config.length_scale, speed_scale), ...
                              'angle_rows', zeros(0, 1));
-            prior = widened(pass.segments{1}.y(:, end), config.mass_2_fraction);
+            prior = widened(pass.samples(:, end, 1), config.mass_2_fraction);
             update = pass.updates(1);
             expected = measurementUpdate(stream, prior, update.truth_state, sensing, ...
                                          config, parameters, config.measurement_times);
-            tc.verifyEqual(update.posterior_covariance, expected.posterior_covariance);
+            prior_scale = sigmaProducts(prior);
+            tc.verifyEqual(update.posterior_covariance ./ prior_scale, ...
+                           expected.posterior_covariance ./ prior_scale, ...
+                           'AbsTol', tc.rounding);
+            tc.verifyGreaterThan(curvatureSize(pass.samples(:, end, 1), prior), ...
+                                 1e3 * tc.rounding);
 
-            coasted = widened(pass.segments{end}.y(:, end), config.mass_2_fraction);
-            tc.verifyEqual(pass.final_packed, coasted);
-            tc.verifyNotEqual(coasted, pass.segments{end}.y(:, end));
+            coasted = widened(pass.samples(:, end, end), config.mass_2_fraction);
+            [state, covariance] = coa.filter.unpackStateCovariance(coasted);
+            [final_state, final_covariance] = ...
+                coa.filter.unpackStateCovariance(pass.final_packed);
+            scale = sigmaProducts(coasted);
+            tc.verifyEqual(final_state, state);
+            tc.verifyEqual(final_covariance ./ scale, covariance ./ scale, ...
+                           'AbsTol', tc.rounding);
+            tc.verifyGreaterThan(curvatureSize(pass.samples(:, end, end), coasted), ...
+                                 1e3 * tc.rounding);
         end
 
     end
@@ -122,6 +139,20 @@ function [config, parameters, truth, uncertainty] = longCoastInputs()
     uncertainty.to_bodies = to_bodies;
     uncertainty.relative = relative;
     uncertainty.other_factor = other_factor;
+end
+
+function products = sigmaProducts(packed)
+    % The 18x18 sigma(i) * sigma(j) of a packed state and covariance.
+    [~, covariance] = coa.filter.unpackStateCovariance(packed);
+    sigmas = sqrt(diag(covariance));
+    products = sigmas * sigmas';
+end
+
+function largest = curvatureSize(before, after)
+    % The largest entry the curvature term added, in sigma(i) * sigma(j).
+    [~, narrow] = coa.filter.unpackStateCovariance(before);
+    [~, wide] = coa.filter.unpackStateCovariance(after);
+    largest = max(abs(wide - narrow) ./ sigmaProducts(after), [], 'all');
 end
 
 function packed = widened(packed, eta)

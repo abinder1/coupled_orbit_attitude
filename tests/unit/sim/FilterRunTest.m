@@ -17,7 +17,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             % The initial estimate must map to the rotating one through the three-body
             % Jacobian J, and the filter RHS must give the payload the Earth-Moon model.
             import coa.sim.makeInitialEstimate
-            import coa.sim.internal.estimate.filterRhs
+            import filterSteps.filterRhs
             import coa.sim.internal.initial.initialCovariance
 
             % The pulsating covariance maps back to the rotating one through J,
@@ -56,9 +56,9 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             % A pulsating-coordinate update mapped back must equal an EKF update done in
             % rotating coordinates with the same noise draw (fixedFrameUpdate), and NEES
             % must not depend on the frame.
-            import coa.sim.internal.estimate.measurementUpdate
+            import filterSteps.measurementUpdate
             import coa.sim.internal.report.reportingJacobian
-            import coa.sim.internal.report.reportingUpdate
+            import filterSteps.reportingUpdate
 
             % A rotating prior and covariance, expressed in pulsating terms.
             [parameters, config, rotating_truth] = ...
@@ -227,19 +227,24 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             result = runMonteCarlo(stream, scenario, initial, replay, config, ...
                                    parameters, 'run_count', 1);
 
+            % Subtracting two order-one states leaves a few eps of rounding. The
+            % two runs round differently where compiled code differs, and an
+            % update passes that on multiplied by its gain.
+            rounding = 100 * eps;
+
             % At each update, then at the end of the scenario.
             for k = 1:numel(replay.updates)
                 update = replay.updates(k);
+                rounding = rounding + eps * max(sum(abs(update.gain), 2));
                 tc.verifyEqual(squeeze(result.errors(1, k, :)), ...
-                               update.truth_state - update.posterior_state);
+                               update.truth_state - update.posterior_state, ...
+                               'AbsTol', rounding);
+                tc.verifyLessThan(rounding, ...
+                                  1e-3 * min(sqrt(diag(update.posterior_covariance))));
             end
             J = reportingJacobian(config.duration, parameters);
             final_truth = J * scenario.truth_solution.y(:, end);
             final_error = result.endpoints(2).errors';
-
-            % Mapping before or after subtracting two order-one states leaves
-            % a few eps of rounding.
-            rounding = 100 * eps;
             tc.verifyEqual(final_error, final_truth - replay.final_state, ...
                            'AbsTol', rounding);
 

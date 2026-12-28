@@ -52,7 +52,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             % their tolerances must allow for that, or ode113 takes endless
             % tiny steps at the start.
             import coa.sim.internal.estimate.filterOdeOptions
-            import coa.sim.internal.estimate.filterRhs
+            import filterSteps.filterRhs
             [parameters, config] = testInputs.syntheticScenarioInputs();
             config.tether_direction = [1; 0; 0];
             state = coa.sim.makeInitialEstimate(config, parameters);
@@ -91,8 +91,9 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             % rebuilt from P it would carry round-off as large as the variances
             % checked here.
             [config, parameters, pass, start_factor] = runPass(settings, tc.seed);
-            for k = find(~cellfun(@isempty, pass.segments))
-                segment = pass.segments{k};
+            bounds = unique([0, config.measurement_times, config.duration]);
+            for k = 1:numel(bounds) - 1
+                segment = struct('x', bounds([k, k + 1]), 'y', pass.samples(:, :, k));
                 if k > 1
                     [~, start] = coa.filter.unpackStateCovariance(segment.y(:, 1));
                     start_factor = chol(start, 'lower');
@@ -156,7 +157,7 @@ function [state, factor] = referenceEnd(segment, start_factor, config, parameter
     tolerance = RELATIVE * [ones(18, 1); transition_scale(:); noise_scale];
     options = odeset('RelTol', RELATIVE, 'AbsTol', tolerance);
 
-    filter_rhs = coa.sim.internal.estimate.filterRhs(config, parameters);
+    filter_rhs = filterSteps.filterRhs(config, parameters);
     rhs = @(time, y) referenceRates(time, y, filter_rhs, config, parameters);
     start = [state; reshape(eye(18), [], 1); zeros(18^2, 1)];
     solution = coa.util.integrateToEnd(rhs, span, start, options);

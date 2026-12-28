@@ -117,6 +117,9 @@ function pass = iterateUpdate(prior_state, prior_covariance, observation, ...
     noise_covariance = prior_fit.noise_covariance;
     iterate = prior_state;
     converged = false;
+    gain = zeros(numel(prior_state), numel(observation));
+    first_innovation = zeros(size(observation));
+    first_covariance = zeros(numel(observation));
     for iteration = 1:opts.max_iterations
         if iteration > 1
             [predicted_measurement, jacobian, noise_covariance] = ...
@@ -139,8 +142,8 @@ function pass = iterateUpdate(prior_state, prior_covariance, observation, ...
         gain = (innovation_covariance \ cross_covariance)';
         next_iterate = prior_state + gain * innovation;
         if iteration == 1
-            pass.innovation = innovation;
-            pass.innovation_covariance = innovation_covariance;
+            first_innovation = innovation;
+            first_covariance = innovation_covariance;
         end
 
         % Step size in prior standard deviations (eq:pf-iekf-stop).
@@ -152,6 +155,8 @@ function pass = iterateUpdate(prior_state, prior_covariance, observation, ...
         end
     end
 
+    pass.innovation = first_innovation;
+    pass.innovation_covariance = first_covariance;
     pass.state = iterate;
     pass.gain = gain;
     pass.jacobian = jacobian;

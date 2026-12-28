@@ -82,11 +82,10 @@ function trials = runTrials(stream, scenario, initial, config, parameters, run_c
     %   covariances [state, state, update, run] and final_errors
     %   [run, state], the prediction-only error at the end in fixed-scale
     %   rotating units. Progress is printed at each further 10% of the runs.
-    import coa.sim.internal.estimate.filterPass
     step_count = numel(config.measurement_times);
     state_length = coa.util.stateLength();
-    sensor_groups = coa.meas.groups(config.measurement_sensors);
-    measurement_count = numel([sensor_groups.rows]);
+    inputs = coa.sim.internal.estimate.passInputs(scenario, config, parameters, 2);
+    measurement_count = size(inputs.plan.noise, 1);
     trials.errors = zeros(run_count, step_count, state_length);
     trials.innovations = zeros(run_count, step_count, measurement_count);
     trials.residuals = zeros(size(trials.innovations));
@@ -98,36 +97,41 @@ function trials = runTrials(stream, scenario, initial, config, parameters, run_c
     % so the map of the final error to fixed-scale rotating units is shared.
     final_jacobian = coa.sim.internal.report.reportingJacobian(config.duration, ...
                                                                parameters);
+    final_truth = scenario.truth_solution.y(:, end);
+
+    % Ten blocks, so progress can be printed at each further 10% of the runs.
     timer = tic;
-    for trial = 1:run_count
-        sampled_state = coa.sim.perturbInitialState(stream, initial.state, ...
-                                                    initial.factor);
-        pass = filterPass(stream, scenario, sampled_state, initial.covariance, ...
-                          config, parameters);
-        for k = 1:step_count
-            reported = pass.reported(k);
-            trials.errors(trial, k, :) = reported.truth_state - ...
-                                         reported.posterior_state;
-            trials.innovations(trial, k, :) = pass.updates(k).innovation;
-            trials.residuals(trial, k, :) = pass.updates(k).residual;
-            trials.converged(trial, k) = pass.updates(k).converged;
-            trials.covariances(:, :, k, trial) = reported.posterior_covariance;
+    bounds = unique(round(linspace(0, run_count, 11)));
+    for block = 1:numel(bounds) - 1
+        runs = bounds(block) + 1:bounds(block + 1);
+
+        % Drawn run by run, so a run's numbers do not depend on the blocks.
+        starts = zeros(state_length, numel(runs));
+        draws = zeros(measurement_count, step_count, numel(runs));
+        for n = 1:numel(runs)
+            starts(:, n) = coa.sim.perturbInitialState(stream, initial.state, ...
+                                                       initial.factor);
+            draws(:, :, n) = randn(stream, measurement_count, step_count);
         end
+        results = coa.compiled.call("filterTrials", inputs, starts, ...
+                                    initial.covariance, draws);
+        trials.errors(runs, :, :) = permute(results.errors, [3, 2, 1]);
+        trials.innovations(runs, :, :) = permute(results.innovations, [3, 2, 1]);
+        trials.residuals(runs, :, :) = permute(results.residuals, [3, 2, 1]);
+        trials.converged(runs, :) = results.converged';
+        trials.covariances(:, :, :, runs) = results.covariances;
 
         % Prediction-only error at the end, in fixed-scale rotating units.
-        final_state = coa.filter.unpackStateCovariance(pass.final_packed);
-        trials.final_errors(trial, :) = ...
-            final_jacobian * (scenario.truth_solution.y(:, end) - final_state);
+        trials.final_errors(runs, :) = ...
+            (final_jacobian * (final_truth - results.final_states))';
 
-        % Report progress at each further 10% of the runs.
-        if trial == run_count || floor(10 * trial / run_count) > ...
-                floor(10 * (trial - 1) / run_count)
-            elapsed = toc(timer);
-            fprintf(['  Monte Carlo: %d/%d runs (%3.0f%%), %.0f s elapsed, ' ...
-                     '~%.0f s remaining\n'], trial, run_count, ...
-                    100 * trial / run_count, elapsed, ...
-                    elapsed * (run_count - trial) / trial);
-        end
+        % Report progress, and the time left at the pace so far.
+        trial = runs(end);
+        elapsed = toc(timer);
+        fprintf(['  Monte Carlo: %d/%d runs (%3.0f%%), %.0f s elapsed, ' ...
+                 '~%.0f s remaining\n'], trial, run_count, ...
+                100 * trial / run_count, elapsed, ...
+                elapsed * (run_count - trial) / trial);
     end
 end
 
