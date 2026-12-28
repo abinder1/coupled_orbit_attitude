@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- The maps to reporting coordinates are compiled too
+  (`coa.compiled.kernel.reportingMaps`).
 - **New:** `buildtool compile` compiles the integrations of
   `coa.compiled.kernel` with MATLAB Coder, if it is installed. They then run in
   place of their MATLAB source until a toolbox file changes. The truth takes

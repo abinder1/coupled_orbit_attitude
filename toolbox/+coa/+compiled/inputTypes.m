@@ -18,6 +18,8 @@ function types = inputTypes(name)
                      tolerances};
         case "pulsatingStates"
             types = {times, body, dynamics, tolerances};
+        case "reportingMaps"
+            types = {times, dynamics};
         otherwise
             error('coa:compiled:inputTypes:UnknownKernel', ...
                   'There is no integration named %s.', name);

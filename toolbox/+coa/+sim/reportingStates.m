@@ -12,16 +12,15 @@ function rotating = reportingStates(time, states, parameters)
         states (18, :) double {mustBeReal, mustBeFinite}
         parameters (1, 1) struct
     end
-    import coa.sim.internal.report.reportingJacobian
 
     if size(states, 2) ~= numel(time)
         error('coa:sim:reportingStates:SampleCount', ...
               'Each sample time must have one state.');
     end
 
+    maps = coa.compiled.call("reportingMaps", time, parameters);
     rotating = zeros(size(states));
     for k = 1:numel(time)
-        rotating(:, k) = reportingJacobian(time(k), parameters) * ...
-                         states(:, k);
+        rotating(:, k) = maps(:, :, k) * states(:, k);
     end
 end

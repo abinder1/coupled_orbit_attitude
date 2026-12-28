@@ -17,7 +17,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         integrated = 1e-12
 
         % These integrate nothing, so a few roundings are all that may differ.
-        direct_kernels = "truthRate"
+        direct_kernels = ["truthRate", "reportingMaps"]
         direct = 10 * eps
     end
 
@@ -96,7 +96,8 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             tether = coa.sim.internal.truth.tetherModel(config);
             cases = {"truthStates", {times, truth, tether, plain, tolerances}; ...
                      "truthRate", {times(2), truth, tether, plain}; ...
-                     "pulsatingStates", {times, body, plain, tolerances}};
+                     "pulsatingStates", {times, body, plain, tolerances}; ...
+                     "reportingMaps", {times, plain}};
             for k = 1:size(cases, 1)
                 [name, inputs] = cases{k, :};
                 source = coa.compiled.kernel.(name)(inputs{:});
