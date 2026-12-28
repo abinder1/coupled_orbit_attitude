@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- The `emframe` submodule moves to `ephem_integrator`
+  `improve/2026-12-28-plain-series`: an ephemeris rate call costs 15 to 30%
+  less, the DE440 files are read once and then kept (2.8 s, then 0.07 s), and
+  reading them takes a small part of the memory. Results agree to round-off.
 - The filter runs about twice as fast again: one pass of the default scenario,
   and so one Monte Carlo trial, takes 0.5 s (was 1.0 s). A call of its rate
   function takes 0.31 ms (was 0.70 ms). `coa.sim.internal.estimate.filterRhs`
