@@ -18,16 +18,13 @@
 
 2. **[2026-12-15] pin-check moves an older pin as soon as a release is out**
 
-   It asks GitHub at every commit and in `./check.sh`. Do instead: commit the
-   pin move first, so `./check.sh` passes on a clean worktree of each later
-   commit. `.git/coding-standards-pin-check` only caches main's release; leave
-   it alone.
+   It asks GitHub at every commit and in `./check.sh`. Do instead:
+   `.git/coding-standards-pin-check` only caches main's release; leave it alone.
 
 3. **[2026-12-16] mh_metric counts outputs as parameters and help as lines**
 
-   Do instead: count inputs plus outputs against the limit of 7 (name-value
-   options count as one input), and count help comments in the 80-line function
-   limit; trim help that repeats the `arguments` block before splitting code.
+   Do instead: trim help that repeats the `arguments` block before splitting
+   code.
 
 4. **[2026-12-16] Refactor output checks need every figure property**
 
@@ -36,12 +33,6 @@
    `isequaln`; a short property list missed a LineWidth change. Compare PNGs by
    pixels, not bytes, and expect the three tetherFilterDemo prediction-history
    PNGs to differ by a few pixels between runs of the same commit.
-
-5. **[2026-12-16] MISS_HIT syntax limits**
-
-   Do instead: write name-value calls as quoted `"name", value` pairs
-   (`mh_style` rejects `name=value`), and put a `%| pragma Justify(metric, ...)`
-   line after the `arguments` block (before it, MISS_HIT fails to parse).
 
 ## Shell & Command Reliability
 
