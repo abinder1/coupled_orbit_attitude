@@ -6,7 +6,8 @@ classdef TestPathFixture < matlab.unittest.fixtures.Fixture
     %   SharedTestFixtures = {TestPathFixture}, so the path is set once per
     %   test run and restored after the last class that uses it. Its own
     %   folder, tests/support, must already be on the path when a test class
-    %   loads; buildtool's setup task puts it there.
+    %   loads; buildtool's setup task puts it there. The tests may run without
+    %   compiled code, so it allows that too.
 
     methods
 
@@ -14,6 +15,12 @@ classdef TestPathFixture < matlab.unittest.fixtures.Fixture
             % Add the folders, and restore the previous path at teardown.
             root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
             ephem_integrator = fullfile(root, 'external', 'ephem_integrator');
+            import matlab.unittest.fixtures.EnvironmentVariableFixture
+            import matlab.unittest.fixtures.SuppressedWarningsFixture
+            allow = EnvironmentVariableFixture("COA_ALLOW_UNCOMPILED", "1");
+            fixture.applyFixture(allow);
+            quiet = SuppressedWarningsFixture('coa:compiled:isCurrent:NotCurrent');
+            fixture.applyFixture(quiet);
             original_path = path;
             fixture.addTeardown(@path, original_path);
             addpath(fullfile(root, 'toolbox'), ...

@@ -9,6 +9,8 @@ function runPerigeeHomotopy(options)
     import ephemerisHaloSupport.plots.plotHomotopy
     import ephemerisHaloSupport.reports.writeReport
 
+    coa.compiled.requireCurrent();
+
     % Load DE440 and correct the CR3BP halo at the DE440 Earth-Moon mass ratio.
     started = tic;
     fprintf('Loading DE440 data...\n');

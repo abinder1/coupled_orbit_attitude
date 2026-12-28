@@ -38,7 +38,7 @@ buildtool                 % setup -> check (Code Analyzer on toolbox/) -> test
 buildtool clean test      % every test, forced fresh (README Quick start says why)
 addpath toolbox tests/support                        % once per session, then:
 runtests('tests/unit/sim/QuasiHaloReferenceTest.m')  % one test class directly
-buildtool compile         % MEX integrations (MATLAB Coder; optional)
+buildtool compile         % MEX integrations: before any long run (MATLAB Coder)
 buildtool quick           % every test not tagged Slow: normal commits only
 ```
 
@@ -60,6 +60,12 @@ buildtool quick           % every test not tagged Slow: normal commits only
   the tests: `CompiledCodeTest` compares each MEX function with its source, and
   the other tests run on the MEX functions while they are current. Without a
   current build the tests check the MATLAB source.
+- Before a long run (a filter demo, Monte Carlo trials, a halo homotopy, or a
+  script of your own), check `coa.compiled.isCurrent()`; if it is false, run
+  `buildtool compile` first (about 4 minutes; the run is then 10 to 180 times
+  faster). The long experiments stop without it, through
+  `coa.compiled.requireCurrent()`: call that first in any new long script. Set
+  `COA_ALLOW_UNCOMPILED=1` only to run in MATLAB on purpose.
 - Results go to `test_results/test-results.xml` and `test_results/coverage.xml`
   (coverage measured on `toolbox/` only). HTML report:
   `python scripts/html_report.py --open` (`--watch` for live updates, `--run` to

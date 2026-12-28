@@ -24,6 +24,7 @@ start_days = [0, 3.5, 6.9, 10, 14];
 channels = ["tension_psd", "transverse_psd", "body_3_acceleration_psd", ...
             "common_acceleration_psd"];
 
+coa.compiled.requireCurrent();
 data = emframe.de440.readConfigured(coa.sim.ephemerisConfigPath());
 default = coa.sim.ScenarioConfig();
 psd = zeros(numel(channels), numel(start_days));
