@@ -26,7 +26,12 @@ through `coa.compiled.call`. `buildtool compile` (or `coa.compiled.build()`)
 turns them into MEX functions with MATLAB Coder, which takes about four minutes
 and stays on this machine. From then on the same calls run 30 to 180 times
 faster, with the same results to round-off. Without a build they run as MATLAB
-code.
+code, after one warning.
+
+The long experiments stop at once when the build is missing or out of date
+(`coa.compiled.requireCurrent`). To run one in MATLAB anyway, set the
+environment variable `COA_ALLOW_UNCOMPILED` to `1`; without MATLAB Coder they
+run either way.
 
 The build remembers the toolbox files it came from. When one changes,
 `coa.compiled.isCurrent` notices within two seconds, warns, and the MATLAB code

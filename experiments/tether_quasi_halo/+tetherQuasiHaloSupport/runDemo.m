@@ -18,6 +18,7 @@ function result = runDemo(options)
     % Fail on a mistyped plot mode before the long run.
     expected_keys = fieldnames(tetherQuasiHaloSupport.demoOptions().plot_modes);
     coa.figures.checkModes(options.plot_modes, expected_keys);
+    coa.compiled.requireCurrent();
 
     % Load the saved quasi-halo; an empty start_et means the retained perigee.
     halo = load(options.halo_path, 'halo').halo;

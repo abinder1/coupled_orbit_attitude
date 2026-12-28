@@ -44,7 +44,8 @@ one. The tests use synthetic ephemerides. `buildtool quick` skips the tests
 tagged `Slow`, for normal commits only (see `CLAUDE.md`).
 
 With MATLAB Coder and a C compiler, compile the integrations once, and again
-after changing toolbox code. Everything runs without it, only slower
+after changing toolbox code. The long demos stop until you do, where MATLAB
+Coder is installed; everything else runs without it, only slower
 ([toolbox guide](docs/guides/toolbox.md#compiled-integrations)):
 
 ```powershell

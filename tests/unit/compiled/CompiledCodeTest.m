@@ -31,6 +31,23 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             tc.verifyEqual(sort(string(files)), sort(coa.compiled.kernelNames()));
         end
 
+        function longRunsStopWithoutCurrentCompiledCode(tc)
+            % A long run must not be slow by oversight: it stops, unless the user
+            % allowed it or there is no MATLAB Coder to compile with.
+            import matlab.unittest.fixtures.EnvironmentVariableFixture
+            tc.applyFixture(EnvironmentVariableFixture("COA_ALLOW_UNCOMPILED", "1"));
+            tc.verifyWarningFree(@() coa.compiled.requireCurrent());
+
+            tc.applyFixture(EnvironmentVariableFixture("COA_ALLOW_UNCOMPILED", ""));
+            has_coder = license('test', 'MATLAB_Coder') && ~isempty(which('codegen'));
+            if has_coder && ~coa.compiled.isCurrent()
+                tc.verifyError(@() coa.compiled.requireCurrent(), ...
+                               'coa:compiled:requireCurrent:NotCurrent');
+            else
+                tc.verifyWarningFree(@() coa.compiled.requireCurrent());
+            end
+        end
+
         function sourceStampSeesEveryCompiledFile(tc)
             % Compiled code may only run while this stamp is unchanged, so it must
             % hold the size and time of files from every part that is compiled.

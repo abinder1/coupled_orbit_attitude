@@ -43,6 +43,7 @@ import tetherFilterSupport.*
 import tetherFilterSupport.plots.*
 import tetherFilterSupport.reports.*
 
+coa.compiled.requireCurrent();
 config = coa.sim.ScenarioConfig();
 options = demoOptions();
 

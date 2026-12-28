@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- The long experiments (filter demo, noise calibration, quasi-halo demo, halo
+  homotopy) stop with `coa:compiled:requireCurrent:NotCurrent` when the compiled
+  integrations are missing or out of date and MATLAB Coder is installed.
+  `COA_ALLOW_UNCOMPILED=1` lets them run in MATLAB. A clone that was never
+  compiled now warns once too.
 - The halo code runs compiled: `coa.orbit.correctHalo`,
   `coa.shooting.propagateSegment` and `discretizeReference`,
   `coa.sim.quasiHaloReference`, `coa.frame.embInertialStates` and the homotopy
