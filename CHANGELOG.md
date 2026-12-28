@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- `coa.frame.epochParameters` evaluates the ephemeris once for everything at one
+  time. The truth's three bodies share it, so a truth rate call takes about half
+  the time. `coa.sim.internal.truth.truthRhs` is replaced by `truthRate`, which
+  takes the tether's settings (`tetherModel`) instead of the config.
 - `coa.meas.plan` lists the selected measurements as plain numbers, and
   `coa.meas.evaluatePlan` evaluates them. `coa.meas.models` uses both; its
   results are unchanged.
