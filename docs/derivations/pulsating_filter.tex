@@ -815,6 +815,7 @@ Consequently the diffusion contribution in pulsating coordinates is
 \end{equation}
 % IMPL: toolbox/+coa/+filter/stateCovarianceRhs.m
 % IMPL: toolbox/+coa/+filter/+internal/covarianceRate.m
+% IMPL: toolbox/+coa/+sim/+internal/+estimate/filterRate.m
 Every column of $G$ in \eqref{eq:pf-noise-psd} is zero in the position rows,
 and $J_*^{-1}$ of \eqref{eq:pf-three-body-jacobian} maps $[0;\,g]$ to
 $[0;\,g/\bar L]$, so
@@ -1236,6 +1237,7 @@ $P_a$ and $P_b$ select the two inputs to the angular-size function:
   \end{aligned}
 \end{equation}
 % IMPL: toolbox/+coa/+meas/models.m
+% IMPL: toolbox/+coa/+meas/evaluatePlan.m
 Selected groups are stacked in the order of \texttt{coa.meas.sensorNames}. The
 groups, their inputs, and their row order are listed by name in
 Table~\ref{ekf-tab:sensor_list} of \texttt{ekf\_equations.tex}.

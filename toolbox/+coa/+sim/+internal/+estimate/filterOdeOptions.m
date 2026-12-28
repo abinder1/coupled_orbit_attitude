@@ -24,8 +24,11 @@ function options = filterOdeOptions(packed, duration, eta, process_noise)
     [state, covariance] = coa.filter.unpackStateCovariance(packed);
     options = coa.sim.internal.truth.odeOptions();
 
-    s = expectedSigmas(diag(covariance), duration, ...
-                       diag(coa.filter.processNoise(state, eta, process_noise)));
+    % The noise settings were checked by coa.sim.internal.estimate.filterModel.
+    line_of_sight = state(coa.util.positionRows(2)) - state(coa.util.positionRows(1));
+    noise = coa.filter.internal.noiseCovariance(line_of_sight / norm(line_of_sight), ...
+                                                eta, process_noise);
+    s = expectedSigmas(diag(covariance), duration, diag(noise));
     % The square of the state's tolerance is the floor, for sigmas that start at
     % 0 and grow in a way expectedSigmas leaves out, such as an error the spin
     % turns from one axis into another. Without it ode113 can get stuck.

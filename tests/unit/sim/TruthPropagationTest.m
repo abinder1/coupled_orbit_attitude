@@ -6,6 +6,21 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
     % (eq:pf-scaled-frame, eq:pf-tether-initial-state, eq:pf-reference-length)
     methods (Test)
 
+        function badTetherSettingsStopTheTruth(tc)
+            % A tether reeled in to nothing before the end, and a spring that
+            % pushes, must fail before any integration.
+            [parameters, config] = testInputs.syntheticScenarioInputs();
+            make = @(config) coa.sim.internal.initial.makeInitialState(config, ...
+                                                                       parameters);
+            reeled_in = config;
+            reeled_in.tether_length_rate = ...
+                -2 * config.spring_damper.initial_length / config.duration;
+            tc.verifyError(@() make(reeled_in), 'MATLAB:validators:mustBePositive');
+            pushing = config;
+            pushing.spring_damper.stiffness = -1;
+            tc.verifyError(@() make(pushing), 'MATLAB:validators:mustBeNonnegative');
+        end
+
         function pulsatingTetherMatchesEphemerisTruth(tc)
             % At three epochs with a growing tether, the pulsating tether correction
             % mapped back to rotating accelerations must equal the fixed-scale reference

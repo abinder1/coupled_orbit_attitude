@@ -8,6 +8,7 @@ function rhs = truthRhsFunction(config, parameters)
         config (1, 1) coa.sim.ScenarioConfig
         parameters (1, 1) struct
     end
+    tether = coa.sim.internal.truth.tetherModel(config);
     rhs = @(time, state) ...
-        coa.sim.internal.truth.truthRhs(time, state, config, parameters);
+        coa.sim.internal.truth.truthRate(time, state, tether, parameters);
 end

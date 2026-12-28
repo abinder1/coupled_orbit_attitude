@@ -5,7 +5,8 @@ function catalog = sensorTable()
     %   catalog = sensorTable() returns a 1x8 struct array, one entry per sensor
     %   group, with fields name (string), label (display text) and
     %   observations, a struct array with one entry per primitive the group
-    %   applies: primitive (a handle such as @coa.meas.range), covariance (the
+    %   applies: primitive (the name of a coa.meas function, such as
+    %   "range"), covariance (the
     %   meas_covs field of its noise), selectors (one 3x18 selector matrix per
     %   input), rows (how many measurement rows it stacks) and angles (true
     %   when those rows are angles that ekfUpdate wraps). coa.meas.sensorNames,
@@ -31,11 +32,11 @@ function catalog = buildCatalog()
 
     % Each primitive's measurement size, and whether its rows are wrapped
     % angles (angular size lies in [0, pi] and is never wrapped).
-    angles = primitive(@coa.meas.angles, 2, true);
-    angular_size = primitive(@coa.meas.angularSize, 1, false);
-    slant_range = primitive(@coa.meas.range, 1, false);
-    range_rate = primitive(@coa.meas.rangeRate, 1, false);
-    position_fix = primitive(@coa.meas.pnt, 3, false);
+    angles = primitive("angles", 2, true);
+    angular_size = primitive("angularSize", 1, false);
+    slant_range = primitive("range", 1, false);
+    range_rate = primitive("rangeRate", 1, false);
+    position_fix = primitive("pnt", 3, false);
 
     % Ground optical angles of r1, r2, r3 (eq:measurement-angles,
     % sensors 1-3).
@@ -99,9 +100,9 @@ function entry = group(name, label, observations)
     entry = struct('name', name, 'label', label, 'observations', observations);
 end
 
-function kind = primitive(handle, rows, angles)
+function kind = primitive(name, rows, angles)
     % A measurement primitive, its row count and whether its rows are angles.
-    kind = struct('handle', handle, 'rows', rows, 'angles', angles);
+    kind = struct('name', name, 'rows', rows, 'angles', angles);
 end
 
 function entry = observation(kind, covariance, varargin)
@@ -109,7 +110,7 @@ function entry = observation(kind, covariance, varargin)
     % kind comes from primitive; covariance names the meas_covs field;
     % varargin holds one selector matrix S_k per input, input_k = S_k * state,
     % so the Jacobian is sum_k dz/dinput_k * S_k.
-    entry = struct('primitive', kind.handle, 'covariance', covariance, ...
+    entry = struct('primitive', kind.name, 'covariance', covariance, ...
                    'selectors', {varargin}, 'rows', kind.rows, ...
                    'angles', kind.angles);
 end
