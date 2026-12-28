@@ -24,9 +24,8 @@ function validation = validateResult(result, parameters, options)
 
     % Repropagate every segment, then check one ballistic arc over the
     % retained patches against the shooting arcs and an inertial propagation.
-    rhs = @(time, state) emframe.dynamics.pulsatingRotating(time, state, parameters);
-    segments = propagateSegments(rhs, patches, parameters, options);
-    ballistic = checkBallistic(rhs, segments, patches, [first, last], ...
+    segments = propagateSegments(patches, parameters, options);
+    ballistic = checkBallistic(segments, patches, [first, last], ...
                                parameters, options);
 
     maximum_segment = max(segments.error);
@@ -54,7 +53,7 @@ function validation = validateResult(result, parameters, options)
                         'inertial_arc', ballistic.inertial_arc);
 end
 
-function segments = propagateSegments(rhs, patches, parameters, options)
+function segments = propagateSegments(patches, parameters, options)
     % PROPAGATESEGMENTS Repropagate every segment; measure its defects and sample it.
     % segments holds per-segment error (state infinity norm), state_defect
     % [6 x segments], position_m (EMB inertial, m) and epoch_error, plus
@@ -63,6 +62,7 @@ function segments = propagateSegments(rhs, patches, parameters, options)
     % once).
     count = size(patches.states, 2);
     samples = options.samples_per_segment;
+    tolerances = coa.compiled.odeTolerances(options.validation_ode);
     segment_error = zeros(1, count - 1);
     segment_state_defect = zeros(6, count - 1);
     segment_position_m = zeros(1, count - 1);
@@ -73,23 +73,20 @@ function segments = propagateSegments(rhs, patches, parameters, options)
         % Defects against the next patch, in solver units and inertial meters.
         start = patches.epochs(k);
         finish = start + patches.durations(k);
-        solution = coa.util.integrateToEnd(rhs, [start, finish], ...
-                                           patches.states(:, k), ...
-                                           options.validation_ode);
+        sample_times = linspace(start, finish, samples + 1);
+        states = coa.compiled.call("pulsatingStates", sample_times, ...
+                                   patches.states(:, k), parameters, tolerances);
         [segment_state_defect(:, k), segment_position_m(k)] = ...
-            ephemerisHaloSupport.segmentDefect(solution.y(:, end), ...
+            ephemerisHaloSupport.segmentDefect(states(:, end), ...
                                                patches.states(:, k + 1), finish, ...
                                                parameters, options.length_scale);
         segment_error(k) = norm(segment_state_defect(:, k), Inf);
         epoch_error(k) = abs(finish - patches.epochs(k + 1));
 
         % Dense samples; only the last segment keeps its end epoch.
-        sample_times = linspace(start, finish, samples + 1);
-        if k < count - 1
-            sample_times = sample_times(1:end - 1);
-        end
-        times = [times, sample_times]; %#ok<AGROW>
-        pulsating = [pulsating, deval(solution, sample_times)]; %#ok<AGROW>
+        kept = 1:samples + (k == count - 1);
+        times = [times, sample_times(kept)]; %#ok<AGROW>
+        pulsating = [pulsating, states(:, kept)]; %#ok<AGROW>
     end
     segments = struct('error', segment_error, ...
                       'state_defect', segment_state_defect, ...
@@ -100,7 +97,7 @@ function segments = propagateSegments(rhs, patches, parameters, options)
                                                               parameters));
 end
 
-function ballistic = checkBallistic(rhs, segments, patches, arc, parameters, options)
+function ballistic = checkBallistic(segments, patches, arc, parameters, options)
     % CHECKBALLISTIC Check one ballistic arc over the retained patches.
     % arc is [first, last] retained patch. The arc is propagated from the
     % first retained patch in pulsating coordinates and compared with the
@@ -114,10 +111,10 @@ function ballistic = checkBallistic(rhs, segments, patches, arc, parameters, opt
     times = segments.times;
     retained = times >= patches.epochs(first) & times <= patches.epochs(last);
     retained_times = times(retained);
-    span = patches.epochs([first, last]);
-    solution = coa.util.integrateToEnd(rhs, span, patches.states(:, first), ...
-                                       options.validation_ode);
-    ballistic_pulsating = deval(solution, retained_times);
+    tolerances = coa.compiled.odeTolerances(options.validation_ode);
+    ballistic_pulsating = coa.compiled.call("pulsatingStates", retained_times, ...
+                                            patches.states(:, first), parameters, ...
+                                            tolerances);
     ballistic_inertial = coa.frame.embInertialStates(retained_times, ...
                                                      ballistic_pulsating, parameters);
     corrected_inertial = segments.inertial(:, retained);
@@ -125,10 +122,8 @@ function ballistic = checkBallistic(rhs, segments, patches, arc, parameters, opt
     % The same arc propagated directly in EMB inertial coordinates.
     start_inertial = coa.frame.embInertialStates(patches.epochs(first), ...
                                                  patches.states(:, first), parameters);
-    inertial_rhs = @(time, state) emframe.dynamics.embInertial(time, state, parameters);
-    inertial_solution = coa.util.integrateToEnd(inertial_rhs, span, start_inertial, ...
-                                                options.validation_ode);
-    inertial_arc = deval(inertial_solution, retained_times);
+    inertial_arc = coa.compiled.call("inertialStates", retained_times, ...
+                                     start_inertial, parameters, tolerances);
 
     % Frame cross-check error, and the arc's distance from the corrected one.
     cross_difference = inertial_arc - ballistic_inertial;

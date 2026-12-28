@@ -5,6 +5,20 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
     % Tests for coa.shooting.discretizeReference (eq:hh-reference).
     methods (Test)
 
+        function referenceFollowsTheHomotopyWithoutTheEphemeris(tc)
+            % The reference has its own rate function; it must stay the epsilon = 0
+            % end of the dynamics that the shooting constraints use.
+            parameters = testInputs.syntheticEphemerisInputs();
+            state = testInputs.cislunarState();
+            time = 0.12;
+            rate = coa.shooting.referenceRate(time, [state; 0], parameters);
+            expected = coa.shooting.homotopyRhs(time, state, 0, parameters);
+            % The same sums in the same order, but for one blend by 1 - 0.
+            tc.verifyEqual(rate(1:6), expected, 'AbsTol', 10 * eps(norm(expected)));
+            frame = coa.frame.scales(time, parameters);
+            tc.verifyEqual(rate(7), frame.rate);
+        end
+
         function circularReferenceMatchesCr3bpAndContinuity(tc)
             % On the circular fixture the patches match a plain CR3BP propagation and
             % satisfy the epsilon = 0 constraints.

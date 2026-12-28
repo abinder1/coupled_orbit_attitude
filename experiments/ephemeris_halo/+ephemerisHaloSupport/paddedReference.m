@@ -23,9 +23,7 @@ function [patches, retained_index] = paddedReference(halo, period, retained_time
     end
     frame = coa.frame.scales(retained_time, parameters);
     state = [halo(1:3); frame.rate * halo(4:6); 0];
-    ode_options = odeset('RelTol', 1e-12, 'AbsTol', 1e-12, ...
-                         'Events', @(time, x) keplerEvent(time, x, -period));
-    rhs = @(time, x) referenceDerivative(time, x, parameters);
+    tolerances = struct('relative', 1e-12, 'absolute', 1e-12);
     per_rev = options.per_revolution;
 
     % Each backward leg integrates up to 1.5 revolutions at the local Kepler
@@ -40,13 +38,16 @@ function [patches, retained_index] = paddedReference(halo, period, retained_time
         frame = coa.frame.scales(current_time, parameters);
         state = [halo(1:3); frame.rate * halo(4:6); 0];
         end_time = current_time - leg_overshoot * period / frame.rate;
-        solution = ode113(rhs, [current_time, end_time], state, ode_options);
-        if isempty(solution.xe)
+        reached_time = coa.compiled.call("keplerLeg", [current_time, end_time], ...
+                                         state, -period, parameters, tolerances);
+        if isnan(reached_time)
             error('ephemerisHaloSupport:paddedReference:EventNotReached', ...
                   'Backward reference did not reach one Kepler revolution.');
         end
-        backward_epochs = linspace(solution.xe(end), current_time, per_rev + 1);
-        backward = deval(solution, backward_epochs);
+        backward_epochs = linspace(reached_time, current_time, per_rev + 1);
+        backward = coa.compiled.call("keplerStates", flip(backward_epochs), state, ...
+                                     parameters, tolerances);
+        backward = fliplr(backward);
         frame = coa.frame.scales(backward_epochs(1), parameters);
         checkClosure(backward(1:6, 1), frame.rate, halo);
         backward(1:6, 1) = [halo(1:3); frame.rate * halo(4:6)];
@@ -84,18 +85,4 @@ function checkClosure(state, rate, halo)
               'The halo does not close after one revolution (state mismatch %.3g).', ...
               mismatch);
     end
-end
-
-function derivative = referenceDerivative(time, state, parameters)
-    % Epsilon-zero dynamics augmented with Kepler time, whose rate is the frame rate.
-    frame = coa.frame.scales(time, parameters);
-    derivative = [coa.shooting.homotopyRhs(time, state(1:6), 0, parameters); ...
-                  frame.rate];
-end
-
-function [value, isterminal, direction] = keplerEvent(~, state, target)
-    % Terminal event when the accumulated Kepler time reaches target.
-    value = state(7) - target;
-    isterminal = 1;
-    direction = 0;
 end

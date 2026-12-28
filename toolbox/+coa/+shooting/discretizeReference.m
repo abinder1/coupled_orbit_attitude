@@ -34,21 +34,18 @@ function patches = discretizeReference(halo_state, period, revolutions, ...
               'The target Kepler time and patch count must be representable.');
     end
     % Two decades below the 1e-10 patch continuity DiscretizeReferenceTest asks.
-    integration_tolerance = 1e-12;
-    ode_options = odeset('RelTol', integration_tolerance, ...
-                         'AbsTol', integration_tolerance, ...
-                         'Events', @(time, x) keplerEvent(time, x, target));
-    rhs = @(time, x) referenceDerivative(time, x, parameters);
+    tolerances = struct('relative', 1e-12, 'absolute', 1e-12);
 
     % Each pass integrates span_margin beyond the time the current Kepler rate
     % needs to reach the target, and restarts if the rate slowed; max_passes
     % is a guard against a rate that keeps slowing.
     span_margin = 1.1;
     max_passes = 20;
-    solutions = cell(1, max_passes);
+    leg_spans = zeros(max_passes, 2);
+    leg_states = zeros(7, max_passes);
     current_time = start_time;
 
-    for k = 1:numel(solutions)
+    for k = 1:max_passes
         frame = coa.frame.scales(current_time, parameters);
         span = span_margin * (target - state(7)) / frame.rate;
         end_time = current_time + span;
@@ -56,59 +53,45 @@ function patches = discretizeReference(halo_state, period, revolutions, ...
             error('coa:shooting:discretizeReference:InvalidTimeSpan', ...
                   'The reference integration time span is not representable.');
         end
-        solution = ode113(rhs, [current_time, end_time], state, ode_options);
-        solutions{k} = solution;
-        if ~isempty(solution.xe)
+        leg_states(:, k) = state;
+        [reached_time, state] = coa.compiled.call("keplerLeg", ...
+                                                  [current_time, end_time], state, ...
+                                                  target, parameters, tolerances);
+        event_reached = ~isnan(reached_time);
+        if event_reached
+            end_time = reached_time;
+        end
+        leg_spans(k, :) = [current_time, end_time];
+        current_time = end_time;
+        if event_reached
             break
         end
-        if solution.x(end) ~= end_time
-            error('coa:shooting:discretizeReference:IncompletePropagation', ...
-                  'Reference integration stopped before the event or interval end.');
-        end
-        current_time = solution.x(end);
-        state = solution.y(:, end);
     end
-    if isempty(solution.xe)
+    if ~event_reached
         error('coa:shooting:discretizeReference:EventNotReached', ...
               'Reference integration did not reach the target Kepler time.');
     end
 
     % Patches are equally spaced in solver time, from the start to the event.
-    epochs = linspace(start_time, solution.xe(end), count);
-    samples = samplePatches(solutions(1:k), epochs);
+    epochs = linspace(start_time, current_time, count);
+    samples = samplePatches(epochs, leg_spans(1:k, :), leg_states, ...
+                            parameters, tolerances);
     patches = struct('states', samples(1:6, :), 'epochs', epochs, ...
                      'durations', diff(epochs), 'kepler_times', samples(7, :), ...
                      'start_time', start_time);
 end
 
-function samples = samplePatches(solutions, epochs)
-    % Sample every patch epoch from whichever integration pass covers it:
-    % the 7-by-n augmented states (pulsating state, then Kepler time).
+function samples = samplePatches(epochs, leg_spans, leg_states, parameters, tolerances)
+    % The 7-by-n states (pulsating state, then Kepler time) at every epoch, each
+    % from the integration leg that covers it. Row k of leg_spans is leg k's
+    % start and end, and column k of leg_states its state at the start.
     samples = zeros(7, numel(epochs));
-    sampled = false(size(epochs));
-    for j = 1:numel(solutions)
-        selected = epochs >= solutions{j}.x(1) & epochs <= solutions{j}.x(end);
-        if any(selected)
-            samples(:, selected) = deval(solutions{j}, epochs(selected));
-            sampled(selected) = true;
-        end
+    for leg = 1:size(leg_spans, 1)
+        span = leg_spans(leg, :);
+        inside = epochs >= span(1) & epochs <= span(2);
+        [times, ~, columns] = unique([span, epochs(inside)]);
+        states = coa.compiled.call("keplerStates", times, leg_states(:, leg), ...
+                                   parameters, tolerances);
+        samples(:, inside) = states(:, columns(3:end));
     end
-    if ~all(sampled)
-        error('coa:shooting:discretizeReference:SamplingFailed', ...
-              'The integration solutions did not cover all requested patch epochs.');
-    end
-end
-
-function derivative = referenceDerivative(time, augmented, parameters)
-    % The epsilon = 0 flow plus d(Kepler time)/dt = Kepler rate.
-    frame = coa.frame.scales(time, parameters);
-    flow = coa.shooting.homotopyRhs(time, augmented(1:6), 0, parameters);
-    derivative = [flow; frame.rate];
-end
-
-function [value, isterminal, direction] = keplerEvent(~, augmented, target)
-    % Stop when the integrated Kepler time first rises through the target.
-    value = augmented(7) - target;
-    isterminal = 1;
-    direction = 1;
 end

@@ -36,13 +36,14 @@ function [state_0, period, info] = correctHalo(guess, period_guess, mu, options)
     residual_norm = Inf;
 
     for iteration = 0:max_iterations
-        [state_half, stm_half, arc] = propagateHalfPeriod(state_0, half_period, mu);
+        [state_half, stm_half, early_states] = ...
+            propagateHalfPeriod(state_0, half_period, mu);
         residual = state_half([2, 4, 6]);
         residual_norm = norm(residual, Inf);
         residual_history(iteration + 1) = residual_norm;
 
         if residual_norm <= tolerance
-            checkOneRevolution(state_0, half_period, arc);
+            checkOneRevolution(state_0, half_period, early_states);
             info = struct('iterations', iteration, ...
                           'final_residual', residual_norm, ...
                           'residual_history', ...
@@ -78,17 +79,16 @@ function [state_0, period, info] = correctHalo(guess, period_guess, mu, options)
           max_iterations, residual_norm);
 end
 
-function checkOneRevolution(state_0, half_period, arc)
+function checkOneRevolution(state_0, half_period, early_states)
     % CHECKONEREVOLUTION Reject a solution that is back at its start too early.
     %   A symmetric orbit is at its opposite crossing at the half-period. Twice
     %   (or four times) around, and an equilibrium point, are back at state_0
     %   by then, and three times around at two thirds of it. Guesses of five or
-    %   more periods do not converge from the halo seed. arc is the ode113
-    %   solution over half_period.
+    %   more periods do not converge from the halo seed. early_states is 6x2, the
+    %   states at those two times.
     % Smaller than any orbit of interest (1e-7 is 38 m at the Moon's distance)
     % and far above the 2e-9 at which four times around the halo closes.
     RETURN_TOLERANCE = 1e-7;
-    early_states = deval(arc, half_period * [2 / 3, 1], 1:6);
     if any(vecnorm(early_states - state_0, Inf, 1) <= RETURN_TOLERANCE)
         error('coa:orbit:correctHalo:NotOneRevolution', ...
               ['The correction converged to an equilibrium point or to several ' ...
@@ -97,31 +97,17 @@ function checkOneRevolution(state_0, half_period, arc)
     end
 end
 
-function [state_half, stm_half, arc] = propagateHalfPeriod(state_0, half_period, mu)
+function [state_half, stm_half, early] = propagateHalfPeriod(state_0, half_period, mu)
     % PROPAGATEHALFPERIOD CR3BP state and 6x6 STM at the half-period.
     %   state_0 is the 6-by-1 rotating initial state; returns the state and
-    %   state transition matrix after half_period (nondimensional), and the
-    %   ode113 solution of [state; STM(:)], arc.
+    %   state transition matrix after half_period (nondimensional), and the 6x2
+    %   states at two thirds of it and at its end.
     % The half-period residual can fall no lower than the integration error,
     % so integrate a decade below the default 1e-12 residual tolerance.
-    integration_tolerance = 1e-13;
-    solver_options = odeset('AbsTol', integration_tolerance, ...
-                            'RelTol', integration_tolerance);
-    augmented_initial = [state_0; reshape(eye(6), [], 1)];
-    arc = ode113(@(time, augmented) ...
-                 stateAndStmDerivative(time, augmented, mu), ...
-                 [0, half_period], augmented_initial, solver_options);
-    augmented_final = arc.y(:, end);
-    state_half = augmented_final(1:6);
-    stm_half = reshape(augmented_final(7:end), 6, 6);
-end
-
-function derivative = stateAndStmDerivative(~, augmented, mu)
-    % STATEANDSTMDERIVATIVE Rate of [state; STM(:)] in the CR3BP.
-    state = augmented(1:6);
-    stm = reshape(augmented(7:end), 6, 6);
-    [acceleration, da_dp, da_dv] = coa.orbit.cr3bp(state, mu);
-    system_matrix = [zeros(3), eye(3); da_dp, da_dv];
-    derivative = [state(4:6); acceleration; ...
-                  reshape(system_matrix * stm, [], 1)];
+    tolerances = struct('relative', 1e-13, 'absolute', 1e-13);
+    samples = coa.compiled.call("cr3bpStates", half_period * [0, 2 / 3, 1], state_0, ...
+                                mu, tolerances);
+    state_half = samples(1:6, end);
+    stm_half = reshape(samples(7:end, end), 6, 6);
+    early = samples(1:6, 2:3);
 end

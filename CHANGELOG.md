@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+- The halo code runs compiled: `coa.orbit.correctHalo`,
+  `coa.shooting.propagateSegment` and `discretizeReference`,
+  `coa.sim.quasiHaloReference`, `coa.frame.embInertialStates` and the homotopy
+  run's reference and validation. The single-perigee run takes 1.3 s (was 15.5
+  s), 1 s of it git and saving files. Results move by up to 4e-8, as far as the
+  old code moves when its initial state changes in the last digit.
+- `coa.shooting.propagateSegment` accepts only `RelTol` and `AbsTol` in its
+  `ode` option, both scalar; any other field is now
+  `coa:compiled:odeTolerances:UnsupportedOption`. An early stop in
+  `discretizeReference` is `coa:util:integrateToEnd:IncompletePropagation`.
 - The filter runs compiled, and Monte Carlo trials run on every core: a trial
   takes 0.0023 s (was 0.42 s). The default filter demo's computation, 100 trials
   included, takes 0.4 s (was 48 s), or 0.55 s the first time in a session.

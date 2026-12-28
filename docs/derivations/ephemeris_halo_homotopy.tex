@@ -85,6 +85,7 @@ state transition matrix and the sensitivity to $\epsilon$ satisfy
   w_\epsilon(\tau_i)=0.
 \end{equation}
 % IMPL: toolbox/+coa/+shooting/propagateSegment.m
+% IMPL: toolbox/+coa/+compiled/+kernel/homotopySegment.m
 The final state $x_{f,i}$ and its segment partial derivatives are therefore
 \begin{equation}\label{eq:hh-segment-partials}
   \begin{aligned}
@@ -305,6 +306,7 @@ using $f_{\mathrm C}$ together with accumulated Kepler time $K$:
 Stop when $K=N P_K$ and sample $n=N m+1$ states evenly in $\tau$ over this
 interval; these samples define the patches and their durations.
 % IMPL: toolbox/+coa/+shooting/discretizeReference.m
+% IMPL: toolbox/+coa/+shooting/referenceRate.m
 
 The physical apsis epochs are roots of the radial rate of the Moon relative
 to Earth. For relative position $R$ and velocity $V$, classify the crossings

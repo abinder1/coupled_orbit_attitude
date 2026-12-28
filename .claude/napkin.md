@@ -34,6 +34,17 @@
    pixels, not bytes, and expect the three tetherFilterDemo prediction-history
    PNGs to differ by a few pixels between runs of the same commit.
 
+5. **[2026-12-28] A test file with a syntax error is skipped, not failed**
+
+   `testsuite` only warns, and the run still says every test passed. Do instead:
+   after changing or merging a test file, check that its class is in the run.
+
+6. **[2026-12-28] Every toolbox edit makes the compiled integrations stale**
+
+   The tests then check the MATLAB source only. Do instead: after changing code
+   that `coa.compiled.kernel` uses, run `buildtool compile`, then the tests, and
+   check that none of `CompiledCodeTest` is skipped.
+
 ## Shell & Command Reliability
 
 1. **[2026-12-16] No hooks and no graph when pre-commit is off PATH at start**
@@ -66,6 +77,11 @@
 5. **[2026-12-21] mdformat reformats the CHANGELOG list around a new line**
 
    Do instead: add the line after the blank line under `## [Unreleased]`.
+
+6. **[2026-12-28] MATLABs started together from WSL can fail to start**
+
+   The error is `UtilAcceptVsock ... accept4 failed`. Do instead: start parallel
+   runs 2 s apart, four at most, and count the results that came back.
 
 ## User Directives
 
