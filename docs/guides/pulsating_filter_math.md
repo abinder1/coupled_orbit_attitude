@@ -219,9 +219,9 @@ every update and at the end of the scenario.
 
 ### 10.2 Stacked sensor groups
 
-| Label                          | Implementation                                         |
-| ------------------------------ | ------------------------------------------------------ |
-| `eq:pf-sensor-group-jacobians` | [`coa.meas.models`](../../toolbox/+coa/+meas/models.m) |
+| Label                          | Implementation                                                                                                             |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `eq:pf-sensor-group-jacobians` | [`coa.meas.models`](../../toolbox/+coa/+meas/models.m), [`coa.meas.evaluatePlan`](../../toolbox/+coa/+meas/evaluatePlan.m) |
 
 ### 10.3 Measurement covariance and units
 

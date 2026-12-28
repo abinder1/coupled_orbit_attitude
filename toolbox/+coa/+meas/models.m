@@ -60,94 +60,13 @@ function [h, dh_dstate, noise_cov] = models(state, sensors, meas_covs)
     end
 
     % Covariances are only needed, and so only checked, when noise_cov is requested.
-    if nargout < 3
-        meas_covs = [];
-    end
-    compute_jacobian = nargout > 1;
-
-    [h, dh_dstate, noise_cov] = stackGroups(coa.meas.groups(sensors), state, ...
-                                            meas_covs, compute_jacobian);
-end
-
-function [h, dh_dstate, noise_cov] = stackGroups(groups, state, meas_covs, ...
-                                                 compute_jacobian)
-    % STACKGROUPS Stack the selected groups' measurements, Jacobian and noise.
-    %   groups comes from coa.meas.groups; their observations come from the
-    %   sensor table (private/sensorTable). meas_covs is empty when noise is
-    %   not requested, and dh_dstate rows are zero unless compute_jacobian.
-    catalog = sensorTable();
-    h = zeros(0, 1);
-    dh_dstate = zeros(0, coa.util.stateLength());
-    noise_cov = zeros(0, 0);
-
-    % Stack each group's observations and grow the block-diagonal noise.
-    for group = groups
-        for observation = catalog([catalog.name] == group.name).observations
-            [observation_h, observation_dh] = ...
-                evaluate(observation, state, compute_jacobian);
-            h = [h; observation_h]; %#ok<AGROW>
-            dh_dstate = [dh_dstate; observation_dh]; %#ok<AGROW>
-            noise_cov = blkdiag(noise_cov, ...
-                                requireCovariance(meas_covs, observation.covariance, ...
-                                                  numel(observation_h)));
-        end
-    end
-end
-
-function [h, dh_dstate] = evaluate(entry, state, compute_jacobian)
-    % Evaluate one observation and, if requested, its chain-rule Jacobian.
-    % entry is one observation of the sensor table; returns the measurement
-    % and its rows of dh/dstate (zeros when compute_jacobian is false).
-    inputs = cellfun(@(selector) selector * state, entry.selectors, ...
-                     'UniformOutput', false);
-    if ~compute_jacobian
-        h = entry.primitive(inputs{:});
-        dh_dstate = zeros(numel(h), numel(state));
-        return
-    end
-
-    % One partial per input, then dh/dstate = sum_k dh/dinput_k * S_k.
-    partials = cell(1, numel(inputs));
-    [h, partials{:}] = entry.primitive(inputs{:});
-    dh_dstate = partials{1} * entry.selectors{1};
-    for k = 2:numel(partials)
-        dh_dstate = dh_dstate + partials{k} * entry.selectors{k};
-    end
-end
-
-%% Noise helpers
-
-function covariance = requireCovariance(meas_covs, field, dimension)
-    % Fetch a finite, real, symmetric positive-definite covariance.
-    % An empty meas_covs means noise was not requested, so a placeholder is returned.
-    if isempty(meas_covs)
-        covariance = zeros(dimension);
-        return
-    end
-
-    if ~isfield(meas_covs, field)
-        error('coa:meas:models:MissingCovariance', ...
-              'meas_covs.%s is required by the selected groups.', field);
-    end
-    covariance = meas_covs.(field);
-
-    % chol succeeds (flag 0) only for a positive-definite matrix.
-    valid = isequal(size(covariance), [dimension, dimension]) && ...
-            isfloat(covariance) && isreal(covariance) && ...
-            all(isfinite(covariance), 'all');
-    if valid
-        if issymmetric(covariance)
-            [~, chol_flag] = chol(covariance);
-            valid = chol_flag == 0;
-        else
-            valid = false;
-        end
-    end
-
-    if ~valid
-        error('coa:meas:models:InvalidCovariance', ...
-              ['meas_covs.%s must be a finite, real, symmetric positive ' ...
-               'definite %dx%d matrix.'], ...
-              field, dimension, dimension);
+    if nargout > 2
+        plan = coa.meas.plan(sensors, meas_covs);
+        [h, dh_dstate] = coa.meas.evaluatePlan(plan, state);
+        noise_cov = plan.noise;
+    elseif nargout > 1
+        [h, dh_dstate] = coa.meas.evaluatePlan(coa.meas.plan(sensors), state);
+    else
+        h = coa.meas.evaluatePlan(coa.meas.plan(sensors), state);
     end
 end

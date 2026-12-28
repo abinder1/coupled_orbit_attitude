@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- `coa.meas.plan` lists the selected measurements as plain numbers, and
+  `coa.meas.evaluatePlan` evaluates them. `coa.meas.models` uses both; its
+  results are unchanged.
 - The `emframe` submodule moves to `ephem_integrator`
   `improve/2026-12-28-plain-series`: an ephemeris rate call costs 15 to 30%
   less, the DE440 files are read once and then kept (2.8 s, then 0.07 s), and
