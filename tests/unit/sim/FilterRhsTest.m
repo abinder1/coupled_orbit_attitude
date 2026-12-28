@@ -2,7 +2,7 @@
 
 classdef (SharedTestFixtures = {TestPathFixture}) ...
         FilterRhsTest < matlab.unittest.TestCase
-    % Tests for coa.sim.internal.estimate.filterRhs (eq:pf-spin-conservation,
+    % Tests for filterSteps.filterRhs (eq:pf-spin-conservation,
     % eq:pf-covariance-propagation)
 
     properties (Constant)
@@ -11,7 +11,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         state_count = 5
         % Far above the few eps the two orders of summation can differ by.
         rounding = 1e-12
-        non_finite = 'coa:sim:internal:filterRhs:NonFinite'
+        non_finite = 'coa:sim:internal:filterRate:NonFinite'
     end
 
     properties (TestParameter)
@@ -30,7 +30,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             % the settings, frame terms and body order filterRhs feeds it.
             parameters = testInputs.syntheticEphemerisInputs();
             config = coa.sim.ScenarioConfig(settings{:});
-            rhs = coa.sim.internal.estimate.filterRhs(config, parameters);
+            rhs = filterSteps.filterRhs(config, parameters);
             nominal = coa.sim.makeInitialEstimate(config, parameters);
             stream = RandStream("mt19937ar", "Seed", tc.seed);
             for k = 1:tc.state_count
@@ -60,7 +60,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             [parameters, config] = testInputs.syntheticScenarioInputs();
             state = coa.sim.makeInitialEstimate(config, parameters);
             packed = coa.filter.packStateCovariance(state, zeros(18));
-            rhs = coa.sim.internal.estimate.filterRhs(config, parameters);
+            rhs = filterSteps.filterRhs(config, parameters);
             time = config.duration / 2;
             actual = rhs(time, packed);
             expected = checkedRates(time, packed, config, parameters);
@@ -94,7 +94,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             % Bad noise, and a tether reeled in to nothing before the end, must
             % fail when the rate function is made, before any integration.
             [parameters, config] = testInputs.syntheticScenarioInputs();
-            make = @(config) coa.sim.internal.estimate.filterRhs(config, parameters);
+            make = @(config) filterSteps.filterRhs(config, parameters);
             negative = config;
             negative.process_noise.tension_psd = -1;
             tc.verifyError(@() make(negative), ...
@@ -148,7 +148,7 @@ function [rhs, packed, duration] = shortScenarioRhs()
     % The rate function of a short scenario, its exactly known initial state as
     % [x; P(:)], and its length in solver time.
     [parameters, config] = testInputs.syntheticScenarioInputs();
-    rhs = coa.sim.internal.estimate.filterRhs(config, parameters);
+    rhs = filterSteps.filterRhs(config, parameters);
     state = coa.sim.makeInitialEstimate(config, parameters);
     packed = coa.filter.packStateCovariance(state, zeros(18));
     duration = config.duration;
@@ -168,7 +168,7 @@ function [times, spin] = modeledInertialSpin(config, parameters)
     config.process_noise = ...
         struct('tension_psd', 0, 'transverse_psd', 0, ...
                'body_3_acceleration_psd', 0, 'common_acceleration_psd', 0);
-    rhs = coa.sim.internal.estimate.filterRhs(config, parameters);
+    rhs = filterSteps.filterRhs(config, parameters);
     state = coa.sim.makeInitialEstimate(config, parameters);
     solution = coa.util.integrateToEnd(rhs, [0, config.duration], ...
                                        [state; zeros(18^2, 1)], ...

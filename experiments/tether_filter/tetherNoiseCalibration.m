@@ -34,7 +34,7 @@ for k = 1:numel(start_days)
     initial_state = coa.sim.makeInitialEstimate(config, parameters);
     scenario = coa.sim.propagateScenario(initial_state, config, parameters);
 
-    % The filter's free-body model (coa.sim.internal.estimate.filterRhs).
+    % The filter's free-body model (coa.sim.internal.estimate.filterRate).
     model = @(time, state) ...
         coa.orbit.pulsatingEarthMoon(state, coa.frame.scales(time, parameters));
     result = tetherFilterSupport.calibrateProcessNoise(config, parameters, ...

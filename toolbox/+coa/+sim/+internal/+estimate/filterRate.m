@@ -17,7 +17,7 @@ function rate = filterRate(time, half, model)
 
     % ode113 accepts a NaN without a warning and would return it as a result.
     if ~all(isfinite(half))
-        error('coa:sim:internal:filterRhs:NonFinite', ...
+        error('coa:sim:internal:filterRate:NonFinite', ...
               'The filter''s state or covariance is not finite at t = %.17g.', time);
     end
     [state, covariance] = coa.sim.internal.estimate.unpackHalf(half);

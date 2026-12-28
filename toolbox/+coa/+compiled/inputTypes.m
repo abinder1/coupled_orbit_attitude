@@ -20,9 +20,36 @@ function types = inputTypes(name)
             types = {times, body, dynamics, tolerances};
         case "reportingMaps"
             types = {times, dynamics};
+        case {"filterPass", "filterTrials"}
+            types = filterTypes(name, dynamics);
         otherwise
             error('coa:compiled:inputTypes:UnknownKernel', ...
                   'There is no integration named %s.', name);
+    end
+end
+
+function types = filterTypes(name, dynamics)
+    % Inputs of the filter: any number of updates and measurement rows.
+    number = coder.typeof(0);
+    row = coder.typeof(0, [1, Inf]);
+    states = coder.typeof(0, [18, Inf]);
+    noise = structure('tension_psd', number, 'transverse_psd', number, ...
+                      'body_3_acceleration_psd', number, ...
+                      'common_acceleration_psd', number);
+    model = structure('tether', tetherType(), 'process_noise', noise, ...
+                      'parameters', dynamics);
+    plan = structure('kinds', row, 'first_rows', row, ...
+                     'selectors', coder.typeof(0, [3, 18, 2, Inf]), ...
+                     'noise', coder.typeof(0, [Inf, Inf]), ...
+                     'angle_rows', coder.typeof(0, [Inf, 1]));
+    inputs = structure('times', row, 'duration', number, 'max_iterations', number, ...
+                       'sample_count', number, 'truth_states', states, ...
+                       'model', model, 'plan', plan);
+    if name == "filterPass"
+        types = {inputs, coder.typeof(0, [342, 1]), coder.typeof(0, [Inf, Inf])};
+    else
+        types = {inputs, states, coder.typeof(0, [18, 18]), ...
+                 coder.typeof(0, [Inf, Inf, Inf])};
     end
 end
 

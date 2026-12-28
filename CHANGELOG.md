@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+- The filter runs compiled, and Monte Carlo trials run on every core: a trial
+  takes 0.0023 s (was 0.42 s). The default filter demo's computation, 100 trials
+  included, takes 0.4 s (was 48 s), or 0.55 s the first time in a session.
+  Results agree to round-off: NEES to 7e-7 of its largest value, as far as the
+  old code moves when its initial state changes in the last digit.
+- `filterRhs`, `measurementUpdate` and `reportingUpdate` are gone from the
+  toolbox, which runs `filterRate`, `updateFromDraw` and `mapUpdate` instead.
+- `coa.sim.internal.estimate.filterPass` returns `samples` of each segment
+  instead of the solver's `segments`: 0.4 MB a pass (was 22 MB). Its noise is
+  drawn before the pass, in the same order, so a seed gives the same draws.
 - The maps to reporting coordinates are compiled too
   (`coa.compiled.kernel.reportingMaps`).
 - **New:** `buildtool compile` compiles the integrations of
@@ -36,7 +46,7 @@
   change: a bad `accel_fn` output is now `MATLAB:freeAccelerations:...`, and a
   bad `frame.separation_accel` is `MATLAB:validators:...`.
 - A state or covariance that turns NaN or Inf during a filter run stops it with
-  `coa:sim:internal:filterRhs:NonFinite` (was an input-check error of
+  `coa:sim:internal:filterRate:NonFinite` (was an input-check error of
   `coa.filter.stateCovarianceRhs`).
 - The filter runs about twice as fast: one pass of the default scenario takes
   1.0 s (was 2.5 s). Each propagation segment now sets the covariance's `AbsTol`

@@ -110,5 +110,84 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             end
         end
 
+        function compiledTrialsMatchTheirSource(tc)
+            % A whole filter run, alone and among others, compiled and not.
+            tc.assumeTrue(coa.compiled.isCurrent(), 'The compiled code is not built.');
+            [inputs, initial, starts, draws] = trialInputs();
+            covariance = initial.covariance;
+            trial_inputs = {inputs, starts, covariance, draws};
+            [compiled, plain] = coa.compiled.pick("filterTrials", trial_inputs);
+            actual = compiled(plain{:});
+            expected = coa.compiled.kernel.filterTrials(trial_inputs{:});
+            for n = 1:size(starts, 2)
+                for k = 1:numel(inputs.times)
+                    tc.verifySameEstimate(actual.errors(:, k, n), ...
+                                          actual.covariances(:, :, k, n), ...
+                                          expected.errors(:, k, n), ...
+                                          expected.covariances(:, :, k, n));
+                end
+            end
+            tc.verifyEqual(actual.converged, expected.converged);
+
+            start = coa.filter.packStateCovariance(starts(:, 1), covariance);
+            [~, samples, final] = coa.compiled.mex.filterPass(plain{1}, start, ...
+                                                              draws(:, :, 1));
+            [~, source_samples, source_final] = ...
+                coa.compiled.kernel.filterPass(inputs, start, draws(:, :, 1));
+            actual = [reshape(samples, 342, []), final];
+            expected = [reshape(source_samples, 342, []), source_final];
+            for k = 1:size(expected, 2)
+                [state, covariance] = coa.filter.unpackStateCovariance(actual(:, k));
+                [source_state, source_covariance] = ...
+                    coa.filter.unpackStateCovariance(expected(:, k));
+                tc.verifySameEstimate(state, covariance, source_state, ...
+                                      source_covariance);
+            end
+        end
+
+        function trialsDoNotDependOnTheirNeighbors(tc)
+            % A trial run beside others, on several cores when compiled, must give
+            % the same numbers as when it runs alone.
+            [inputs, initial, starts, draws] = trialInputs();
+            count = size(starts, 2);
+            trials = @(chosen) coa.compiled.call("filterTrials", inputs, ...
+                                                 starts(:, chosen), ...
+                                                 initial.covariance, ...
+                                                 draws(:, :, chosen));
+            together = trials(1:count);
+            for n = 1:count
+                alone = trials(n);
+                tc.verifyEqual(together.errors(:, :, n), alone.errors);
+                tc.verifyEqual(together.covariances(:, :, :, n), alone.covariances);
+                tc.verifyEqual(together.final_states(:, n), alone.final_states);
+            end
+        end
+
     end
+
+    methods (Access = private)
+
+        function verifySameEstimate(tc, state, covariance, expected, ...
+                                    expected_covariance)
+            % Rounding in the prior reaches the posterior through the gain, so the
+            % scale is each entry's standard deviation. A millionth of it changes
+            % no use of the estimate.
+            SIGMA_FRACTION = 1e-6;
+            sigma = sqrt(diag(expected_covariance));
+            tc.verifyLessThanOrEqual(abs(state - expected), SIGMA_FRACTION * sigma);
+            tc.verifyLessThanOrEqual(abs(covariance - expected_covariance), ...
+                                     SIGMA_FRACTION * (sigma * sigma'));
+        end
+
+    end
+end
+
+function [inputs, initial, starts, draws] = trialInputs()
+    % Three trials of the two-update scenario: their starts and noise draws.
+    [config, parameters, scenario, initial] = testInputs.twoUpdateScenario();
+    inputs = coa.sim.internal.estimate.passInputs(scenario, config, parameters, 2);
+    stream = RandStream("mt19937ar", "Seed", 5);
+    count = 3;
+    starts = initial.state + initial.factor * randn(stream, 18, count);
+    draws = randn(stream, size(inputs.plan.noise, 1), numel(inputs.times), count);
 end
