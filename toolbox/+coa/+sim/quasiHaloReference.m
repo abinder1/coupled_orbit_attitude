@@ -38,8 +38,7 @@ function states = quasiHaloReference(halo, times, config, parameters)
 
     % The scenario's own DE440 dynamics, at tighter tolerances than the
     % tether truth so the reference adds negligible error.
-    rhs = @(time, state) emframe.dynamics.pulsatingRotating(time, state, parameters);
-    ode_options = odeset('RelTol', 1e-12, 'AbsTol', 1e-12);
+    tolerances = struct('relative', 1e-12, 'absolute', 1e-12);
     states = zeros(6, numel(times));
     for k = unique(segment)
         query = find(segment == k);
@@ -48,7 +47,7 @@ function states = quasiHaloReference(halo, times, config, parameters)
 
         % Queries at the anchor take the saved state. The rest are reached
         % with one solve backward (-1) and one forward (+1), each to the
-        % farthest query on its side, then read off the dense output.
+        % farthest query on its side.
         states(:, query(times(query) == anchor_time)) = ...
             repmat(anchor, 1, nnz(times(query) == anchor_time));
 
@@ -57,11 +56,11 @@ function states = quasiHaloReference(halo, times, config, parameters)
             if isempty(side)
                 continue
             end
-            [~, farthest] = max(abs(times(side) - anchor_time));
-            target = times(side(farthest));
-            solution = coa.util.integrateToEnd(rhs, [anchor_time, target], anchor, ...
-                                               ode_options);
-            states(:, side) = deval(solution, times(side));
+            [outward, ~, columns] = unique(direction * times(side));
+            reached = coa.compiled.call("pulsatingStates", ...
+                                        [anchor_time, direction * outward], anchor, ...
+                                        parameters, tolerances);
+            states(:, side) = reached(:, 1 + columns);
         end
     end
 end

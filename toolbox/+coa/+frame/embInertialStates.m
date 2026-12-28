@@ -20,9 +20,5 @@ function inertial = embInertialStates(times, pulsating, parameters)
               numel(times), size(pulsating, 2));
     end
 
-    inertial = zeros(size(pulsating));
-    convert = @emframe.orbit.pulsatingToEmbInertial;
-    for k = 1:numel(times)
-        inertial(:, k) = convert(pulsating(:, k), parameters.ephemeris.moon(times(k)));
-    end
+    inertial = coa.compiled.call("embInertialStates", times, pulsating, parameters);
 end

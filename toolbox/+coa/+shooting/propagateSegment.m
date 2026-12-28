@@ -11,8 +11,8 @@ function segment = propagateSegment(start_time, duration, state_0, epsilon, ...
     %   derivative) and d_dstart. The start-epoch partial holds the initial
     %   state and duration fixed and uses the flow identity
     %   f(end) - stm * f(start), valid for nonautonomous dynamics.
-    %   Name-value options: ode, an odeset struct with scalar AbsTol merged
-    %   over AbsTol = RelTol = 1e-12.
+    %   Name-value options: ode, an odeset struct with scalar RelTol and
+    %   AbsTol, merged over 1e-12 for both; no other field may be set.
     %   progress_fn, if supplied, receives the segment start and duration
     %   after each propagation. The prepared ephemeris must cover the segment.
     %   Implements eq:hh-variational, eq:hh-segment-partials
@@ -39,50 +39,23 @@ function segment = propagateSegment(start_time, duration, state_0, epsilon, ...
     if ~isempty(fieldnames(options.ode))
         ode_options = odeset(ode_options, options.ode);
     end
-    validateattributes(odeget(ode_options, 'AbsTol'), {'double'}, ...
-                       {'real', 'finite', 'scalar', 'positive'}, ...
-                       mfilename, 'ode.AbsTol');
-    % Augmented state: [x; Phi(:); dx/d_epsilon], 48 rows (eq:hh-variational).
-    initial = [state_0; reshape(eye(6), [], 1); zeros(6, 1)];
-    rhs = @(time, augmented) augmentedDerivative(time, augmented, epsilon, parameters);
-    solution = integrate(rhs, start_time, duration, initial, ode_options);
-    final = solution.y(:, end);
-    final_state = final(1:6);
-    stm = reshape(final(7:42), 6, 6);
-
-    state_rhs = @(time, state) ...
-        coa.shooting.homotopyRhs(time, state, epsilon, parameters);
-    final_rhs = state_rhs(start_time + duration, final_state);
-    initial_rhs = state_rhs(start_time, state_0);
-    segment = struct('final_state', final_state, ...
-                     'stm', stm, ...
-                     'd_depsilon', final(43:48), ...
-                     'd_dduration', final_rhs, ...
-                     'd_dstart', final_rhs - stm * initial_rhs);
-    if ~isempty(options.progress_fn)
-        options.progress_fn(struct('start_time', start_time, 'duration', duration));
-    end
-end
-
-function derivative = augmentedDerivative(time, augmented, epsilon, parameters)
-    % d(Phi)/dt = A Phi and d(w)/dt = A w + df/d_epsilon, with A the state Jacobian.
-    state = augmented(1:6);
-    stm = reshape(augmented(7:42), 6, 6);
-    sensitivity = augmented(43:48);
-    [flow, jacobian, d_depsilon] = ...
-        coa.shooting.homotopyRhs(time, state, epsilon, parameters);
-    derivative = [flow; reshape(jacobian * stm, [], 1); ...
-                  jacobian * sensitivity + d_depsilon];
-end
-
-function solution = integrate(rhs, start_time, duration, initial, ode_options)
-    % ode113 from start_time over duration; errors if duration does not move
-    % the time forward, or if ode113 stops early (coa.util.integrateToEnd).
+    tolerances = coa.compiled.odeTolerances(ode_options);
     final_time = start_time + duration;
     if ~isfinite(final_time) || final_time <= start_time
         error('coa:shooting:propagateSegment:InvalidTimeSpan', ...
               'The segment end time must be finite and greater than its start.');
     end
-    solution = coa.util.integrateToEnd(rhs, [start_time, final_time], initial, ...
-                                       ode_options);
+
+    ends = coa.compiled.call("homotopySegment", [start_time, final_time], state_0, ...
+                             epsilon, parameters, tolerances);
+    final = ends.final;
+    stm = reshape(final(7:42), 6, 6);
+    segment = struct('final_state', final(1:6), ...
+                     'stm', stm, ...
+                     'd_depsilon', final(43:48), ...
+                     'd_dduration', ends.final_rate, ...
+                     'd_dstart', ends.final_rate - stm * ends.start_rate);
+    if ~isempty(options.progress_fn)
+        options.progress_fn(struct('start_time', start_time, 'duration', duration));
+    end
 end

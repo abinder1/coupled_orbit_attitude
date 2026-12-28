@@ -36,7 +36,7 @@ links equations, code and tests.
 | `eq:hh-dynamics`           | [`coa.shooting.homotopyRhs`](../../toolbox/+coa/+shooting/homotopyRhs.m)                                                                                                                                 | [`HomotopyRhsTest`](../../tests/unit/shooting/HomotopyRhsTest.m)                                    |
 | `eq:hh-jacobian`           | [`coa.shooting.homotopyRhs`](../../toolbox/+coa/+shooting/homotopyRhs.m)                                                                                                                                 | [`HomotopyRhsTest`](../../tests/unit/shooting/HomotopyRhsTest.m)                                    |
 | `eq:hh-ephemeris-jacobian` | [`coa.shooting.homotopyRhs`](../../toolbox/+coa/+shooting/homotopyRhs.m), through [`emframe.dynamics.pulsatingRotating`](../../external/ephem_integrator/toolbox/+emframe/+dynamics/pulsatingRotating.m) | [`EphemerisPulsatingAccelerationTest`](../../tests/unit/orbit/EphemerisPulsatingAccelerationTest.m) |
-| `eq:hh-variational`        | [`coa.shooting.propagateSegment`](../../toolbox/+coa/+shooting/propagateSegment.m)                                                                                                                       | [`PropagateSegmentTest`](../../tests/unit/shooting/PropagateSegmentTest.m)                          |
+| `eq:hh-variational`        | [`coa.shooting.propagateSegment`](../../toolbox/+coa/+shooting/propagateSegment.m), [`coa.compiled.kernel.homotopySegment`](../../toolbox/+coa/+compiled/+kernel/homotopySegment.m)                      | [`PropagateSegmentTest`](../../tests/unit/shooting/PropagateSegmentTest.m)                          |
 | `eq:hh-segment-partials`   | [`coa.shooting.propagateSegment`](../../toolbox/+coa/+shooting/propagateSegment.m)                                                                                                                       | [`PropagateSegmentTest`](../../tests/unit/shooting/PropagateSegmentTest.m)                          |
 
 The ephemeris Jacobian's gravity, transport and forcing terms are derived in the
@@ -65,11 +65,11 @@ the start-epoch partial uses its flow identity (`eq:epoch-sensitivity`).
 
 ## 4. Reference halo and apsis epochs
 
-| Label                   | Implementation                                                                           | Tests                                                                            |
-| ----------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `eq:hh-reference`       | [`coa.shooting.discretizeReference`](../../toolbox/+coa/+shooting/discretizeReference.m) | [`DiscretizeReferenceTest`](../../tests/unit/shooting/DiscretizeReferenceTest.m) |
-| `eq:hh-apsides`         | [`coa.frame.lunarApsides`](../../toolbox/+coa/+frame/lunarApsides.m)                     | [`LunarApsidesTest`](../../tests/unit/frame/LunarApsidesTest.m)                  |
-| `eq:hh-halo-correction` | [`coa.orbit.correctHalo`](../../toolbox/+coa/+orbit/correctHalo.m)                       | [`CorrectHaloTest`](../../tests/unit/orbit/CorrectHaloTest.m)                    |
+| Label                   | Implementation                                                                                                                                                         | Tests                                                                            |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `eq:hh-reference`       | [`coa.shooting.discretizeReference`](../../toolbox/+coa/+shooting/discretizeReference.m), [`coa.shooting.referenceRate`](../../toolbox/+coa/+shooting/referenceRate.m) | [`DiscretizeReferenceTest`](../../tests/unit/shooting/DiscretizeReferenceTest.m) |
+| `eq:hh-apsides`         | [`coa.frame.lunarApsides`](../../toolbox/+coa/+frame/lunarApsides.m)                                                                                                   | [`LunarApsidesTest`](../../tests/unit/frame/LunarApsidesTest.m)                  |
+| `eq:hh-halo-correction` | [`coa.orbit.correctHalo`](../../toolbox/+coa/+orbit/correctHalo.m)                                                                                                     | [`CorrectHaloTest`](../../tests/unit/orbit/CorrectHaloTest.m)                    |
 
 ## Results and status
 

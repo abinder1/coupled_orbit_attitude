@@ -6,6 +6,7 @@ function types = inputTypes(name)
     %   -args for coa.compiled.kernel.(name).
     number = coder.typeof(0);
     times = coder.typeof(0, [1, Inf]);
+    span = coder.typeof(0, [1, 2]);
     body = coder.typeof(0, [6, 1]);
     tolerances = structure('relative', number, 'absolute', number);
     dynamics = parametersType();
@@ -16,8 +17,18 @@ function types = inputTypes(name)
         case "truthStates"
             types = {times, coder.typeof(0, [18, 1]), tetherType(), dynamics, ...
                      tolerances};
-        case "pulsatingStates"
+        case "homotopySegment"
+            types = {span, body, number, dynamics, tolerances};
+        case {"pulsatingStates", "inertialStates"}
             types = {times, body, dynamics, tolerances};
+        case "embInertialStates"
+            types = {times, coder.typeof(0, [6, Inf]), dynamics};
+        case "keplerLeg"
+            types = {span, coder.typeof(0, [7, 1]), number, dynamics, tolerances};
+        case "keplerStates"
+            types = {times, coder.typeof(0, [7, 1]), dynamics, tolerances};
+        case "cr3bpStates"
+            types = {times, body, number, tolerances};
         case "reportingMaps"
             types = {times, dynamics};
         case {"filterPass", "filterTrials"}

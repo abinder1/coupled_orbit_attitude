@@ -78,9 +78,9 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
                                             "noise", referenceOdeTolerance());
         end
 
-        function rejectsInvalidTimeSpanAndIncompletePropagation(tc)
+        function rejectsInvalidTimeSpanAndUnsupportedOption(tc)
             % A duration that is not positive, an unrepresentable end time and
-            % an early ODE stop raise errors.
+            % a solver option it cannot honor raise errors.
             [parameters, ~] = testInputs.circularEphemerisInputs();
             state = testInputs.cislunarState();
             propagate = @coa.shooting.propagateSegment;
@@ -90,8 +90,8 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
                                'coa:shooting:propagateSegment:InvalidTimeSpan');
             end
             tc.verifyError(@() propagate(0.3, 0.02, state, 0, parameters, ...
-                                         'ode', odeset('Events', @stopEarly)), ...
-                           'coa:util:integrateToEnd:IncompletePropagation');
+                                         'ode', odeset('MaxStep', 0.01)), ...
+                           'coa:compiled:odeTolerances:UnsupportedOption');
         end
 
     end
@@ -112,11 +112,4 @@ function final = finalState(start_time, duration, state, epsilon, parameters)
     options = odeset('RelTol', tolerance, 'AbsTol', tolerance);
     solution = ode113(rhs, [start_time, start_time + duration], state, options);
     final = solution.y(:, end);
-end
-
-function [value, isterminal, direction] = stopEarly(time, ~)
-    % Terminal event at t = 0.31, before the segment end.
-    value = time - 0.31;
-    isterminal = 1;
-    direction = 1;
 end
