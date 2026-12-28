@@ -1,0 +1,114 @@
+% Copyright (c) 2026 Andrew Binder
+
+classdef (SharedTestFixtures = {TestPathFixture}) ...
+        CompiledCodeTest < matlab.unittest.TestCase
+    % Tests for coa.compiled: the compiled integrations give what their MATLAB
+    % source gives, and the parts around them. The comparisons are skipped
+    % where coa.compiled.build has not run on the present source.
+
+    properties (Constant)
+        % The solver tolerance of the comparisons.
+        tolerance = 1e-10
+
+        % Compiled code orders sums differently. An integration carries that
+        % rounding along, to 3e-14 of the largest entry here; a hundredth of the
+        % solver tolerance leaves room for another compiler, and still shows a
+        % step or a rate that differs.
+        integrated = 1e-12
+
+        % These integrate nothing, so a few roundings are all that may differ.
+        direct_kernels = ["truthRate", "reportingMaps"]
+        direct = 10 * eps
+    end
+
+    methods (Test)
+
+        function everyKernelHasInputTypesAndSource(tc)
+            % A name in the list without its file or its input types would only
+            % fail inside a build.
+            folder = fileparts(which('coa.compiled.kernel.truthStates'));
+            [~, files] = fileparts({dir(fullfile(folder, '*.m')).name});
+            tc.verifyEqual(sort(string(files)), sort(coa.compiled.kernelNames()));
+        end
+
+        function sourceStampSeesEveryCompiledFile(tc)
+            % Compiled code may only run while this stamp is unchanged, so it must
+            % hold the size and time of files from every part that is compiled.
+            stamp = coa.compiled.sourceStamp();
+            for name = ["coa.compiled.kernel.truthStates", "coa.frame.scales", ...
+                        "coa.sim.internal.truth.truthRate", ...
+                        "emframe.parametersAtEpoch"]
+                file = dir(which(name));
+                match = strcmp(stamp.names, file.name) & ...
+                        stamp.bytes == file.bytes & stamp.times == file.datenum;
+                tc.verifyTrue(any(match), name);
+            end
+        end
+
+        function sampledStatesMatchTheSolversOwnInterpolant(tc)
+            % With two times or more, forward or backward, the samples are those
+            % deval gives for the same integration.
+            options = odeset('RelTol', 1e-8, 'AbsTol', 1e-10);
+            rhs = @(time, state) [state(2); -state(1) * (1 + 0.1 * time)];
+            for times = {[0, 3], [0, 0.7, 3], [2, 1.5, -1]}
+                samples = coa.compiled.sampleToEnd(rhs, times{1}, [1; 0], options);
+                solution = coa.util.integrateToEnd(rhs, times{1}([1, end]), ...
+                                                   [1; 0], options);
+                tc.verifyEqual(samples, deval(solution, times{1}), ...
+                               'AbsTol', 100 * eps, 'States of order 1.');
+            end
+        end
+
+        function rejectsSolverOptionsItWouldIgnore(tc)
+            % Only the two tolerances reach a compiled integration.
+            tolerances = coa.compiled.odeTolerances(odeset('RelTol', 1e-5));
+            tc.verifyEqual(tolerances, struct('relative', 1e-5, 'absolute', 1e-6));
+            tc.verifyError(@() coa.compiled.odeTolerances(odeset('MaxStep', 1)), ...
+                           'coa:compiled:odeTolerances:UnsupportedOption');
+        end
+
+        function handBuiltDynamicsRunInMatlab(tc)
+            % An ephemeris made of queries has no plain numbers to compile.
+            parameters = testInputs.circularEphemerisInputs();
+            run = coa.compiled.pick("pulsatingStates", {parameters});
+            tc.verifyEqual(func2str(run), 'coa.compiled.kernel.pulsatingStates');
+        end
+
+        function halfCovarianceKeepsEveryEntry(tc)
+            % Packing the upper triangle and unpacking it gives P back.
+            root = reshape(sin(1:324), 18, 18);
+            packed = coa.filter.packStateCovariance((1:18)', root + root');
+            half = coa.sim.internal.estimate.packHalf(packed);
+            [state, covariance] = coa.sim.internal.estimate.unpackHalf(half);
+            tc.verifySize(half, [189, 1]);
+            tc.verifyEqual(coa.filter.packStateCovariance(state, covariance), packed);
+        end
+
+        function compiledIntegrationsMatchTheirSource(tc)
+            % Every free-body and truth integration, compiled and not.
+            tc.assumeTrue(coa.compiled.isCurrent(), 'The compiled code is not built.');
+            [parameters, config] = testInputs.syntheticScenarioInputs();
+            plain = coa.compiled.plainParameters(parameters);
+            tolerances = struct('relative', tc.tolerance, 'absolute', tc.tolerance);
+            times = linspace(0, config.duration, 4);
+            body = testInputs.cislunarState();
+            truth = coa.sim.internal.initial.makeInitialState(config, parameters);
+            tether = coa.sim.internal.truth.tetherModel(config);
+            cases = {"truthStates", {times, truth, tether, plain, tolerances}; ...
+                     "truthRate", {times(2), truth, tether, plain}; ...
+                     "pulsatingStates", {times, body, plain, tolerances}; ...
+                     "reportingMaps", {times, plain}};
+            for k = 1:size(cases, 1)
+                [name, inputs] = cases{k, :};
+                source = coa.compiled.kernel.(name)(inputs{:});
+                relative = tc.integrated;
+                if ismember(name, tc.direct_kernels)
+                    relative = tc.direct;
+                end
+                tc.verifyEqual(coa.compiled.mex.(name)(inputs{:}), source, ...
+                               'AbsTol', relative * max(abs(source), [], 'all'), name);
+            end
+        end
+
+    end
+end

@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+- The maps to reporting coordinates are compiled too
+  (`coa.compiled.kernel.reportingMaps`).
+- **New:** `buildtool compile` compiles the integrations of
+  `coa.compiled.kernel` with MATLAB Coder, if it is installed. They then run in
+  place of their MATLAB source until a toolbox file changes. The truth takes
+  0.03 s (was 1.1 s) and the initial estimate 0.03 s (was 1.2 s).
+- `coa.sim.internal.truth.rendezvousState` takes the tether's settings and the
+  prepared dynamics instead of two rate functions, and `propagateSingleBody` is
+  gone.
 - The filter's rate forms only the upper triangle of the covariance's rate
   (`coa.sim.internal.estimate.filterRate`) and skips the zero blocks of its
   Jacobian. Its settings are read and checked once (`filterModel`).

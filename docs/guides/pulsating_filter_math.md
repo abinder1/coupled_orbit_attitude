@@ -263,13 +263,13 @@ below 1e-3 prior standard deviations.
 
 ## 12. Reporting, error covariance, and consistency
 
-| Label                         | Implementation                                                                                                                                                                                                         |
-| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `eq:pf-reporting-map`         | [`coa.sim.internal.report.reportingJacobian`](../../toolbox/+coa/+sim/+internal/+report/reportingJacobian.m), [`coa.sim.internal.report.reportingUpdate`](../../toolbox/+coa/+sim/+internal/+report/reportingUpdate.m) |
-| `eq:pf-dimensional-reporting` | [`coa.sim.reportingStates`](../../toolbox/+coa/+sim/reportingStates.m), [`coa.sim.internal.report.appendPredictionHistory`](../../toolbox/+coa/+sim/+internal/+report/appendPredictionHistory.m)                       |
-| `eq:pf-nees`                  | [`coa.filter.computeNees`](../../toolbox/+coa/+filter/computeNees.m)                                                                                                                                                   |
-| `eq:pf-anees`                 | [`coa.filter.computeNees`](../../toolbox/+coa/+filter/computeNees.m)                                                                                                                                                   |
-| `eq:pf-anees-bounds`          | [`coa.filter.meanChiSquareBounds`](../../toolbox/+coa/+filter/meanChiSquareBounds.m)                                                                                                                                   |
+| Label                         | Implementation                                                                                                                                                                                             |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `eq:pf-reporting-map`         | [`coa.sim.internal.report.reportingJacobian`](../../toolbox/+coa/+sim/+internal/+report/reportingJacobian.m), [`coa.sim.internal.report.mapUpdate`](../../toolbox/+coa/+sim/+internal/+report/mapUpdate.m) |
+| `eq:pf-dimensional-reporting` | [`coa.sim.reportingStates`](../../toolbox/+coa/+sim/reportingStates.m), [`coa.sim.internal.report.appendPredictionHistory`](../../toolbox/+coa/+sim/+internal/+report/appendPredictionHistory.m)           |
+| `eq:pf-nees`                  | [`coa.filter.computeNees`](../../toolbox/+coa/+filter/computeNees.m)                                                                                                                                       |
+| `eq:pf-anees`                 | [`coa.filter.computeNees`](../../toolbox/+coa/+filter/computeNees.m)                                                                                                                                       |
+| `eq:pf-anees-bounds`          | [`coa.filter.meanChiSquareBounds`](../../toolbox/+coa/+filter/meanChiSquareBounds.m)                                                                                                                       |
 
 ## Notes not in the equations
 

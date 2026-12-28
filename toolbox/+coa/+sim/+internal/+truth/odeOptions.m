@@ -4,7 +4,7 @@ function options = odeOptions()
     % ODEOPTIONS The truth integration tolerances, shared by every truth leg.
     %   options = coa.sim.internal.truth.odeOptions() returns the odeset
     %   struct that propagateTruth (the 18x1 tether-and-payload truth) and
-    %   propagateSingleBody (the payload's backward rendezvous leg) both use,
+    %   rendezvousState (the payload's backward rendezvous leg) both use,
     %   so the payload meets the catch to the same accuracy the truth has.
     %   The filter's state uses the same two tolerances
     %   (coa.sim.internal.estimate.filterOdeOptions), so the truth adds no

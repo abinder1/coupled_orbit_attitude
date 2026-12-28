@@ -4,6 +4,7 @@ function plan = buildfile
     %   buildtool          -> setup, check, test (default)
     %   buildtool test     -> same as above
     %   buildtool quick    -> setup, then the tests not tagged Slow (normal commits)
+    %   buildtool compile  -> compile the integrations (needs MATLAB Coder; optional)
     %   buildtool clean    -> delete the XML test and coverage results in test_results/
     %   buildtool graph    -> rebuild the knowledge graph (mgraph update)
     % check runs the Code Analyzer on toolbox/; test runs every test under
@@ -26,6 +27,7 @@ function plan = buildfile
     plan("check").Dependencies = "setup";
     plan("test").Dependencies  = ["setup", "check"];
     plan("quick").Dependencies = "setup";
+    plan("compile").Dependencies = "setup";
     plan.DefaultTasks = "test";
 end
 
@@ -48,6 +50,12 @@ function setupTask(~)
             fullfile(root, "experiments", "tether_filter"), ...
             fullfile(root, "external", "ephem_integrator", "toolbox"), ...
             fullfile(root, "tests", "support"));
+end
+
+function compileTask(~)
+    % Compile the integrations to MEX functions, which then replace their
+    % MATLAB source until a toolbox file changes.
+    coa.compiled.build();
 end
 
 function graphTask(~)

@@ -140,26 +140,22 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         end
 
         function rejectsIncompleteRendezvousAndTruthPropagation(tc)
-            % A right-hand side that blows up at t = 0.01 stops ode113 short of 0.02;
-            % the tether leg, the payload leg and the truth propagator must each
-            % raise the shared coa.util.integrateToEnd error id.
+            % A right-hand side that blows up at t = 0.01 stops ode113 short of 0.02:
+            % the truth propagator, and the integration both rendezvous legs use,
+            % must raise the shared coa.util.integrateToEnd error id.
             import coa.sim.internal.truth.propagateTruth
-            import coa.sim.internal.truth.rendezvousState
 
             warning_id = 'MATLAB:ode113:IntegrationTolNotMet';
             fixture = matlab.unittest.fixtures.SuppressedWarningsFixture(warning_id);
             tc.applyFixture(fixture);
             failing_rhs = @(t, x) ones(size(x)) ./ (0.01 - t)^2;
-            zero_rhs = @(~, x) zeros(size(x));
-            tether = zeros(12, 1);
             id = 'coa:util:integrateToEnd:IncompletePropagation';
+            options = coa.sim.internal.truth.odeOptions();
 
-            tc.verifyError(@() rendezvousState(tether, 0.02, failing_rhs, ...
-                                               zero_rhs), id);
-            tc.verifyError(@() rendezvousState(tether, 0.02, zero_rhs, ...
-                                               failing_rhs), id);
             tc.verifyError(@() propagateTruth(zeros(18, 1), 0.02, ...
                                               failing_rhs), id);
+            tc.verifyError(@() coa.compiled.sampleToEnd(failing_rhs, [0, 0.02], ...
+                                                        zeros(6, 1), options), id);
         end
 
     end
@@ -207,7 +203,6 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             import coa.sim.internal.initial.initialTetherState
             import coa.sim.internal.initial.makeInitialState
             import coa.sim.internal.truth.propagateTruth
-            import coa.sim.internal.truth.rendezvousState
 
             [parameters, config] = testInputs.syntheticScenarioInputs();
 
@@ -218,9 +213,9 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
                                                                       parameters);
                 initial = makeInitialState(config, parameters);
                 rotating_tether = initialTetherState(config, parameters);
-                rotating_initial = rendezvousState(rotating_tether, ...
-                                                   config.duration, ...
-                                                   fixed_rhs, payload_rhs);
+                rotating_initial = rotatingRendezvous(rotating_tether, ...
+                                                      config.duration, ...
+                                                      fixed_rhs, payload_rhs);
                 mapped_initial = pulsatingToRotating(initial, 0, parameters);
 
                 tc.verifyEqual(mapped_initial, rotating_initial, 'AbsTol', 1e-9);
@@ -247,6 +242,18 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         end
 
     end
+end
+
+function state = rotatingRendezvous(tether, duration, tether_rhs, payload_rhs)
+    % The rendezvous state in rotating coordinates, integrated on its own: the
+    % tether forward, then its catch end backward as a free body.
+    parked = coa.sim.internal.initial.parkPayload(tether);
+    forward = coa.sim.internal.truth.propagateTruth(parked, duration, tether_rhs);
+    catch_state = forward.y([4:6, 13:15], end);
+    backward = coa.util.integrateToEnd(payload_rhs, [duration, 0], catch_state, ...
+                                       coa.sim.internal.truth.odeOptions());
+    payload = backward.y(:, end);
+    state = [tether(1:6); payload(1:3); tether(7:12); payload(4:6)];
 end
 
 function rotating = pulsatingToRotating(state, time, parameters)
