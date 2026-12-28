@@ -23,7 +23,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd \"$CLAUDE_PROJECT_DIR\" || exit 0; if command -v mgraph >/dev/null && command -v graphify >/dev/null; then mgraph update --background . >/dev/null 2>&1; echo 'Code graph (abinder1/mgraph): graphify-out/graph.json maps the functions and classes in this repo and the calls between them; it is rebuilding in the background (log: graphify-out/mgraph.log). Ask it before Grep, Glob or Read: `graphify def|callers|callees|outline|tests NAME` prints file:line; `graphify query \"question\"`, `graphify explain NAME` and `graphify path A B` orient. Follow Ask the code graph first in the coding-standards skill, and put it in every subagent prompt.'; else echo 'WARNING: NO CODE GRAPH THIS SESSION. mgraph or graphify is not on PATH, so Claude falls back to grepping and reading whole files, at many times the tokens. Tell Andrew. Install both once: `pipx install --include-deps <path to the abinder1/mgraph clone>` (its README), then start a new session.'; fi  # coding-standards: the code graph (mgraph)"
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" || exit 0; if command -v mgraph >/dev/null && command -v graphify >/dev/null; then mgraph update --background . >/dev/null 2>&1; echo 'Code graph (abinder1/mgraph): graphify-out/graph.json maps the functions and classes in this repo and the calls between them; it is rebuilding in the background (log: graphify-out/mgraph.log). Ask it before Grep, Glob or Read: `graphify def|callers|callees|outline|tests NAME` prints file:line; `graphify query \"question\"`, `graphify explain NAME` and `graphify path A B` orient. Follow Ask the code graph first in the coding-standards skill, and put it in every subagent prompt.'; else echo 'WARNING: NO CODE GRAPH THIS SESSION. mgraph or graphify is not on PATH, so Claude falls back to grepping and reading whole files, at many times the tokens. Tell Andrew. Install both once: `pipx install --force git+https://github.com/abinder1/mgraph.git` (its README), then start a new session.'; fi  # coding-standards: the code graph (mgraph)"
           }
         ]
       },
@@ -43,7 +43,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd \"$CLAUDE_PROJECT_DIR\" || exit 0; command -v pre-commit >/dev/null || exit 0; P=python3; command -v python3 >/dev/null || P=python; file=$($P -c 'import json, os, sys; path = json.load(sys.stdin).get(\"tool_input\", {}).get(\"file_path\", \"\"); print(os.path.relpath(path) if path else \"\")'); [ -f \"$file\" ] || exit 0; case \"$file\" in ../*) exit 0;; esac; SKIP=commit-checks,gitleaks,pin-check pre-commit run --files \"$file\" >&2 || exit 2  # coding-standards: every file hook on the edited file; the whole-commit ones wait for the commit"
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" || exit 0; command -v pre-commit >/dev/null || exit 0; P=python3; $P -c '' >/dev/null 2>&1 || P=python; file=$($P -c 'import json, os, sys; path = json.load(sys.stdin).get(\"tool_input\", {}).get(\"file_path\", \"\"); print(os.path.relpath(path) if path else \"\")'); [ -f \"$file\" ] || exit 0; case \"$file\" in ../*|..\\\\*) exit 0;; esac; SKIP=commit-checks,gitleaks,pin-check pre-commit run --files \"$file\" >&2 || exit 2  # coding-standards: every file hook on the edited file; the whole-commit ones wait for the commit"
           }
         ]
       }

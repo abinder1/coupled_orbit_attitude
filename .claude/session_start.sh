@@ -21,11 +21,17 @@ fi
 
 # Install the git hooks. A repo that keeps its own scripts in .githooks/ gets those copied in, unless git already
 # runs them from there; any other gets pre-commit's, only where they are missing, and loses the .legacy copy
-# `pre-commit install` leaves of an older pre-commit hook.
+# `pre-commit install` leaves of an older pre-commit hook. The code graph's hooks (post-commit and the rest) go in
+# only where the repo has the graph's hook and mgraph can run it: a cloud session has none, and its every commit
+# would print an error.
 if command -v pre-commit >/dev/null; then
+    types='pre-commit commit-msg pre-push'
+    if command -v mgraph >/dev/null && grep -qs 'id: mgraph-update' .pre-commit-config.yaml; then
+        types="$types post-commit post-merge post-checkout post-rewrite"
+    fi
     hooks=$(git rev-parse --git-path hooks 2>/dev/null)
     if [ -n "$hooks" ] && mkdir -p "$hooks"; then
-        for type in pre-commit commit-msg pre-push; do
+        for type in $types; do
             if [ -f ".githooks/$type" ]; then
                 [ ".githooks/$type" -ef "$hooks/$type" ] || {
                     cp -f ".githooks/$type" "$hooks/$type" && chmod +x "$hooks/$type" && rm -f "$hooks/$type.legacy"
@@ -46,8 +52,8 @@ fi
 # missing; in a cloud session, install them and the repo's package (its dev extra when pyproject.toml has one,
 # as docs/cloud/setup-script.sh does too).
 if git ls-files 'tests/*.py' 'tests/**/*.py' 2>/dev/null | grep -q .; then
-    P=python3
-    command -v python3 >/dev/null || P=python
+    P=python3 # Windows' Store shortcut of that name is found but doesn't run, so try it
+    $P -c '' >/dev/null 2>&1 || P=python
     if [ "$CLAUDE_CODE_REMOTE" != true ]; then
         { $P -c 'import pytest_cov' && command -v diff-cover; } >/dev/null 2>&1 ||
             echo "WARNING: check.sh's test tools (pytest-cov, diff-cover) are not on PATH, so check.sh and every push fail; tell Andrew (start Claude Code with the venv that has them first on PATH; on Andrew's WSL machine that is ~/.venvs/cs/bin)"

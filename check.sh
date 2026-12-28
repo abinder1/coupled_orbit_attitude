@@ -5,8 +5,9 @@
 # repo needs goes in check.local.sh, never in here.
 set -euo pipefail
 cd "$(dirname "$0")"
+# Windows' Store shortcut named python3 is found but doesn't run, so try it.
 PYTHON=python3
-command -v python3 >/dev/null || PYTHON=python
+$PYTHON -c '' >/dev/null 2>&1 || PYTHON=python
 # The branch this work merges into: the fixup check and changed-line coverage compare against it.
 base=$(git symbolic-ref -q --short refs/remotes/origin/HEAD || echo origin/main)
 
