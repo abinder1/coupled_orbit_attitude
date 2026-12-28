@@ -9,6 +9,7 @@ function rhs = truthRhsFunction(config, parameters)
         parameters (1, 1) struct
     end
     tether = coa.sim.internal.truth.tetherModel(config);
-    rhs = @(time, state) ...
-        coa.sim.internal.truth.truthRate(time, state, tether, parameters);
+    % Pick the rate once: an integration calls it hundreds of times.
+    [rate, inputs] = coa.compiled.pick("truthRate", {parameters});
+    rhs = @(time, state) rate(time, state, tether, inputs{1});
 end

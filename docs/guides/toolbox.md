@@ -19,6 +19,23 @@ unit (`d(rho)/d(tau)` in solver units), the same convention as
 coordinate derivatives. Frame quantities must use consistent physical or
 fixed-scaled length and time units.
 
+## Compiled integrations
+
+The long integrations live in `coa.compiled.kernel`, one function each, and run
+through `coa.compiled.call`. `buildtool compile` (or `coa.compiled.build()`)
+turns them into MEX functions with MATLAB Coder, which takes about four minutes
+and stays on this machine. From then on the same calls run 30 to 180 times
+faster, with the same results to round-off. Without a build they run as MATLAB
+code.
+
+The build remembers the toolbox files it came from. When one changes,
+`coa.compiled.isCurrent` notices within two seconds, warns, and the MATLAB code
+runs until the next build, so an edit never gives old results.
+
+To add an integration, write it in `+compiled/+kernel/` with plain numbers and
+structs of numbers as inputs, and add its name to `coa.compiled.kernelNames`,
+its input sizes to `coa.compiled.inputTypes` and a case to `CompiledCodeTest`.
+
 ## Halo multiple shooting
 
 `coa.frame.lunarApsides(parameters, time_window)` finds lunar perigee and apogee

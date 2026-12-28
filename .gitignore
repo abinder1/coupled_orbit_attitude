@@ -10,6 +10,7 @@ runs/
 *.asv
 *.m~
 *.mex*
+toolbox/+coa/+compiled/+mex/
 slprj/
 
 # LaTeX build files (pdflatex, biber, latexmk, SyncTeX) and the built PDFs
