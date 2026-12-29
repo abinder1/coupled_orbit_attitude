@@ -1,6 +1,10 @@
 # Changelog
 
 ## [Unreleased]
+- Add a derivation of the phase-free homotopy in Kepler time,
+  `docs/derivations/phase_free_homotopy_regularized.tex`: the full pulsating
+  ephemeris dynamics, their Keplerian case in Kepler time and in true anomaly,
+  and the cost with and without its `1/nbar` factor. Nothing is implemented.
 - Add derivations of a continuous phase-free homotopy cost, one per metric:
   `docs/derivations/phase_free_homotopy_euclidean.tex` (constant metric) and
   `phase_free_homotopy_floquet.tex` (Floquet-mode metric, with its own

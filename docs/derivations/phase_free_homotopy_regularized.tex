@@ -1,0 +1,304 @@
+% !TEX program = pdflatex
+% Phase-free homotopy, regularized form: the pulsating ephemeris dynamics with
+% the Kepler time as independent variable, the same dynamics on a Keplerian
+% Earth--Moon orbit in Kepler time and in true anomaly, and what the change of
+% variable does to the cost of phase_free_homotopy_euclidean.tex. Build that
+% note first: xr reads its labels from phase_free_homotopy_euclidean.aux.
+% Design derivation; nothing here is implemented yet, so equations carry
+% \label{eq:pfr-...} but no % IMPL: lines.
+\documentclass[11pt]{article}
+
+%%%%%%%%%%%%% Package imports %%%%%%%%%%%%%
+\IfFileExists{lmodern.sty}%
+{\usepackage[T1]{fontenc}\usepackage{lmodern}\usepackage{microtype}}%
+{\usepackage[T1]{fontenc}\usepackage[expansion=false]{microtype}}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{url}
+\usepackage{xcolor}
+\usepackage{xr-hyper}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!60!black]%
+{hyperref}
+
+% Labels of the Euclidean note, prefixed euc-; its equations are
+% cited with \eeq.
+\externaldocument[euc-]{phase_free_homotopy_euclidean}
+
+%%%%%%%%%%%%% Macro definitions %%%%%%%%%%%%%
+\newcommand{\T}{\mathsf T}
+\newcommand{\nb}{\bar n}
+\newcommand{\Lb}{\bar L}
+\newcommand{\wl}{\omega_\lambda}
+% An equation of the Euclidean note, printed as (E7).
+\newcommand{\eeq}[1]{\textup{(E\ref{euc-#1})}}
+
+%%%%%%%%%%%%% Title card content %%%%%%%%%%%%%
+\title{A Phase-Free Fidelity Cost for the CR3BP-to-Ephemeris Halo Homotopy:\\
+Regularized Dynamics and Cost}
+\author{Andrew Binder}
+\date{December 29, 2026}
+
+%%%%%%%%%%%%% Begin document %%%%%%%%%%%%%
+\begin{document}
+\maketitle
+
+\begin{abstract}
+  The phase-free homotopy measures its errors in the Kepler time $\lambda$ but
+  integrates its dynamics and its cost in solver time $\tau$. This note moves
+  both to $\lambda$. It derives the full pulsating ephemeris dynamics in
+  $\lambda$, reduces them to a Keplerian Earth--Moon orbit, and compares
+  $\lambda$ there with the true anomaly $\nu$. Kepler time keeps
+  gravity in its CR3BP form and
+  leaves a small damping term and a varying Coriolis term; true anomaly removes
+  the damping, keeps Coriolis in its CR3BP form and scales the rest. Both add a
+  small vertical term. For the cost, an exact change of variable keeps a
+  factor $1/\nb$. Dropping that factor is simpler, but it defines a
+  new cost, whose
+  optimum generally differs. This is a design derivation: nothing is
+  implemented.
+\end{abstract}
+
+\tableofcontents
+
+%=====================================================================
+\section{Setting}\label{sec:setting}
+
+The homotopy, the reference phase and the errors $\sigma$ and $S$ are those of
+the companion note, \emph{Euclidean Formulation}, whose equations are cited as
+(E$\cdot$). The frame is that of the \emph{Pulsating-frame tether filter}
+section of the main derivations (\texttt{main.tex}). All quantities are in
+solver units. A dot is $d/d\tau$ and a prime is $d/d\lambda$, except that
+$h'(\theta)$ keeps its meaning $dh/d\theta$. Two symbols are
+local to this note: $\nu$ is the true anomaly, not the center frequency of the
+Floquet note, and $\Omega$ is a pseudo-potential, not the matrix
+$[e_z]_\times$ of the main derivations.
+
+$\Lb$ is the Earth--Moon separation, $C$ maps rotating to inertial components,
+and $\omega$, defined by $\dot C=C[\omega]_\times$, is the frame's angular
+velocity in rotating components. The pulsating position $\rho$ of a spacecraft
+at $\bar r_I$ from the Earth--Moon barycenter is
+\begin{equation}\label{eq:pfr-position}
+  \bar r_I=\Lb\,C\rho .
+\end{equation}
+The Kepler time \eeq{eq:pfe-kepler-time} advances at
+\begin{equation}\label{eq:pfr-kepler-rate}
+  \dot\lambda=\nb=\sqrt{\frac{\overline{GM}}{\Lb^3}},\qquad
+  \frac{\dot{\nb}}{\nb}=-\frac32\frac{\dot\Lb}{\Lb},
+\end{equation}
+with $\overline{GM}$ that of the Earth and Moon together.
+
+%=====================================================================
+\section{Dynamics}\label{sec:dynamics}
+
+\subsection{In solver time}
+
+Differentiate \eqref{eq:pfr-position} twice and resolve the result in the
+rotating axes. With $\bar a_I$ the spacecraft's inertial acceleration relative
+to the barycenter (gravity of the configured ephemeris bodies, less the
+barycenter's own acceleration),
+\begin{equation}\label{eq:pfr-solver-time}
+  \ddot\rho=\frac{C^\T\bar a_I}{\Lb}
+  -2\frac{\dot\Lb}{\Lb}\dot\rho-2\,\omega\times\dot\rho
+  -\frac{\ddot\Lb}{\Lb}\rho-2\frac{\dot\Lb}{\Lb}\,\omega\times\rho
+  -\dot\omega\times\rho-\omega\times(\omega\times\rho).
+\end{equation}
+This is the acceleration row of $f_{\mathrm P}$, the ephemeris end of the
+homotopy.
+
+\subsection{In Kepler time}
+
+The chain rule and \eqref{eq:pfr-kepler-rate} give
+\begin{equation}\label{eq:pfr-chain-rule}
+  \dot\rho=\nb\rho',\qquad
+  \ddot\rho=\nb^2\rho''+\dot{\nb}\rho'
+  =\nb^2\rho''-\frac32\frac{\dot\Lb}{\Lb}\nb\rho',\qquad
+  \frac{\dot\Lb}{\Lb}=\nb\frac{\Lb'}{\Lb}.
+\end{equation}
+Substitute into \eqref{eq:pfr-solver-time}, divide by $\nb^2$, and write
+$\wl=\omega/\nb$ for the frame's rotation per unit of Kepler time:
+\begin{equation}\label{eq:pfr-kepler-time}
+  \begin{aligned}
+    \rho''={}&\frac{C^\T\bar a_I}{\Lb\nb^2}
+    -\frac12\frac{\Lb'}{\Lb}\rho'-2\,\wl\times\rho'\\
+    &-\frac{\ddot\Lb}{\Lb\nb^2}\rho-2\frac{\Lb'}{\Lb}\,\wl\times\rho
+    -\frac{\dot\omega}{\nb^2}\times\rho-\wl\times(\wl\times\rho).
+  \end{aligned}
+\end{equation}
+The coefficient of the damping term falls from $2$ to $\tfrac12$, because the
+change of clock cancels $\tfrac32$ of it. Apart from gravity, which
+also depends on $\rho$, every
+coefficient is a known function of the epoch, so the integration in
+$\lambda$ needs only the map
+$\tau(\lambda)$, from $\tau'=1/\nb$.
+
+\subsection{The homotopy}
+
+The CR3BP end is autonomous in $\lambda$. Let $\rho=[x,y,z]^\T$, let $e_x$ and
+$e_z$ be the unit vectors of the rotating axes, and let $\mu$ be the Moon's
+fraction of the Earth--Moon mass. With $\Omega_{\mathrm C}$ the CR3BP
+pseudo-potential,
+\begin{equation}\label{eq:pfr-cr3bp}
+  \begin{gathered}
+    \rho''=-2\,e_z\times\rho'+\nabla\Omega_{\mathrm C}(\rho),\\
+    \Omega_{\mathrm C}=\frac{x^2+y^2}{2}+\frac{1-\mu}{\lVert\rho+\mu
+    e_x\rVert}+\frac{\mu}{\lVert\rho-(1-\mu)e_x\rVert}.
+  \end{gathered}
+\end{equation}
+Write $a_{\lambda,\mathrm P}$ and $a_{\lambda,\mathrm C}$ for the right-hand
+sides of \eqref{eq:pfr-kepler-time} and \eqref{eq:pfr-cr3bp}. The homotopy is
+\begin{equation}\label{eq:pfr-homotopy}
+  \rho''=(1-\epsilon)\,a_{\lambda,\mathrm C}+\epsilon\,a_{\lambda,\mathrm P}.
+\end{equation}
+Both ends change variable through the same \eqref{eq:pfr-chain-rule}, which is
+affine in the acceleration, so \eqref{eq:pfr-homotopy} has the same
+trajectories as the present homotopy in $\tau$ at every $\epsilon$. Only the
+numerics can change: the state $[\rho;\rho']$ is $\widehat x$ of
+\eeq{eq:pfe-scaled-state}, which needs no further scaling before it is
+compared with the halo.
+
+%=====================================================================
+\section{Keplerian Earth--Moon orbit}\label{sec:kepler}
+
+\subsection{Kepler time against true anomaly}
+
+Keep only the gravity of the Earth and Moon, so the barycenter does not
+accelerate and the Moon follows a Keplerian orbit about Earth, with
+eccentricity $e$ and true anomaly $\nu$. Its angular rate and the
+Kepler rate differ by
+\begin{equation}\label{eq:pfr-anomaly-rate}
+  \wl=s\,e_z,\qquad s=\frac{d\nu}{d\lambda}=\sqrt{1+e\cos\nu}.
+\end{equation}
+Kepler time is therefore not an average of the true anomaly. It is the angle
+swept at the circular-orbit rate for the instantaneous separation. To leading
+order in $e$ the two differ by an oscillation and a drift,
+\begin{equation}\label{eq:pfr-anomaly-gap}
+  \lambda-\nu\approx-\frac e2\sin\nu+\frac{3e^2}{16}\,\nu .
+\end{equation}
+Over one revolution at the Moon's mean eccentricity, $e=0.0549$, the gap
+reaches $1.73^\circ$ and the drift is $0.204^\circ$. At $e=0.077$ they are
+$2.51^\circ$ and $0.402^\circ$.
+
+\subsection{In Kepler time}
+
+For this orbit $\dot\omega$ cancels the term in $\Lb'\,\wl\times\rho$,
+$\ddot\Lb/(\Lb\nb^2)=s^2-1$, and $\Lb'/\Lb=-2s'/s$. Equation
+\eqref{eq:pfr-kepler-time} becomes
+\begin{equation}\label{eq:pfr-elliptic-kepler}
+  \rho''=\frac{s'}{s}\rho'-2s\,e_z\times\rho'+\nabla\Omega,\qquad
+  \Omega=\Omega_{\mathrm C}-\frac12e\cos\nu\,z^2 .
+\end{equation}
+
+\subsection{In true anomaly}
+
+With $\rho'=s\rho_\nu$ and $\rho''=s^2\rho_{\nu\nu}+s'\rho_\nu$, the damping
+cancels and \eqref{eq:pfr-elliptic-kepler} becomes
+\begin{equation}\label{eq:pfr-elliptic-anomaly}
+  \rho_{\nu\nu}=-2\,e_z\times\rho_\nu+\frac{\nabla\Omega}{1+e\cos\nu}.
+\end{equation}
+
+\subsection{Which clock}
+
+Table~\ref{tab:clocks} compares the two. Neither makes the dynamics linear:
+gravity stays as nonlinear as in the CR3BP. The physical angle needs no
+Keplerian assumption. In the ephemeris it is the angle swept at the rate
+$\omega_z$, which is $\nu$ up to a constant here. The frame already follows the
+true Earth--Moon direction through $C$, so the choice sets only the
+clock, provided both ends of the homotopy change variable together. A CR3BP
+posed as autonomous in the physical angle is a different $\epsilon=0$ end, and
+so a different homotopy.
+
+\begin{table}[ht]
+  \centering\small
+  \caption{Terms of the elliptic problem under each clock, against the CR3BP.}
+  \label{tab:clocks}
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    Term & Kepler time \eqref{eq:pfr-elliptic-kepler} &
+    True anomaly \eqref{eq:pfr-elliptic-anomaly}\\
+    \midrule
+    Earth and Moon gravity & as in the CR3BP & scaled by $1/(1+e\cos\nu)$\\
+    Vertical term $-e\cos\nu\,z\,e_z$ & added & added, then scaled as gravity\\
+    Centrifugal & as in the CR3BP & scaled as gravity\\
+    Coriolis & scaled by $\sqrt{1+e\cos\nu}$ & as in the CR3BP\\
+    Damping & $(s'/s)\rho'$ & none\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+%=====================================================================
+\section{Cost}\label{sec:cost}
+
+The rate error of \eeq{eq:pfe-error} is already a Kepler-time derivative,
+$\sigma=\delta'$. With $d\tau=d\lambda/\nb$, $\lambda_1=\lambda(\tau_1)$ and
+$\Delta\lambda=\lambda(\tau_1+T)-\lambda_1$, the cost \eeq{eq:pfe-cost} is
+exactly
+\begin{equation}\label{eq:pfr-cost-exact}
+  J=\frac1{2T}\int_{\lambda_1}^{\lambda_1+\Delta\lambda}
+  \left(m_\sigma\delta'^2+S^\T WS\right)\frac{d\lambda}{\nb}.
+\end{equation}
+Defining the cost directly in $\lambda$ drops the factor $1/\nb$:
+\begin{equation}\label{eq:pfr-cost-regularized}
+  J_\lambda=\frac1{2\Delta\lambda}\int_{\lambda_1}^{\lambda_1+\Delta\lambda}
+  \left(m_\sigma\delta'^2+S^\T WS\right)d\lambda .
+\end{equation}
+$J_\lambda$ is not $J$ rewritten. It weights each instant by $\nb$ relative to
+$J$, so perigee counts more and apogee less. At $e=0.0549$, $\nb$ runs from
+$8\%$ below to $9\%$ above the mean motion. Both costs vanish at the
+$\epsilon=0$ start, but their optima generally differ for
+$\epsilon>0$. The span
+$\Delta\lambda$ is fixed when $\tau_1$ and $T$ are, because $\nb$ depends on
+the epoch alone.
+
+%=====================================================================
+\section{Numerical verification}\label{sec:verification}
+
+Table~\ref{tab:verification} lists the checks. They were run once in Python,
+outside this repository, and are not yet a script in
+\texttt{docs/derivations/validation/}. The check of the full dynamics
+integrates the Sun, Earth, Moon and spacecraft as point masses, a subset of the
+ephemeris force model, in an inertial frame ($\mu=0.012150584$,
+  $e=0.0549$, lunar orbit inclined $5.1^\circ$ to the
+Sun's), forms $\rho$, $\Lb$, $C$ and their derivatives by eighth-order central
+differences, and evaluates the residual of \eqref{eq:pfr-kepler-time} at five
+epochs over three time units. Its worst residual falls from $1\times10^{-5}$ to
+$3\times10^{-10}$ as the difference step is quartered, so it is the
+differencing error and not a missing term. No check uses DE440. The cost
+\eqref{eq:pfr-cost-exact} is an analytic change of variable; no optimization
+was run with either cost.
+
+\begin{table}[ht]
+  \centering\small
+  \caption{Numerical checks (maximum absolute error).}
+  \label{tab:verification}
+  \begin{tabular}{@{}>{\raggedright}p{0.72\linewidth}%
+    >{\raggedleft\arraybackslash}p{0.22\linewidth}@{}}
+    \toprule
+    Check & Result\\
+    \midrule
+    Full dynamics \eqref{eq:pfr-kepler-time} vs inertial four-body motion &
+    $3\times10^{-10}$\\
+    Elliptic problem in $\lambda$ \eqref{eq:pfr-elliptic-kepler} vs inertial
+    motion & $1\times10^{-12}$\\
+    Elliptic problem in $\lambda$ \eqref{eq:pfr-elliptic-kepler} vs in $\nu$
+    \eqref{eq:pfr-elliptic-anomaly} & $6\times10^{-15}$\\
+    Rate ratio \eqref{eq:pfr-anomaly-rate}, integrated Keplerian orbit &
+    $4\times10^{-16}$\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+%=====================================================================
+\section{Open choices}\label{sec:open}
+
+\begin{itemize}
+  \item The clock: Kepler time or the physical angle.
+  \item The cost: $J$ of \eqref{eq:pfr-cost-exact} or $J_\lambda$ of
+    \eqref{eq:pfr-cost-regularized}.
+  \item Whether integrating in $\lambda$ improves convergence. This note does
+    not test it.
+\end{itemize}
+
+\end{document}
