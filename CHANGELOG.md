@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- New `experiments/gnss_l1/`, the start of the GNSS noise study at Earth-Moon
+  L1: `fetchGnssElements` saves CelesTrak's GPS, GLONASS, Galileo and BeiDou
+  element sets to `data/gnss_l1/celestrak_<YYYYMMDD>/`.
 - The long experiments (filter demo, noise calibration, quasi-halo demo, halo
   homotopy) stop with `coa:compiled:requireCurrent:NotCurrent` when the compiled
   integrations are missing or out of date and MATLAB Coder is installed.
