@@ -9,10 +9,14 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
     % are marked Incomplete, not failed, when GNSS_PATTERNS_ROOT is not set.
 
     properties (Constant)
-        % The table is printed to 0.01 dB, so mirrored entries differ by up
-        % to one step of rounding.
-        table_rounding_db = 0.01
-        % Sums of 36 powers near 1 and a log: rounding of a few eps.
+        % The manufacturer's table gives the mirrored entries separately,
+        % each rounded to 0.01 dB, and some pairs differ by that one step.
+        % Differences of decimals read as doubles carry about 1e-15 dB of
+        % error, so 1e-9 dB of slack keeps a one-step pair inside.
+        mirror_step_db = 0.01
+        decimal_slack_db = 1e-9
+        % Means of up to 360 powers and a log: rounding near 1e-14 dB for
+        % values near 30 dB, so 1e-12 dB is rounding with margin.
         mean_tolerance_db = 1e-12
 
         % Power gaps of patterns.forTypes (Peters et al. 2026, Table 3; GPS
@@ -20,7 +24,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         iir_minus_iii_db = 12.6 - 11.9
         beidou_minus_iii_db = -163 + 158.5
         pilot_share_db = -3
-        % One addition of dB values near 30: rounding of a few eps.
+        % One addition of dB values near 30: rounding near 1e-14 dB.
         power_tolerance_db = 1e-12
     end
 
@@ -34,7 +38,8 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             positive = directivity_dbi(theta_deg > 0, :);
             negative = flipud(directivity_dbi(theta_deg < 0, :));
             half_turn = circshift(negative, -18, 2);   % 18 steps of 10 deg
-            tc.verifyEqual(positive, half_turn, 'AbsTol', tc.table_rounding_db + 1e-9);
+            tc.verifyEqual(positive, half_turn, ...
+                           'AbsTol', tc.mirror_step_db + tc.decimal_slack_db);
         end
 
         function gpsMeanIsMeanOfLinearPower(tc)
@@ -68,8 +73,10 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             [pattern, raw] = gnssL1Support.patterns.readGalileo(tc.grapFolderOrSkip());
             tc.verifyEqual(pattern.off_boresight_deg, 0:90);
             tc.verifySize(raw.eirp_dbw, [360 91]);
-            tc.verifyLessThanOrEqual(pattern.eirp_dbw, max(raw.eirp_dbw) + 1e-12);
-            tc.verifyGreaterThanOrEqual(pattern.eirp_dbw, min(raw.eirp_dbw) - 1e-12);
+            tc.verifyLessThanOrEqual(pattern.eirp_dbw, ...
+                                     max(raw.eirp_dbw) + tc.mean_tolerance_db);
+            tc.verifyGreaterThanOrEqual(pattern.eirp_dbw, ...
+                                        min(raw.eirp_dbw) - tc.mean_tolerance_db);
         end
 
         function typesFollowGpsBlocks(tc)
