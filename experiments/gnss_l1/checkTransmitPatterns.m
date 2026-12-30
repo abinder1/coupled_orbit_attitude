@@ -1,7 +1,7 @@
 % Copyright (c) 2026 Andrew Binder
 %
 % CHECKTRANSMITPATTERNS Draw the GNSS transmit patterns against their sources.
-%   Saves three figures (.png and .pdf) to test_results/gnss_l1_check/
+%   Saves three figures (.png, .pdf and .fig) to test_results/gnss_l1_check/
 %   and prints the
 %   values to compare with published plots:
 %     pattern_gps_iii           every azimuth cut of the GPS III SVN79 L1
@@ -73,10 +73,10 @@ plot(gps_mean.off_boresight_deg, gps_mean.gain_dbi, 'k-', 'LineWidth', 2.5, ...
 gps_features = markPatternFeatures(gps_mean.off_boresight_deg, gps_mean.gain_dbi, ...
                                    'dBi');
 markGeometry(BODY_CUT_DEG, limb_deg, mask_edge_deg);
-finishFigure(figure_gps, 'L1 RHCP directivity, dBi', ...
-             ['GPS III SVN79 L1 directivity (Lockheed Martin table), ', ...
-              'used for every non-Galileo type'], 'southwest', ...
-             fullfile(out_folder, 'pattern_gps_iii'));
+finishFigure(figure_gps, fullfile(out_folder, 'pattern_gps_iii'), ...
+             'YLabel', 'L1 RHCP directivity, dBi', 'LegendLocation', 'southwest', ...
+             'Title', ['GPS III SVN79 L1 directivity (Lockheed Martin table), ', ...
+                       'used for every non-Galileo type']);
 
 %% Galileo: raw cuts, the GRAP document's two cuts, the mean and the pilot
 figure_galileo = newFigure();
@@ -105,14 +105,16 @@ plot(patterns.galileo.off_boresight_deg, patterns.galileo.eirp_dbw, '-', ...
 galileo_features = markPatternFeatures(galileo_mean.off_boresight_deg, ...
                                        galileo_mean.eirp_dbw, 'dBW');
 markGeometry(BODY_CUT_DEG, limb_deg, mask_edge_deg);
-finishFigure(figure_galileo, 'E1 EIRP, dBW', ...
-             'Galileo GRAP E1 EIRP (EU 2024, issue 1.0)', 'southwest', ...
-             fullfile(out_folder, 'pattern_galileo'));
+finishFigure(figure_galileo, fullfile(out_folder, 'pattern_galileo'), ...
+             'YLabel', 'E1 EIRP, dBW', 'LegendLocation', 'southwest', ...
+             'Title', 'Galileo GRAP E1 EIRP (EU 2024, issue 1.0)');
 
 %% EIRP of each transmitter type, as the link budget uses it
 type_names = string(fieldnames(patterns)).';
-DISPLAY_NAMES = struct('gps_iii', "GPS, every block", 'glonass', "GLONASS", ...
-                       'beidou', "BeiDou", 'galileo', "Galileo");
+names = gnssL1Support.figures.style().constellation_names;
+DISPLAY_NAMES = struct('gps_iii', names.gps + ", every block", ...
+                       'glonass', names.glonass, 'beidou', names.beidou, ...
+                       'galileo', names.galileo);
 figure_eirp = newFigure();
 type_colors = lines(numel(type_names));
 for k = 1:numel(type_names)
@@ -126,8 +128,9 @@ for k = 1:numel(type_names)
          'Color', type_colors(k, :), 'LineWidth', 1.8, 'DisplayName', label);
 end
 markGeometry(BODY_CUT_DEG, limb_deg, mask_edge_deg);
-finishFigure(figure_eirp, 'EIRP of the tracked L1 signal, dBW', "", 'northeast', ...
-             fullfile(out_folder, 'pattern_eirp_by_type'));
+finishFigure(figure_eirp, fullfile(out_folder, 'pattern_eirp_by_type'), ...
+             'YLabel', 'EIRP of the tracked L1 signal, dBW', ...
+             'LegendLocation', 'northeast');
 
 %% Values to compare with published plots
 feature_format = ['peak %.2f %s at %g deg, first null %.2f %s at %g deg, ', ...
@@ -152,15 +155,22 @@ function handle = newFigure()
     hold on;
 end
 
-function finishFigure(handle, y_label, title_text, legend_location, base_path)
-    % Axis labels, grid, legend at legend_location and title ("" for
-    % none), then save the figure to base_path (.png and .pdf).
+function finishFigure(handle, base_path, options)
+    % Axis labels, grid, legend and title (none unless given), then save
+    % the figure to base_path (.png, .pdf and .fig).
+    arguments
+        handle (1, 1) matlab.ui.Figure
+        base_path (1, 1) string
+        options.YLabel (1, 1) string
+        options.LegendLocation (1, 1) string
+        options.Title (1, 1) string = ""
+    end
     xlabel('Off-boresight angle, deg');
-    ylabel(y_label);
+    ylabel(options.YLabel);
     xlim([0 90]);
     grid on;
-    legend('Location', legend_location);
-    title(title_text);
+    legend('Location', options.LegendLocation);
+    title(options.Title);
     gnssL1Support.figures.write(handle, base_path);
 end
 

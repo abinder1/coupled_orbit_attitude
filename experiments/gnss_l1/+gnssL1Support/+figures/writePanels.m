@@ -3,7 +3,7 @@
 function writePanels(panels, base_path)
     % WRITEPANELS Save each panel's figure as base_path_a, _b, ..., then close it.
     %   gnssL1Support.figures.writePanels(panels, base_path) saves the figure
-    %   of each axes made by createPanel (.png and .pdf). The paper sets the
+    %   of each axes made by createPanel (.png, .pdf and .fig). The paper sets the
     %   part labels a), b), ... under each one, as AIAA asks (AIAA template
     %   v1.2, "Images, Figures and Tables"), in its own font.
     %

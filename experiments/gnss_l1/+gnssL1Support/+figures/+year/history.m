@@ -87,8 +87,9 @@ function drawTilt(panel, band)
     % An angle between two lines is at most 90 deg. The daily medians stay
     % above 0.1 deg, so the bottom decade is left empty for the legend.
     MAX_ANGLE_DEG = 90;
-    ylim(panel, [0.01, MAX_ANGLE_DEG]);
-    set(panel, 'YTick', [0.01, 0.1, 1, 10, MAX_ANGLE_DEG]);
+    MIN_ANGLE_DEG = 0.01;  % a decade below the lowest daily median
+    ylim(panel, [MIN_ANGLE_DEG, MAX_ANGLE_DEG]);
+    set(panel, 'YTick', [10.^(log10(MIN_ANGLE_DEG):1), MAX_ANGLE_DEG]);
     ylabel(panel, {'Major axis to', 'Earth line, deg'});
     legend(panel, 'Location', 'south', 'Orientation', 'horizontal');
 end

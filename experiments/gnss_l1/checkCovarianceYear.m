@@ -7,7 +7,7 @@
 %   fixes (gnssL1Support.covariance.smallestDiagonal), checks the rounded
 %   R and its noise density, and saves four figures to test_results/
 %   gnss_l1_year/ (gnssL1Support.figures.year), one file per panel (_a,
-%   _b, ...), each as a 300 dpi PNG and a vector PDF:
+%   _b, ...), each as a 300 dpi PNG, a vector PDF and a .fig:
 %     year_history   daily bands of (a) the 1-sigma semi-axes, (b) the
 %                    major axis's angle to the Earth line, (c) the
 %                    trackable count, (d) the share of samples with a fix

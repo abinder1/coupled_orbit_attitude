@@ -24,7 +24,7 @@ end
 %% Figure style: AIAA print width, Okabe-Ito colors, one name per constellation
 STYLE = gnssL1Support.figures.style();
 CONSTELLATIONS = ["gps", "glonass", "galileo", "beidou"];
-DISPLAY_NAMES = ["GPS", "GLONASS", "Galileo", "BeiDou"];
+DISPLAY_NAMES = arrayfun(@(c) STYLE.constellation_names.(c), CONSTELLATIONS);
 
 %% Samples, satellites and the L1 receiver
 STEP_S = 300;
@@ -128,10 +128,10 @@ legend('Location', 'southoutside', 'NumColumns', 2);
 axis equal;
 xlim([-50000 50000]);
 ylim([0 50000]);
-% Whole kilometers with thousands separators, not a x10^4 multiplier.
 blocking_axes = gca;
 % Every 20,000 km: 12 pt labels with separators do not fit closer.
 set(blocking_axes, 'XTick', -40000:20000:40000, 'YTick', 0:10000:50000);
+% Whole kilometers with thousands separators, not a x10^4 multiplier.
 blocking_axes.XAxis.Exponent = 0;
 blocking_axes.YAxis.Exponent = 0;
 xtickformat(blocking_axes, '%,.0f');
@@ -196,8 +196,9 @@ grid on;
 legend('Location', 'north', 'NumColumns', numel(CONSTELLATIONS) + 1);
 gnssL1Support.figures.write(figure_count, fullfile(out_folder, 'trackable'));
 
-fprintf('\nTrackable: mean %.2f, min %d, max %d; 4 or more %.0f%% of samples.\n', ...
-        mean(total), min(total), max(total), 100 * mean(total >= 4));
+fprintf('\nTrackable: mean %.2f, min %d, max %d; %d or more %.0f%% of samples.\n', ...
+        mean(total), min(total), max(total), study.fix_satellites, ...
+        100 * mean(total >= study.fix_satellites));
 % Peters et al. 2026's receiver (sec. 2.3) is better by the gain gap and
 % the temperature ratio: the same count at a threshold that much lower.
 PETERS_GAIN_DBI = 16;

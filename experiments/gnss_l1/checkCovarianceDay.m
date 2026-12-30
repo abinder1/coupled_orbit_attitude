@@ -5,7 +5,7 @@
 %   builds the 3x3 fix covariance at each sample in the rotating axes
 %   (gnssL1Support.link.positionCovariance), and saves two figures to
 %   test_results/gnss_l1_check/, one file per panel (_a, _b, ...), each as
-%   a 300 dpi PNG and a vector PDF:
+%   a 300 dpi PNG, a vector PDF and a .fig to edit by hand:
 %     covariance_day  (a) 1-sigma semi-axes (square roots of the
 %                     eigenvalues), (b) the angle between the major axis and
 %                     the line from L1 to Earth, (c) the trackable count,
