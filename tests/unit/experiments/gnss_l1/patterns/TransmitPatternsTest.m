@@ -137,6 +137,15 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
                                  "glonass"; "beidou"; "galileo"]));
         end
 
+        function powerLabelsNameEachTypesPower(tc)
+            % The legend labels state the powers that the EIRP carries.
+            patterns = gnssL1Support.patterns.forTypes(tc.grapFolderOrSkip(), ...
+                                                       tc.gpsCsv());
+            tc.verifyEqual(patterns.gps_iir.power_text, "P_t 12.6 dBW");
+            tc.verifyEqual(patterns.beidou.power_text, "P_t 7.4 dBW");
+            tc.verifyEqual(patterns.galileo.power_text, "GRAP EIRP -3 dB");
+        end
+
     end
 
     methods
