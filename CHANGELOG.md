@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- GNSS position covariance at L1: `gnssL1Support.link.positionCovariance` gives
+  the 3x3 fix covariance P = k sigma^2 (H'H)^-1 in the rotating axes (sigma 10
+  m, one clock term, k = 1.0036 for a 2.0 ns time offset between
+  constellations), from the receiver and axes of the new
+  `gnssL1Support.l1Receiver`. `checkCovarianceDay` draws one day of semi-axes
+  and ellipses: over 2027-01-01 the median 1-sigma semi-axes are 21 km along the
+  Earth line and 204 m and 131 m across it.
 - New `experiments/gnss_l1/`, the start of the GNSS noise study at Earth-Moon
   L1: `fetchGnssElements` saves CelesTrak's GPS, GLONASS, Galileo and BeiDou
   element sets to `data/gnss_l1/celestrak_<YYYYMMDD>/`, and
