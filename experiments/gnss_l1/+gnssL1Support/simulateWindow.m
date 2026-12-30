@@ -19,7 +19,8 @@ function window = simulateWindow(start_et, duration_s, step_s, config_path)
     %       (gnssL1Support.elements.loadSpice).
     %
     %   Returns:
-    %     window: struct with epochs_et (1-by-T), elements (the snapshot),
+    %     window: struct with epochs_et (1-by-T), element_snapshot (the
+    %       snapshot folder's name), elements (the snapshot read),
     %       satellites_km (3-by-T-by-N, J2000), receiver (l1Receiver),
     %       geometry (link.signalGeometry), types (N-by-1), patterns
     %       (patterns.forTypes) and visibility (link.trackable).
@@ -36,6 +37,7 @@ function window = simulateWindow(start_et, duration_s, step_s, config_path)
 
     % Satellites at every sample.
     window.epochs_et = start_et + (0:step_s:duration_s - step_s);
+    window.element_snapshot = SNAPSHOT;
     window.elements = gnssL1Support.elements.read(fullfile(data_folder, SNAPSHOT));
     window.satellites_km = gnssL1Support.elements.propagate(window.elements, ...
                                                             window.epochs_et);
