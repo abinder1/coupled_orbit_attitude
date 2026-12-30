@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-- New supplement `docs/notes/gnss_l1_noise/` (LaTeX, 18 pages): every choice,
+- New supplement `docs/notes/gnss_l1_noise/` (LaTeX, 19 pages): every choice,
   assumption and source behind the GNSS measurement covariance R = (70 km, 800
   m, 800 m)^2 at L1 and its noise density R dt with dt = 10 s, with the numbers
   `checkCovarianceYear` and `checkCovarianceDay` print. Build it with
