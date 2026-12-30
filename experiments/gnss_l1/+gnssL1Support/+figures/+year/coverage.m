@@ -56,7 +56,9 @@ function coverage(fit, base_path)
     end
     xline(panels(2), unique(fit.chosen_sigma_m), '--', 'Color', STYLE.dark_grey, ...
           'HandleVisibility', 'off');
-    set(panels(2), 'XScale', 'log');
+    % Every second decade, from 10 m to 1e9 m, so the log axis is readable.
+    SIGMA_TICKS_M = 10.^(1:2:9);
+    set(panels(2), 'XScale', 'log', 'XTick', SIGMA_TICKS_M);
     xlabel(panels(2), 'axis sigma of a fix (m)');
     ylabel(panels(2), 'fixes at or below (%)');
     legend(panels(2), 'Location', 'southeast', 'Box', 'off');
