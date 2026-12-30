@@ -22,6 +22,7 @@ function history(year_run, principal, base_path)
     end
 
     import gnssL1Support.figures.year.dailyQuantiles
+    import gnssL1Support.figures.year.decadeLimits
     import gnssL1Support.figures.year.drawBand
     STYLE = gnssL1Support.figures.style();
     % Panel a carries a legend and seven decades, so it is tallest; the
@@ -34,13 +35,17 @@ function history(year_run, principal, base_path)
     % (a) The semi-axes span seven decades, so a log axis.
     panels(1) = gnssL1Support.figures.createPanel(TALL_PANEL_CM);
     semi_names = ["Major", "Intermediate", "Minor"];
+    semi_bands = cell(1, 3);
     for k = 1:3
-        band = dailyQuantiles(principal.semi_axes_m(k, :), year_run.day_of_year, ...
-                              [0, 0.5, 1]);
-        drawBand(panels(1), band, STYLE.colors(k, :), semi_names(k));
+        semi_bands{k} = dailyQuantiles(principal.semi_axes_m(k, :), ...
+                                       year_run.day_of_year, [0, 0.5, 1]);
+        drawBand(panels(1), semi_bands{k}, STYLE.colors(k, :), semi_names(k));
     end
-    % The top decades stay empty for the legend: the longest axis is ~1e8 m.
-    set(panels(1), 'YScale', 'log', 'YLim', [10, 1e10], 'YTick', 10.^(1:2:9));
+    % The axis fits the bands, with one empty decade on top for the legend.
+    LEGEND_DECADES = 1;
+    semi_limits = decadeLimits([semi_bands{:}], LEGEND_DECADES);
+    set(panels(1), 'YScale', 'log', 'YLim', semi_limits, ...
+        'YTick', 10.^(log10(semi_limits(1)):2:log10(semi_limits(2))));
     ylabel(panels(1), '1\sigma semi-axis, m');
     legend(panels(1), 'Location', 'north', 'Orientation', 'horizontal');
 
@@ -56,6 +61,10 @@ function history(year_run, principal, base_path)
     drawBand(panels(3), band, STYLE.colors(3, :), 'Trackable satellites');
     yline(panels(3), gnssL1Support.studySettings().fix_satellites, ':', ...
           'Color', STYLE.dark_grey, 'LineWidth', 1, 'HandleVisibility', 'off');
+    % A tick every second satellite, up to the busiest day.
+    COUNT_TICK_STEP = 2;
+    count_top = COUNT_TICK_STEP * ceil(max(band(3, :)) / COUNT_TICK_STEP);
+    set(panels(3), 'YLim', [0, count_top], 'YTick', 0:COUNT_TICK_STEP:count_top);
     ylabel(panels(3), {'Trackable', 'satellites'});
 
     % (d) The daily share of samples with a fix, the floor rounded to 10%.
@@ -64,7 +73,7 @@ function history(year_run, principal, base_path)
                                  [day_count, 1], @mean).';
     plot(panels(4), 1:day_count, daily_fix, '-', 'Color', STYLE.colors(4, :), ...
          'LineWidth', 1);
-    ylim(panels(4), [floor(min(daily_fix) / 10) * 10, 109]);
+    ylim(panels(4), [floor(min(daily_fix) / 10) * 10, 100]);
     set(panels(4), 'YTick', 0:10:100);
     ylabel(panels(4), {'Samples with', 'a fix, %'});
 

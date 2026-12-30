@@ -6,7 +6,7 @@ function entries(year_run, base_path)
     %   panels against the day of 2027 and saves them:
     %     (a) the axis sigmas sqrt(P_ii), daily 5-95% band and median, log
     %     (b) the correlations rho_ij = P_ij / sqrt(P_ii P_jj), daily
-    %         25-75% band and median
+    %         median (bands of the three overlap too much to read)
     %   Signed off-diagonal entries spanning decades cannot be read on a log
     %   axis; rho is their scale-free form, P_ij = rho_ij sigma_i sigma_j.
     %
@@ -19,6 +19,7 @@ function entries(year_run, base_path)
     end
 
     import gnssL1Support.figures.year.dailyQuantiles
+    import gnssL1Support.figures.year.decadeLimits
     import gnssL1Support.figures.year.drawBand
     STYLE = gnssL1Support.figures.style();
     PANEL_SIZE_CM = [STYLE.width_cm, STYLE.panel_height_cm];
@@ -32,27 +33,33 @@ function entries(year_run, base_path)
     axis_names = ["x (along)", "y", "z"];
     % sigma_y and sigma_z nearly coincide (medians ~180 m), so z is dashed.
     line_styles = ["-", "-", "--"];
+    sigma_bands = cell(1, 3);
     for k = 1:3
-        band = dailyQuantiles(sigma_m(k, :), year_run.day_of_year, [0.05, 0.5, 0.95]);
-        drawBand(panels(1), band, STYLE.colors(k, :), "\sigma_" + axis_names(k), ...
-                 'LineStyle', line_styles(k));
+        sigma_bands{k} = dailyQuantiles(sigma_m(k, :), year_run.day_of_year, ...
+                                        [0.05, 0.5, 0.95]);
+        drawBand(panels(1), sigma_bands{k}, STYLE.colors(k, :), ...
+                 "\sigma_" + axis_names(k), 'LineStyle', line_styles(k));
     end
-    % The top decades stay empty for the legend above the 1e7 m bands.
-    set(panels(1), 'YScale', 'log', 'YTick', 10.^(1:2:9));
-    ylim(panels(1), [10, 1e9]);
+    % The axis fits the bands, with one empty decade on top for the legend.
+    LEGEND_DECADES = 1;
+    sigma_limits = decadeLimits([sigma_bands{:}], LEGEND_DECADES);
+    set(panels(1), 'YScale', 'log', 'YLim', sigma_limits, ...
+        'YTick', 10.^(log10(sigma_limits(1)):log10(sigma_limits(2))));
     ylabel(panels(1), 'Standard deviation, m');
     legend(panels(1), 'Location', 'north', 'Orientation', 'horizontal');
 
-    % (b) The correlations, in the colors after the sigmas'.
+    % (b) The correlations' daily medians, in the colors after the sigmas'.
     panels(2) = gnssL1Support.figures.createPanel(PANEL_SIZE_CM);
+    hold(panels(2), 'on');
     pair_names = ["\rho_{xy}", "\rho_{xz}", "\rho_{yz}"];
     for k = 1:3
         row = PAIRS(k, 1);
         column = PAIRS(k, 2);
         rho = all_entries(sub2ind([3 3], row, column), :) ./ ...
             (sigma_m(row, :) .* sigma_m(column, :));
-        band = dailyQuantiles(rho, year_run.day_of_year, [0.25, 0.5, 0.75]);
-        drawBand(panels(2), band, STYLE.colors(k + 3, :), pair_names(k));
+        median_rho = dailyQuantiles(rho, year_run.day_of_year, 0.5);
+        plot(panels(2), median_rho, '-', 'Color', STYLE.colors(k + 3, :), ...
+             'LineWidth', 1, 'DisplayName', pair_names(k));
     end
     ylim(panels(2), [-1 1.4]);
     set(panels(2), 'YTick', -1:0.5:1);
