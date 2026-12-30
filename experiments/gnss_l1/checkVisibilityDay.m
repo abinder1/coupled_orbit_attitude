@@ -5,9 +5,10 @@
 %   snapshot over 2027-01-01 at 5 min steps, places the receiver at L1 and
 %   decides which satellites it can track (gnssL1Support.link.trackable). It
 %   prints a link budget worked term by term for one signal and saves three
-%   figures to test_results/gnss_l1_check/: Earth blocking against the
-%   1000 km mask, C/N0 against off-boresight angle with each pattern's
-%   expected curve, and trackable satellites over the day.
+%   figures to test_results/gnss_l1_check/ (.png, .pdf and .fig, at AIAA
+%   print size): blocking (Earth blocking against the 1000 km mask), cn0
+%   (C/N0 against off-boresight angle with each pattern's expected curve)
+%   and trackable (trackable satellites over the day).
 %   checkTransmitPatterns draws the patterns themselves.
 %   Needs EMFRAME_DE440_*, EMFRAME_MICE_ROOT, EMFRAME_LSK and
 %   GNSS_PATTERNS_ROOT in the local config.
@@ -19,6 +20,11 @@ out_folder = fullfile(root, 'test_results', 'gnss_l1_check');
 if ~isfolder(out_folder)
     mkdir(out_folder);
 end
+
+%% Figure style: AIAA print width, Okabe-Ito colors, one name per constellation
+STYLE = gnssL1Support.figures.style();
+CONSTELLATIONS = ["gps", "glonass", "galileo", "beidou"];
+DISPLAY_NAMES = ["GPS", "GLONASS", "Galileo", "BeiDou"];
 
 %% Samples, satellites and the L1 receiver
 STEP_S = 300;
@@ -71,26 +77,32 @@ distance_km = vecnorm(receiver_km).';
 miss_km = perpendicular_km .* distance_km ./ ...
     hypot(distance_km - along_km, perpendicular_km);
 predicted = along_km < 0 & miss_km < MASK_RADIUS_KM;
-fprintf('\nBlocked signals: %d of %d; the similar-triangle rule disagrees on %d.\n', ...
+fprintf('\n%d samples of %d satellites.\n', count, size(blocked, 2));
+fprintf('Blocked signals: %d of %d; the similar-triangle rule disagrees on %d.\n', ...
         nnz(blocked), numel(blocked), nnz(blocked ~= predicted));
+for c = 1:numel(CONSTELLATIONS)
+    members = window.elements.constellation == CONSTELLATIONS(c);
+    fprintf('  %s: %d blocked\n', DISPLAY_NAMES(c), nnz(blocked(:, members)));
+end
 cone_along_km = linspace(-50000, 0, 50);
 cone_km = MASK_RADIUS_KM * (mean(distance_km) - cone_along_km) / mean(distance_km);
 
 % Equal axes, so Earth and the orbit shells are circles. Each dot is one
 % satellite at one sample, rotated about the Earth-L1 axis into this half
 % plane; blocking is symmetric about that axis, so nothing is lost.
-figure_blocking = figure('Visible', 'off', 'Position', [100 100 1100 700]);
-theme(figure_blocking, 'light');
+% Taller than wide enough for the half plane, so the legend fits below it.
+BLOCKING_HEIGHT_CM = 12;
+figure_blocking = gnssL1Support.figures.create(STYLE.width_cm, BLOCKING_HEIGHT_CM, ...
+                                               STYLE.font_size);
 hold on;
 turn = linspace(0, pi, 181);
 fill(EARTH_RADIUS_KM * cos(turn), EARTH_RADIUS_KM * sin(turn), [0.75 0.85 1], ...
-     'EdgeColor', [0.2 0.4 0.8], 'DisplayName', 'Earth (6378 km)');
+     'EdgeColor', [0.2 0.4 0.8], 'DisplayName', 'Earth');
 plot(MASK_RADIUS_KM * cos(turn), MASK_RADIUS_KM * sin(turn), 'b--', ...
-     'DisplayName', 'mask: 1000 km above Earth');
-constellation_names = ["gps", "glonass", "galileo", "beidou"];
-constellation_colors = lines(numel(constellation_names));
-for c = 1:numel(constellation_names)
-    members = window.elements.constellation == constellation_names(c);
+     'DisplayName', 'Mask, 1000 km above Earth');
+constellation_colors = STYLE.colors(1:numel(CONSTELLATIONS), :);
+for c = 1:numel(CONSTELLATIONS)
+    members = window.elements.constellation == CONSTELLATIONS(c);
     on_side = repmat(members.', count, 1);
     shell_km = median(vecnorm(window.satellites_km(:, 1, members), 2, 1));
     plot(shell_km * cos(turn), shell_km * sin(turn), ':', ...
@@ -98,37 +110,44 @@ for c = 1:numel(constellation_names)
          'HandleVisibility', 'off');
     plot(along_km(on_side & ~blocked), perpendicular_km(on_side & ~blocked), '.', ...
          'Color', constellation_colors(c, :), 'MarkerSize', 4, ...
-         'DisplayName', sprintf('%s (%d blocked)', constellation_names(c), ...
+         'DisplayName', sprintf('%s, %d blocked', DISPLAY_NAMES(c), ...
                                 nnz(on_side & blocked)));
 end
-plot(along_km(blocked), perpendicular_km(blocked), 'o', 'Color', 'r', ...
+plot(along_km(blocked), perpendicular_km(blocked), 'o', 'Color', 'k', ...
      'MarkerSize', 3, ...
-     'DisplayName', sprintf('blocked: %d of %d signals', nnz(blocked), numel(blocked)));
+     'DisplayName', sprintf('Blocked, %d of %d signals', nnz(blocked), numel(blocked)));
 plot(cone_along_km, cone_km, 'k-', 'LineWidth', 1.2, ...
-     'DisplayName', 'mask shadow edge (lines converge on L1)');
-annotation_x_km = -48000;
-l1_note = sprintf('L1 is %.0f km to the right', mean(distance_km));
-text(annotation_x_km, 2000, {'\leftarrow away from L1', l1_note}, ...
-     'FontSize', 9);
-xlabel('Distance along the Earth-to-L1 axis [km]');
-ylabel('Distance from the axis [km]');
-legend('Location', 'northeastoutside');
+     'DisplayName', 'Mask shadow edge');
+% The note goes in the empty top-left corner, clear of Earth and the mask.
+NOTE_POSITION_KM = [-48000, 45000];
+l1_note = sprintf('L_1 is %.0f km to the right', mean(distance_km));
+text(NOTE_POSITION_KM(1), NOTE_POSITION_KM(2), {'\leftarrow Away from L_1', l1_note});
+xlabel('Distance along the Earth-to-L_1 axis, km');
+ylabel('Distance from the axis, km');
+legend('Location', 'southoutside', 'NumColumns', 2);
 axis equal;
 xlim([-50000 50000]);
 ylim([0 50000]);
+% Whole kilometers with thousands separators, not a x10^4 multiplier.
+blocking_axes = gca;
+% Every 20,000 km: 12 pt labels with separators do not fit closer.
+set(blocking_axes, 'XTick', -40000:20000:40000, 'YTick', 0:10000:50000);
+blocking_axes.XAxis.Exponent = 0;
+blocking_axes.YAxis.Exponent = 0;
+xtickformat(blocking_axes, '%,.0f');
+ytickformat(blocking_axes, '%,.0f');
 grid on;
-title('Earth blocking, all satellites and samples of 2027-01-01 (dotted: orbit radii)');
-exportgraphics(figure_blocking, fullfile(out_folder, 'blocking.png'));
+gnssL1Support.figures.write(figure_blocking, fullfile(out_folder, 'blocking'));
 
 %% Check 3: C/N0 against off-boresight angle, with each pattern's curve
 families = ["gps_iii", "glonass", "beidou", "galileo"];
 % Dots: every member of the constellation; every GPS block has the GPS III
 % EIRP, so all GPS dots lie on its curve.
-family_labels = ["GPS, all blocks (curve: GPS III)", "GLONASS", "BeiDou", ...
-                 "Galileo"] + " pattern at mean range";
-colors = lines(numel(families));
-figure_cn0 = figure('Visible', 'off');
-theme(figure_cn0, 'light');
+family_labels = ["GPS (curve: GPS III)", "GLONASS", "BeiDou", "Galileo"];
+colors = STYLE.colors(1:numel(families), :);
+CN0_HEIGHT_CM = 8;
+figure_cn0 = gnssL1Support.figures.create(STYLE.width_cm, CN0_HEIGHT_CM, ...
+                                          STYLE.font_size);
 hold on;
 mean_range_km = mean(window.geometry.range_km(~blocked));
 for f = 1:numel(families)
@@ -144,33 +163,39 @@ for f = 1:numel(families)
 end
 yline(THRESHOLD_DBHZ, 'k--', sprintf('%g dB-Hz', THRESHOLD_DBHZ), ...
       'HandleVisibility', 'off');
-xlabel('Off-boresight angle [deg]');
-ylabel('C/N0 at L1 [dB-Hz]');
+xlabel('Off-boresight angle, deg');
+ylabel('C/N_0 at L_1, dB-Hz');
 xlim([0 80]);
+grid on;
 legend('Location', 'northeast');
-title('Every unblocked signal of the day (dots) against the expected curves');
-exportgraphics(figure_cn0, fullfile(out_folder, 'cn0.png'));
+gnssL1Support.figures.write(figure_cn0, fullfile(out_folder, 'cn0'));
 
 %% Check 4: trackable satellites over the day
 hours = (window.epochs_et - start_et) / 3600;
-figure_count = figure('Visible', 'off');
-theme(figure_count, 'light');
-hold on;
-for constellation = ["gps", "glonass", "galileo", "beidou"]
-    members = window.elements.constellation == constellation;
-    stairs(hours, sum(window.visibility.is_trackable(:, members), 2), ...
-           'DisplayName', constellation);
-end
-stairs(hours, sum(window.visibility.is_trackable, 2), 'k', 'LineWidth', 1.5, ...
-       'DisplayName', 'all');
-yline(4, 'k:', '4 for a fix', 'HandleVisibility', 'off');
-xlabel('Hours since 2027-01-01 00:00 UTC');
-ylabel('Trackable satellites');
-legend('Location', 'northeast');
-title(sprintf('Satellites above %g dB-Hz at L1', THRESHOLD_DBHZ));
-exportgraphics(figure_count, fullfile(out_folder, 'trackable.png'));
-
 total = sum(window.visibility.is_trackable, 2);
+figure_count = gnssL1Support.figures.create(STYLE.width_cm, STYLE.panel_height_cm, ...
+                                            STYLE.font_size);
+hold on;
+for c = 1:numel(CONSTELLATIONS)
+    members = window.elements.constellation == CONSTELLATIONS(c);
+    stairs(hours, sum(window.visibility.is_trackable(:, members), 2), ...
+           'Color', STYLE.colors(c, :), 'LineWidth', 1, ...
+           'DisplayName', DISPLAY_NAMES(c));
+end
+stairs(hours, total, 'k', 'LineWidth', 1.5, 'DisplayName', 'All');
+yline(study.fix_satellites, ':', 'Color', STYLE.dark_grey, 'LineWidth', 1, ...
+      'HandleVisibility', 'off');
+xlabel('Time since 2027-01-01 00:00 UTC, h');
+ylabel('Trackable satellites');
+% Headroom above the busiest sample keeps the one-row legend off the lines.
+LEGEND_HEADROOM = 1.5;
+xlim([0 24]);
+ylim([0, ceil(LEGEND_HEADROOM * max(total))]);
+set(gca, 'XTick', 0:3:24, 'Box', 'on', 'TickDir', 'out');
+grid on;
+legend('Location', 'north', 'NumColumns', numel(CONSTELLATIONS) + 1);
+gnssL1Support.figures.write(figure_count, fullfile(out_folder, 'trackable'));
+
 fprintf('\nTrackable: mean %.2f, min %d, max %d; 4 or more %.0f%% of samples.\n', ...
         mean(total), min(total), max(total), 100 * mean(total >= 4));
 % Peters et al. 2026's receiver (sec. 2.3) is better by the gain gap and

@@ -541,6 +541,61 @@ Earth, up to 14~km~\cite[sec.~4.2.1]{kim2026}.
 \section{Simulated Fix Covariances}
 \label{sec:results}
 
+\subsection{Worked Example: Visibility on One Day}
+\label{sec:visibility-day}
+
+Before the covariances are examined, this subsection follows the three
+trackability conditions of \cref{sec:link} through a single day,
+1 January 2027, at 5~min intervals: 288 samples of 128 satellites, or
+36,864 satellite--sample pairs. Over the day the receiver lies between
+332,409 and 336,297~km from the Earth.
+
+\Cref{fig:blocking} shows every satellite at every sample relative to the
+Earth--$L_1$ axis. Because the lines of sight converge on $L_1$, the region
+that the 1000~km mask shadows is a narrow cone behind the Earth, and only
+satellites passing through it are blocked: 463 of the 36,864 pairs, of which
+248 are GPS and 215 Galileo, and none GLONASS or BeiDou. An independent
+similar-triangle test of each pair agrees with the simulation on every one.
+
+\Cref{fig:cn0} plots the $C/N_0$ of each unblocked signal against its angle
+off the transmitter's boresight, together with each pattern's $C/N_0$ at the
+mean range. The strongest directions, near boresight, point at the Earth and
+are blocked (\cref{sec:link}). The signals that remain above the 23\dBHz
+threshold leave either the rim of a main lobe, up to the 38.25\dBHz of the
+worked link budget at $16.08^\circ$, or a GPS or Galileo side lobe between
+about $25^\circ$ and $40^\circ$.
+
+\Cref{fig:trackable} counts the resulting trackable satellites. The total
+varies between 1 and 11, with a mean of 5.54, and reaches the four
+satellites a fix requires in 88\% of the samples. Those fixes are the
+subject of \cref{sec:day}.
+
+\begin{figure}[hbt!]
+  \centering
+  \includegraphics{blocking.png}
+  \caption{Satellites on 1 January 2027 relative to the Earth--$L_1$ axis,
+    each sample rotated about the axis into one half plane; dotted circles mark
+  each constellation's median orbit radius.}
+  \label{fig:blocking}
+\end{figure}
+
+\begin{figure}[hbt!]
+  \centering
+  \includegraphics{cn0.png}
+  \caption{$C/N_0$ at $L_1$ of every unblocked signal on 1 January 2027 (dots)
+    and of each transmit pattern at the mean range (curves); every GPS block
+  uses the GPS~III pattern.}
+  \label{fig:cn0}
+\end{figure}
+
+\begin{figure}[hbt!]
+  \centering
+  \includegraphics{trackable.pdf}
+  \caption{Trackable satellites on 1 January 2027; the dotted line marks the
+  four a fix requires.}
+  \label{fig:trackable}
+\end{figure}
+
 \subsection{Single Day}
 \label{sec:day}
 
@@ -1238,7 +1293,9 @@ below it, at least $m$ fixes. \hfill$\square$
       1 January 2027, the $L_1$ placement of \cref{sec:l1}, and the sample
       of \cref{app:sample}, and draws \cref{fig:day,fig:ellipses}; run
       \code{checkVisibilityDay}, which prints the worked link budget and the
-      blocked count of \cref{sec:link}; and run \code{checkTransmitPatterns},
+      blocked counts of \cref{sec:link,sec:visibility-day} and draws
+      \cref{fig:blocking,fig:cn0,fig:trackable}; and run
+      \code{checkTransmitPatterns},
       which draws \cref{fig:patterns}.
   \end{enumerate}
   The code resides in \code{experiments/gnss_l1/}, and

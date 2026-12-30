@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- The GNSS supplement walks through one day of visibility (1 January 2027)
+  before the covariances: Earth blocking, C/N0 against off-boresight angle and
+  trackable satellites, from `checkVisibilityDay`, whose three figures now
+  follow the AIAA rules and which also prints the sample, satellite and
+  per-constellation blocked counts.
 - Every GNSS figure is also saved as a `.fig` beside its `.png` and `.pdf`
   (`gnssL1Support.figures.write`), saved visible so it opens on a double click:
   a figure is tuned by hand in the `.fig` while drafted, and the script is
@@ -14,7 +19,7 @@
   `labelPanels`), so the supplement labels it a), b), ... with a short
   description below it, as JGCD papers do. Median lines of `drawBand` stay above
   every band.
-- New supplement `docs/notes/gnss_l1_noise/` (LaTeX, 23 pages, laid out with the
+- New supplement `docs/notes/gnss_l1_noise/` (LaTeX, 25 pages, laid out with the
   AIAA journal template `new-aiaa.cls`, which needs the newtx fonts): every
   choice, assumption and source behind the GNSS measurement covariance R = (70
   km, 800 m, 800 m)^2 at L1 and its noise density R dt with dt = 10 s, with the
