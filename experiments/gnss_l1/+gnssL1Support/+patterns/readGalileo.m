@@ -1,14 +1,15 @@
 % Copyright (c) 2026 Andrew Binder
 
-function [pattern, raw] = readGalileoPattern(grap_folder)
-    % READGALILEOPATTERN Galileo E1 transmit EIRP against off-boresight angle.
-    %   pattern = gnssL1Support.readGalileoPattern(grap_folder) reads the mean
+function [pattern, raw] = readGalileo(grap_folder)
+    % READGALILEO Galileo E1 transmit EIRP against off-boresight angle.
+    %   pattern = gnssL1Support.patterns.readGalileo(grap_folder) reads the mean
     %   E1-BC EIRP sheet of the Galileo Reference Antenna Pattern (GRAP,
     %   European Union, issue 1.0, May 2024; file GRAP_File_E1_.xlsx of the
     %   annex GRAP_metadata.zip, gsc-europa.eu) in grap_folder and averages it
-    %   over azimuth. The GRAP's terms of use forbid altering and passing on
-    %   the data, so the files stay outside the repository
-    %   (data/gnss_l1/README.md says where to get them).
+    %   over azimuth. The GRAP's terms of use forbid altering the data and
+    %   allow passing it on only with those terms attached in full, so the
+    %   files stay outside the repository (data/gnss_l1/README.md says where
+    %   to get them).
     %
     %   The sheet is EIRP [dBW] on a grid of co-elevation (off-boresight
     %   angle) 0 to 90 deg by azimuth 0 to 360 deg, both in 1 deg steps. The
@@ -33,17 +34,16 @@ function [pattern, raw] = readGalileoPattern(grap_folder)
 
     path = fullfile(grap_folder, GRAP_FILE);
     if ~isfile(path)
-        error('gnssL1:readGalileoPattern:NoFile', ...
+        error('gnssL1:patterns:readGalileo:NoFile', ...
               'No %s in %s: see data/gnss_l1/README.md.', GRAP_FILE, grap_folder);
     end
 
     angles_deg = readmatrix(path, 'Sheet', MEAN_SHEET, 'Range', ANGLE_RANGE);
     eirp_grid_dbw = readmatrix(path, 'Sheet', MEAN_SHEET, 'Range', EIRP_RANGE);
 
-    % Average power over azimuth (rows), then back to dBW.
-    mean_power_w = mean(10.^(eirp_grid_dbw / 10), 1);
+    % Average power over azimuth (rows).
     pattern.off_boresight_deg = angles_deg;
-    pattern.eirp_dbw = 10 * log10(mean_power_w);
+    pattern.eirp_dbw = gnssL1Support.patterns.meanPowerDb(eirp_grid_dbw, 1);
     raw.off_boresight_deg = angles_deg;
     raw.azimuth_deg = 0:359;
     raw.eirp_dbw = eirp_grid_dbw;

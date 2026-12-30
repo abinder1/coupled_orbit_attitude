@@ -2,7 +2,7 @@
 
 function cn0_dbhz = carrierToNoise(range_km, eirp_dbw)
     % CARRIERTONOISE Received C/N0 of an L1 signal at the L1-point receiver.
-    %   cn0_dbhz = gnssL1Support.carrierToNoise(range_km, eirp_dbw) applies
+    %   cn0_dbhz = gnssL1Support.link.carrierToNoise(range_km, eirp_dbw) applies
     %   the link budget of Parker et al. 2026 (LuGRE flight results, sec.
     %   5.1.2):
     %     C/N0 = EIRP - 20 log10(4 pi d / lambda_L1) + G_R - 10 log10(k T_sys)

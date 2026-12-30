@@ -1,18 +1,20 @@
 % Copyright (c) 2026 Andrew Binder
 
-function patterns = transmitPatterns(grap_folder, gps_csv_path)
-    % TRANSMITPATTERNS EIRP against off-boresight angle for each transmitter type.
-    %   patterns = gnssL1Support.transmitPatterns(grap_folder, gps_csv_path)
-    %   returns one field per type of gnssL1Support.transmitterTypes, each
-    %   with off_boresight_deg [deg] and eirp_dbw, the EIRP of the tracked
-    %   L1 signal [dBW] (the patterns argument of gnssL1Support.trackable).
+function patterns = forTypes(grap_folder, gps_csv_path)
+    % FORTYPES EIRP against off-boresight angle for each transmitter type.
+    %   patterns = gnssL1Support.patterns.forTypes(grap_folder, gps_csv_path)
+    %   returns one field per type of gnssL1Support.patterns.transmitterTypes, each
+    %   with off_boresight_deg [deg], eirp_dbw, the EIRP of the tracked L1
+    %   signal [dBW] (the patterns argument of gnssL1Support.link.trackable),
+    %   and power_text, a short label of the power behind that EIRP (such as
+    %   "P_t 12.6 dBW") for figure legends.
     %
-    %   Galileo: the GRAP mean E1-BC EIRP (gnssL1Support.readGalileoPattern)
+    %   Galileo: the GRAP mean E1-BC EIRP (gnssL1Support.patterns.readGalileo)
     %   minus 3 dB, as only the pilot E1-C is tracked (Peters et al. 2026,
     %   sec. 2.2).
     %
     %   Every other type uses the GPS III SVN 79 L1 directivity
-    %   (gnssL1Support.readGpsPattern) plus a transmit power P_t:
+    %   (gnssL1Support.patterns.readGps) plus a transmit power P_t:
     %     GPS IIR 12.6, IIR-M 12.9, IIF 12.6, III 11.9 dBW and GLONASS L1
     %     7.1 dBW: Peters et al. 2026, Table 3.
     %     BeiDou B1I: the GPS III power lowered by the gap between the
@@ -40,14 +42,16 @@ function patterns = transmitPatterns(grap_folder, gps_csv_path)
                         GPS_L1CA_MINIMUM_DBW);
 
     % Types on the GPS III pattern: its gain plus each type's power.
-    gps_iii = gnssL1Support.readGpsPattern(gps_csv_path);
+    gps_iii = gnssL1Support.patterns.readGps(gps_csv_path);
     for type = string(fieldnames(POWERS_DBW)).'
         patterns.(type).off_boresight_deg = gps_iii.off_boresight_deg;
         patterns.(type).eirp_dbw = gps_iii.gain_dbi + POWERS_DBW.(type);
+        patterns.(type).power_text = sprintf("P_t %.1f dBW", POWERS_DBW.(type));
     end
 
     % Galileo publishes EIRP directly.
-    galileo = gnssL1Support.readGalileoPattern(grap_folder);
+    galileo = gnssL1Support.patterns.readGalileo(grap_folder);
     patterns.galileo.off_boresight_deg = galileo.off_boresight_deg;
     patterns.galileo.eirp_dbw = galileo.eirp_dbw + PILOT_SHARE_DB;
+    patterns.galileo.power_text = sprintf("GRAP EIRP %g dB", PILOT_SHARE_DB);
 end

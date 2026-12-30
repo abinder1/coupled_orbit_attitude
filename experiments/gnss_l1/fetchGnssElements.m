@@ -11,7 +11,7 @@ function snapshot_folder = fetchGnssElements()
     %
     %   Errors gnssL1:fetchGnssElements:SnapshotExists when today's folder is
     %   already there (a snapshot is never overwritten), and
-    %   gnssL1:splitElementLines:NotElements when a download is not three
+    %   gnssL1:elements:splitLines:NotElements when a download is not three
     %   lines per satellite, and gnssL1:fetchGnssElements:TooLarge when one is
     %   far larger than any constellation's element sets.
 
@@ -49,7 +49,7 @@ function snapshot_folder = fetchGnssElements()
                   '%s sent %d characters, more than %d.', ...
                   source, strlength(reply), MAX_REPLY_CHARS);
         end
-        replies{k} = gnssL1Support.splitElementLines(reply, source);
+        replies{k} = gnssL1Support.elements.splitLines(reply, source);
     end
 
     mkdir(snapshot_folder);

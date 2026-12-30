@@ -3,7 +3,7 @@
 % CHECKVISIBILITYDAY One day of GNSS visibility at Earth-Moon L1, with checks.
 %   Propagates the saved CelesTrak snapshot over 2027-01-01 at 5 min steps,
 %   places the receiver at L1 through coa.frame.embInertialStates, and
-%   decides which satellites it can track (gnssL1Support.trackable). It
+%   decides which satellites it can track (gnssL1Support.link.trackable). It
 %   prints a link budget worked term by term for one signal and saves three
 %   figures to test_results/gnss_l1_check/: Earth blocking against the
 %   1000 km mask, C/N0 against off-boresight angle with each pattern's
@@ -13,7 +13,7 @@
 %   GNSS_PATTERNS_ROOT in the local config.
 
 config_path = coa.sim.ephemerisConfigPath();
-kernels = gnssL1Support.loadSpice(config_path);
+kernels = gnssL1Support.elements.loadSpice(config_path);
 settings = emframe.de440.readSettings(config_path, "GNSS_PATTERNS_ROOT");
 root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
 out_folder = fullfile(root, 'test_results', 'gnss_l1_check');
@@ -31,45 +31,37 @@ THRESHOLD_DBHZ = study.threshold_dbhz;
 
 start_et = cspice_str2et('2027-01-01T00:00:00');
 epochs_et = start_et + (0:STEP_S:DAY_S - STEP_S);
-elements = gnssL1Support.readElements(fullfile(root, 'data', 'gnss_l1', ...
-                                               'celestrak_20261229'));
-satellites_km = gnssL1Support.propagateGnss(elements, epochs_et);
+elements = gnssL1Support.elements.read(fullfile(root, 'data', 'gnss_l1', ...
+                                                'celestrak_20261229'));
+satellites_km = gnssL1Support.elements.propagate(elements, epochs_et);
 
-% L1 in the pulsating frame: x = 1 - mu - gamma, gamma the root of the
-% collinear-point equation (Szebehely 1967), solved by Newton's method.
+% L1 in the pulsating frame (gnssL1Support.l1Position).
 config = coa.sim.ScenarioConfig('ephemeris_start_et', start_et, 'duration_s', DAY_S);
 parameters = coa.sim.loadEphemeris(config, config_path);
 mu = coa.orbit.massRatioFromGm(parameters.force);
-gamma = (mu / 3)^(1 / 3);
-for k = 1:50
-    f = gamma^5 - (3 - mu) * gamma^4 + (3 - 2 * mu) * gamma^3 - mu * gamma^2 + ...
-        2 * mu * gamma - mu;
-    df = 5 * gamma^4 - 4 * (3 - mu) * gamma^3 + 3 * (3 - 2 * mu) * gamma^2 - ...
-        2 * mu * gamma + 2 * mu;
-    gamma = gamma - f / df;
-end
+x_l1 = gnssL1Support.l1Position(mu);
 scales = parameters.ephemeris.scales;
 tau = (epochs_et - scales.origin_et) / scales.time;
 count = numel(epochs_et);
-l1_rotating = repmat([1 - mu - gamma; zeros(5, 1)], 1, count);
+l1_rotating = repmat([x_l1; zeros(5, 1)], 1, count);
 earth_rotating = repmat([-mu; zeros(5, 1)], 1, count);
 l1_inertial = coa.frame.embInertialStates(tau, l1_rotating, ...
                                           parameters);
 earth_inertial = coa.frame.embInertialStates(tau, earth_rotating, ...
                                              parameters);
 receiver_km = (l1_inertial(1:3, :) - earth_inertial(1:3, :)) * scales.length;
-fprintf('mu %.9f, L1 at %.6f of the Earth-Moon distance from Earth.\n', mu, 1 - gamma);
+fprintf('mu %.9f, L1 at %.6f of the Earth-Moon distance from Earth.\n', mu, ...
+        x_l1 + mu);
 fprintf('Receiver distance from Earth: %.0f to %.0f km.\n', ...
         min(vecnorm(receiver_km)), max(vecnorm(receiver_km)));
 
 %% Visibility
-geometry = gnssL1Support.signalGeometry(receiver_km, satellites_km);
-types = gnssL1Support.transmitterTypes(elements);
+geometry = gnssL1Support.link.signalGeometry(receiver_km, satellites_km);
+types = gnssL1Support.patterns.transmitterTypes(elements);
 grap_folder = fullfile(settings.GNSS_PATTERNS_ROOT, 'galileo');
-patterns = gnssL1Support.transmitPatterns(grap_folder, ...
-                                          fullfile(root, 'data', 'gnss_l1', ...
-                                                   'gps_iii_svn79_l1_directivity.csv'));
-visibility = gnssL1Support.trackable(geometry, types, patterns);
+gps_csv = fullfile(root, 'data', 'gnss_l1', 'gps_iii_svn79_l1_directivity.csv');
+patterns = gnssL1Support.patterns.forTypes(grap_folder, gps_csv);
+visibility = gnssL1Support.link.trackable(geometry, types, patterns);
 
 %% Check 1: one link budget worked term by term
 [~, best] = max(visibility.cn0_dbhz(:));
@@ -168,7 +160,7 @@ for f = 1:numel(families)
     values = visibility.cn0_dbhz(:, members);
     plot(angles(:), values(:), '.', 'Color', colors(f, :), 'HandleVisibility', 'off');
     family = patterns.(families(f));
-    curve = gnssL1Support.carrierToNoise(mean_range_km, family.eirp_dbw);
+    curve = gnssL1Support.link.carrierToNoise(mean_range_km, family.eirp_dbw);
     plot(family.off_boresight_deg, curve, '-', 'Color', colors(f, :), ...
          'LineWidth', 1.5, ...
          'DisplayName', family_labels(f));

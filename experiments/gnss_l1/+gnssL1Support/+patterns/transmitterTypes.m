@@ -2,12 +2,12 @@
 
 function types = transmitterTypes(elements)
     % TRANSMITTERTYPES Transmit pattern type of each satellite in a snapshot.
-    %   types = gnssL1Support.transmitterTypes(elements) names, for each
-    %   satellite of elements (gnssL1Support.readElements), the field of
-    %   gnssL1Support.transmitPatterns that describes its transmitter: the
+    %   types = gnssL1Support.patterns.transmitterTypes(elements) names, for each
+    %   satellite of elements (gnssL1Support.elements.read), the field of
+    %   gnssL1Support.patterns.forTypes that describes its transmitter: the
     %   GPS block from the CelesTrak name line ("GPS BIIF-3 (PRN 24)" gives
     %   "gps_iif"), else the constellation ("glonass", "galileo", "beidou").
-    %   types is an N-by-1 string. Errors gnssL1:transmitterTypes:UnknownBlock
+    %   types is an N-by-1 string. Errors gnssL1:patterns:transmitterTypes:UnknownBlock
     %   for a GPS name with no known block.
     arguments
         elements (1, 1) struct
@@ -23,7 +23,7 @@ function types = transmitterTypes(elements)
     unknown = cellfun(@isempty, blocks);
     if any(unknown)
         names = elements.name(is_gps);
-        error('gnssL1:transmitterTypes:UnknownBlock', ...
+        error('gnssL1:patterns:transmitterTypes:UnknownBlock', ...
               'No GPS block in: %s.', strjoin(names(unknown), ', '));
     end
     types(is_gps) = "gps_" + lower(string(blocks));

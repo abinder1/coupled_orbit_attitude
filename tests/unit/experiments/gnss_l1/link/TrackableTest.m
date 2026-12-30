@@ -37,7 +37,8 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
 
         function satelliteBehindEarthIsBlocked(tc)
             % The line from directly behind Earth passes through its center.
-            geometry = gnssL1Support.signalGeometry(tc.receiver_km, [-29600; 0; 0]);
+            geometry = gnssL1Support.link.signalGeometry(tc.receiver_km, ...
+                                                         [-29600; 0; 0]);
             tc.verifyTrue(geometry.earth_blocked);
             tc.verifyEqual(geometry.off_boresight_deg, 0, ...
                            'AbsTol', tc.angle_tolerance_deg);
@@ -49,7 +50,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             for k = 1:2
                 y = heights_km(k);
                 receiver = tc.receiver_km + [0; y; 0];
-                geometry = gnssL1Support.signalGeometry(receiver, [-20000; y; 0]);
+                geometry = gnssL1Support.link.signalGeometry(receiver, [-20000; y; 0]);
                 tc.verifyEqual(geometry.earth_blocked, k == 1, ...
                                sprintf('height %.3f km', y));
             end
@@ -57,7 +58,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
 
         function satelliteOnReceiverSideIsNotBlocked(tc)
             % The infinite line runs through Earth, the segment does not.
-            geometry = gnssL1Support.signalGeometry(tc.receiver_km, [20000; 0; 0]);
+            geometry = gnssL1Support.link.signalGeometry(tc.receiver_km, [20000; 0; 0]);
             tc.verifyFalse(geometry.earth_blocked);
             tc.verifyEqual(geometry.off_boresight_deg, 180, ...
                            'AbsTol', tc.angle_tolerance_deg);
@@ -65,7 +66,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
 
         function offBoresightMatchesRightTriangle(tc)
             % Satellite on +y: boresight -y, receiver along (326000, -29600).
-            geometry = gnssL1Support.signalGeometry(tc.receiver_km, [0; 29600; 0]);
+            geometry = gnssL1Support.link.signalGeometry(tc.receiver_km, [0; 29600; 0]);
             along_km = tc.receiver_km(1);
             tc.verifyEqual(geometry.off_boresight_deg, atand(along_km / 29600), ...
                            'AbsTol', tc.angle_tolerance_deg);
@@ -74,26 +75,45 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         end
 
         function geometryIsSampleBySatellite(tc)
-            % Two samples, three satellites: T-by-N output.
+            % Two samples, three satellites: T-by-N output, each entry its
+            % own pair. The receiver crosses to -x in sample 2, so satellite
+            % 1 (on -x) is blocked only in sample 1 and satellite 2 (on +x)
+            % only in sample 2; satellite 3, on +y, is never blocked.
+            receiver = [tc.receiver_km, -tc.receiver_km];
+            satellites = cat(3, repmat([-29600; 0; 0], 1, 2), ...
+                             repmat([20000; 0; 0], 1, 2), ...
+                             repmat([0; 29600; 0], 1, 2));
+            geometry = gnssL1Support.link.signalGeometry(receiver, satellites);
+            tc.verifyEqual(geometry.earth_blocked, [true, false, false
+                                                    false, true, false]);
+            tc.verifyEqual(geometry.range_km(1, 2), tc.receiver_km(1) - 20000, ...
+                           'RelTol', tc.range_rel_tolerance);
+            tc.verifyEqual(geometry.range_km(2, 2), tc.receiver_km(1) + 20000, ...
+                           'RelTol', tc.range_rel_tolerance);
+        end
+
+        function sampleCountMismatchIsAnError(tc)
+            % The receiver and the satellites must share their samples.
             receiver = [tc.receiver_km, tc.receiver_km];
-            satellites = repmat([-29600; 0; 0], 1, 2, 3);
-            geometry = gnssL1Support.signalGeometry(receiver, satellites);
-            tc.verifySize(geometry.earth_blocked, [2, 3]);
+            satellites = repmat([-29600; 0; 0], 1, 3);
+            call = @() gnssL1Support.link.signalGeometry(receiver, satellites);
+            tc.verifyError(call, 'gnssL1:link:signalGeometry:SampleCount');
         end
 
         function linkBudgetMatchesHandValue(tc)
-            cn0 = gnssL1Support.carrierToNoise(tc.hand_range_km, tc.hand_eirp_dbw);
+            cn0 = gnssL1Support.link.carrierToNoise(tc.hand_range_km, tc.hand_eirp_dbw);
             tc.verifyEqual(cn0, tc.hand_cn0_dbhz, 'AbsTol', tc.cn0_tolerance_db);
         end
 
         function thresholdSplitsAt23(tc)
             % EIRPs that put C/N0 just above and just below 23 dB-Hz.
-            geometry = gnssL1Support.signalGeometry(tc.receiver_km, [-20000; 10000; 0]);
+            geometry = gnssL1Support.link.signalGeometry(tc.receiver_km, ...
+                                                         [-20000; 10000; 0]);
             edge_dbw = tc.threshold_dbhz - ...
-                gnssL1Support.carrierToNoise(geometry.range_km, 0);
+                gnssL1Support.link.carrierToNoise(geometry.range_km, 0);
             for margin = [1, -1] * tc.threshold_margin_db
                 patterns.flat = TrackableTest.flatPattern(edge_dbw + margin);
-                visibility = gnssL1Support.trackable(geometry, "flat", patterns);
+                visibility = gnssL1Support.link.trackable(geometry, "flat", patterns);
                 tc.verifyEqual(visibility.is_trackable, margin > 0, ...
                                sprintf('margin %+.2f dB', margin));
             end
@@ -106,42 +126,56 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             inside = [-28307; 8654; 0];    % about 15.6 deg, clear of the mask
             outside = [0; 29600; 0];       % about 85 deg: also past the body cut
             beside = [-10000; 30000; 0];   % about 66 deg
-            geometry = gnssL1Support.signalGeometry(tc.receiver_km, ...
-                                                    cat(3, inside, beside, outside));
-            visibility = gnssL1Support.trackable(geometry, ["beam"; "beam"; "beam"], ...
-                                                 patterns);
+            satellites_km = cat(3, inside, beside, outside);
+            geometry = gnssL1Support.link.signalGeometry(tc.receiver_km, ...
+                                                         satellites_km);
+            visibility = gnssL1Support.link.trackable(geometry, ...
+                                                      ["beam"; "beam"; "beam"], ...
+                                                      patterns);
             tc.verifyEqual(visibility.is_trackable, [true, false, false]);
         end
 
         function bodyCutRemovesSignalsPast80Degrees(tc)
             % A strong flat pattern still gives no C/N0 at 85 deg.
-            geometry = gnssL1Support.signalGeometry(tc.receiver_km, [0; 29600; 0]);
+            geometry = gnssL1Support.link.signalGeometry(tc.receiver_km, [0; 29600; 0]);
             patterns.flat = TrackableTest.flatPattern(60);
-            visibility = gnssL1Support.trackable(geometry, "flat", patterns);
+            visibility = gnssL1Support.link.trackable(geometry, "flat", patterns);
             tc.verifyTrue(isnan(visibility.cn0_dbhz));
             tc.verifyFalse(visibility.is_trackable);
         end
 
         function blockedSatelliteHasNoCn0(tc)
-            geometry = gnssL1Support.signalGeometry(tc.receiver_km, [-29600; 0; 0]);
+            geometry = gnssL1Support.link.signalGeometry(tc.receiver_km, ...
+                                                         [-29600; 0; 0]);
             patterns.flat = TrackableTest.flatPattern(60);
-            visibility = gnssL1Support.trackable(geometry, "flat", patterns);
+            visibility = gnssL1Support.link.trackable(geometry, "flat", patterns);
             tc.verifyTrue(isnan(visibility.cn0_dbhz));
         end
 
         function patternShortOf80DegreesIsAnError(tc)
             % A pattern must cover every angle that can be in view.
-            geometry = gnssL1Support.signalGeometry(tc.receiver_km, [-29600; 0; 0]);
+            geometry = gnssL1Support.link.signalGeometry(tc.receiver_km, ...
+                                                         [-29600; 0; 0]);
             patterns.short = struct('off_boresight_deg', [0, 60], 'eirp_dbw', [0, 0]);
-            call = @() gnssL1Support.trackable(geometry, "short", patterns);
-            tc.verifyError(call, 'gnssL1:trackable:ShortPattern');
+            call = @() gnssL1Support.link.trackable(geometry, "short", patterns);
+            tc.verifyError(call, 'gnssL1:link:trackable:ShortPattern');
         end
 
         function unknownTypeIsAnError(tc)
-            geometry = gnssL1Support.signalGeometry(tc.receiver_km, [-29600; 0; 0]);
+            geometry = gnssL1Support.link.signalGeometry(tc.receiver_km, ...
+                                                         [-29600; 0; 0]);
             patterns.flat = TrackableTest.flatPattern(0);
-            call = @() gnssL1Support.trackable(geometry, "gps_iir", patterns);
-            tc.verifyError(call, 'gnssL1:trackable:UnknownType');
+            call = @() gnssL1Support.link.trackable(geometry, "gps_iir", patterns);
+            tc.verifyError(call, 'gnssL1:link:trackable:UnknownType');
+        end
+
+        function satelliteCountMismatchIsAnError(tc)
+            % One transmitter type for each satellite in the geometry.
+            satellites = cat(3, [-29600; 0; 0], [20000; 0; 0]);
+            geometry = gnssL1Support.link.signalGeometry(tc.receiver_km, satellites);
+            patterns.flat = TrackableTest.flatPattern(0);
+            call = @() gnssL1Support.link.trackable(geometry, "flat", patterns);
+            tc.verifyError(call, 'gnssL1:link:trackable:SatelliteCount');
         end
 
     end

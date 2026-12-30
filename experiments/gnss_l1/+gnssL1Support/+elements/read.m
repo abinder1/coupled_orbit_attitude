@@ -1,8 +1,8 @@
 % Copyright (c) 2026 Andrew Binder
 
-function elements = readElements(snapshot_folder)
-    % READELEMENTS Read a saved snapshot of GNSS two-line element sets.
-    %   elements = gnssL1Support.readElements(snapshot_folder) reads every
+function elements = read(snapshot_folder)
+    % READ Read a saved snapshot of GNSS two-line element sets.
+    %   elements = gnssL1Support.elements.read(snapshot_folder) reads every
     %   <constellation>.tle file that fetchGnssElements wrote to
     %   snapshot_folder (three lines per satellite: name, line 1, line 2) and
     %   returns a struct with one entry per satellite along each field:
@@ -11,9 +11,9 @@ function elements = readElements(snapshot_folder)
     %     epoch_et       n-by-1 element epochs, TDB seconds past J2000
     %     sgp4           10-by-n element arrays in the units cspice_evsgp4
     %                    takes, as cspice_getelm returns them
-    %   Needs Mice and a leapseconds kernel (gnssL1Support.loadSpice).
-    %   Errors gnssL1:readElements:NoFiles when the folder holds no .tle file,
-    %   and gnssL1:splitElementLines:NotElements when a file is not three
+    %   Needs Mice and a leapseconds kernel (gnssL1Support.elements.loadSpice).
+    %   Errors gnssL1:elements:read:NoFiles when the folder holds no .tle file,
+    %   and gnssL1:elements:splitLines:NotElements when a file is not three
     %   lines per satellite.
     arguments
         snapshot_folder (1, 1) string
@@ -26,7 +26,7 @@ function elements = readElements(snapshot_folder)
 
     files = dir(fullfile(snapshot_folder, '*.tle'));
     if isempty(files)
-        error('gnssL1:readElements:NoFiles', ...
+        error('gnssL1:elements:read:NoFiles', ...
               'No .tle files in %s.', snapshot_folder);
     end
 
@@ -37,7 +37,7 @@ function elements = readElements(snapshot_folder)
     for f = 1:numel(files)
         [~, constellation] = fileparts(files(f).name);
         path = fullfile(files(f).folder, files(f).name);
-        satellites = gnssL1Support.splitElementLines(fileread(path), path);
+        satellites = gnssL1Support.elements.splitLines(fileread(path), path);
 
         % cspice_getelm takes the two element lines as rows of a char array.
         count = size(satellites, 1);
