@@ -60,5 +60,5 @@ function entries(year_run, base_path)
     legend(panels(2), 'Location', 'north', 'Orientation', 'horizontal');
 
     gnssL1Support.figures.year.finishTimeAxes(panels, max(year_run.day_of_year));
-    gnssL1Support.figures.writePanels(panels, base_path);
+    gnssL1Support.figures.writePanels(panels, base_path, 'AlignPlotAreas', true);
 end

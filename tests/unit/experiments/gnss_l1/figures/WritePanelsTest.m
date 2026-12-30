@@ -4,7 +4,8 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         WritePanelsTest < matlab.unittest.TestCase
     % Tests for gnssL1Support.figures.createPanel, writePanels and write
     % (experiments/gnss_l1): one file per panel, lettered in order, each
-    % panel's figure closed once saved, and a .fig that opens visible.
+    % panel's figure closed once saved, a .fig that opens visible with
+    % automatic tick labels, and aligned plot areas when asked.
 
     properties
         folder  % temporary folder for the saved files, deleted after each test
@@ -44,6 +45,42 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             reopened = openfig(fullfile(tc.folder, "base_a.fig"));
             tc.addTeardown(@close, reopened);
             tc.verifyEqual(char(reopened.Visible), 'on');
+        end
+
+        function savedFigKeepsAutomaticTickLabels(tc)
+            % Minus signs go into the PNG and PDF only: the .fig's negative
+            % tick labels still follow its limits when edited by hand.
+            panel = gnssL1Support.figures.createPanel([8, 5]);
+            plot(panel, -3:3);
+            gnssL1Support.figures.writePanels(panel, fullfile(tc.folder, "base"));
+            reopened = openfig(fullfile(tc.folder, "base_a.fig"));
+            tc.addTeardown(@close, reopened);
+            reopened_axes = findall(reopened, 'Type', 'axes');
+            tc.verifyEqual(char(reopened_axes.YAxis.TickLabelsMode), 'auto');
+            tc.verifyTrue(any(startsWith(string(reopened_axes.YAxis.TickLabels), "-")));
+        end
+
+        function alignedPanelsShareOnePlotArea(tc)
+            % A two-line y label pushes only its own plot area right unless
+            % the panels are aligned: then both start and end together.
+            panels = [gnssL1Support.figures.createPanel([16, 5]), ...
+                      gnssL1Support.figures.createPanel([16, 5])];
+            plot(panels(1), 1:3);
+            plot(panels(2), [1e5, 3e5]);
+            ylabel(panels(1), 'One line');
+            ylabel(panels(2), {'Two', 'lines'});
+            gnssL1Support.figures.writePanels(panels, fullfile(tc.folder, "base"), ...
+                                              'AlignPlotAreas', true);
+            inner_cm = zeros(2, 4);
+            for k = 1:2
+                name = "base_" + char('a' + k - 1) + ".fig";
+                reopened = openfig(fullfile(tc.folder, name));
+                tc.addTeardown(@close, reopened);
+                reopened_axes = findall(reopened, 'Type', 'axes');
+                reopened_axes.Units = 'centimeters';
+                inner_cm(k, :) = reopened_axes.InnerPosition;
+            end
+            tc.verifyEqual(inner_cm(1, [1 3]), inner_cm(2, [1 3]), 'AbsTol', 1e-6);
         end
 
         function panelFigureHasThePrintSize(tc)

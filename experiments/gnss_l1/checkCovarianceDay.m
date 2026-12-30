@@ -88,7 +88,8 @@ xlim(axes_count, [0 24]);
 set(panels, 'XTick', 0:3:24, 'Box', 'on', 'Layer', 'top', 'TickDir', 'out');
 % The stack shares one time axis, so only the bottom panel names it.
 xlabel(axes_count, 'Time since 2027-01-01 00:00 UTC, h');
-gnssL1Support.figures.writePanels(panels, fullfile(out_folder, 'covariance_day'));
+gnssL1Support.figures.writePanels(panels, fullfile(out_folder, 'covariance_day'), ...
+                                  'AlignPlotAreas', true);
 
 %% Figure 2: 1-sigma ellipses on the rotating planes at four times of day
 SHOWN_HOURS = 0:6:18;

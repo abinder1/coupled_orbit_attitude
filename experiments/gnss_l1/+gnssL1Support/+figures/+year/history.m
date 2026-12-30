@@ -69,7 +69,7 @@ function history(year_run, principal, base_path)
     ylabel(panels(4), {'Samples with', 'a fix, %'});
 
     gnssL1Support.figures.year.finishTimeAxes(panels, day_count);
-    gnssL1Support.figures.writePanels(panels, base_path);
+    gnssL1Support.figures.writePanels(panels, base_path, 'AlignPlotAreas', true);
 end
 
 function drawTilt(panel, band)
