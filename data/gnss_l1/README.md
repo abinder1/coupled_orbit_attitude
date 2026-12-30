@@ -1,8 +1,9 @@
-# GNSS element snapshots for the L1 noise study
+# GNSS data for the L1 noise study
 
 Two-line element sets of the four global navigation constellations, saved as
 CelesTrak served them, for propagating the satellites over 2027 to derive the
-GNSS position noise at the Earth-Moon L1 point.
+GNSS position noise at the Earth-Moon L1 point, and the transmit antenna pattern
+that sets how strong each satellite's signal arrives there.
 
 ## Snapshots
 
@@ -42,6 +43,31 @@ Earth-centered J2000.
   about 0.02 degrees, so one snapshot serves the whole of 2027.
 - Satellites launched or retired during 2027 are not in a snapshot.
 
+## Transmit patterns
+
+[`gnssL1Support.transmitPatterns`](../../experiments/gnss_l1/+gnssL1Support/transmitPatterns.m)
+gives the EIRP of each transmitter type against the off-boresight angle, each
+the mean of linear power over azimuth, since the satellites' yaw is not modeled.
+
+- [`gps_iii_svn79_l1_directivity.csv`](gps_iii_svn79_l1_directivity.csv): L1
+  RHCP directivity [dBi] of GPS III SVN 79 (Lockheed Martin), theta -90 to 90
+  deg in 2 deg steps by phi 0 to 350 deg in 10 deg steps. It is the table of
+  `GPS_III_SVN79_EC_L1_Antenna_Patterns_Directivity.pdf`, from the zip
+  `GPS_III_SVN79_EC_Antenna_Patterns_Directivity.zip` the U.S. Coast Guard
+  Navigation Center publishes, turned to text with `pdftotext`. Theta -t at phi
+  equals theta t at phi + 180 to the table's 0.01 dB, which
+  `TransmitPatternsTest` checks.
+- **Assumption:** no pattern for GPS IIR, IIR-M or IIF, GLONASS or BeiDou was
+  available, so all of them use this GPS III pattern, each with its own transmit
+  power (`transmitPatterns` names each source). Their side-lobe signals are
+  uncertain by several dB.
+- Galileo uses the Galileo Reference Antenna Pattern (GRAP, European Union,
+  issue 1.0, May 2024): the mean E1-BC EIRP sheet of `GRAP_File_E1_.xlsx`, in
+  the annex `GRAP_metadata.zip` on the European GNSS Service Centre site
+  (gsc-europa.eu). Its terms of use forbid altering the data and allow passing
+  it on only with those terms attached in full, so it stays out of this
+  repository. Unzip the annex into `<GNSS_PATTERNS_ROOT>/galileo/`.
+
 ## Setup
 
 The functions need Mice and a leapseconds kernel. Add their paths to the local
@@ -50,7 +76,11 @@ The functions need Mice and a leapseconds kernel. Add their paths to the local
 
 ```json
 "EMFRAME_MICE_ROOT": "C:\\nasa_naif\\mice",
-"EMFRAME_LSK": "C:\\nasa_naif\\naif0012.tls"
+"EMFRAME_LSK": "C:\\nasa_naif\\naif0012.tls",
+"GNSS_PATTERNS_ROOT": "C:\\gnss_patterns"
 ```
 
-Without them `PropagateGnssTest` is marked Incomplete instead of run.
+`GNSS_PATTERNS_ROOT` is the folder that holds `galileo/` with the GRAP files.
+Without the Mice settings `PropagateGnssTest` is marked Incomplete instead of
+run; without `GNSS_PATTERNS_ROOT`, so are the Galileo tests of
+`TransmitPatternsTest`.
