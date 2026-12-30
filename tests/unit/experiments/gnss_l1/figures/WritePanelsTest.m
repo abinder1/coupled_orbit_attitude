@@ -5,7 +5,8 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
     % Tests for gnssL1Support.figures.createPanel, writePanels and write
     % (experiments/gnss_l1): one file per panel, lettered in order, each
     % panel's figure closed once saved, a .fig that opens visible with
-    % automatic tick labels, and aligned plot areas when asked.
+    % automatic tick labels, aligned plot areas when asked, and linked
+    % panels saved at their full height.
 
     properties
         folder  % temporary folder for the saved files, deleted after each test
@@ -81,6 +82,28 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
                 inner_cm(k, :) = reopened_axes.InnerPosition;
             end
             tc.verifyEqual(inner_cm(1, [1 3]), inner_cm(2, [1 3]), 'AbsTol', 1e-6);
+        end
+
+        function linkedPanelsKeepTheirHeight(tc)
+            % Linked axes once made a hidden figure grow a toolbar after
+            % its first export, saving the next file about 1.3 cm short:
+            % every file of a linked stack has its panel's full height.
+            HEIGHTS_CM = [7.5, 6];
+            CM_PER_INCH = 2.54;
+            PNG_DPI = 300;
+            panels = [gnssL1Support.figures.createPanel([16, HEIGHTS_CM(1)]), ...
+                      gnssL1Support.figures.createPanel([16, HEIGHTS_CM(2)])];
+            plot(panels(1), 1:3);
+            plot(panels(2), 3:-1:1);
+            linkaxes(panels, 'x');
+            gnssL1Support.figures.writePanels(panels, fullfile(tc.folder, "base"), ...
+                                              'AlignPlotAreas', true);
+            for k = 1:2
+                name = "base_" + char('a' + k - 1) + ".png";
+                height_px = imfinfo(fullfile(tc.folder, name)).Height;
+                height_cm = height_px / PNG_DPI * CM_PER_INCH;
+                tc.verifyEqual(height_cm, HEIGHTS_CM(k), 'AbsTol', 0.05, name);
+            end
         end
 
         function panelFigureHasThePrintSize(tc)

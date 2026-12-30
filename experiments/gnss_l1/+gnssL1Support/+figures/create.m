@@ -5,7 +5,10 @@ function figure_handle = create(width_cm, height_cm, font_size)
     %   figure_handle = gnssL1Support.figures.create(width_cm, height_cm,
     %   font_size) opens a hidden figure in the light theme, so batch runs
     %   draw offscreen and look the same on any MATLAB theme. Its legends
-    %   default to a plain white patch with short line samples.
+    %   default to a plain white patch with short line samples. It has no
+    %   menu bar or toolbar: linked axes (linkaxes) make a hidden figure
+    %   show its toolbar after the first export, which takes about 1.3 cm
+    %   off the plot (MATLAB R2026b on Windows).
     %
     %   Args:
     %     width_cm: figure width [cm].
@@ -22,7 +25,8 @@ function figure_handle = create(width_cm, height_cm, font_size)
     end
 
     figure_handle = figure('Visible', 'off', 'Units', 'centimeters', ...
-                           'Position', [2 2 width_cm height_cm], 'Color', 'w');
+                           'Position', [2 2 width_cm height_cm], 'Color', 'w', ...
+                           'MenuBar', 'none', 'ToolBar', 'none');
     theme(figure_handle, 'light');
     font_name = gnssL1Support.figures.style().font_name;
     set(figure_handle, 'DefaultAxesFontSize', font_size, ...
