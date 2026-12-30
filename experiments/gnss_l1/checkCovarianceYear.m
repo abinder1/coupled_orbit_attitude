@@ -75,6 +75,22 @@ january = fix_month == 1;
 fprintf('January: median semi-axes %.0f, %.0f, %.0f m.\n', ...
         median(semi_axes_m(:, january), 2));
 
+%% The monthly rhythm
+% Days when few samples have a fix, and the strongest periods of the
+% daily median correlation between x and z (spectrum of the daily values).
+LOW_FIX_SHARE = 0.8;
+fix_share = accumarray(year_run.day_of_year(:), year_run.has_fix(:), [], @mean).';
+fprintf('Days with a fix in under %.0f%% of samples: %s.\n', 100 * LOW_FIX_SHARE, ...
+        strjoin(string(find(fix_share < LOW_FIX_SHARE)), ', '));
+entries_m2 = reshape(year_run.covariance_m2, 9, []);
+rho_xz = entries_m2(7, :) ./ sqrt(entries_m2(1, :) .* entries_m2(9, :));
+rho_xz_daily = gnssL1Support.figures.year.dailyQuantiles(rho_xz, ...
+                                                         year_run.day_of_year, 0.5);
+PERIOD_COUNT = 3;
+fprintf('Daily median rho_xz %.2f to %.2f; strongest periods %s days.\n', ...
+        min(rho_xz_daily), max(rho_xz_daily), ...
+        strjoin(compose('%.1f', strongestPeriods(rho_xz_daily, PERIOD_COUNT)), ', '));
+
 %% The smallest diagonal R covering 90% of the fixes
 COVERAGE = 0.9;
 bound = gnssL1Support.covariance.smallestDiagonal(fixes, COVERAGE);
@@ -138,6 +154,17 @@ fit = struct('levels', LADDER, 'ladder_sigma_m', ladder_sigma_m, ...
 gnssL1Support.figures.year.coverage(fit, fullfile(out_folder, 'coverage'));
 gnssL1Support.figures.year.containment(fixes, chosen_sigma_m, ...
                                        fullfile(out_folder, 'containment'));
+
+function periods_days = strongestPeriods(daily, count)
+    % The count periods [days] of largest power in a daily series, its mean
+    % removed; a day with no value counts as the mean.
+    daily = daily - mean(daily, 'omitnan');
+    daily(isnan(daily)) = 0;
+    days = numel(daily);
+    power = abs(fft(daily)).^2;
+    [~, order] = sort(power(2:floor(days / 2)), 'descend');
+    periods_days = days ./ order(1:count);
+end
 
 function tilted = smallestTilted(fixes, coverage, start_sigma_m)
     % Least-volume R of any tilt (about y, then z) covering the coverage.

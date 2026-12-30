@@ -10,6 +10,9 @@
   covers 91.11% of the fixes. It draws four figures (`year_history`,
   `year_entries`, `coverage`, `containment`) through the new
   `gnssL1Support.figures.year` package.
+- `checkCovarianceYear` also prints the days when under 80% of samples have a
+  fix and the strongest periods of the daily x-z correlation: both repeat about
+  every 27 days.
 - GNSS position covariance at L1: `gnssL1Support.link.positionCovariance` gives
   the 3x3 fix covariance P = k sigma^2 (H'H)^-1 in the rotating axes (sigma 10
   m, one clock term, k = 1.0036 for a 2.0 ns time offset between
