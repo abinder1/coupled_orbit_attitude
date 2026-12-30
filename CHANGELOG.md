@@ -8,6 +8,12 @@
   follow the AIAA rules and which also prints the sample, satellite and
   per-constellation blocked counts, the signals past the body cut and the mean
   range of the unblocked signals.
+- The GNSS supplement after a cold review: Table 3 stays in its section, the
+  uncovered-fix tail is 1% of all fixes, R90's standard deviations no longer
+  reuse sigma, the abstract calls R90 the smallest covariance found, internal
+  code and folder names are gone, acronyms are defined at first use, and the
+  one-day sections no longer repeat each other; the L1 distance reads 326,000 km
+  on average, and the nomenclature gains EIRP(theta).
 - Every GNSS figure is also saved as a `.fig` beside its `.png` and `.pdf`
   (`gnssL1Support.figures.write`), saved visible so it opens on a double click:
   a figure is tuned by hand in the `.fig` while drafted, and the script is

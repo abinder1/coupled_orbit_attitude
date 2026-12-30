@@ -13,6 +13,7 @@
 % each part, above the caption; JGCD sets the label in bold with a short
 % description after it.
 \usepackage{subcaption}
+\usepackage{placeins}
 \captionsetup[subfigure]{labelformat=simple, labelsep=space,
 justification=raggedright, singlelinecheck=false, font=bf, skip=2pt}
 \renewcommand{\thesubfigure}{\alph{subfigure})} % tex-fmt: skip
@@ -78,7 +79,7 @@ Astronautics.}}
   degrees of the Earth as seen from $L_1$, the fix covariance is a needle
   aligned with the Earth--Moon line, with median one-standard-deviation
   semi-axes of 14.3~km along the line and under 200~m across it. The
-  minimum-volume diagonal covariance in the Earth--Moon rotating axes whose
+  smallest diagonal covariance found in the Earth--Moon rotating axes whose
   one-standard-deviation ellipsoid contains that of at least 90\% of the
   fixes, rounded up, has standard deviations of 70~km along the Earth--Moon
   line and 800~m across it; it contains 91.11\% of the fixes, and between
@@ -101,6 +102,8 @@ Astronautics.}}
     c & speed of light, m/s \\
     d & range from satellite to receiver, m \\
     E(\mathbf{C}) & $1\sigma$ ellipsoid of the covariance $\mathbf{C}$ \\
+    \text{EIRP}(\theta) & effective isotropic radiated power toward angle
+    $\theta$, dBW \\
     G_R & receive antenna gain, dBi \\
     \Hm & linearized pseudorange geometry matrix \\
     h & support function of an ellipsoid, m \\
@@ -156,7 +159,7 @@ Astronautics.}}
 \label{sec:intro}
 
 \lettrine{N}{avigation} near the
-Earth--Moon $L_1$ point, about 326,000~km from
+Earth--Moon $L_1$ point, on average about 326,000~km from
 the Earth and 85\% of the way to the Moon, cannot assume the dense,
 well-distributed constellation geometry
 that terrestrial users of global navigation satellite systems (GNSS)
@@ -239,9 +242,8 @@ $\gamma$ is the root of the collinear-point
 quintic~\cite{szebehely1967}. This places $L_1$ at 0.849066 of the
 Earth--Moon distance from the Earth. Because the lunar orbit is eccentric,
 the receiver's distance from the Earth varies, from 332,409 to 336,297~km on
-1 January 2027 alone. The filter uses the same placement (through
-\code{coa.frame.embInertialStates}), so the noise study and the filter share
-one frame and one lunar ephemeris.
+1 January 2027 alone. The filter uses the same placement, so the noise
+study and the filter share one frame and one lunar ephemeris.
 
 Results are expressed in the Earth--Moon rotating axes: $x$ from the Earth
 toward the Moon, $z$ along the lunar orbit normal, and $y$ completing the
@@ -279,8 +281,9 @@ parameters.
     (\cref{sec:l1})};
     \node[data, right=of de] (pat) {Transmit patterns\\and powers};
     \node[stage, below=of pat] (link) {Link budget,\\$C/N_0 \ge 23$\dBHz\\
-    (\cref{sec:link})};
-    \node[stage, below=of l1] (geo) {Geometry: range, angle,\\Earth blocking
+    (\cref{sec:link,sec:patterns})};
+    \node[stage, below=of l1] (geo) {Geometry: range,
+      angle,\\blocking by the Earth
     (\cref{sec:link})};
     \node[stage, below=of geo] (fix) {Fix covariance\\$\Pm =
     k\sigma^2(\Hm^\top\Hm)^{-1}$,\\position block (\cref{sec:fix})};
@@ -289,7 +292,8 @@ parameters.
     \node[stage, left=of year] (fit) {Smallest diagonal $\Rm$\\covering 90\%
     (\cref{sec:one-r})};
     \node[result, below=of fit] (r) {$\Rm =
-    \operatorname{diag}(70\,\text{km},$\\$800\,\text{m}, 800\,\text{m})^2$};
+      \operatorname{diag}(70\,\text{km},$\\$800\,\text{m},\,
+    800\,\text{m})^2$};
     \node[result, right=of r] (psd) {$\Rm_c = \Rm\,\Delta t$,
     $\Delta t = 10$\,s (\cref{sec:psd})};
     \draw[arrow] (tle) -- (sgp4);
@@ -300,20 +304,22 @@ parameters.
     \draw[arrow] (geo.east) -- ([xshift=-4mm]link.south |- geo.east)
     -- ([xshift=-4mm]link.south);
     \draw[arrow] ([xshift=4mm]link.south) |- node[pos=0.75, above,
-    font=\scriptsize] {trackable set} (fix);
+    font=\footnotesize] {trackable set} (fix);
     \draw[arrow] (fix) -- (year);
     \draw[arrow] (year) -- (fit);
     \draw[arrow] (fit) -- (r);
     \draw[arrow] (r) -- (psd);
   \end{tikzpicture}
   \caption{Processing chain from satellite elements to the filter's noise
-  parameters.}
+    parameters. SGP4 is the Simplified General Perturbations 4 propagator and
+  TEME the true-equator, mean-equinox frame (\cref{sec:satellites}).}
   \label{fig:pipeline}
 \end{figure}
 
 In \cref{fig:pipeline}, shaded boxes are inputs and stored data, plain boxes
-are computational steps, and double-framed boxes are the results; each box
-names the section that describes it. The left column places the satellites,
+are computational steps, and double-framed boxes are the results; each
+computational box names the section that describes it. The left
+column places the satellites,
 the middle column places the receiver and forms the lines of sight, the
 right column decides which signals are strong enough to track, and the
 bottom row reduces a year of fix covariances to one $\Rm$.
@@ -327,7 +333,8 @@ bottom row reduces a year of fix covariances to one $\Rm$.
 
 The satellite orbits are taken from CelesTrak's two-line element
 sets~\cite{celestrak}, retrieved once on 29 December 2026 and held fixed
-thereafter: 32 GPS, 27 GLONASS, 32 Galileo, and 37 BeiDou satellites,
+thereafter: 32 GPS, 27 GLONASS (Global Navigation Satellite System of
+Russia), 32 Galileo, and 37 BeiDou satellites,
 including BeiDou's geostationary and inclined geosynchronous satellites,
 with element epochs from 15 to 29 December 2026
 (\code{data/gnss_l1/celestrak_20261229/}). The Simplified General
@@ -342,8 +349,8 @@ test reproduces the J2000 example of Vallado et al.~\cite{vallado2006}
 A single element snapshot is used for all of 2027. Two-line elements are
 accurate to about 1~km at their epoch and drift by tens of kilometers or
 more over a year~\cite{vallado2006}. Such errors would matter for a receiver
-near the satellites but are minor here: seen from 330,000~km, a 100~km
-error moves a satellite's direction by $100/330{,}000$~rad $\approx
+near the satellites but are minor here: seen from 326,000~km, a 100~km
+error moves a satellite's direction by $100/326{,}000$~rad $\approx
 0.02^\circ$, far below the angular scales that govern visibility
 (\cref{sec:link}) and the fix geometry (\cref{sec:needle}) \orig. Along-track
 drift also changes the satellite's own off-boresight angle and the height at
@@ -425,7 +432,8 @@ only some satellites, so the following models are used:
   \item \emph{BeiDou B1I}: the GPS~III pattern with the GPS~III power
     reduced by the difference in guaranteed minimum received power,
     $-163$~dBW for B1I~\cite[sec.~2.2]{peters2026} against $-158.5$~dBW for
-    GPS L1~C/A~\cite{gpssps2020}, giving 7.4~dBW. The geosynchronous BeiDou
+    the GPS L1 coarse/acquisition (C/A)
+    code~\cite{gpssps2020}, giving 7.4~dBW. The geosynchronous BeiDou
     satellites are modeled identically.
   \item \emph{Galileo}: the mean E1 EIRP of the Galileo Reference Antenna
     Pattern (GRAP)~\cite{grap2024}, reduced by 3~dB because only the
@@ -463,8 +471,9 @@ at a range of 360,698~km:
   \begin{aligned}
     C/N_0 &= \underbrace{25.79}_{\text{EIRP, dBW}}
     - \underbrace{207.54}_{\text{path loss, dB}}
-    + \underbrace{14}_{G_R} - (\underbrace{-206.00}_{k_B T_\text{sys}})\\
-    &= 38.25\dBHz,
+    + \underbrace{14}_{G_R}
+    - (\underbrace{-206.00}_{10\log_{10}(k_B T_\text{sys})})\\
+    &= 38.25\,\text{dB-Hz},
   \end{aligned}
 \end{equation}
 in agreement with the value computed by the simulation. Side-lobe signals
@@ -513,8 +522,9 @@ the offsets exactly \orig.
 Seen from $L_1$, the Earth's disk subtends about $2^\circ$, and the
 satellite orbits extend only a few degrees beyond it. Every $\uv_i$ is
 therefore nearly $-\hat{\bm{x}}$ and may be written $\uv_i =
--\cos\beta_i\,\hat{\bm{x}} + \sin\beta_i\,\bm{t}_i$, with $\beta_i$ a few
-hundredths of a radian. Row $i$ of $\Hm$ is then
+-\cos\beta_i\,\hat{\bm{x}} + \sin\beta_i\,\bm{t}_i$, with $\beta_i$ at most
+about 0.13~rad, the geosynchronous orbit radius over the distance to
+$L_1$. Row $i$ of $\Hm$ is then
 \begin{equation}
   \big[\;\cos\beta_i \;\;\; -\sin\beta_i\,\bm{t}_i^\top \;\;\; 1\;\big]
   \approx
@@ -527,8 +537,9 @@ as a clock error does. Only the small differences $\tfrac12\beta_i^2$
 distinguish the two, whereas the cross-line columns vary with $\beta_i$
 itself. The cross-line error therefore scales as $\sigma/\beta$ and the
 along-line error as $\sigma/\beta^2$, and their ratio is of order
-$1/\beta$, which for angles of a few hundredths of a radian is between ten
-and one hundred \orig. The median semi-axes over the year are 14,283, 186,
+$1/\beta$, which for angles between a few hundredths and a tenth of a
+radian is between ten and one hundred \orig. The median semi-axes
+over the year are 14,283, 186,
 and 125~m, a ratio of 77.
 
 The literature reports the same behavior. Capuano reports single-epoch
@@ -546,7 +557,8 @@ Earth, up to 14~km~\cite[sec.~4.2.1]{kim2026}.
 
 Before the covariances are examined, this subsection follows the three
 trackability conditions of \cref{sec:link} through a single day,
-1 January 2027, at 5~min intervals: 288 samples of 128 satellites, or
+1 January 2027 from 00:00 Coordinated Universal Time (UTC), at 5~min
+intervals: 288 samples of 128 satellites, or
 36,864 satellite--sample pairs. Over the day the receiver lies between
 332,409 and 336,297~km from the Earth.
 
@@ -555,18 +567,24 @@ Earth--$L_1$ axis. Because the lines of sight converge on $L_1$, the region
 that the 1000~km mask shadows is a narrow cone behind the Earth, and only
 satellites passing through it are blocked: 463 of the 36,864 pairs, of which
 248 are GPS and 215 Galileo, and none GLONASS or BeiDou. An independent
-similar-triangle test of each pair agrees with the simulation on every one.
+check, which computes by similar triangles how close each line of sight
+passes to the Earth's center and compares that distance with the mask,
+agrees with the simulation on every pair. Of the 36,401 unblocked signals,
+19,788 leave their satellite more than $80^\circ$ off boresight, past the
+body cut, and are discarded.
 
 \Cref{fig:cn0} plots the $C/N_0$ of each unblocked signal against its angle
 off the transmitter's boresight, together with each pattern's $C/N_0$ at the
-mean range. The strongest directions, near boresight, point at the Earth and
+mean range of the unblocked signals, 334,992~km. The strongest
+directions, near boresight, point at the Earth and
 are blocked (\cref{sec:link}). The signals that remain above the 23\dBHz
 threshold leave either the rim of a main lobe, up to the 38.25\dBHz of the
 worked link budget at $16.08^\circ$, or a GPS or Galileo side lobe between
 about $25^\circ$ and $40^\circ$.
 
 \Cref{fig:trackable} counts the resulting trackable satellites. The total
-varies between 1 and 11, with a mean of 5.54, and reaches the four
+varies between 1 and 11, with a mean of 5.54, as satellites enter and
+leave the narrow ring of usable side lobes, and reaches the four
 satellites a fix requires in 88\% of the samples. Those fixes are the
 subject of \cref{sec:day}.
 
@@ -599,16 +617,13 @@ subject of \cref{sec:day}.
 \subsection{Single Day}
 \label{sec:day}
 
-\Cref{fig:day} shows 1 January 2027. A fix exists in 88\% of the samples.
-The median semi-axes of the $1\sigma$ ellipsoid are 21,007, 204, and 131~m,
-and the long axis points a median $0.4^\circ$ from the Earth line. The
-number of trackable satellites varies between 1 and 11 (mean 5.54) as
-satellites enter and leave the narrow ring of usable side lobes.
+\Cref{fig:day} shows the fixes of 1 January 2027. The median
+semi-axes of the $1\sigma$ ellipsoid are 21,007, 204, and 131~m,
+and the long axis points a median $0.4^\circ$ from the Earth line.
 \Cref{fig:ellipses} shows the corresponding ellipses: needles along $x$ in
 every plane that contains $x$, and small ellipses with axis ratios between
 1:1 and 3:1 in the $y$--$z$ plane. The four epochs shown are the samples
-with a fix nearest 00:00, 06:00, 12:00, and 18:00 Coordinated
-Universal Time (UTC); 06:00 itself has no
+with a fix nearest 00:00, 06:00, 12:00, and 18:00~UTC; 06:00 itself has no
 fix. In \cref{fig:day}, shaded intervals mark samples without a fix; in
 \cref{fig:ellipses}, note that $x$ is in kilometers and the cross-line axes
 in meters.
@@ -733,7 +748,7 @@ $P_{ij} = \rho_{ij}\sigma_i\sigma_j$ recovers them.
 Two patterns recur through the year. The share of samples with a fix falls
 below 80\% on 17 days, namely days 11, 38, 65, 93, 120, 147, 174, 201--202,
 228, 256, 260, 283, 310, 337--338, and 365, which are 27 to 28 days apart
-apart from an additional dip on day 260 (\cref{fig:history}d). In addition,
+except for an additional dip on day 260 (\cref{fig:history}d). In addition,
 the daily median correlation between $x$ and $z$ oscillates between $-0.60$
 and $+0.56$ (\cref{fig:entries}b), and its spectrum peaks at 9.1, 28.1, and
 26.1 days. The 28.1- and 26.1-day peaks are the two frequency bins of a
@@ -820,7 +835,7 @@ percentiles would not. For $q = 90\%$,
     \Rm_{90} &= \operatorname{diag}\big(4.310044\times10^{9},\;
       4.925665\times10^{5},\\
     &\qquad\quad 5.688371\times10^{5}\big)\,\text{m}^2,\\
-    \sigma &= (65{,}651;\ 702;\ 754)\,\text{m},
+    \sqrt{\operatorname{diag}\Rm_{90}} &= (65{,}651,\ 702,\ 754)\,\text{m},
   \end{aligned}
 \end{equation}
 which covers 90.001\% of the fixes.
@@ -971,57 +986,10 @@ those samples as missing measurements rather than as measurements with a
 larger $\Rm$ \orig.
 
 The fixes that $\Rm$ does not cover are also weighted by $\Rm$: about 9\%
-of the fixes, of which 1\% have a long semi-axis above 248~km. A filter
+of the fixes. The longest 1\% of all fixes have a long semi-axis above
+248~km. A filter
 that must be robust to them can reject such fixes with an innovation gate;
 this study does not model one.
-
-% ---------------------------------------------------------------------------
-\section{Continuous-Time Noise Density}
-\label{sec:psd}
-
-The Kalman--Bucy filter~\cite{kalman1961} treats measurements as a
-continuous signal corrupted by white noise of power spectral density
-$\Rm_c$, in m$^2$\,s, rather than as samples with a covariance in m$^2$. A
-sensor that delivers a fix every $\Delta t$ with covariance $\Rm$ carries
-the same information per unit time as continuous noise of density
-\begin{equation}
-  \Rm_c \approx \Rm\,\Delta t ,
-  \label{eq:density}
-\end{equation}
-since averaging the continuous signal over $\Delta t$ gives a variance of
-$\Rm_c/\Delta t = \Rm$~\cite{crassidis2011} (\code{eq:kb-noise-density} in
-\code{docs/derivations/ekf_equations.tex}).
-
-The fix interval is $\Delta t = 10$~s, the value used in the companion
-Kalman--Bucy comparison note, whose section ``Realistic position fixes for
-an $L_1$ user'' constructs the filter's GNSS noise density as $\Rm_c =
-\sigma^2\tau$ (written $\Rm$ there) with $\tau = 10$~s
-(\code{docs/notes/kalman_bucy_comparison/}). Retaining this value keeps
-the two notes consistent; it is a modeling choice, not a measured receiver
-rate \orig. A receiver that fixes more often with the same $\sigma$ and
-independent errors would yield a smaller $\Rm_c$, so 10~s lies on the
-cautious side. The resulting noise density is
-\begin{equation}
-  \Rm_c = \Rm\,\Delta t
-  = \operatorname{diag}\!\left(4.9\times10^{10},\; 6.4\times10^{6},\;
-  6.4\times10^{6}\right)\,\text{m}^2\,\text{s}.
-  \label{eq:answer-psd}
-\end{equation}
-
-No additional inflation is applied. The $\sigma = 10$~m code noise is
-nearly white, but part of a real fix error is not: Melman et
-al.~\cite{melman2025} model the signal-in-space error as a first-order
-Gauss--Markov process, which $\Pm$ omits. White noise of density $\Rm_c$
-allows the filter to average fixes down faster than correlated errors
-permit. This study adds no inflation for this effect \orig, because the
-rounded $\Rm$ already exceeds the median fix by factors of 4.4 to 4.9,
-which serves as the margin. The effect is listed as a risk in
-\cref{sec:assumptions}; should the filter prove overconfident, this is the
-first parameter to adjust.
-
-% ---------------------------------------------------------------------------
-\section{Assumptions and Sensitivity}
-\label{sec:assumptions}
 
 \begin{table}[hbt!]
   \centering
@@ -1108,6 +1076,50 @@ first parameter to adjust.
   \end{tabular}
 \end{table}
 
+% ---------------------------------------------------------------------------
+\section{Continuous-Time Noise Density}
+\label{sec:psd}
+
+The Kalman--Bucy filter~\cite{kalman1961} treats measurements as a
+continuous signal corrupted by white noise of power spectral density
+$\Rm_c$, in m$^2$\,s, rather than as samples with a covariance in m$^2$. A
+sensor that delivers a fix every $\Delta t$ with covariance $\Rm$ carries
+the same information per unit time as continuous noise of density
+\begin{equation}
+  \Rm_c \approx \Rm\,\Delta t ,
+  \label{eq:density}
+\end{equation}
+since averaging the continuous signal over $\Delta t$ gives a variance of
+$\Rm_c/\Delta t = \Rm$~\cite{crassidis2011}.
+
+The fix interval is $\Delta t = 10$~s, the interval that the filter of
+the tethered pair already assumes for its GNSS measurements; it is a
+modeling choice, not a measured receiver rate \orig. A receiver that
+fixes more often with the same $\sigma$ and
+independent errors would yield a smaller $\Rm_c$, so 10~s lies on the
+cautious side. The resulting noise density is
+\begin{equation}
+  \Rm_c = \Rm\,\Delta t
+  = \operatorname{diag}\!\left(4.9\times10^{10},\; 6.4\times10^{6},\;
+  6.4\times10^{6}\right)\,\text{m}^2\,\text{s}.
+  \label{eq:answer-psd}
+\end{equation}
+
+No additional inflation is applied. The $\sigma = 10$~m code noise is
+nearly white, but part of a real fix error is not: Melman et
+al.~\cite{melman2025} model the signal-in-space error as a first-order
+Gauss--Markov process, which $\Pm$ omits. White noise of density $\Rm_c$
+allows the filter to average fixes down faster than correlated errors
+permit. This study adds no inflation for this effect \orig, because the
+rounded $\Rm$ already exceeds the median fix by factors of 4.4 to 4.9,
+which serves as the margin. The effect is listed as a risk in
+\cref{sec:assumptions}; should the filter prove overconfident, this is the
+first parameter to adjust.
+
+% ---------------------------------------------------------------------------
+\section{Assumptions and Sensitivity}
+\label{sec:assumptions}
+
 \Cref{tab:assumptions} lists each assumption with the corresponding
 evidence in the literature and the direction in which it moves $\Rm$. Fewer
 trackable satellites imply poorer geometry and a larger $\Rm$; an
@@ -1128,6 +1140,7 @@ the threshold and fixes would become rare (inferred from
 \cref{fig:patterns}, not simulated); $\Rm$ would then have to be
 recomputed rather than scaled.
 
+\FloatBarrier
 % ---------------------------------------------------------------------------
 \section{Conclusions}
 \label{sec:conclusions}
@@ -1218,8 +1231,9 @@ at an angle $\arctan\sqrt{0.00592^2 + 0.00517^2} = \arctan 0.00786 =
 Across the line, the variance that remains after removing the part of $y$
 and $z$ correlated with $x$ is the Schur complement $\Pm_{\perp} -
 \bm{p}\bm{p}^\top/P_{xx}$, with $\bm{p} = (P_{xy}, P_{xz})^\top$ and
-$\Pm_{\perp}$ the lower-right $2\times2$ block. Its eigenvalues are the
-other two squared semi-axes. The printed entries carry too few digits to
+$\Pm_{\perp}$ the lower-right $2\times2$ block. Its eigenvalues are
+approximately the other two squared semi-axes. The printed entries
+carry too few digits to
 complete this step by hand; the simulation gives 211.3 and 122.0~m.
 
 \section{Proof of the Coverage Criterion}
@@ -1292,8 +1306,9 @@ below it, at least $m$ fixes. \hfill$\square$
     \item Run \code{checkCovarianceDay}, which prints the numbers for
       1 January 2027, the $L_1$ placement of \cref{sec:l1}, and the sample
       of \cref{app:sample}, and draws \cref{fig:day,fig:ellipses}; run
-      \code{checkVisibilityDay}, which prints the worked link budget and the
-      blocked counts of \cref{sec:link,sec:visibility-day} and draws
+      \code{checkVisibilityDay}, which prints the worked link budget, the
+      blocked counts, the body-cut count, and the mean range of
+      \cref{sec:link,sec:visibility-day} and draws
       \cref{fig:blocking,fig:cn0,fig:trackable}; and run
       \code{checkTransmitPatterns},
       which draws \cref{fig:patterns}.
