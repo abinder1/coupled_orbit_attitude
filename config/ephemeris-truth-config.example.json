@@ -1,4 +1,6 @@
 {
   "EMFRAME_DE440_HEADER": "C:\\path\\to\\header.440",
-  "EMFRAME_DE440_ASCII": "C:\\path\\to\\ascp01950.440"
+  "EMFRAME_DE440_ASCII": "C:\\path\\to\\ascp01950.440",
+  "EMFRAME_MICE_ROOT": "C:\\path\\to\\mice",
+  "EMFRAME_LSK": "C:\\path\\to\\naif0012.tls"
 }

@@ -102,3 +102,8 @@ from environment variables instead; the file wins when both are set. The COA
 unit tests use synthetic ephemerides and do not require these files. The
 ephemeris-truth demo requires DE440 coverage of its configured epoch and full
 propagation window.
+
+The GNSS study in `experiments/gnss_l1/` also needs Mice and a leapseconds
+kernel: add `EMFRAME_MICE_ROOT` (the Mice folder) and `EMFRAME_LSK` (for example
+`naif0012.tls`) to the same file, as the template shows. Only that study reads
+them ([`data/gnss_l1/README.md`](../../data/gnss_l1/README.md)).
