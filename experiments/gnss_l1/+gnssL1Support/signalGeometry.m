@@ -12,9 +12,10 @@ function geometry = signalGeometry(receiver_km, satellites_km)
     %                        antenna boresight (toward Earth's center) and the
     %                        receiver [deg]
     %     earth_blocked      true where the line passes closer to Earth's
-    %                        center than EARTH_RADIUS_KM + MASK_HEIGHT_KM
+    %                        center than Earth's radius plus the mask height
+    %                        (gnssL1Support.studySettings)
     %
-    %   The mask height excludes signals that cross the ionosphere: 1000 km,
+    %   The mask height excludes signals that cross the ionosphere: it is
     %   the approximate top of the protonosphere, as in Peters et al. 2026
     %   (eq. 1, sec. 2.1) and the literature check of the GNSS L1 study.
     %   The test is on the segment, so a receiver on the satellite's own side
@@ -24,8 +25,7 @@ function geometry = signalGeometry(receiver_km, satellites_km)
         satellites_km (3, :, :) double {mustBeFinite}
     end
 
-    EARTH_RADIUS_KM = 6378.137;  % WGS-84 equatorial radius
-    MASK_HEIGHT_KM = 1000;       % ionosphere mask (Peters et al. 2026)
+    settings = gnssL1Support.studySettings();
 
     sample_count = size(receiver_km, 2);
     if size(satellites_km, 2) ~= sample_count
@@ -49,7 +49,7 @@ function geometry = signalGeometry(receiver_km, satellites_km)
     along = -dot(satellites_km, line_km, 1) ./ range_km.^2;
     along = min(max(along, 0), 1);
     closest_km = vecnorm(satellites_km + along .* line_km, 2, 1);
-    earth_blocked = closest_km < EARTH_RADIUS_KM + MASK_HEIGHT_KM;
+    earth_blocked = closest_km < settings.earth_radius_km + settings.mask_height_km;
 
     % T-by-N arrays: one row per sample, one column per satellite.
     geometry.range_km = reshape(range_km, sample_count, []);

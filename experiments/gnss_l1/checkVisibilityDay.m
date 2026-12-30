@@ -24,9 +24,10 @@ end
 %% Samples, satellites and the L1 receiver
 STEP_S = 300;
 DAY_S = 86400;
-EARTH_RADIUS_KM = 6378.137;
-MASK_RADIUS_KM = EARTH_RADIUS_KM + 1000;
-THRESHOLD_DBHZ = 23;
+study = gnssL1Support.studySettings();
+EARTH_RADIUS_KM = study.earth_radius_km;
+MASK_RADIUS_KM = EARTH_RADIUS_KM + study.mask_height_km;
+THRESHOLD_DBHZ = study.threshold_dbhz;
 
 start_et = cspice_str2et('2027-01-01T00:00:00');
 epochs_et = start_et + (0:STEP_S:DAY_S - STEP_S);
@@ -75,16 +76,18 @@ visibility = gnssL1Support.trackable(geometry, types, patterns);
 [t, s] = ind2sub(size(visibility.cn0_dbhz), best);
 eirp = interp1(patterns.(types(s)).off_boresight_deg, patterns.(types(s)).eirp_dbw, ...
                geometry.off_boresight_deg(t, s));
+% The physical constants are restated here on purpose, so this check does
+% not share carrierToNoise's; the receiver values come from studySettings.
 loss = 20 * log10(4 * pi * geometry.range_km(t, s) * 1e3 / (299792458 / 1575.42e6));
-noise = 10 * log10(1.380649e-23 * 182);
+noise = 10 * log10(1.380649e-23 * study.system_temperature_k);
 fprintf('\nStrongest signal: %s (%s), sample %d\n', elements.name(s), types(s), t);
 fprintf('  off boresight %.2f deg, range %.0f km\n', ...
         geometry.off_boresight_deg(t, s), ...
         geometry.range_km(t, s));
-fprintf('  EIRP %.2f dBW - path loss %.2f dB + 14 dBi - (%.2f dBW/Hz)\n', ...
-        eirp, loss, noise);
+fprintf('  EIRP %.2f dBW - path loss %.2f dB + %g dBi - (%.2f dBW/Hz)\n', ...
+        eirp, loss, study.receive_gain_dbi, noise);
 fprintf('  = %.3f dB-Hz by hand, %.3f dB-Hz from carrierToNoise\n', ...
-        eirp - loss + 14 - noise, visibility.cn0_dbhz(t, s));
+        eirp - loss + study.receive_gain_dbi - noise, visibility.cn0_dbhz(t, s));
 
 %% Check 2: blocking against the mask, in Earth-L1 axis coordinates
 axis_unit = receiver_km ./ vecnorm(receiver_km);
@@ -150,6 +153,10 @@ exportgraphics(figure_blocking, fullfile(out_folder, 'blocking.png'));
 
 %% Check 3: C/N0 against off-boresight angle, with each pattern's curve
 families = ["gps_iii", "glonass", "beidou", "galileo"];
+% Dots: every member of the constellation, so the GPS dots include IIR,
+% IIR-M and IIF, 0.7 to 1.0 dB above the GPS III curve.
+family_labels = ["GPS, all blocks (curve: GPS III)", "GLONASS", "BeiDou", ...
+                 "Galileo"] + " pattern at mean range";
 colors = lines(numel(families));
 figure_cn0 = figure('Visible', 'off');
 theme(figure_cn0, 'light');
@@ -164,9 +171,10 @@ for f = 1:numel(families)
     curve = gnssL1Support.carrierToNoise(mean_range_km, family.eirp_dbw);
     plot(family.off_boresight_deg, curve, '-', 'Color', colors(f, :), ...
          'LineWidth', 1.5, ...
-         'DisplayName', strrep(families(f), '_', ' ') + " pattern at mean range");
+         'DisplayName', family_labels(f));
 end
-yline(THRESHOLD_DBHZ, 'k--', '23 dB-Hz', 'HandleVisibility', 'off');
+yline(THRESHOLD_DBHZ, 'k--', sprintf('%g dB-Hz', THRESHOLD_DBHZ), ...
+      'HandleVisibility', 'off');
 xlabel('Off-boresight angle [deg]');
 ylabel('C/N0 at L1 [dB-Hz]');
 xlim([0 80]);
@@ -190,15 +198,18 @@ yline(4, 'k:', '4 for a fix', 'HandleVisibility', 'off');
 xlabel('Hours since 2027-01-01 00:00 UTC');
 ylabel('Trackable satellites');
 legend('Location', 'northeast');
-title('Satellites above 23 dB-Hz at L1');
+title(sprintf('Satellites above %g dB-Hz at L1', THRESHOLD_DBHZ));
 exportgraphics(figure_count, fullfile(out_folder, 'trackable.png'));
 
 total = sum(visibility.is_trackable, 2);
 fprintf('\nTrackable: mean %.2f, min %d, max %d; 4 or more %.0f%% of samples.\n', ...
         mean(total), min(total), max(total), 100 * mean(total >= 4));
-% Peters et al. 2026's receiver (16 dBi, 175 K) is 2.17 dB better: the
-% same count at 23 - 2.17.
-peters_offset_db = 2 + 10 * log10(182 / 175);
+% Peters et al. 2026's receiver (sec. 2.3) is better by the gain gap and
+% the temperature ratio: the same count at a threshold that much lower.
+PETERS_GAIN_DBI = 16;
+PETERS_TEMPERATURE_K = 175;
+peters_offset_db = PETERS_GAIN_DBI - study.receive_gain_dbi + ...
+    10 * log10(study.system_temperature_k / PETERS_TEMPERATURE_K);
 peters_total = sum(visibility.cn0_dbhz >= THRESHOLD_DBHZ - peters_offset_db, 2);
 fprintf(['With Peters et al. 2026 receiver values: mean %.2f ', ...
          '(their NRHO week, 23 dB-Hz: 6.3).\n'], ...

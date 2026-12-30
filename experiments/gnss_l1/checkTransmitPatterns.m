@@ -26,12 +26,13 @@ if ~isfolder(out_folder)
 end
 
 %% Patterns and orbit radii
-EARTH_RADIUS_KM = 6378.137;
-MASK_RADIUS_KM = EARTH_RADIUS_KM + 1000;
+study = gnssL1Support.studySettings();
+EARTH_RADIUS_KM = study.earth_radius_km;
+MASK_RADIUS_KM = EARTH_RADIUS_KM + study.mask_height_km;
 EARTH_GM_KM3_S2 = 398600.4418;
 MEAN_MOTION_ROW = 9;          % cspice_getelm's element array, rad/min
 MEO_MAX_PERIOD_MIN = 1000;    % BeiDou GEO and IGSO orbit in 1436 min
-BODY_CUT_DEG = 80;            % Peters et al. 2026, sec. 2.1
+BODY_CUT_DEG = study.body_cut_deg;
 grey = [0.78 0.78 0.78];
 
 gps_csv = fullfile(root, 'data', 'gnss_l1', 'gps_iii_svn79_l1_directivity.csv');
