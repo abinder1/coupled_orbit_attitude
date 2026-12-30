@@ -63,7 +63,8 @@ COLORS = [0 114 178; 213 94 0; 0 158 115; 204 121 167] / 255;
 NO_FIX_GREY = [0.9 0.9 0.9];
 
 %% Figure 1: semi-axes, major-axis angle and count over the day
-figure_day = publicationFigure(FIGURE_WIDTH_CM, DAY_HEIGHT_CM, FONT_SIZE);
+figure_day = gnssL1Support.figures.create(FIGURE_WIDTH_CM, DAY_HEIGHT_CM, ...
+                                          FONT_SIZE);
 layout = tiledlayout(figure_day, 3, 1, 'TileSpacing', 'tight', 'Padding', 'compact');
 no_fix_hours = hours(~has_fix);
 step_hours = STEP_S / SECONDS_PER_HOUR;
@@ -99,15 +100,16 @@ linkaxes(panels, 'x');
 xlim(axes_count, [0 24]);
 set(panels, 'XTick', 0:3:24, 'Box', 'on', 'Layer', 'top', 'TickDir', 'out');
 set([axes_semi, axes_angle], 'XTickLabel', []);
-labelPanels(panels);
-saveFigure(figure_day, fullfile(out_folder, 'covariance_day'));
+gnssL1Support.figures.labelPanels(panels);
+gnssL1Support.figures.write(figure_day, fullfile(out_folder, 'covariance_day'));
 
 %% Figure 2: 1-sigma ellipses on the rotating planes at four times of day
 SHOWN_HOURS = 0:6:18;
 METERS_PER_KM = 1000;
 angles = linspace(0, 2 * pi, 361);
 circle = [cos(angles); sin(angles)];
-figure_ellipses = publicationFigure(FIGURE_WIDTH_CM, ELLIPSES_HEIGHT_CM, FONT_SIZE);
+figure_ellipses = gnssL1Support.figures.create(FIGURE_WIDTH_CM, ...
+                                               ELLIPSES_HEIGHT_CM, FONT_SIZE);
 layout = tiledlayout(figure_ellipses, 1, 3, 'TileSpacing', 'compact', ...
                      'Padding', 'compact');
 planes = {[1 2], [1 3], [2 3]};
@@ -145,8 +147,8 @@ axis(panels(3), 'equal');
 set(panels, 'Box', 'on', 'TickDir', 'out', 'XGrid', 'on', 'YGrid', 'on');
 time_legend = legend(panels(1), 'NumColumns', 4, 'Box', 'off');
 time_legend.Layout.Tile = 'south';
-labelPanels(panels);
-saveFigure(figure_ellipses, fullfile(out_folder, 'ellipsoids'));
+gnssL1Support.figures.labelPanels(panels);
+gnssL1Support.figures.write(figure_ellipses, fullfile(out_folder, 'ellipsoids'));
 
 %% Printed checks
 % One covariance taken apart: its eigenvalues are the squared semi-axes.
@@ -160,30 +162,6 @@ fprintf(['sqrt(eig(P)) = %.1f, %.1f, %.1f m; ', ...
 fprintf('Day: fix in %.0f%% of samples; median semi-axes %.0f, %.0f, %.0f m; ', ...
         100 * mean(has_fix), median(semi_axes_m(:, has_fix), 2));
 fprintf('median major-axis angle %.1f deg.\n', median(major_angle_deg(has_fix)));
-
-function figure_handle = publicationFigure(width_cm, height_cm, font_size)
-    % An invisible white figure of the given size [cm] in one font size.
-    figure_handle = figure('Visible', 'off', 'Units', 'centimeters', ...
-                           'Position', [2 2 width_cm height_cm], 'Color', 'w');
-    theme(figure_handle, 'light');
-    set(figure_handle, 'DefaultAxesFontSize', font_size, ...
-        'DefaultTextFontSize', font_size, 'DefaultLegendFontSize', font_size);
-end
-
-function labelPanels(panels)
-    % Bold (a), (b), (c) in the top-left corner of each panel.
-    for k = 1:numel(panels)
-        text(panels(k), 0.01, 0.97, "(" + char('a' + k - 1) + ")", ...
-             'Units', 'normalized', 'FontWeight', 'bold', ...
-             'VerticalAlignment', 'top');
-    end
-end
-
-function saveFigure(figure_handle, base_path)
-    % A 300 dpi PNG to view and a vector PDF to print.
-    exportgraphics(figure_handle, base_path + ".png", 'Resolution', 300);
-    exportgraphics(figure_handle, base_path + ".pdf", 'ContentType', 'vector');
-end
 
 function shadeNoFix(target, no_fix_hours, step_hours, grey)
     % Grey bands over the samples with no fix, behind the data.
