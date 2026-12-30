@@ -1,0 +1,212 @@
+% Copyright (c) 2026 Andrew Binder
+%
+% CHECKTRANSMITPATTERNS Draw the GNSS transmit patterns against their sources.
+%   Saves three figures to test_results/gnss_l1_check/ and prints the
+%   values to compare with published plots:
+%     pattern_gps_iii.png       every azimuth cut of the GPS III SVN79 L1
+%                               table and the azimuth mean the code uses
+%     pattern_galileo.png       every azimuth cut of the GRAP E1 sheet, its
+%                               0 and 45 deg cuts (the GRAP document's
+%                               figs. 5 and 6), the mean and the pilot share
+%     pattern_eirp_by_type.png  the EIRP of each transmitter type
+%   Each marks the boresight peak, first null and first side lobe of the
+%   mean, the 80 deg body cut, and the band from Earth's limb to the mask
+%   edge seen from each constellation's orbit: a signal to L1 that clears
+%   the mask leaves its satellite at least that far off boresight.
+%   Needs EMFRAME_MICE_ROOT, EMFRAME_LSK and GNSS_PATTERNS_ROOT in the
+%   local config.
+
+config_path = coa.sim.ephemerisConfigPath();
+kernels = gnssL1Support.loadSpice(config_path);
+settings = emframe.de440.readSettings(config_path, "GNSS_PATTERNS_ROOT");
+root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
+out_folder = fullfile(root, 'test_results', 'gnss_l1_check');
+if ~isfolder(out_folder)
+    mkdir(out_folder);
+end
+
+%% Patterns and orbit radii
+EARTH_RADIUS_KM = 6378.137;
+MASK_RADIUS_KM = EARTH_RADIUS_KM + 1000;
+EARTH_GM_KM3_S2 = 398600.4418;
+MEAN_MOTION_ROW = 9;          % cspice_getelm's element array, rad/min
+MEO_MAX_PERIOD_MIN = 1000;    % BeiDou GEO and IGSO orbit in 1436 min
+BODY_CUT_DEG = 80;            % Peters et al. 2026, sec. 2.1
+grey = [0.78 0.78 0.78];
+
+gps_csv = fullfile(root, 'data', 'gnss_l1', 'gps_iii_svn79_l1_directivity.csv');
+grap_folder = fullfile(settings.GNSS_PATTERNS_ROOT, 'galileo');
+[gps_mean, gps_raw] = gnssL1Support.readGpsPattern(gps_csv);
+[galileo_mean, galileo_raw] = gnssL1Support.readGalileoPattern(grap_folder);
+patterns = gnssL1Support.transmitPatterns(grap_folder, gps_csv);
+
+% Semi-major axis from the mean motion, a = (GM / n^2)^(1/3), median per
+% constellation over its MEO satellites.
+elements = gnssL1Support.readElements(fullfile(root, 'data', 'gnss_l1', ...
+                                               'celestrak_20261229'));
+mean_motion_rad_min = elements.sgp4(MEAN_MOTION_ROW, :).';
+is_meo = 2 * pi ./ mean_motion_rad_min < MEO_MAX_PERIOD_MIN;
+radius_km = (EARTH_GM_KM3_S2 ./ (mean_motion_rad_min / 60).^2).^(1 / 3);
+constellations = ["gps", "glonass", "galileo", "beidou"];
+orbit_radius_km = zeros(size(constellations));
+for c = 1:numel(constellations)
+    members = elements.constellation == constellations(c) & is_meo;
+    orbit_radius_km(c) = median(radius_km(members));
+end
+limb_deg = asind(EARTH_RADIUS_KM ./ orbit_radius_km);
+mask_edge_deg = asind(MASK_RADIUS_KM ./ orbit_radius_km);
+fprintf('Earth limb seen from MEO: %.1f to %.1f deg; mask edge %.1f to %.1f deg.\n', ...
+        min(limb_deg), max(limb_deg), min(mask_edge_deg), max(mask_edge_deg));
+
+%% GPS III: raw cuts and their mean
+figure_gps = newFigure();
+plot(gps_raw.off_boresight_deg, gps_raw.directivity_dbi, '-', 'Color', grey, ...
+     'LineWidth', 0.5, 'HandleVisibility', 'off');
+plot(NaN, NaN, '-', 'Color', grey, ...
+     'DisplayName', '36 azimuth cuts, \phi = 0 to 350 deg (raw table)');
+plot(gps_mean.off_boresight_deg, gps_mean.gain_dbi, 'k-', 'LineWidth', 2.5, ...
+     'DisplayName', 'azimuth mean of linear power (used)');
+gps_features = markPatternFeatures(gps_mean.off_boresight_deg, gps_mean.gain_dbi, ...
+                                   'dBi');
+markGeometry(BODY_CUT_DEG, limb_deg, mask_edge_deg);
+finishFigure(figure_gps, 'L1 RHCP directivity [dBi]', ...
+             ['GPS III SVN79 L1 directivity (Lockheed Martin table), ', ...
+              'used for every non-Galileo type'], ...
+             fullfile(out_folder, 'pattern_gps_iii.png'));
+
+%% Galileo: raw cuts, the GRAP document's two cuts, the mean and the pilot
+figure_galileo = newFigure();
+plot(galileo_raw.off_boresight_deg, galileo_raw.eirp_dbw, '-', 'Color', grey, ...
+     'LineWidth', 0.3, 'HandleVisibility', 'off');
+plot(NaN, NaN, '-', 'Color', grey, ...
+     'DisplayName', '360 azimuth cuts, 0 to 359 deg (GRAP mean sheet)');
+cut_azimuths_deg = [0 45];
+cut_figures = [5 6];          % the GRAP document's figure numbers
+cut_colors = [0.1 0.4 0.85; 0.2 0.65 0.3];
+cut_features = zeros(numel(cut_azimuths_deg), 6);
+for k = 1:numel(cut_azimuths_deg)
+    row = galileo_raw.azimuth_deg == cut_azimuths_deg(k);
+    plot(galileo_raw.off_boresight_deg, galileo_raw.eirp_dbw(row, :), '-', ...
+         'Color', cut_colors(k, :), 'LineWidth', 1.2, ...
+         'DisplayName', sprintf('azimuth %g deg cut (GRAP doc. fig. %d)', ...
+                                cut_azimuths_deg(k), cut_figures(k)));
+    cut_features(k, :) = patternFeatures(galileo_raw.off_boresight_deg, ...
+                                         galileo_raw.eirp_dbw(row, :));
+end
+plot(galileo_mean.off_boresight_deg, galileo_mean.eirp_dbw, 'k-', 'LineWidth', 2.5, ...
+     'DisplayName', 'azimuth mean of linear power, E1-B + E1-C');
+plot(patterns.galileo.off_boresight_deg, patterns.galileo.eirp_dbw, '-', ...
+     'Color', [0.85 0.33 0.1], 'LineWidth', 2.5, ...
+     'DisplayName', 'used: pilot E1-C only, mean - 3 dB');
+galileo_features = markPatternFeatures(galileo_mean.off_boresight_deg, ...
+                                       galileo_mean.eirp_dbw, 'dBW');
+markGeometry(BODY_CUT_DEG, limb_deg, mask_edge_deg);
+finishFigure(figure_galileo, 'E1 EIRP [dBW]', ...
+             'Galileo GRAP E1 EIRP (EU 2024, issue 1.0)', ...
+             fullfile(out_folder, 'pattern_galileo.png'));
+
+%% EIRP of each transmitter type, as the link budget uses it
+type_names = string(fieldnames(patterns)).';
+power_text = dictionary(["gps_iir", "gps_iirm", "gps_iif", "gps_iii", "glonass", ...
+                         "beidou", "galileo"], ...
+                        ["P_t 12.6 dBW", "P_t 12.9 dBW", "P_t 12.6 dBW", ...
+                         "P_t 11.9 dBW", "P_t 7.1 dBW", "P_t 7.4 dBW", ...
+                         "GRAP EIRP - 3 dB"]);
+figure_eirp = newFigure();
+type_colors = lines(numel(type_names));
+for k = 1:numel(type_names)
+    name = type_names(k);
+    style = '-';
+    if name == "gps_iif"   % same power as IIR, so dashed to show both
+        style = '--';
+    end
+    plot(patterns.(name).off_boresight_deg, patterns.(name).eirp_dbw, style, ...
+         'Color', type_colors(k, :), 'LineWidth', 1.8, ...
+         'DisplayName', strrep(name, '_', ' ') + ": " + power_text(name));
+end
+markGeometry(BODY_CUT_DEG, limb_deg, mask_edge_deg);
+finishFigure(figure_eirp, 'EIRP of the tracked L1 signal [dBW]', ...
+             'EIRP per transmitter type as the link budget uses it', ...
+             fullfile(out_folder, 'pattern_eirp_by_type.png'));
+
+%% Values to compare with published plots
+feature_format = ['peak %.2f %s at %g deg, first null %.2f %s at %g deg, ', ...
+                  'first side lobe %.2f %s at %g deg.\n'];
+printFeatures('GPS III mean', gps_features, 'dBi', feature_format);
+for k = 1:numel(cut_azimuths_deg)
+    printFeatures(sprintf('Galileo %g deg cut', cut_azimuths_deg(k)), ...
+                  cut_features(k, :), 'dBW', feature_format);
+end
+printFeatures('Galileo mean', galileo_features, 'dBW', feature_format);
+for name = type_names
+    fprintf('  %-9s EIRP at 0, 12 and 30 deg: %.2f, %.2f, %.2f dBW\n', name, ...
+            interp1(patterns.(name).off_boresight_deg, patterns.(name).eirp_dbw, ...
+                    [0 12 30]));
+end
+
+function handle = newFigure()
+    % An invisible light-theme figure, held, ready for lines.
+    handle = figure('Visible', 'off', 'Position', [100 100 1000 600]);
+    theme(handle, 'light');
+    hold on;
+end
+
+function finishFigure(handle, y_label, title_text, path)
+    % Axis labels, grid, legend and title, then save the figure to path.
+    xlabel('Off-boresight angle [deg]');
+    ylabel(y_label);
+    xlim([0 90]);
+    grid on;
+    legend('Location', 'southwest');
+    title(title_text);
+    exportgraphics(handle, path);
+end
+
+function features = patternFeatures(angles_deg, values)
+    % Boresight peak, first null after it and largest lobe beyond that
+    % null, as [peak, angle, null, angle, lobe, angle].
+    [~, at_peak] = max(values);
+    minima = find(islocalmin(values));
+    null_index = minima(find(minima > at_peak, 1));
+    [~, offset] = max(values(null_index:end));
+    indices = [at_peak, null_index, null_index + offset - 1];
+    features = reshape([values(indices); angles_deg(indices)], 1, []);
+end
+
+function features = markPatternFeatures(angles_deg, values, unit)
+    % Marks the features of patternFeatures on a mean pattern, numbered,
+    % with their values in a box at the top right.
+    features = patternFeatures(angles_deg, values);
+    labels = ["1 peak", "2 first null", "3 first side lobe"];
+    lines_text = strings(1, 3);
+    for k = 1:3
+        value = features(2 * k - 1);
+        angle = features(2 * k);
+        plot(angle, value, 'kd', 'MarkerFaceColor', 'y', 'MarkerSize', 8, ...
+             'HandleVisibility', 'off');
+        text(angle, value + 2, extractBefore(labels(k), " "), 'FontSize', 10, ...
+             'FontWeight', 'bold', 'HorizontalAlignment', 'center');
+        lines_text(k) = sprintf('%s: %.1f %s at %g deg', labels(k), value, unit, angle);
+    end
+    text(0.98, 0.97, ["Mean pattern:", lines_text], 'Units', 'normalized', ...
+         'HorizontalAlignment', 'right', 'VerticalAlignment', 'top', 'FontSize', 9, ...
+         'BackgroundColor', 'w', 'EdgeColor', [0.6 0.6 0.6]);
+end
+
+function markGeometry(body_cut_deg, limb_deg, mask_edge_deg)
+    % Marks the body cut and the band from Earth's limb to the mask edge.
+    xline(body_cut_deg, 'r-', ...
+          sprintf('%g deg body cut (Peters et al. 2026)', body_cut_deg), ...
+          'LabelVerticalAlignment', 'bottom', 'HandleVisibility', 'off');
+    band_text = sprintf('Earth limb %.1f-%.1f deg to mask edge %.1f-%.1f deg', ...
+                        min(limb_deg), max(limb_deg), min(mask_edge_deg), ...
+                        max(mask_edge_deg));
+    xregion(min(limb_deg), max(mask_edge_deg), 'FaceColor', [0.3 0.5 0.9], ...
+            'FaceAlpha', 0.15, 'DisplayName', band_text);
+end
+
+function printFeatures(label, features, unit, feature_format)
+    % One line of peak, null and side lobe values with their angles.
+    fprintf(['%s: ', feature_format], label, features(1), unit, features(2), ...
+            features(3), unit, features(4), features(5), unit, features(6));
+end
