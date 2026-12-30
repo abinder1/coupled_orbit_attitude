@@ -17,22 +17,26 @@ function patterns = forTypes(grap_folder, gps_csv_path)
     %   (gnssL1Support.patterns.readGps) plus a transmit power P_t:
     %     GPS IIR 12.6, IIR-M 12.9, IIF 12.6, III 11.9 dBW and GLONASS L1
     %     7.1 dBW: Peters et al. 2026, Table 3.
+    %     GLONASS: the pattern widened by 2.5 deg, the gap between the main
+    %     beamwidths of GLONASS L1 (26 deg) and GPS L1 (23.5 deg), so its
+    %     gain at angle theta is the GPS III gain at theta - 2.5 deg
+    %     (Peters et al. 2026, eqs. 3 and 4, Table 3).
     %     BeiDou B1I: the GPS III power lowered by the gap between the
     %     minimum received powers, -163 dBW for B1I (Peters et al. 2026,
     %     sec. 2.2) and -158.5 dBW for GPS L1 C/A (GPS SPS Performance
     %     Standard, 5th ed., p. 19): 7.4 dBW.
     %   Assumption: no pattern for GPS IIR, IIR-M or IIF, GLONASS or BeiDou
-    %   was available to this study, so all use the GPS III pattern. Peters'
-    %   powers were fitted to each block's own pattern (GLONASS: the GPS III
-    %   pattern widened by 2.5 deg), so side-lobe C/N0 for these types is
-    %   uncertain by several dB; BeiDou GEO and IGSO satellites get the MEO
-    %   power.
+    %   was available to this study, so all use the GPS III pattern
+    %   (GLONASS widened). Peters' GPS powers were fitted to each block's own
+    %   pattern, so side-lobe C/N0 for these types is uncertain by several
+    %   dB; BeiDou GEO and IGSO satellites get the MEO power.
     arguments
         grap_folder (1, 1) string
         gps_csv_path (1, 1) string
     end
 
     PILOT_SHARE_DB = -3;   % E1-C carries half the E1 power
+    GLONASS_WIDENING_DEG = 26 - 23.5;   % main beamwidths, GLONASS less GPS
     GPS_III_POWER_DBW = 11.9;
     BEIDOU_B1I_MINIMUM_DBW = -163;
     GPS_L1CA_MINIMUM_DBW = -158.5;
@@ -48,6 +52,15 @@ function patterns = forTypes(grap_folder, gps_csv_path)
         patterns.(type).eirp_dbw = gps_iii.gain_dbi + POWERS_DBW.(type);
         patterns.(type).power_text = sprintf("P_t %.1f dBW", POWERS_DBW.(type));
     end
+
+    % GLONASS: the GPS III gain looked up 2.5 deg nearer boresight. The
+    % pattern is symmetric through boresight, so angles under 2.5 deg read
+    % it on the far side (the absolute value).
+    shifted_deg = abs(gps_iii.off_boresight_deg - GLONASS_WIDENING_DEG);
+    patterns.glonass.eirp_dbw = interp1(gps_iii.off_boresight_deg, gps_iii.gain_dbi, ...
+                                        shifted_deg) + POWERS_DBW.glonass;
+    patterns.glonass.power_text = sprintf("P_t %.1f dBW, widened %.1f deg", ...
+                                          POWERS_DBW.glonass, GLONASS_WIDENING_DEG);
 
     % Galileo publishes EIRP directly.
     galileo = gnssL1Support.patterns.readGalileo(grap_folder);

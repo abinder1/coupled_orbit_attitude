@@ -17,8 +17,9 @@
   `data/gnss_l1/gps_iii_svn79_l1_directivity.csv`, used for every type but
   Galileo) and the Galileo GRAP E1 sheet, read from the folder the new local
   config key `GNSS_PATTERNS_ROOT` names. `checkTransmitPatterns` and
-  `checkVisibilityDay` draw the check figures; over 2027-01-01 L1 tracks 5.6
-  satellites on average, 4 or more in 90% of samples.
+  `checkVisibilityDay` draw the check figures. GLONASS gets the GPS III pattern
+  widened by 2.5 deg (Peters et al. 2026, eq. 4). Over 2027-01-01 L1 tracks 5.75
+  satellites on average, 4 or more in 92% of samples.
 - The long experiments (filter demo, noise calibration, quasi-halo demo, halo
   homotopy) stop with `coa:compiled:requireCurrent:NotCurrent` when the compiled
   integrations are missing or out of date and MATLAB Coder is installed.

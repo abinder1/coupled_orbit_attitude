@@ -23,8 +23,10 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         % SPS PS 5th ed. p. 19), and the Galileo pilot share.
         iir_minus_iii_db = 12.6 - 11.9
         beidou_minus_iii_db = -163 + 158.5
+        glonass_minus_iii_db = 7.1 - 11.9
         pilot_share_db = -3
-        % One addition of dB values near 30: rounding near 1e-14 dB.
+        % A few additions or a linear interpolation of dB values near 30:
+        % rounding near 1e-14 dB.
         power_tolerance_db = 1e-12
     end
 
@@ -137,12 +139,32 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
                                  "glonass"; "beidou"; "galileo"]));
         end
 
+        function glonassPatternIsGpsWidened(tc)
+            % Peters et al. 2026 eq. 4: GLONASS gain at theta is the GPS III
+            % gain at theta - 2.5 deg. On the 2 deg grid, 10 deg reads
+            % 7.5 deg, three quarters of the way from 6 to 8 deg, and 0 deg
+            % reads 2.5 deg (mirrored), a quarter of the way from 2 to 4 deg.
+            patterns = gnssL1Support.patterns.forTypes(tc.grapFolderOrSkip(), ...
+                                                       tc.gpsCsv());
+            gps = patterns.gps_iii;
+            at = @(angle_deg) gps.eirp_dbw(gps.off_boresight_deg == angle_deg);
+            expected_db = [0.75 * at(2) + 0.25 * at(4), ...
+                           0.25 * at(6) + 0.75 * at(8)] + tc.glonass_minus_iii_db;
+            glonass = patterns.glonass;
+            tc.verifyEqual(glonass.off_boresight_deg, gps.off_boresight_deg);
+            checked = ismember(glonass.off_boresight_deg, [0 10]);
+            tc.verifyEqual(glonass.eirp_dbw(checked), expected_db, ...
+                           'AbsTol', tc.power_tolerance_db);
+        end
+
         function powerLabelsNameEachTypesPower(tc)
             % The legend labels state the powers that the EIRP carries.
             patterns = gnssL1Support.patterns.forTypes(tc.grapFolderOrSkip(), ...
                                                        tc.gpsCsv());
             tc.verifyEqual(patterns.gps_iir.power_text, "P_t 12.6 dBW");
             tc.verifyEqual(patterns.beidou.power_text, "P_t 7.4 dBW");
+            tc.verifyEqual(patterns.glonass.power_text, ...
+                           "P_t 7.1 dBW, widened 2.5 deg");
             tc.verifyEqual(patterns.galileo.power_text, "GRAP EIRP -3 dB");
         end
 
