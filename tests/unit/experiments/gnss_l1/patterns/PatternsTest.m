@@ -162,11 +162,13 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             % The legend labels state the powers that the EIRP carries.
             patterns = gnssL1Support.patterns.forTypes(tc.grapFolderOrSkip(), ...
                                                        tc.gpsCsv());
-            tc.verifyEqual(patterns.gps_iir.power_text, "P_t 11.9 dBW");
-            tc.verifyEqual(patterns.beidou.power_text, "P_t 7.4 dBW");
+            tc.verifyEqual(patterns.gps_iir.power_text, "transmit power 11.9 dBW");
+            tc.verifyEqual(patterns.beidou.power_text, "transmit power 7.4 dBW");
             tc.verifyEqual(patterns.glonass.power_text, ...
-                           "P_t 7.1 dBW, widened 2.5 deg");
-            tc.verifyEqual(patterns.galileo.power_text, "GRAP EIRP -3 dB");
+                           "transmit power 7.1 dBW, widened 2.5 deg");
+            minus_sign = char(8722);
+            tc.verifyEqual(patterns.galileo.power_text, ...
+                           "GRAP EIRP " + minus_sign + "3 dB");
         end
 
     end

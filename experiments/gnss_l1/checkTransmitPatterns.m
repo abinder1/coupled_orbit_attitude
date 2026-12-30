@@ -132,9 +132,12 @@ for k = 1:numel(type_names)
          'LineWidth', 1.8, 'DisplayName', label);
 end
 markGeometry(BODY_CUT_DEG, limb_deg, mask_edge_deg);
+% Every curve stays above 0 dBW out to 55 deg, so the room below 0 dBW
+% holds the legend, clear of the curves and the body-cut line.
+EIRP_LIMITS_DBW = [-25 30];
+ylim(EIRP_LIMITS_DBW);
 finishFigure(figure_eirp, fullfile(out_folder, 'pattern_eirp_by_type'), ...
-             'YLabel', 'EIRP of the tracked L1 signal, dBW', ...
-             'LegendLocation', 'northeast');
+             'YLabel', 'Transmit EIRP, dBW', 'LegendLocation', 'southwest');
 
 %% Values to compare with published plots
 feature_format = ['peak %.2f %s at %g deg, first null %.2f %s at %g deg, ', ...
@@ -214,15 +217,16 @@ function features = markPatternFeatures(angles_deg, values, unit)
 end
 
 function markGeometry(body_cut_deg, limb_deg, mask_edge_deg)
-    % Marks the body cut and the band from Earth's limb to the mask edge.
+    % Marks the body cut and the band from Earth's limb to the mask edge,
+    % whose angles the script prints. The line's label takes the figure's
+    % typeface, which xline does not inherit.
+    style = gnssL1Support.figures.style();
     xline(body_cut_deg, 'r-', ...
           sprintf('%g deg body cut', body_cut_deg), ...
-          'LabelVerticalAlignment', 'bottom', 'HandleVisibility', 'off');
-    band_text = sprintf('Earth limb %.1f-%.1f deg to mask edge %.1f-%.1f deg', ...
-                        min(limb_deg), max(limb_deg), min(mask_edge_deg), ...
-                        max(mask_edge_deg));
+          'LabelVerticalAlignment', 'bottom', 'HandleVisibility', 'off', ...
+          'FontName', style.font_name, 'FontSize', style.font_size);
     xregion(min(limb_deg), max(mask_edge_deg), 'FaceColor', [0.3 0.5 0.9], ...
-            'FaceAlpha', 0.15, 'DisplayName', band_text);
+            'FaceAlpha', 0.15, 'DisplayName', 'Earth limb to mask edge');
 end
 
 function printFeatures(label, features, unit, feature_format)
