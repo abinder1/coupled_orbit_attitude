@@ -14,6 +14,8 @@ function settings = style()
     %                 sky blue (Okabe and Ito 2008, "Color Universal Design")
     %     constellation_names  struct of each constellation's printed name,
     %                 keyed gps, glonass, galileo, beidou
+    %     constellation_colors  struct of each constellation's RGB row, the
+    %                 same keys: one color per constellation in every figure
     %     light_grey  RGB of background shading (samples with no fix)
     %     dark_grey   RGB of reference lines
     OKABE_ITO = [0 114 178; 213 94 0; 0 158 115; 204 121 167; 230 159 0; ...
@@ -25,4 +27,8 @@ function settings = style()
                       'light_grey', [0.9 0.9 0.9], 'dark_grey', [0.4 0.4 0.4]);
     settings.constellation_names = struct('gps', "GPS", 'glonass', "GLONASS", ...
                                           'galileo', "Galileo", 'beidou', "BeiDou");
+    settings.constellation_colors = struct('gps', settings.colors(1, :), ...
+                                           'glonass', settings.colors(2, :), ...
+                                           'galileo', settings.colors(3, :), ...
+                                           'beidou', settings.colors(4, :));
 end

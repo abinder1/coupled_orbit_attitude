@@ -106,16 +106,15 @@ fill(EARTH_RADIUS_KM * cos(turn), EARTH_RADIUS_KM * sin(turn), [0.75 0.85 1], ..
      'EdgeColor', [0.2 0.4 0.8], 'DisplayName', 'Earth');
 plot(MASK_RADIUS_KM * cos(turn), MASK_RADIUS_KM * sin(turn), 'b--', ...
      'DisplayName', 'Mask, 1000 km above Earth');
-constellation_colors = STYLE.colors(1:numel(CONSTELLATIONS), :);
 for c = 1:numel(CONSTELLATIONS)
     members = window.elements.constellation == CONSTELLATIONS(c);
     on_side = repmat(members.', count, 1);
     shell_km = median(vecnorm(window.satellites_km(:, 1, members), 2, 1));
     plot(shell_km * cos(turn), shell_km * sin(turn), ':', ...
-         'Color', constellation_colors(c, :), ...
+         'Color', STYLE.constellation_colors.(CONSTELLATIONS(c)), ...
          'HandleVisibility', 'off');
     plot(along_km(on_side & ~blocked), perpendicular_km(on_side & ~blocked), '.', ...
-         'Color', constellation_colors(c, :), 'MarkerSize', 4, ...
+         'Color', STYLE.constellation_colors.(CONSTELLATIONS(c)), 'MarkerSize', 4, ...
          'DisplayName', sprintf('%s, %d blocked', DISPLAY_NAMES(c), ...
                                 nnz(on_side & blocked)));
 end
@@ -150,7 +149,8 @@ families = ["gps_iii", "glonass", "beidou", "galileo"];
 % Dots: every member of the constellation; every GPS block has the GPS III
 % EIRP, so all GPS dots lie on its curve.
 family_labels = ["GPS (curve: GPS III)", "GLONASS", "BeiDou", "Galileo"];
-colors = STYLE.colors(1:numel(families), :);
+% Each family's constellation, for its color: gps_iii is GPS.
+family_constellations = ["gps", "glonass", "beidou", "galileo"];
 CN0_HEIGHT_CM = 8;
 figure_cn0 = gnssL1Support.figures.create(STYLE.width_cm, CN0_HEIGHT_CM, ...
                                           STYLE.font_size);
@@ -161,10 +161,11 @@ for f = 1:numel(families)
     members = startsWith(window.types, extractBefore(families(f) + "_", "_"));
     angles = window.geometry.off_boresight_deg(:, members);
     values = window.visibility.cn0_dbhz(:, members);
-    plot(angles(:), values(:), '.', 'Color', colors(f, :), 'HandleVisibility', 'off');
+    color = STYLE.constellation_colors.(family_constellations(f));
+    plot(angles(:), values(:), '.', 'Color', color, 'HandleVisibility', 'off');
     family = window.patterns.(families(f));
     curve = gnssL1Support.link.carrierToNoise(mean_range_km, family.eirp_dbw);
-    plot(family.off_boresight_deg, curve, '-', 'Color', colors(f, :), ...
+    plot(family.off_boresight_deg, curve, '-', 'Color', color, ...
          'LineWidth', 1.5, ...
          'DisplayName', family_labels(f));
 end
@@ -186,7 +187,7 @@ hold on;
 for c = 1:numel(CONSTELLATIONS)
     members = window.elements.constellation == CONSTELLATIONS(c);
     stairs(hours, sum(window.visibility.is_trackable(:, members), 2), ...
-           'Color', STYLE.colors(c, :), 'LineWidth', 1, ...
+           'Color', STYLE.constellation_colors.(CONSTELLATIONS(c)), 'LineWidth', 1, ...
            'DisplayName', DISPLAY_NAMES(c));
 end
 stairs(hours, total, 'k', 'LineWidth', 1.5, 'DisplayName', 'All');

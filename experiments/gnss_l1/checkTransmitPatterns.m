@@ -111,12 +111,15 @@ finishFigure(figure_galileo, fullfile(out_folder, 'pattern_galileo'), ...
 
 %% EIRP of each transmitter type, as the link budget uses it
 type_names = string(fieldnames(patterns)).';
-names = gnssL1Support.figures.style().constellation_names;
+style = gnssL1Support.figures.style();
+names = style.constellation_names;
 DISPLAY_NAMES = struct('gps_iii', names.gps + ", every block", ...
                        'glonass', names.glonass, 'beidou', names.beidou, ...
                        'galileo', names.galileo);
+% Each drawn type's constellation, for its color.
+TYPE_CONSTELLATIONS = struct('gps_iii', "gps", 'glonass', "glonass", ...
+                             'beidou', "beidou", 'galileo', "galileo");
 figure_eirp = newFigure();
-type_colors = lines(numel(type_names));
 for k = 1:numel(type_names)
     name = type_names(k);
     % Every GPS block has the GPS III EIRP: one line stands for all.
@@ -125,7 +128,8 @@ for k = 1:numel(type_names)
     end
     label = DISPLAY_NAMES.(name) + ": " + patterns.(name).power_text;
     plot(patterns.(name).off_boresight_deg, patterns.(name).eirp_dbw, '-', ...
-         'Color', type_colors(k, :), 'LineWidth', 1.8, 'DisplayName', label);
+         'Color', style.constellation_colors.(TYPE_CONSTELLATIONS.(name)), ...
+         'LineWidth', 1.8, 'DisplayName', label);
 end
 markGeometry(BODY_CUT_DEG, limb_deg, mask_edge_deg);
 finishFigure(figure_eirp, fullfile(out_folder, 'pattern_eirp_by_type'), ...
