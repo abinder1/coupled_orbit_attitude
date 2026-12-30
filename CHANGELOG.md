@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+- One constant R for the 2027 GNSS fixes at L1: `checkCovarianceYear` reads the
+  year run (`gnssL1Support.loadYear`), prints every year number and fits the
+  smallest diagonal R in rotating axes that covers 90% of the fixes
+  (`gnssL1Support.covariance.smallestDiagonal`): sigma 65,651 m along the Earth
+  line and 702 m and 754 m across it. The rounded R = (70 km, 800 m, 800 m)^2
+  covers 91.11% of the fixes. It draws four figures (`year_history`,
+  `year_entries`, `coverage`, `containment`) through the new
+  `gnssL1Support.figures.year` package.
 - GNSS position covariance at L1: `gnssL1Support.link.positionCovariance` gives
   the 3x3 fix covariance P = k sigma^2 (H'H)^-1 in the rotating axes (sigma 10
   m, one clock term, k = 1.0036 for a 2.0 ns time offset between
