@@ -93,7 +93,7 @@ fprintf('Past the %g deg body cut: %d of the %d unblocked signals.\n', ...
 cone_along_km = linspace(-50000, 0, 50);
 cone_km = MASK_RADIUS_KM * (mean(distance_km) - cone_along_km) / mean(distance_km);
 
-% Equal axes, so Earth and the orbit shells are circles. Each dot is one
+% Equal axes, so Earth and the mask are circles. Each dot is one
 % satellite at one sample, rotated about the Earth-L1 axis into this half
 % plane; blocking is symmetric about that axis, so nothing is lost.
 % Taller than wide enough for the half plane, so the legend fits below it.
@@ -109,10 +109,6 @@ plot(MASK_RADIUS_KM * cos(turn), MASK_RADIUS_KM * sin(turn), 'b--', ...
 for c = 1:numel(CONSTELLATIONS)
     members = window.elements.constellation == CONSTELLATIONS(c);
     on_side = repmat(members.', count, 1);
-    shell_km = median(vecnorm(window.satellites_km(:, 1, members), 2, 1));
-    plot(shell_km * cos(turn), shell_km * sin(turn), ':', ...
-         'Color', STYLE.constellation_colors.(CONSTELLATIONS(c)), ...
-         'HandleVisibility', 'off');
     plot(along_km(on_side & ~blocked), perpendicular_km(on_side & ~blocked), '.', ...
          'Color', STYLE.constellation_colors.(CONSTELLATIONS(c)), 'MarkerSize', 4, ...
          'DisplayName', sprintf('%s, %d blocked', DISPLAY_NAMES(c), ...
@@ -120,12 +116,14 @@ for c = 1:numel(CONSTELLATIONS)
 end
 plot(along_km(blocked), perpendicular_km(blocked), 'o', 'Color', 'k', ...
      'MarkerSize', 3, ...
-     'DisplayName', sprintf('Blocked, %d of %d signals', nnz(blocked), numel(blocked)));
+     'DisplayName', sprintf('Blocked, %d of %s pairs', nnz(blocked), ...
+                            gnssL1Support.figures.withSeparators(numel(blocked))));
 plot(cone_along_km, cone_km, 'k-', 'LineWidth', 1.2, ...
      'DisplayName', 'Mask shadow edge');
 % The note goes in the empty top-left corner, clear of Earth and the mask.
 NOTE_POSITION_KM = [-48000, 45000];
-l1_note = sprintf('L_1 is %.0f km to the right', mean(distance_km));
+l1_note = sprintf('L_1 is %s km to the right', ...
+                  gnssL1Support.figures.withSeparators(mean(distance_km)));
 text(NOTE_POSITION_KM(1), NOTE_POSITION_KM(2), {'\leftarrow Away from L_1', l1_note});
 xlabel('Distance along the Earth-to-L_1 axis, km');
 ylabel('Distance from the axis, km');
@@ -157,25 +155,37 @@ figure_cn0 = gnssL1Support.figures.create(STYLE.width_cm, CN0_HEIGHT_CM, ...
 hold on;
 mean_range_km = mean(window.geometry.range_km(~blocked));
 fprintf('Mean range of the unblocked signals: %.0f km.\n', mean_range_km);
+% The range barely changes over the day, so the dots fall on their curve:
+% the curves are drawn faint and thin, the dots large on top of them.
+CURVE_FADE = 0.55;   % share of white mixed into a curve's color
+DOT_SIZE = 10;
+dots = gobjects(1, numel(families));
 for f = 1:numel(families)
     members = startsWith(window.types, extractBefore(families(f) + "_", "_"));
     angles = window.geometry.off_boresight_deg(:, members);
     values = window.visibility.cn0_dbhz(:, members);
     color = STYLE.constellation_colors.(family_constellations(f));
-    plot(angles(:), values(:), '.', 'Color', color, 'HandleVisibility', 'off');
     family = window.patterns.(families(f));
     curve = gnssL1Support.link.carrierToNoise(mean_range_km, family.eirp_dbw);
-    plot(family.off_boresight_deg, curve, '-', 'Color', color, ...
-         'LineWidth', 1.5, ...
-         'DisplayName', family_labels(f));
+    plot(family.off_boresight_deg, curve, '-', ...
+         'Color', color + CURVE_FADE * (1 - color), 'LineWidth', 1, ...
+         'HandleVisibility', 'off');
+    dots(f) = plot(angles(:), values(:), '.', 'Color', color, ...
+                   'MarkerSize', DOT_SIZE, 'DisplayName', family_labels(f));
 end
+uistack(dots, 'top');
+pattern_key = plot(NaN, NaN, '-', ...
+                   'Color', STYLE.dark_grey + CURVE_FADE * (1 - STYLE.dark_grey), ...
+                   'LineWidth', 1, 'DisplayName', 'Pattern at the mean range');
 yline(THRESHOLD_DBHZ, 'k--', sprintf('%g dB-Hz', THRESHOLD_DBHZ), ...
-      'HandleVisibility', 'off');
+      'HandleVisibility', 'off', 'FontName', STYLE.font_name, ...
+      'FontSize', STYLE.font_size);
 xlabel('Off-boresight angle, deg');
 ylabel('C/N_0 at L_1, dB-Hz');
 xlim([0 80]);
 grid on;
-legend('Location', 'northeast');
+% Named handles keep the legend in family order: uistack reordered them.
+legend([dots, pattern_key], 'Location', 'northeast');
 gnssL1Support.figures.write(figure_cn0, fullfile(out_folder, 'cn0'));
 
 %% Check 4: trackable satellites over the day
@@ -191,17 +201,18 @@ for c = 1:numel(CONSTELLATIONS)
            'DisplayName', DISPLAY_NAMES(c));
 end
 stairs(hours, total, 'k', 'LineWidth', 1.5, 'DisplayName', 'All');
-yline(study.fix_satellites, ':', 'Color', STYLE.dark_grey, 'LineWidth', 1, ...
-      'HandleVisibility', 'off');
+yline(study.fix_satellites, '--', 'Color', STYLE.dark_grey, 'LineWidth', 1.5, ...
+      'DisplayName', 'Four for a fix');
 xlabel('Time since 2027-01-01 00:00 UTC, h');
 ylabel('Trackable satellites');
-% Headroom above the busiest sample keeps the one-row legend off the lines.
-LEGEND_HEADROOM = 1.5;
+% Headroom above the busiest sample keeps the two-row legend off the lines.
+LEGEND_HEADROOM = 1.8;
 xlim([0 24]);
 ylim([0, ceil(LEGEND_HEADROOM * max(total))]);
 set(gca, 'XTick', 0:3:24, 'Box', 'on', 'TickDir', 'out');
 grid on;
-legend('Location', 'north', 'NumColumns', numel(CONSTELLATIONS) + 1);
+LEGEND_COLUMNS = 3;
+legend('Location', 'north', 'NumColumns', LEGEND_COLUMNS);
 gnssL1Support.figures.write(figure_count, fullfile(out_folder, 'trackable'));
 
 fprintf('\nTrackable: mean %.2f, min %d, max %d; %d or more %.0f%% of samples.\n', ...
