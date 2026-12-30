@@ -3,5 +3,6 @@
 [codespell]
 skip = .git,*.pdf,*.png,*.jpg,*.svg,*.json,*.bib,*.mat,data,*.csv,*.ipynb,third_party,vendor,exports
 # Domain words: MATLAB's ans, short math names, NEES (filter consistency),
-# delt (deltoid), AAS and ALS (acronyms), Lenth (Lenth's method).
-ignore-words-list = ans,nd,te,ser,nees,delt,aas,als,lenth
+# delt (deltoid), AAS and ALS (acronyms), Lenth (Lenth's method), GRAP
+# (Galileo Reference Antenna Pattern) and IIF (a GPS block).
+ignore-words-list = ans,nd,te,ser,nees,delt,aas,als,lenth,grap,iif

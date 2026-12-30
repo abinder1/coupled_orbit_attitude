@@ -1,0 +1,53 @@
+% Copyright (c) 2026 Andrew Binder
+
+function patterns = transmitPatterns(grap_folder, gps_csv_path)
+    % TRANSMITPATTERNS EIRP against off-boresight angle for each transmitter type.
+    %   patterns = gnssL1Support.transmitPatterns(grap_folder, gps_csv_path)
+    %   returns one field per type of gnssL1Support.transmitterTypes, each
+    %   with off_boresight_deg [deg] and eirp_dbw, the EIRP of the tracked
+    %   L1 signal [dBW] (the patterns argument of gnssL1Support.trackable).
+    %
+    %   Galileo: the GRAP mean E1-BC EIRP (gnssL1Support.readGalileoPattern)
+    %   minus 3 dB, as only the pilot E1-C is tracked (Peters et al. 2026,
+    %   sec. 2.2).
+    %
+    %   Every other type uses the GPS III SVN 79 L1 directivity
+    %   (gnssL1Support.readGpsPattern) plus a transmit power P_t:
+    %     GPS IIR 12.6, IIR-M 12.9, IIF 12.6, III 11.9 dBW and GLONASS L1
+    %     7.1 dBW: Peters et al. 2026, Table 3.
+    %     BeiDou B1I: the GPS III power lowered by the gap between the
+    %     minimum received powers, -163 dBW for B1I (Peters et al. 2026,
+    %     sec. 2.2) and -158.5 dBW for GPS L1 C/A (GPS SPS Performance
+    %     Standard, 5th ed., p. 19): 7.4 dBW.
+    %   Assumption: no pattern for GPS IIR, IIR-M or IIF, GLONASS or BeiDou
+    %   was available to this study, so all use the GPS III pattern. Peters'
+    %   powers were fitted to each block's own pattern (GLONASS: the GPS III
+    %   pattern widened by 2.5 deg), so side-lobe C/N0 for these types is
+    %   uncertain by several dB; BeiDou GEO and IGSO satellites get the MEO
+    %   power.
+    arguments
+        grap_folder (1, 1) string
+        gps_csv_path (1, 1) string
+    end
+
+    PILOT_SHARE_DB = -3;   % E1-C carries half the E1 power
+    GPS_III_POWER_DBW = 11.9;
+    BEIDOU_B1I_MINIMUM_DBW = -163;
+    GPS_L1CA_MINIMUM_DBW = -158.5;
+    POWERS_DBW = struct('gps_iir', 12.6, 'gps_iirm', 12.9, 'gps_iif', 12.6, ...
+                        'gps_iii', GPS_III_POWER_DBW, 'glonass', 7.1, ...
+                        'beidou', GPS_III_POWER_DBW + BEIDOU_B1I_MINIMUM_DBW - ...
+                        GPS_L1CA_MINIMUM_DBW);
+
+    % Types on the GPS III pattern: its gain plus each type's power.
+    gps_iii = gnssL1Support.readGpsPattern(gps_csv_path);
+    for type = string(fieldnames(POWERS_DBW)).'
+        patterns.(type).off_boresight_deg = gps_iii.off_boresight_deg;
+        patterns.(type).eirp_dbw = gps_iii.gain_dbi + POWERS_DBW.(type);
+    end
+
+    % Galileo publishes EIRP directly.
+    galileo = gnssL1Support.readGalileoPattern(grap_folder);
+    patterns.galileo.off_boresight_deg = galileo.off_boresight_deg;
+    patterns.galileo.eirp_dbw = galileo.eirp_dbw + PILOT_SHARE_DB;
+end
