@@ -32,7 +32,7 @@ function history(year_run, principal, apogee_et, base_path)
     STYLE = gnssL1Support.figures.style();
     % Panel a carries a legend and seven decades, so it is tallest; the
     % rest are short so all four and the caption fit one page.
-    TALL_PANEL_CM = [STYLE.width_cm, 6.5];
+    TALL_PANEL_CM = [STYLE.width_cm, 6.2];
     PANEL_SIZE_CM = [STYLE.width_cm, 4.5];
     day_count = max(year_run.day_of_year);
     panels = gobjects(1, 4);
