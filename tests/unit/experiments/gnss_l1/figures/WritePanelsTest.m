@@ -9,7 +9,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
     methods (Test)
 
         function eachPanelGetsItsLetteredFiles(tc)
-            % Two panels give base_a and base_b, each as PNG and PDF.
+            % Two panels give base_a and base_b, each as PNG, PDF and FIG.
             import matlab.unittest.fixtures.TemporaryFolderFixture
             folder = tc.applyFixture(TemporaryFolderFixture).Folder;
             panels = [gnssL1Support.figures.createPanel([8, 5]), ...
@@ -17,10 +17,23 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             plot(panels(1), 1:3);
             plot(panels(2), 3:-1:1);
             gnssL1Support.figures.writePanels(panels, fullfile(folder, "base"));
-            for name = ["base_a.png", "base_a.pdf", "base_b.png", "base_b.pdf"]
+            for name = ["base_a.png", "base_a.pdf", "base_a.fig", ...
+                        "base_b.png", "base_b.pdf", "base_b.fig"]
                 tc.verifyTrue(isfile(fullfile(folder, name)), name);
             end
             tc.verifyFalse(any(isvalid(panels)));
+        end
+
+        function savedFigOpensVisible(tc)
+            % The .fig opens on screen, ready to edit by hand.
+            import matlab.unittest.fixtures.TemporaryFolderFixture
+            folder = tc.applyFixture(TemporaryFolderFixture).Folder;
+            panel = gnssL1Support.figures.createPanel([8, 5]);
+            plot(panel, 1:3);
+            gnssL1Support.figures.writePanels(panel, fullfile(folder, "base"));
+            reopened = openfig(fullfile(folder, "base_a.fig"));
+            tc.addTeardown(@close, reopened);
+            tc.verifyEqual(char(reopened.Visible), 'on');
         end
 
         function panelFigureHasThePrintSize(tc)

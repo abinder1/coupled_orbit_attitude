@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Every GNSS figure is also saved as a `.fig` beside its `.png` and `.pdf`
+  (`gnssL1Support.figures.write`), saved visible so it opens on a double click:
+  a figure is tuned by hand in the `.fig` while drafted, and the script is
+  changed to match once it is final.
 - The GNSS figures follow the AIAA figure rules: 12 pt Times New Roman at print
   size (16.5 cm text width), axis labels as "Name, unit", no titles in the
   image, capitalized names, and legends inside the axes on a plain patch. Each
