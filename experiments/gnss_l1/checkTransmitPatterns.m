@@ -84,15 +84,15 @@ plot(NaN, NaN, '-', 'Color', grey, ...
 cut_azimuths_deg = [0 45];
 cut_figures = [5 6];          % the GRAP document's figure numbers
 cut_colors = [0.1 0.4 0.85; 0.2 0.65 0.3];
-cut_features = zeros(numel(cut_azimuths_deg), 6);
+cut_features = struct('peak', {}, 'null', {}, 'lobe', {});
 for k = 1:numel(cut_azimuths_deg)
     row = galileo_raw.azimuth_deg == cut_azimuths_deg(k);
     plot(galileo_raw.off_boresight_deg, galileo_raw.eirp_dbw(row, :), '-', ...
          'Color', cut_colors(k, :), 'LineWidth', 1.2, ...
          'DisplayName', sprintf('azimuth %g deg cut (GRAP doc. fig. %d)', ...
                                 cut_azimuths_deg(k), cut_figures(k)));
-    cut_features(k, :) = patternFeatures(galileo_raw.off_boresight_deg, ...
-                                         galileo_raw.eirp_dbw(row, :));
+    cut_features(k) = patternFeatures(galileo_raw.off_boresight_deg, ...
+                                      galileo_raw.eirp_dbw(row, :));
 end
 plot(galileo_mean.off_boresight_deg, galileo_mean.eirp_dbw, 'k-', 'LineWidth', 2.5, ...
      'DisplayName', 'azimuth mean of linear power, E1-B + E1-C');
@@ -136,7 +136,7 @@ feature_format = ['peak %.2f %s at %g deg, first null %.2f %s at %g deg, ', ...
 printFeatures('GPS III mean', gps_features, 'dBi', feature_format);
 for k = 1:numel(cut_azimuths_deg)
     printFeatures(sprintf('Galileo %g deg cut', cut_azimuths_deg(k)), ...
-                  cut_features(k, :), 'dBW', feature_format);
+                  cut_features(k), 'dBW', feature_format);
 end
 printFeatures('Galileo mean', galileo_features, 'dBW', feature_format);
 for name = type_names
@@ -165,24 +165,28 @@ end
 
 function features = patternFeatures(angles_deg, values)
     % Boresight peak, first null after it and largest lobe beyond that
-    % null, as [peak, angle, null, angle, lobe, angle].
+    % null. features has fields peak, null and lobe, each a struct with
+    % value (the pattern's unit) and angle_deg.
     [~, at_peak] = max(values);
     minima = find(islocalmin(values));
-    null_index = minima(find(minima > at_peak, 1));
-    [~, offset] = max(values(null_index:end));
-    indices = [at_peak, null_index, null_index + offset - 1];
-    features = reshape([values(indices); angles_deg(indices)], 1, []);
+    at_null = minima(find(minima > at_peak, 1));
+    [~, offset] = max(values(at_null:end));
+    at_lobe = at_null + offset - 1;
+    point = @(index) struct('value', values(index), 'angle_deg', angles_deg(index));
+    features = struct('peak', point(at_peak), 'null', point(at_null), ...
+                      'lobe', point(at_lobe));
 end
 
 function features = markPatternFeatures(angles_deg, values, unit)
     % Marks the features of patternFeatures on a mean pattern, numbered,
     % with their values in a box at the top right.
     features = patternFeatures(angles_deg, values);
+    names = ["peak", "null", "lobe"];
     labels = ["1 peak", "2 first null", "3 first side lobe"];
     lines_text = strings(1, 3);
     for k = 1:3
-        value = features(2 * k - 1);
-        angle = features(2 * k);
+        value = features.(names(k)).value;
+        angle = features.(names(k)).angle_deg;
         plot(angle, value, 'kd', 'MarkerFaceColor', 'y', 'MarkerSize', 8, ...
              'HandleVisibility', 'off');
         text(angle, value + 2, extractBefore(labels(k), " "), 'FontSize', 10, ...
@@ -208,6 +212,8 @@ end
 
 function printFeatures(label, features, unit, feature_format)
     % One line of peak, null and side lobe values with their angles.
-    fprintf(['%s: ', feature_format], label, features(1), unit, features(2), ...
-            features(3), unit, features(4), features(5), unit, features(6));
+    fprintf(['%s: ', feature_format], label, ...
+            features.peak.value, unit, features.peak.angle_deg, ...
+            features.null.value, unit, features.null.angle_deg, ...
+            features.lobe.value, unit, features.lobe.angle_deg);
 end
