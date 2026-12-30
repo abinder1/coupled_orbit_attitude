@@ -6,17 +6,20 @@
 %   fits the smallest diagonal R in rotating axes that covers 90% of the
 %   fixes (gnssL1Support.covariance.smallestDiagonal), checks the rounded
 %   R and its noise density, and saves four figures to test_results/
-%   gnss_l1_year/ (gnssL1Support.figures.year), each as a 300 dpi PNG and
-%   a vector PDF:
+%   gnss_l1_year/ (gnssL1Support.figures.year), one file per panel (_a,
+%   _b, ...), each as a 300 dpi PNG, a vector PDF and a .fig:
 %     year_history   daily bands of (a) the 1-sigma semi-axes, (b) the
 %                    major axis's angle to the Earth line, (c) the
-%                    trackable count, (d) the share of samples with a fix
+%                    trackable count, (d) the share of samples with a
+%                    fix, with the 2027 lunar apogees from DE440
 %     year_entries   the six upper-triangle entries of P as (a) per-axis
 %                    sigmas and (b) correlation coefficients, daily bands
 %     coverage       (a) the coverage ladder, (b) per-axis sigmas against
-%                    the rounded R, (c) coverage month by month
+%                    the rounded R, (c) coverage month by month, with
+%                    the 2027 lunar apogees from DE440
 %     containment    the rounded R and a sample of fixes on the x-y plane
-%   About 2 minutes. Needs only the saved run, not the ephemeris config.
+%   About 2 minutes. Needs the saved run, and EMFRAME_DE440_* in the
+%   local config for the lunar apogees.
 
 root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
 out_folder = fullfile(root, 'test_results', 'gnss_l1_year');
@@ -75,6 +78,22 @@ january = fix_month == 1;
 fprintf('January: median semi-axes %.0f, %.0f, %.0f m.\n', ...
         median(semi_axes_m(:, january), 2));
 
+%% The monthly rhythm
+% Days when few samples have a fix, and the strongest periods of the
+% daily median correlation between x and z (spectrum of the daily values).
+LOW_FIX_SHARE = 0.8;
+fix_share = accumarray(year_run.day_of_year(:), year_run.has_fix(:), [], @mean).';
+fprintf('Days with a fix in under %.0f%% of samples: %s.\n', 100 * LOW_FIX_SHARE, ...
+        strjoin(string(find(fix_share < LOW_FIX_SHARE)), ', '));
+entries_m2 = reshape(year_run.covariance_m2, 9, []);
+rho_xz = entries_m2(7, :) ./ sqrt(entries_m2(1, :) .* entries_m2(9, :));
+rho_xz_daily = gnssL1Support.figures.year.dailyQuantiles(rho_xz, ...
+                                                         year_run.day_of_year, 0.5);
+PERIOD_COUNT = 3;
+fprintf('Daily median rho_xz %.2f to %.2f; strongest periods %s days.\n', ...
+        min(rho_xz_daily), max(rho_xz_daily), ...
+        strjoin(compose('%.1f', strongestPeriods(rho_xz_daily, PERIOD_COUNT)), ', '));
+
 %% The smallest diagonal R covering 90% of the fixes
 COVERAGE = 0.9;
 bound = gnssL1Support.covariance.smallestDiagonal(fixes, COVERAGE);
@@ -128,16 +147,43 @@ fprintf(['Each axis sigma under the rounded R alone: ', ...
          'x %.2f%%, y %.2f%%, z %.2f%%.\n'], ...
         100 * mean(axis_inside, 2));
 
+%% The lunar apogees of the year, from DE440 (Moon 301 from Earth 399)
+MOON = 301;
+EARTH = 399;
+year_window_et = year_run.epochs_et([1 end]);
+ephemeris = emframe.de440.readConfigured(coa.sim.ephemerisConfigPath());
+moon_query = emframe.de440.prepareScalar(ephemeris, MOON, EARTH, year_window_et, 0);
+apogees = gnssL1Support.lunarApogees(moon_query, year_window_et);
+fprintf('\n%d lunar apogees:\n', numel(apogees.epochs_et));
+J2000 = datetime(2000, 1, 1, 12, 0, 0);
+for k = 1:numel(apogees.epochs_et)
+    fprintf('  %s TDB  %.0f km\n', ...
+            string(J2000 + seconds(apogees.epochs_et(k)), 'yyyy-MM-dd HH:mm'), ...
+            apogees.distance_km(k));
+end
+
 %% Figures
-gnssL1Support.figures.year.history(year_run, principal, ...
+gnssL1Support.figures.year.history(year_run, principal, apogees.epochs_et, ...
                                    fullfile(out_folder, 'year_history'));
 gnssL1Support.figures.year.entries(year_run, fullfile(out_folder, 'year_entries'));
 fit = struct('levels', LADDER, 'ladder_sigma_m', ladder_sigma_m, ...
              'coverage', COVERAGE, 'axis_sigma_m', axis_sigma_m, ...
-             'chosen_sigma_m', chosen_sigma_m, 'monthly_percent', monthly);
+             'chosen_sigma_m', chosen_sigma_m, 'monthly_percent', monthly, ...
+             'lunar_apogee_et', apogees.epochs_et);
 gnssL1Support.figures.year.coverage(fit, fullfile(out_folder, 'coverage'));
 gnssL1Support.figures.year.containment(fixes, chosen_sigma_m, ...
                                        fullfile(out_folder, 'containment'));
+
+function periods_days = strongestPeriods(daily, count)
+    % The count periods [days] of largest power in a daily series, its mean
+    % removed; a day with no value counts as the mean.
+    daily = daily - mean(daily, 'omitnan');
+    daily(isnan(daily)) = 0;
+    days = numel(daily);
+    power = abs(fft(daily)).^2;
+    [~, order] = sort(power(2:floor(days / 2)), 'descend');
+    periods_days = days ./ order(1:count);
+end
 
 function tilted = smallestTilted(fixes, coverage, start_sigma_m)
     % Least-volume R of any tilt (about y, then z) covering the coverage.

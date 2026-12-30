@@ -116,5 +116,6 @@ T is the month's sample count and N = 128 satellites.
 
 [`checkCovarianceYear`](../../experiments/gnss_l1/checkCovarianceYear.m) reads
 the twelve files through `gnssL1Support.loadYear`, which stops when one is
-missing or they come from different commits, prints every year number and saves
-the year figures to `test_results/gnss_l1_year/` (about 2 min).
+missing or they come from different commits, finds the lunar apogees in DE440,
+prints every year number and saves the year figures to
+`test_results/gnss_l1_year/` (about 2 min).
