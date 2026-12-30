@@ -1,12 +1,12 @@
 % Copyright (c) 2026 Andrew Binder
 
 classdef (SharedTestFixtures = {TestPathFixture}) ...
-        TransmitPatternsTest < matlab.unittest.TestCase
-    % Tests for the transmit pattern functions of gnssL1Support
-    % (experiments/gnss_l1): patterns.readGps, patterns.readGalileo,
-    % patterns.transmitterTypes and patterns.forTypes. The Galileo GRAP file stays
-    % outside the repository (data/gnss_l1/README.md); the tests that need it
-    % are marked Incomplete, not failed, when GNSS_PATTERNS_ROOT is not set.
+        PatternsTest < matlab.unittest.TestCase
+    % Tests for gnssL1Support.patterns (experiments/gnss_l1): readGps,
+    % readGalileo, meanPowerDb, transmitterTypes and forTypes. The Galileo
+    % GRAP file stays outside the repository (data/gnss_l1/README.md); the
+    % tests that need it are marked Incomplete, not failed, when
+    % GNSS_PATTERNS_ROOT is not set.
 
     properties (Constant)
         % The manufacturer's table gives the mirrored entries separately,

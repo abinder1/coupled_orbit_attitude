@@ -57,8 +57,8 @@ draws them against every raw cut.
   `GPS_III_SVN79_EC_L1_Antenna_Patterns_Directivity.pdf`, from the zip
   `GPS_III_SVN79_EC_Antenna_Patterns_Directivity.zip` the U.S. Coast Guard
   Navigation Center publishes, turned to text with `pdftotext`. Theta -t at phi
-  equals theta t at phi + 180 to the table's 0.01 dB, which
-  `TransmitPatternsTest` checks.
+  equals theta t at phi + 180 to the table's 0.01 dB, which `PatternsTest`
+  checks.
 - **Assumption:** no pattern for GPS IIR, IIR-M or IIF, GLONASS or BeiDou was
   available, so all of them use this GPS III pattern, each with its own transmit
   power (`patterns.forTypes` names each source). Their side-lobe signals are
@@ -84,5 +84,4 @@ The functions need Mice and a leapseconds kernel. Add their paths to the local
 
 `GNSS_PATTERNS_ROOT` is the folder that holds `galileo/` with the GRAP files.
 Without the Mice settings `PropagateTest` is marked Incomplete instead of run;
-without `GNSS_PATTERNS_ROOT`, so are the Galileo tests of
-`TransmitPatternsTest`.
+without `GNSS_PATTERNS_ROOT`, so are the Galileo tests of `PatternsTest`.
