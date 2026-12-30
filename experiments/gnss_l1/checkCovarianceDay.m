@@ -43,12 +43,13 @@ semi_axes_m = principal.semi_axes_m;
 major_angle_deg = principal.major_angle_deg;
 
 %% Figure style: a two-column journal page, Okabe-Ito colors
-FIGURE_WIDTH_CM = 17;
 DAY_HEIGHT_CM = 15;
 ELLIPSES_HEIGHT_CM = 6.5;
-FONT_SIZE = 9;
-COLORS = [0 114 178; 213 94 0; 0 158 115; 204 121 167] / 255;
-NO_FIX_GREY = [0.9 0.9 0.9];
+STYLE = gnssL1Support.figures.style();
+FIGURE_WIDTH_CM = STYLE.width_cm;
+FONT_SIZE = STYLE.font_size;
+COLORS = STYLE.colors;
+NO_FIX_GREY = STYLE.light_grey;
 
 %% Figure 1: semi-axes, major-axis angle and count over the day
 figure_day = gnssL1Support.figures.create(FIGURE_WIDTH_CM, DAY_HEIGHT_CM, ...
@@ -78,7 +79,7 @@ axes_count = nexttile(layout);
 stairs(axes_count, hours, fix.satellite_count, 'k', 'LineWidth', 1);
 shadeNoFix(axes_count, no_fix_hours, step_hours, NO_FIX_GREY);
 yline(axes_count, gnssL1Support.studySettings().fix_satellites, ':', ...
-      'Color', [0.4 0.4 0.4], 'LineWidth', 1);
+      'Color', STYLE.dark_grey, 'LineWidth', 1);
 ylim(axes_count, [0, max(fix.satellite_count) + 1]);
 ylabel(axes_count, 'trackable satellites');
 xlabel(axes_count, 'time since 2027-01-01 00:00 UTC (h)');
