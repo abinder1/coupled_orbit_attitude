@@ -6,9 +6,10 @@ function [pattern, raw] = readGalileo(grap_folder)
     %   E1-BC EIRP sheet of the Galileo Reference Antenna Pattern (GRAP,
     %   European Union, issue 1.0, May 2024; file GRAP_File_E1_.xlsx of the
     %   annex GRAP_metadata.zip, gsc-europa.eu) in grap_folder and averages it
-    %   over azimuth. The GRAP's terms of use forbid altering and passing on
-    %   the data, so the files stay outside the repository
-    %   (data/gnss_l1/README.md says where to get them).
+    %   over azimuth. The GRAP's terms of use forbid altering the data and
+    %   allow passing it on only with those terms attached in full, so the
+    %   files stay outside the repository (data/gnss_l1/README.md says where
+    %   to get them).
     %
     %   The sheet is EIRP [dBW] on a grid of co-elevation (off-boresight
     %   angle) 0 to 90 deg by azimuth 0 to 360 deg, both in 1 deg steps. The
