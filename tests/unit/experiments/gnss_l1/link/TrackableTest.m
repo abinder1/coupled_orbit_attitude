@@ -75,11 +75,29 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         end
 
         function geometryIsSampleBySatellite(tc)
-            % Two samples, three satellites: T-by-N output.
-            receiver = [tc.receiver_km, tc.receiver_km];
-            satellites = repmat([-29600; 0; 0], 1, 2, 3);
+            % Two samples, three satellites: T-by-N output, each entry its
+            % own pair. The receiver crosses to -x in sample 2, so satellite
+            % 1 (on -x) is blocked only in sample 1 and satellite 2 (on +x)
+            % only in sample 2; satellite 3, on +y, is never blocked.
+            receiver = [tc.receiver_km, -tc.receiver_km];
+            satellites = cat(3, repmat([-29600; 0; 0], 1, 2), ...
+                             repmat([20000; 0; 0], 1, 2), ...
+                             repmat([0; 29600; 0], 1, 2));
             geometry = gnssL1Support.link.signalGeometry(receiver, satellites);
-            tc.verifySize(geometry.earth_blocked, [2, 3]);
+            tc.verifyEqual(geometry.earth_blocked, [true, false, false
+                                                    false, true, false]);
+            tc.verifyEqual(geometry.range_km(1, 2), tc.receiver_km(1) - 20000, ...
+                           'RelTol', tc.range_rel_tolerance);
+            tc.verifyEqual(geometry.range_km(2, 2), tc.receiver_km(1) + 20000, ...
+                           'RelTol', tc.range_rel_tolerance);
+        end
+
+        function sampleCountMismatchIsAnError(tc)
+            % The receiver and the satellites must share their samples.
+            receiver = [tc.receiver_km, tc.receiver_km];
+            satellites = repmat([-29600; 0; 0], 1, 3);
+            call = @() gnssL1Support.link.signalGeometry(receiver, satellites);
+            tc.verifyError(call, 'gnssL1:link:signalGeometry:SampleCount');
         end
 
         function linkBudgetMatchesHandValue(tc)
@@ -149,6 +167,15 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             patterns.flat = TrackableTest.flatPattern(0);
             call = @() gnssL1Support.link.trackable(geometry, "gps_iir", patterns);
             tc.verifyError(call, 'gnssL1:link:trackable:UnknownType');
+        end
+
+        function satelliteCountMismatchIsAnError(tc)
+            % One transmitter type for each satellite in the geometry.
+            satellites = cat(3, [-29600; 0; 0], [20000; 0; 0]);
+            geometry = gnssL1Support.link.signalGeometry(tc.receiver_km, satellites);
+            patterns.flat = TrackableTest.flatPattern(0);
+            call = @() gnssL1Support.link.trackable(geometry, "flat", patterns);
+            tc.verifyError(call, 'gnssL1:link:trackable:SatelliteCount');
         end
 
     end
