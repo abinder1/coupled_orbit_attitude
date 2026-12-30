@@ -7,7 +7,7 @@ function patterns = forTypes(grap_folder, gps_csv_path)
     %   with off_boresight_deg [deg], eirp_dbw, the EIRP of the tracked L1
     %   signal [dBW] (the patterns argument of gnssL1Support.link.trackable),
     %   and power_text, a short label of the power behind that EIRP (such as
-    %   "P_t 12.6 dBW") for figure legends.
+    %   "P_t 11.9 dBW") for figure legends.
     %
     %   Galileo: the GRAP mean E1-BC EIRP (gnssL1Support.patterns.readGalileo)
     %   minus 3 dB, as only the pilot E1-C is tracked (Peters et al. 2026,
@@ -15,8 +15,11 @@ function patterns = forTypes(grap_folder, gps_csv_path)
     %
     %   Every other type uses the GPS III SVN 79 L1 directivity
     %   (gnssL1Support.patterns.readGps) plus a transmit power P_t:
-    %     GPS IIR 12.6, IIR-M 12.9, IIF 12.6, III 11.9 dBW and GLONASS L1
-    %     7.1 dBW: Peters et al. 2026, Table 3.
+    %     GPS III 11.9 dBW and GLONASS L1 7.1 dBW: Peters et al. 2026,
+    %     Table 3. GPS IIR, IIR-M and IIF get the GPS III power too: Peters
+    %     fitted each block's power (12.6, 12.9, 12.6 dBW) to that block's
+    %     own pattern, so with one pattern for all, one power keeps the
+    %     EIRP consistent with it.
     %     GLONASS: the pattern widened by 2.5 deg, the gap between the main
     %     beamwidths of GLONASS L1 (26 deg) and GPS L1 (23.5 deg), so its
     %     gain at angle theta is the GPS III gain at theta - 2.5 deg
@@ -27,9 +30,8 @@ function patterns = forTypes(grap_folder, gps_csv_path)
     %     Standard, 5th ed., p. 19): 7.4 dBW.
     %   Assumption: no pattern for GPS IIR, IIR-M or IIF, GLONASS or BeiDou
     %   was available to this study, so all use the GPS III pattern
-    %   (GLONASS widened). Peters' GPS powers were fitted to each block's own
-    %   pattern, so side-lobe C/N0 for these types is uncertain by several
-    %   dB; BeiDou GEO and IGSO satellites get the MEO power.
+    %   (GLONASS widened), and side-lobe C/N0 for these types is uncertain
+    %   by several dB; BeiDou GEO and IGSO satellites get the MEO power.
     arguments
         grap_folder (1, 1) string
         gps_csv_path (1, 1) string
@@ -40,7 +42,9 @@ function patterns = forTypes(grap_folder, gps_csv_path)
     GPS_III_POWER_DBW = 11.9;
     BEIDOU_B1I_MINIMUM_DBW = -163;
     GPS_L1CA_MINIMUM_DBW = -158.5;
-    POWERS_DBW = struct('gps_iir', 12.6, 'gps_iirm', 12.9, 'gps_iif', 12.6, ...
+    POWERS_DBW = struct('gps_iir', GPS_III_POWER_DBW, ...
+                        'gps_iirm', GPS_III_POWER_DBW, ...
+                        'gps_iif', GPS_III_POWER_DBW, ...
                         'gps_iii', GPS_III_POWER_DBW, 'glonass', 7.1, ...
                         'beidou', GPS_III_POWER_DBW + BEIDOU_B1I_MINIMUM_DBW - ...
                         GPS_L1CA_MINIMUM_DBW);

@@ -145,8 +145,8 @@ exportgraphics(figure_blocking, fullfile(out_folder, 'blocking.png'));
 
 %% Check 3: C/N0 against off-boresight angle, with each pattern's curve
 families = ["gps_iii", "glonass", "beidou", "galileo"];
-% Dots: every member of the constellation, so the GPS dots include IIR,
-% IIR-M and IIF, 0.7 to 1.0 dB above the GPS III curve.
+% Dots: every member of the constellation; every GPS block has the GPS III
+% EIRP, so all GPS dots lie on its curve.
 family_labels = ["GPS, all blocks (curve: GPS III)", "GLONASS", "BeiDou", ...
                  "Galileo"] + " pattern at mean range";
 colors = lines(numel(families));
