@@ -88,3 +88,28 @@ The functions need Mice and a leapseconds kernel. Add their paths to the local
 `GNSS_PATTERNS_ROOT` is the folder that holds `galileo/` with the GRAP files.
 Without the Mice settings `PropagateTest` is marked Incomplete instead of run;
 without `GNSS_PATTERNS_ROOT`, so are the Galileo tests of `PatternsTest`.
+
+## Year run
+
+[`gnssL1Year`](../../experiments/gnss_l1/gnssL1Year.m) simulates 2027 at 5
+minute steps and saves one MATLAB v7 file per calendar month,
+`runs/gnss_l1/year_2027/2027_MM.mat`, each holding the fields of one struct
+(load with `r = load(file)`). The files stay out of git: each is about 1.2 MB,
+and rerunning the script (about 3 min) rebuilds them from the commit they name.
+T is the month's sample count and N = 128 satellites.
+
+- `epochs_et`: 1-by-T sample epochs, TDB seconds past J2000.
+- `covariance_m2`: 3-by-3-by-T position fix covariance in the Earth-Moon
+  rotating axes [m^2], NaN where fewer than 4 satellites (`fix_satellites` in
+  `gnssL1Support.studySettings`) can be tracked.
+- `satellite_count`, `has_fix`: 1-by-T trackable count and whether there is a
+  fix.
+- `cn0_centi_dbhz`: T-by-N C/N0 as int16 hundredths of a dB-Hz;
+  `intmin('int16')` where the line is Earth-blocked or outside the body cut
+  ([`gnssL1Support.storedCn0`](../../experiments/gnss_l1/+gnssL1Support/storedCn0.m)
+  says how to read it back).
+- `is_trackable`: T-by-N logical.
+- `satellite_names`, `transmitter_types`: N-by-1, in the column order of the
+  arrays above.
+- `step_s`, `element_snapshot`, `coa_revision`: the sample spacing, the snapshot
+  folder and the commit that made the file.
