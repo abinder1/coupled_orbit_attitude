@@ -27,10 +27,9 @@ function [pattern, raw] = readGps(csv_path)
     theta_deg = grid(:, 1);
     directivity_dbi = grid(theta_deg >= 0, 2:end);
 
-    % Average power over azimuth (columns), then back to dBi.
-    mean_power = mean(10.^(directivity_dbi / 10), 2);
+    % Average power over azimuth (columns).
     pattern.off_boresight_deg = theta_deg(theta_deg >= 0).';
-    pattern.gain_dbi = 10 * log10(mean_power).';
+    pattern.gain_dbi = gnssL1Support.patterns.meanPowerDb(directivity_dbi, 2).';
     raw.off_boresight_deg = pattern.off_boresight_deg;
     raw.phi_deg = 0:10:350;
     raw.directivity_dbi = directivity_dbi;

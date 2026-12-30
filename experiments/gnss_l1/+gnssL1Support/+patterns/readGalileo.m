@@ -40,10 +40,9 @@ function [pattern, raw] = readGalileo(grap_folder)
     angles_deg = readmatrix(path, 'Sheet', MEAN_SHEET, 'Range', ANGLE_RANGE);
     eirp_grid_dbw = readmatrix(path, 'Sheet', MEAN_SHEET, 'Range', EIRP_RANGE);
 
-    % Average power over azimuth (rows), then back to dBW.
-    mean_power_w = mean(10.^(eirp_grid_dbw / 10), 1);
+    % Average power over azimuth (rows).
     pattern.off_boresight_deg = angles_deg;
-    pattern.eirp_dbw = 10 * log10(mean_power_w);
+    pattern.eirp_dbw = gnssL1Support.patterns.meanPowerDb(eirp_grid_dbw, 1);
     raw.off_boresight_deg = angles_deg;
     raw.azimuth_deg = 0:359;
     raw.eirp_dbw = eirp_grid_dbw;

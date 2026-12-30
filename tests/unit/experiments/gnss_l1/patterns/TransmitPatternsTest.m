@@ -68,9 +68,26 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
                            'gnssL1:patterns:readGalileo:NoFile');
         end
 
+        function meanPowerAveragesLinearPower(tc)
+            % Half the values 10 dB, half 0 dB, along either dimension: the
+            % mean power is (10 + 1) / 2 = 5.5, not the 5 dB a mean of
+            % decibels gives.
+            values_db = [10 * ones(1, 4), zeros(1, 4)];
+            expected_db = 10 * log10(5.5);
+            along_rows_db = gnssL1Support.patterns.meanPowerDb(values_db, 2);
+            tc.verifyEqual(along_rows_db, expected_db, ...
+                           'AbsTol', tc.mean_tolerance_db);
+            columns_db = [values_db; values_db].';
+            along_columns_db = gnssL1Support.patterns.meanPowerDb(columns_db, 1);
+            tc.verifyEqual(along_columns_db, [expected_db, expected_db], ...
+                           'AbsTol', tc.mean_tolerance_db);
+        end
+
         function galileoMeanLiesWithinItsCuts(tc)
-            % 91 angles; the mean of each angle lies between its cuts.
-            [pattern, raw] = gnssL1Support.patterns.readGalileo(tc.grapFolderOrSkip());
+            % 91 angles by 360 azimuths, averaged over the azimuths: the
+            % mean at each angle lies between that angle's cuts.
+            grap_folder = tc.grapFolderOrSkip();
+            [pattern, raw] = gnssL1Support.patterns.readGalileo(grap_folder);
             tc.verifyEqual(pattern.off_boresight_deg, 0:90);
             tc.verifySize(raw.eirp_dbw, [360 91]);
             tc.verifyLessThanOrEqual(pattern.eirp_dbw, ...
