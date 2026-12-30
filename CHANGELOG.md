@@ -2,7 +2,15 @@
 
 ## [Unreleased]
 
-- New supplement `docs/notes/gnss_l1_noise/` (LaTeX, 22 pages, laid out with the
+- The GNSS figures follow the AIAA figure rules: 12 pt Times New Roman at print
+  size (16.5 cm text width), axis labels as "Name, unit", no titles in the
+  image, capitalized names, and legends inside the axes on a plain patch. Each
+  part of a multi-part figure is its own file
+  (`gnssL1Support.figures.createPanel` and `writePanels`, replacing
+  `labelPanels`), so the supplement labels it a), b), ... with a short
+  description below it, as JGCD papers do. Median lines of `drawBand` stay above
+  every band.
+- New supplement `docs/notes/gnss_l1_noise/` (LaTeX, 23 pages, laid out with the
   AIAA journal template `new-aiaa.cls`, which needs the newtx fonts): every
   choice, assumption and source behind the GNSS measurement covariance R = (70
   km, 800 m, 800 m)^2 at L1 and its noise density R dt with dt = 10 s, with the

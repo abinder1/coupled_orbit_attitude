@@ -9,6 +9,13 @@
 \usepackage{booktabs,array,longtable}
 \setlength\LTleft{0pt}
 \usepackage{graphicx}
+% AIAA labels the parts of a figure a), b), ... below and to the left of
+% each part, above the caption; JGCD sets the label in bold with a short
+% description after it.
+\usepackage{subcaption}
+\captionsetup[subfigure]{labelformat=simple, labelsep=space,
+justification=raggedright, singlelinecheck=false, font=bf, skip=2pt}
+\renewcommand{\thesubfigure}{\alph{subfigure})} % tex-fmt: skip
 \usepackage{tikz}
 \usetikzlibrary{positioning,arrows.meta}
 \usepackage{xspace}
@@ -442,8 +449,10 @@ direction \orig.
 
 \begin{figure}[hbt!]
   \centering
-  \includegraphics[width=\linewidth]{pattern_eirp_by_type.png}
-  \caption{EIRP of each transmitter type versus angle off boresight.}
+  \includegraphics{pattern_eirp_by_type.pdf}
+  \caption{EIRP of each transmitter type versus angle off boresight; the
+    shaded band runs from the Earth's limb to the mask edge, and the vertical
+  line marks the $80^\circ$ body cut~\cite[sec.~2.1]{peters2026}.}
   \label{fig:patterns}
 \end{figure}
 
@@ -551,19 +560,41 @@ in meters.
 
 \begin{figure}[hbt!]
   \centering
-  \includegraphics[width=0.85\textwidth]{covariance_day.pdf}
-  \caption{Fixes on 1 January 2027 at 5~min intervals: a) $1\sigma$
-semi-axes, b) angle between the long axis and the Earth line, and c)
-number of trackable satellites.}
-\label{fig:day}
+  \begin{subfigure}{\textwidth}
+    \includegraphics{covariance_day_a.pdf}
+    \caption{Semi-axes}
+  \end{subfigure}
+  \begin{subfigure}{\textwidth}
+    \includegraphics{covariance_day_b.pdf}
+    \caption{Major axis to the Earth line}
+  \end{subfigure}
+  \begin{subfigure}{\textwidth}
+    \includegraphics{covariance_day_c.pdf}
+    \caption{Trackable satellites}
+  \end{subfigure}
+  \caption{Fixes on 1 January 2027 at 5~min intervals; the major semi-axis
+  lies along the Earth line.}
+  \label{fig:day}
 \end{figure}
 
 \begin{figure}[hbt!]
-\centering
-\includegraphics[width=0.85\textwidth]{ellipsoids.pdf}
-\caption{$1\sigma$ ellipses of four fixes on 1 January 2027, centered on
-$L_1$, in the planes of the rotating axes.}
-\label{fig:ellipses}
+  \centering
+  \begin{subfigure}{0.49\textwidth}
+    \includegraphics{ellipsoids_a.pdf}
+    \caption{$x$--$y$ plane}
+  \end{subfigure}\hfill
+  \begin{subfigure}{0.49\textwidth}
+    \includegraphics{ellipsoids_b.pdf}
+    \caption{$x$--$z$ plane}
+  \end{subfigure}
+
+  \begin{subfigure}{\textwidth}
+    \includegraphics{ellipsoids_c.pdf}
+    \caption{$y$--$z$ plane}
+  \end{subfigure}
+  \caption{$1\sigma$ ellipses of four fixes on 1 January 2027, centered on
+  $L_1$, in the planes of the rotating axes.}
+  \label{fig:ellipses}
 \end{figure}
 
 \subsection{Single Month}
@@ -581,18 +612,18 @@ usual. Across the year the monthly fix share remains between 92.18\%
 statistics, since a year of individual 5~min points cannot be resolved. The
 principal statistics are as follows:
 \begin{itemize}
-\item \emph{Fixes}: 98,838 samples, or 94.02\%. The number of trackable
-satellites averages 6.70 and reaches 17 (day 47); 0, 1, 2, and 3
-satellites occur in 0.04, 0.29, 1.31, and 4.33\% of samples.
-\item \emph{Size}: median semi-axes of 14,283, 186, and 125~m. The long
-semi-axis has percentiles of 14,283~m (50th), 38,521~m (90th),
-247,832~m (99th), and 99,244~km (maximum). The 0.23\% of fixes longer
-than 1000~km all arise from four or five satellites in poor geometry.
-\item \emph{Direction}: the long axis lies a median $0.47^\circ$ from the
-Earth line, $1.11^\circ$ at the 95th percentile, and $41.45^\circ$ at
-most.
-\item \emph{Per axis}: the median standard deviations along $x$, $y$,
-and $z$ individually, $\sqrt{P_{ii}}$, are 14,283, 183, and 176~m.
+  \item \emph{Fixes}: 98,838 samples, or 94.02\%. The number of trackable
+    satellites averages 6.70 and reaches 17 (day 47); 0, 1, 2, and 3
+    satellites occur in 0.04, 0.29, 1.31, and 4.33\% of samples.
+  \item \emph{Size}: median semi-axes of 14,283, 186, and 125~m. The long
+    semi-axis has percentiles of 14,283~m (50th), 38,521~m (90th),
+    247,832~m (99th), and 99,244~km (maximum). The 0.23\% of fixes longer
+    than 1000~km all arise from four or five satellites in poor geometry.
+  \item \emph{Direction}: the long axis lies a median $0.47^\circ$ from the
+    Earth line, $1.11^\circ$ at the 95th percentile, and $41.45^\circ$ at
+    most.
+  \item \emph{Per axis}: the median standard deviations along $x$, $y$,
+    and $z$ individually, $\sqrt{P_{ii}}$, are 14,283, 183, and 176~m.
 \end{itemize}
 \Cref{fig:history} gives the daily minimum, median, and maximum of the
 semi-axes; the daily median, 95th percentile, and maximum of the long-axis
@@ -606,20 +637,39 @@ entries spanning many decades cannot be displayed on a logarithmic axis;
 $P_{ij} = \rho_{ij}\sigma_i\sigma_j$ recovers them.
 
 \begin{figure}[hbt!]
-\centering
-\includegraphics[width=0.85\textwidth]{year_history.pdf}
-\caption{Daily statistics of the 2027 fixes: a) $1\sigma$ semi-axes, b)
-long-axis angle to the Earth line, c) number of trackable satellites,
-and d) share of samples with a fix.}
-\label{fig:history}
+  \centering
+  \begin{subfigure}{\textwidth}
+    \includegraphics{year_history_a.pdf}
+    \caption{Semi-axes}
+  \end{subfigure}
+  \begin{subfigure}{\textwidth}
+    \includegraphics{year_history_b.pdf}
+    \caption{Major axis to the Earth line}
+  \end{subfigure}
+  \begin{subfigure}{\textwidth}
+    \includegraphics{year_history_c.pdf}
+    \caption{Trackable satellites}
+  \end{subfigure}
+  \begin{subfigure}{\textwidth}
+    \includegraphics{year_history_d.pdf}
+    \caption{Samples with a fix}
+  \end{subfigure}
+  \caption{Daily statistics of the 2027 fixes.}
+  \label{fig:history}
 \end{figure}
 
 \begin{figure}[hbt!]
-\centering
-\includegraphics[width=0.85\textwidth]{year_entries.pdf}
-\caption{Entries of $\Pm$ over 2027: a) standard deviations and b)
-correlation coefficients.}
-\label{fig:entries}
+  \centering
+  \begin{subfigure}{\textwidth}
+    \includegraphics{year_entries_a.pdf}
+    \caption{Standard deviations, daily medians with 5--95\% bands}
+  \end{subfigure}
+  \begin{subfigure}{\textwidth}
+    \includegraphics{year_entries_b.pdf}
+    \caption{Correlation coefficients, daily medians with 25--75\% bands}
+  \end{subfigure}
+  \caption{Entries of $\Pm$ over 2027.}
+  \label{fig:entries}
 \end{figure}
 
 \subsection{Monthly Periodicity}
@@ -654,8 +704,8 @@ A covariance $\Rm$ is said to \emph{cover} a fix covariance $\Pm$ when the
 $1\sigma$ ellipsoid of $\Pm$ lies inside that of $\Rm$. This is equivalent
 to
 \begin{equation}
-\Rm - \Pm \succeq 0 ,
-\label{eq:cover}
+  \Rm - \Pm \succeq 0 ,
+  \label{eq:cover}
 \end{equation}
 that is, $\Rm - \Pm$ is positive semidefinite, or $\bm{v}^\top\Rm\bm{v} \ge
 \bm{v}^\top\Pm\bm{v}$ for every direction $\bm{v}$ (\cref{app:proof}). In no
@@ -666,9 +716,9 @@ that sample.
 The test over all directions reduces to one eigenvalue. With $\Rm =
 \Lm\Lm^\top$,
 \begin{equation}
-\Rm \text{ covers } \Pm \iff
-\lambda_{\max}\!\left(\Lm^{-1}\Pm\Lm^{-\top}\right) \le 1 ,
-\label{eq:ratio}
+  \Rm \text{ covers } \Pm \iff
+  \lambda_{\max}\!\left(\Lm^{-1}\Pm\Lm^{-\top}\right) \le 1 ,
+  \label{eq:ratio}
 \end{equation}
 and for any shape $\Sm$ with Cholesky factor $\Lm_S$, the smallest scale $s$
 for which $s\,\Sm$ covers $\Pm$ is exactly $\lambda_{\max}(\Lm_S^{-1}\Pm
@@ -699,7 +749,7 @@ of the $N$ fixes, $\Sm$ is scaled by the $\lceil qN\rceil$-th smallest
 $r_t$. The volume of the resulting ellipsoid is proportional to
 $\sqrt{\det(s\,\Sm)}$, so the shape is chosen to minimize
 \begin{equation}
-\log\det(s\,\Sm) = 3\log s + \textstyle\sum_i \log S_{ii}
+  \log\det(s\,\Sm) = 3\log s + \textstyle\sum_i \log S_{ii}
 \end{equation}
 over the three $\log S_{ii}$ with the Nelder--Mead simplex method
 (MATLAB's \code{fminsearch}~\cite{lagarias1998}), starting from the median
@@ -711,12 +761,12 @@ covariance found rather than a proven minimum; the rounding of
 qN\rceil$-th fix guarantees a share of at least $q$, which interpolated
 percentiles would not. For $q = 90\%$,
 \begin{equation}
-\begin{aligned}
-\Rm_{90} &= \operatorname{diag}\big(4.310044\times10^{9},\;
-4.925665\times10^{5},\\
-&\qquad\quad 5.688371\times10^{5}\big)\,\text{m}^2,\\
-\sigma &= (65{,}651;\ 702;\ 754)\,\text{m},
-\end{aligned}
+  \begin{aligned}
+    \Rm_{90} &= \operatorname{diag}\big(4.310044\times10^{9},\;
+      4.925665\times10^{5},\\
+    &\qquad\quad 5.688371\times10^{5}\big)\,\text{m}^2,\\
+    \sigma &= (65{,}651;\ 702;\ 754)\,\text{m},
+  \end{aligned}
 \end{equation}
 which covers 90.001\% of the fixes.
 
@@ -743,33 +793,44 @@ first; at 1,495~km along the line it was rejected in favor of 90\%, which
 remains within five times the median fix.
 
 \begin{table}[hbt!]
-\centering
-\caption{Smallest diagonal $\Rm$ covering each share of the 2027 fixes}
-\label{tab:ladder}
-\small
-\begin{tabular}{rrrr}
-\toprule
-Share & $\sigma_x = \sigma_\parallel$, m & $\sigma_y$, m & $\sigma_z$,
-m \\
-\midrule
-50\%     & 20,882      & 267       & 261 \\
-68.27\%  & 29,582      & 352       & 343 \\
-80\%     & 40,766      & 464       & 451 \\
-\textbf{90\%} & \textbf{65,651} & \textbf{702} & \textbf{754} \\
-95\%     & 112,076     & 1,083     & 1,341 \\
-99\%     & 434,350     & 4,792     & 5,174 \\
-99.73\%  & 1,494,709   & 16,520    & 18,087 \\
-100\%    & 171,846,346 & 3,630,863 & 1,987,178 \\
-\bottomrule
-\end{tabular}
+  \centering
+  \caption{Smallest diagonal $\Rm$ covering each share of the 2027 fixes}
+  \label{tab:ladder}
+  \small
+  \begin{tabular}{rrrr}
+    \toprule
+    Share & $\sigma_x = \sigma_\parallel$, m & $\sigma_y$, m & $\sigma_z$,
+    m \\
+    \midrule
+    50\%     & 20,882      & 267       & 261 \\
+    68.27\%  & 29,582      & 352       & 343 \\
+    80\%     & 40,766      & 464       & 451 \\
+    \textbf{90\%} & \textbf{65,651} & \textbf{702} & \textbf{754} \\
+    95\%     & 112,076     & 1,083     & 1,341 \\
+    99\%     & 434,350     & 4,792     & 5,174 \\
+    99.73\%  & 1,494,709   & 16,520    & 18,087 \\
+    100\%    & 171,846,346 & 3,630,863 & 1,987,178 \\
+    \bottomrule
+  \end{tabular}
 \end{table}
 
 \begin{figure}[hbt!]
-\centering
-\includegraphics[width=0.85\textwidth]{coverage.pdf}
-\caption{Coverage of the 2027 fixes: a) coverage ladder, b) cumulative
-distribution of $\sqrt{P_{ii}}$, and c) monthly coverage.}
-\label{fig:coverage}
+  \centering
+  \begin{subfigure}{0.49\textwidth}
+    \includegraphics{coverage_a.pdf}
+    \caption{Coverage ladder}
+  \end{subfigure}\hfill
+  \begin{subfigure}{0.49\textwidth}
+    \includegraphics{coverage_b.pdf}
+    \caption{Cumulative distribution of $\sqrt{P_{ii}}$}
+  \end{subfigure}
+
+  \begin{subfigure}{0.49\textwidth}
+    \includegraphics{coverage_c.pdf}
+    \caption{Monthly coverage}
+  \end{subfigure}
+  \caption{Coverage of the 2027 fixes.}
+  \label{fig:coverage}
 \end{figure}
 
 In \cref{fig:coverage}, panel b shows each axis's standard deviation
@@ -787,15 +848,15 @@ that is at least as large on every axis covers every fix the fitted one
 covers, so rounding up can only increase coverage. The rounded covariance
 is
 \begin{equation}
-\begin{aligned}
-\Rm &= \operatorname{diag}\!\left(\sigma_\parallel^2,\;
-\sigma_\perp^2,\; \sigma_\perp^2\right)\\
-&= \operatorname{diag}\!\left((70\,\text{km})^2,\;
-(800\,\text{m})^2,\; (800\,\text{m})^2\right)\\
-&= \operatorname{diag}\!\left(4.9\times10^{9},\; 6.4\times10^{5},\;
-6.4\times10^{5}\right)\,\text{m}^2 ,
-\end{aligned}
-\label{eq:answer-r}
+  \begin{aligned}
+    \Rm &= \operatorname{diag}\!\left(\sigma_\parallel^2,\;
+    \sigma_\perp^2,\; \sigma_\perp^2\right)\\
+    &= \operatorname{diag}\!\left((70\,\text{km})^2,\;
+    (800\,\text{m})^2,\; (800\,\text{m})^2\right)\\
+    &= \operatorname{diag}\!\left(4.9\times10^{9},\; 6.4\times10^{5},\;
+    6.4\times10^{5}\right)\,\text{m}^2 ,
+  \end{aligned}
+  \label{eq:answer-r}
 \end{equation}
 and it covers 91.11\% of the fixes, and between 89.62 and 91.78\% in each
 month (\cref{tab:months}). Counting the 5.98\% of samples without a fix,
@@ -807,32 +868,32 @@ dimensions with \cref{eq:cover}) and vermilion where it does not. The
 two-dimensional projection alone cannot show the test.
 
 \begin{table}[hbt!]
-\centering
-\setlength{\tabcolsep}{4pt}
-\caption{Monthly share of samples with a fix and share of fixes covered
-by the fitted and the rounded $\Rm$, \%}
-\label{tab:months}
-\small
-\begin{tabular}{lrrrrrrrrrrrr}
-\toprule
-Month & Jan & Feb & Mar & Apr & May & Jun & Jul & Aug & Sep & Oct & Nov
-& Dec \\
-\midrule
-Fix & 94.30 & 94.80 & 95.16 & 94.09 & 94.52 & 94.36 & 94.39 & 94.06
-& 93.68 & 93.21 & 93.59 & 92.18 \\
-Fitted $\Rm_{90}$ & 90.28 & 90.57 & 90.82 & 89.65 & 90.62 & 89.64 &
-90.28 & 90.03 & 89.56 & 90.23 & 90.02 & 88.27 \\
-Rounded $\Rm$ & 91.35 & 91.34 & 91.78 & 90.75 & 91.69 & 90.78 & 91.56
-& 91.12 & 90.65 & 91.38 & 91.19 & 89.62 \\
-\bottomrule
-\end{tabular}
+  \centering
+  \setlength{\tabcolsep}{4pt}
+  \caption{Monthly share of samples with a fix and share of fixes covered
+  by the fitted and the rounded $\Rm$, \%}
+  \label{tab:months}
+  \small
+  \begin{tabular}{lrrrrrrrrrrrr}
+    \toprule
+    Month & Jan & Feb & Mar & Apr & May & Jun & Jul & Aug & Sep & Oct & Nov
+    & Dec \\
+    \midrule
+    Fix & 94.30 & 94.80 & 95.16 & 94.09 & 94.52 & 94.36 & 94.39 & 94.06
+    & 93.68 & 93.21 & 93.59 & 92.18 \\
+    Fitted $\Rm_{90}$ & 90.28 & 90.57 & 90.82 & 89.65 & 90.62 & 89.64 &
+    90.28 & 90.03 & 89.56 & 90.23 & 90.02 & 88.27 \\
+    Rounded $\Rm$ & 91.35 & 91.34 & 91.78 & 90.75 & 91.69 & 90.78 & 91.56
+    & 91.12 & 90.65 & 91.38 & 91.19 & 89.62 \\
+    \bottomrule
+  \end{tabular}
 \end{table}
 
 \begin{figure}[hbt!]
-\centering
-\includegraphics[width=\linewidth]{containment.png}
-\caption{Rounded $\Rm$ over every 400th fix of 2027, $x$--$y$ plane.}
-\label{fig:containment}
+  \centering
+  \includegraphics{containment.png}
+  \caption{Rounded $\Rm$ over every 400th fix of 2027, $x$--$y$ plane.}
+  \label{fig:containment}
 \end{figure}
 
 \subsection{Missing and Uncovered Fixes}
@@ -869,8 +930,8 @@ $\Rm_c$, in m$^2$\,s, rather than as samples with a covariance in m$^2$. A
 sensor that delivers a fix every $\Delta t$ with covariance $\Rm$ carries
 the same information per unit time as continuous noise of density
 \begin{equation}
-\Rm_c \approx \Rm\,\Delta t ,
-\label{eq:density}
+  \Rm_c \approx \Rm\,\Delta t ,
+  \label{eq:density}
 \end{equation}
 since averaging the continuous signal over $\Delta t$ gives a variance of
 $\Rm_c/\Delta t = \Rm$~\cite{crassidis2011} (\code{eq:kb-noise-density} in
@@ -886,10 +947,10 @@ rate \orig. A receiver that fixes more often with the same $\sigma$ and
 independent errors would yield a smaller $\Rm_c$, so 10~s lies on the
 cautious side. The resulting noise density is
 \begin{equation}
-\Rm_c = \Rm\,\Delta t
-= \operatorname{diag}\!\left(4.9\times10^{10},\; 6.4\times10^{6},\;
-6.4\times10^{6}\right)\,\text{m}^2\,\text{s}.
-\label{eq:answer-psd}
+  \Rm_c = \Rm\,\Delta t
+  = \operatorname{diag}\!\left(4.9\times10^{10},\; 6.4\times10^{6},\;
+  6.4\times10^{6}\right)\,\text{m}^2\,\text{s}.
+  \label{eq:answer-psd}
 \end{equation}
 
 No additional inflation is applied. The $\sigma = 10$~m code noise is
@@ -908,88 +969,88 @@ first parameter to adjust.
 \label{sec:assumptions}
 
 \begin{table}[hbt!]
-\centering
-\caption{Assumptions, supporting evidence, and effect on $\Rm$}
-\label{tab:assumptions}
-\footnotesize
-\renewcommand{\arraystretch}{1.1}
-\begin{tabular}{@{}>{\raggedright}p{0.5cm}>{\raggedright}p{3.7cm}
->{\raggedright}p{7.6cm}>{\raggedright\arraybackslash}p{3.2cm}@{}}
-\toprule
-No. & Assumption & Evidence & Effect on $\Rm$ \\
-\midrule
-1 & Paths below 1000~km altitude blocked & Peters et al.~\cite{peters2026}
-use the same mask; LuGRE tracked lower, grazing signals & Larger
-(conservative) \\
-2 & $80^\circ$ transmit body cut & As in Peters et al. & None \\
-3 & Receiver always Earth-pointed & As in Peters et al. & None \\
-4 & 14~dBi receive gain, constant & LuGRE: 15.35~dBi peak with a
-$12^\circ$ half-power beam~\cite{parker2026}; satellites several degrees
-off the Earth line receive less than 14~dBi & Smaller, slightly \\
-5 & 182~K, no implementation loss & LuGRE flight hardware; its
-implementation loss ``not fully calibrated''~\cite[Table~4]{parker2026}
-& None to smaller \\
-6 & 23\dBHz threshold at every sample & Acquisition threshold; tracking
-continues to 20\dBHz~\cite{parker2026,peters2026} & Larger
-(conservative) \\
-7 & GPS power 11.9~dBW, the GPS~III value of Peters et al. & LuGRE uses
-measured powers of 16.5~dBW (IIR-M) and 15.6~dBW (IIIA), confirmed
-within 0.5~dB~\cite[sec.~5.1.2]{parker2026}, with its own patterns, so
-not directly comparable & Larger (conservative), likely \\
-8 & One GPS pattern and one power for all blocks & Peters et al.\ fit
-each block's power to its own pattern; one pattern with one power is
-the consistent equivalent & Small, either direction \\
-9 & GLONASS: GPS~III pattern widened by $2.5^\circ$ & As in Peters et
-al.\ (eq.~4) & None \\
-10 & BeiDou: GPS~III shape, power from the minimum-power difference &
-Peters et al.\ use measured BeiDou EIRP patterns; the weakest input &
-Either direction, several dB \\
-11 & Galileo: GRAP mean, pilot channel only ($-3$~dB) & As in Peters et
-al. & None \\
-12 & Patterns averaged over azimuth (no yaw) & Peters et al.\ retain
-azimuth through the yaw-steering frame & Small, either direction \\
-13 & Four constellations, no Quasi-Zenith Satellite System (QZSS) or
-Navigation with Indian Constellation (NavIC) & Peters et al.\ add QZSS and
-NavIC; the receivers flown so far track GPS and Galileo only & Smaller
-for a two-constellation receiver \\
-14 & All 128 satellites healthy; BeiDou geostationary and inclined
-geosynchronous satellites with the
-medium-Earth-orbit pattern
-and power & Melman et al.\ use an almanac; geosynchronous beams are
-narrower (Earth at $8.7^\circ$), so their side lobes are likely
-overstated, and the receive gain is lower $7^\circ$ off the Earth line
-\orig & Smaller, possibly \\
-15 & One element snapshot for all of 2027 & A 100~km error is
-$0.02^\circ$ at $L_1$; launches and retirements not modeled & Small \\
-16 & L1 wavelength in the path loss of GLONASS and BeiDou & Path loss at
-their frequencies differs by less than 0.15~dB \orig & Negligible \\
-17 & Free-space loss only, receiver fixed at $L_1$, no multipath & A
-choice of this study (the $L_1$ point); Melman et al.\ also omit
-multipath; a halo orbit lies tens of thousands of kilometers from
-$L_1$ & Not studied \\
-18 & Received $C/N_0$ equals the model & LuGRE flew 7--12~dB below its
-own prediction; its authors attribute this to that mission, and MMS
-matched its model within 1--2~dB~\cite[sec.~5.1.2]{parker2026} &
-\textbf{Principal risk}: much larger if repeated \\
-19 & $\sigma = 10$~m pseudorange error & Value of the Gateway study below
-40\dBHz~\cite{winternitz2019}; signals here lie near 23--30\dBHz,
-where noise grows & Smaller, possibly \\
-20 & One receiver clock for all constellations, $k = 1.0036$ & 2~ns
-offset error~\cite{melman2025}; $k$ treats it as independent noise &
-Small \\
-21 & A fix at every sample (\cref{sec:fix-always}) & Not from the
-literature: omitting the update when no fix exists is safer \orig &
-Filter overconfident in gaps \\
-22 & Single-epoch position fixes, not pseudoranges & A range-based
-filter reached 80.5~m against 304~m for a position-based one on the
-same data~\cite[sec.~6.2.3]{capuano2016thesis} & Larger
-(conservative) \\
-23 & White noise, $\Rm_c = \Rm\,\Delta t$, $\Delta t = 10$~s, no
-inflation (\cref{sec:psd}) & Errors are
-time-correlated~\cite{melman2025} & Smaller, partly offset by the
-margin \\
-\bottomrule
-\end{tabular}
+  \centering
+  \caption{Assumptions, supporting evidence, and effect on $\Rm$}
+  \label{tab:assumptions}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.1}
+  \begin{tabular}{@{}>{\raggedright}p{0.5cm}>{\raggedright}p{3.7cm}
+    >{\raggedright}p{7.6cm}>{\raggedright\arraybackslash}p{3.2cm}@{}}
+    \toprule
+    No. & Assumption & Evidence & Effect on $\Rm$ \\
+    \midrule
+    1 & Paths below 1000~km altitude blocked & Peters et al.~\cite{peters2026}
+    use the same mask; LuGRE tracked lower, grazing signals & Larger
+    (conservative) \\
+    2 & $80^\circ$ transmit body cut & As in Peters et al. & None \\
+    3 & Receiver always Earth-pointed & As in Peters et al. & None \\
+    4 & 14~dBi receive gain, constant & LuGRE: 15.35~dBi peak with a
+    $12^\circ$ half-power beam~\cite{parker2026}; satellites several degrees
+    off the Earth line receive less than 14~dBi & Smaller, slightly \\
+    5 & 182~K, no implementation loss & LuGRE flight hardware; its
+    implementation loss ``not fully calibrated''~\cite[Table~4]{parker2026}
+    & None to smaller \\
+    6 & 23\dBHz threshold at every sample & Acquisition threshold; tracking
+    continues to 20\dBHz~\cite{parker2026,peters2026} & Larger
+    (conservative) \\
+    7 & GPS power 11.9~dBW, the GPS~III value of Peters et al. & LuGRE uses
+    measured powers of 16.5~dBW (IIR-M) and 15.6~dBW (IIIA), confirmed
+    within 0.5~dB~\cite[sec.~5.1.2]{parker2026}, with its own patterns, so
+    not directly comparable & Larger (conservative), likely \\
+    8 & One GPS pattern and one power for all blocks & Peters et al.\ fit
+    each block's power to its own pattern; one pattern with one power is
+    the consistent equivalent & Small, either direction \\
+    9 & GLONASS: GPS~III pattern widened by $2.5^\circ$ & As in Peters et
+    al.\ (eq.~4) & None \\
+    10 & BeiDou: GPS~III shape, power from the minimum-power difference &
+    Peters et al.\ use measured BeiDou EIRP patterns; the weakest input &
+    Either direction, several dB \\
+    11 & Galileo: GRAP mean, pilot channel only ($-3$~dB) & As in Peters et
+    al. & None \\
+    12 & Patterns averaged over azimuth (no yaw) & Peters et al.\ retain
+    azimuth through the yaw-steering frame & Small, either direction \\
+    13 & Four constellations, no Quasi-Zenith Satellite System (QZSS) or
+    Navigation with Indian Constellation (NavIC) & Peters et al.\ add QZSS and
+    NavIC; the receivers flown so far track GPS and Galileo only & Smaller
+    for a two-constellation receiver \\
+    14 & All 128 satellites healthy; BeiDou geostationary and inclined
+    geosynchronous satellites with the
+    medium-Earth-orbit pattern
+    and power & Melman et al.\ use an almanac; geosynchronous beams are
+    narrower (Earth at $8.7^\circ$), so their side lobes are likely
+    overstated, and the receive gain is lower $7^\circ$ off the Earth line
+    \orig & Smaller, possibly \\
+    15 & One element snapshot for all of 2027 & A 100~km error is
+    $0.02^\circ$ at $L_1$; launches and retirements not modeled & Small \\
+    16 & L1 wavelength in the path loss of GLONASS and BeiDou & Path loss at
+    their frequencies differs by less than 0.15~dB \orig & Negligible \\
+    17 & Free-space loss only, receiver fixed at $L_1$, no multipath & A
+    choice of this study (the $L_1$ point); Melman et al.\ also omit
+    multipath; a halo orbit lies tens of thousands of kilometers from
+    $L_1$ & Not studied \\
+    18 & Received $C/N_0$ equals the model & LuGRE flew 7--12~dB below its
+    own prediction; its authors attribute this to that mission, and MMS
+    matched its model within 1--2~dB~\cite[sec.~5.1.2]{parker2026} &
+    \textbf{Principal risk}: much larger if repeated \\
+    19 & $\sigma = 10$~m pseudorange error & Value of the Gateway study below
+    40\dBHz~\cite{winternitz2019}; signals here lie near 23--30\dBHz,
+    where noise grows & Smaller, possibly \\
+    20 & One receiver clock for all constellations, $k = 1.0036$ & 2~ns
+    offset error~\cite{melman2025}; $k$ treats it as independent noise &
+    Small \\
+    21 & A fix at every sample (\cref{sec:fix-always}) & Not from the
+    literature: omitting the update when no fix exists is safer \orig &
+    Filter overconfident in gaps \\
+    22 & Single-epoch position fixes, not pseudoranges & A range-based
+    filter reached 80.5~m against 304~m for a position-based one on the
+    same data~\cite[sec.~6.2.3]{capuano2016thesis} & Larger
+    (conservative) \\
+    23 & White noise, $\Rm_c = \Rm\,\Delta t$, $\Delta t = 10$~s, no
+    inflation (\cref{sec:psd}) & Errors are
+    time-correlated~\cite{melman2025} & Smaller, partly offset by the
+    margin \\
+    \bottomrule
+  \end{tabular}
 \end{table}
 
 \Cref{tab:assumptions} lists each assumption with the corresponding
@@ -1040,24 +1101,24 @@ omitted when no fix exists, so that the monthly gaps are treated as missing
 measurements. \Cref{tab:final} collects the recommended values.
 
 \begin{table}[hbt!]
-\centering
-\caption{Recommended GNSS fix noise at the Earth--Moon $L_1$ point}
-\label{tab:final}
-\begin{tabular}{lll}
-\toprule
-Quantity & Value & Definition \\
-\midrule
-$\sigma_\parallel$ & 70~km & along the Earth--Moon line ($x$) \\
-$\sigma_\perp$ & 800~m & across the line ($y$ and $z$) \\
-$\Rm$ & $\operatorname{diag}(4.9\times10^{9},\, 6.4\times10^{5},\,
-6.4\times10^{5})$~m$^2$ & \cref{eq:answer-r} \\
-$\Delta t$ & 10~s & interval between fixes \\
-$\Rm_c$ & $\operatorname{diag}(4.9\times10^{10},\, 6.4\times10^{6},\,
-6.4\times10^{6})$~m$^2$\,s & \cref{eq:answer-psd} \\
-Fixes covered & 91.11\% (monthly 89.62--91.78\%) & \cref{eq:cover} \\
-Samples covered & 85.66\% & including samples without a fix \\
-\bottomrule
-\end{tabular}
+  \centering
+  \caption{Recommended GNSS fix noise at the Earth--Moon $L_1$ point}
+  \label{tab:final}
+  \begin{tabular}{lll}
+    \toprule
+    Quantity & Value & Definition \\
+    \midrule
+    $\sigma_\parallel$ & 70~km & along the Earth--Moon line ($x$) \\
+    $\sigma_\perp$ & 800~m & across the line ($y$ and $z$) \\
+    $\Rm$ & $\operatorname{diag}(4.9\times10^{9},\, 6.4\times10^{5},\,
+    6.4\times10^{5})$~m$^2$ & \cref{eq:answer-r} \\
+    $\Delta t$ & 10~s & interval between fixes \\
+    $\Rm_c$ & $\operatorname{diag}(4.9\times10^{10},\, 6.4\times10^{6},\,
+    6.4\times10^{6})$~m$^2$\,s & \cref{eq:answer-psd} \\
+    Fixes covered & 91.11\% (monthly 89.62--91.78\%) & \cref{eq:cover} \\
+    Samples covered & 85.66\% & including samples without a fix \\
+    \bottomrule
+  \end{tabular}
 \end{table}
 
 % ---------------------------------------------------------------------------
@@ -1072,21 +1133,21 @@ Samples covered & 85.66\% & including samples without a fix \\
 The first sample of 2027 (00:00~UTC) has seven trackable satellites. Its
 covariance, as printed by the simulation, is, in m$^2$,
 \begin{equation}
-\Pm = 10^{8}
-\begin{bmatrix}
-3.4638 & 0.0205 & -0.0179 \\
-0.0205 & 0.0005 & 0.0000 \\
--0.0179 & 0.0000 & 0.0003
-\end{bmatrix}.
+  \Pm = 10^{8}
+  \begin{bmatrix}
+    3.4638 & 0.0205 & -0.0179 \\
+    0.0205 & 0.0005 & 0.0000 \\
+    -0.0179 & 0.0000 & 0.0003
+  \end{bmatrix}.
 \end{equation}
 Because $P_{xx}$ greatly exceeds every other entry, the largest eigenvalue
 is close to $P_{xx}$, raised slightly by the coupling to $y$ and $z$:
 \begin{equation}
-\begin{aligned}
-\lambda_{\max} &\approx P_{xx} + \frac{P_{xy}^2 + P_{xz}^2}{P_{xx}}\\
-&= 3.4638\times10^{8}\left(1 + 0.00592^2 + 0.00517^2\right)\\
-&= 3.4640\times10^{8}\,\text{m}^2,
-\end{aligned}
+  \begin{aligned}
+    \lambda_{\max} &\approx P_{xx} + \frac{P_{xy}^2 + P_{xz}^2}{P_{xx}}\\
+    &= 3.4638\times10^{8}\left(1 + 0.00592^2 + 0.00517^2\right)\\
+    &= 3.4640\times10^{8}\,\text{m}^2,
+  \end{aligned}
 \end{equation}
 with $P_{xy}/P_{xx} = 0.0205/3.4638 = 0.00592$ and $P_{xz}/P_{xx} =
 -0.00517$. Its square root is 18,612~m; the exact eigenvalue computed by the
@@ -1094,7 +1155,7 @@ simulation gives 18,611.9~m.
 
 The long axis is approximately
 \begin{equation}
-(1,\ P_{xy}/P_{xx},\ P_{xz}/P_{xx}) = (1,\ 0.00592,\ -0.00517),
+  (1,\ P_{xy}/P_{xx},\ P_{xz}/P_{xx}) = (1,\ 0.00592,\ -0.00517),
 \end{equation}
 at an angle $\arctan\sqrt{0.00592^2 + 0.00517^2} = \arctan 0.00786 =
 0.45^\circ$ from $x$; the simulation prints $0.5^\circ$ (one decimal).
@@ -1135,7 +1196,7 @@ only if $\lambda_{\max}(\Lm^{-1}\Pm\Lm^{-\top}) \le 1$.
 
 \emph{Proof.} Write
 \begin{equation}
-\Rm - \Pm = \Lm\left(\mathbf{I} - \Lm^{-1}\Pm\Lm^{-\top}\right)\Lm^\top .
+  \Rm - \Pm = \Lm\left(\mathbf{I} - \Lm^{-1}\Pm\Lm^{-\top}\right)\Lm^\top .
 \end{equation}
 A congruence by the invertible $\Lm$ preserves positive semidefiniteness
 (Sylvester's law of inertia~\cite{horn2012}), so $\Rm - \Pm \succeq 0$
@@ -1158,30 +1219,30 @@ below it, at least $m$ fixes. \hfill$\square$
 \label[appendix]{app:reproduce}
 
 {\raggedright
-The following steps are run from the repository root in MATLAB. The local
-configuration must name Mice, the leap-seconds kernel, DE440, and the
-folder of the Galileo pattern (\code{GNSS_PATTERNS_ROOT}); the ephemeris
-setup guide in \code{docs/guides/} describes how.
-\begin{enumerate}
-\item Add \code{toolbox}, \code{experiments/gnss_l1}, and
-\code{external/ephem_integrator/toolbox} to the path (\code{addpath}).
-\item Run \code{gnssL1Year}, which simulates 2027 and saves one file per
-month in \code{runs/gnss_l1/year_2027/} (about 3~min). The files are
-not under version control; each records the commit that produced it.
-The year in this paper was produced at commit \code{d9f3e6c}.
-\item Run \code{checkCovarianceYear}, which prints every annual number of
-\cref{sec:year,sec:rhythm,sec:one-r,sec:psd} and draws
-\cref{fig:history,fig:entries,fig:coverage,fig:containment} (about
-2~min).
-\item Run \code{checkCovarianceDay}, which prints the numbers for
-1 January 2027, the $L_1$ placement of \cref{sec:l1}, and the sample
-of \cref{app:sample}, and draws \cref{fig:day,fig:ellipses}; run
-\code{checkVisibilityDay}, which prints the worked link budget and the
-blocked count of \cref{sec:link}; and run \code{checkTransmitPatterns},
-which draws \cref{fig:patterns}.
-\end{enumerate}
-The code resides in \code{experiments/gnss_l1/}, and
-\code{data/gnss_l1/README.md} describes the element snapshot, the
+  The following steps are run from the repository root in MATLAB. The local
+  configuration must name Mice, the leap-seconds kernel, DE440, and the
+  folder of the Galileo pattern (\code{GNSS_PATTERNS_ROOT}); the ephemeris
+  setup guide in \code{docs/guides/} describes how.
+  \begin{enumerate}
+    \item Add \code{toolbox}, \code{experiments/gnss_l1}, and
+      \code{external/ephem_integrator/toolbox} to the path (\code{addpath}).
+    \item Run \code{gnssL1Year}, which simulates 2027 and saves one file per
+      month in \code{runs/gnss_l1/year_2027/} (about 3~min). The files are
+      not under version control; each records the commit that produced it.
+      The year in this paper was produced at commit \code{d9f3e6c}.
+    \item Run \code{checkCovarianceYear}, which prints every annual number of
+      \cref{sec:year,sec:rhythm,sec:one-r,sec:psd} and draws
+      \cref{fig:history,fig:entries,fig:coverage,fig:containment} (about
+      2~min).
+    \item Run \code{checkCovarianceDay}, which prints the numbers for
+      1 January 2027, the $L_1$ placement of \cref{sec:l1}, and the sample
+      of \cref{app:sample}, and draws \cref{fig:day,fig:ellipses}; run
+      \code{checkVisibilityDay}, which prints the worked link budget and the
+      blocked count of \cref{sec:link}; and run \code{checkTransmitPatterns},
+      which draws \cref{fig:patterns}.
+  \end{enumerate}
+  The code resides in \code{experiments/gnss_l1/}, and
+  \code{data/gnss_l1/README.md} describes the element snapshot, the
 patterns, and the year files.\par}
 
 % ---------------------------------------------------------------------------

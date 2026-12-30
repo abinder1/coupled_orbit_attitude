@@ -21,30 +21,30 @@ function entries(year_run, base_path)
     import gnssL1Support.figures.year.dailyQuantiles
     import gnssL1Support.figures.year.drawBand
     STYLE = gnssL1Support.figures.style();
-    HEIGHT_CM = 11;
+    PANEL_SIZE_CM = [STYLE.width_cm, STYLE.panel_height_cm];
     PAIRS = [1 2; 1 3; 2 3];
-    figure_handle = gnssL1Support.figures.create(STYLE.width_cm, HEIGHT_CM, ...
-                                                 STYLE.font_size);
-    layout = tiledlayout(figure_handle, 2, 1, 'TileSpacing', 'tight', ...
-                         'Padding', 'compact');
     panels = gobjects(1, 2);
     all_entries = reshape(year_run.covariance_m2, 9, []);
     sigma_m = gnssL1Support.covariance.axisSigmas(year_run.covariance_m2);
 
     % (a) The axis sigmas.
-    panels(1) = nexttile(layout);
+    panels(1) = gnssL1Support.figures.createPanel(PANEL_SIZE_CM);
     axis_names = ["x (along)", "y", "z"];
+    % sigma_y and sigma_z nearly coincide (medians ~180 m), so z is dashed.
+    line_styles = ["-", "-", "--"];
     for k = 1:3
         band = dailyQuantiles(sigma_m(k, :), year_run.day_of_year, [0.05, 0.5, 0.95]);
-        drawBand(panels(1), band, STYLE.colors(k, :), "\sigma_" + axis_names(k));
+        drawBand(panels(1), band, STYLE.colors(k, :), "\sigma_" + axis_names(k), ...
+                 'LineStyle', line_styles(k));
     end
-    set(panels(1), 'YScale', 'log', 'YTick', 10.^(1:7));
-    ylim(panels(1), [10, 1e7]);
-    ylabel(panels(1), {'axis sigma (m),', 'daily 5-95%'});
-    legend(panels(1), 'Location', 'north', 'Orientation', 'horizontal', 'Box', 'off');
+    % The top decades stay empty for the legend above the 1e7 m bands.
+    set(panels(1), 'YScale', 'log', 'YTick', 10.^(1:2:9));
+    ylim(panels(1), [10, 1e9]);
+    ylabel(panels(1), 'Standard deviation, m');
+    legend(panels(1), 'Location', 'north', 'Orientation', 'horizontal');
 
     % (b) The correlations, in the colors after the sigmas'.
-    panels(2) = nexttile(layout);
+    panels(2) = gnssL1Support.figures.createPanel(PANEL_SIZE_CM);
     pair_names = ["\rho_{xy}", "\rho_{xz}", "\rho_{yz}"];
     for k = 1:3
         row = PAIRS(k, 1);
@@ -56,9 +56,9 @@ function entries(year_run, base_path)
     end
     ylim(panels(2), [-1 1.4]);
     set(panels(2), 'YTick', -1:0.5:1);
-    ylabel(panels(2), {'correlation,', 'daily 25-75%'});
-    legend(panels(2), 'Location', 'north', 'Orientation', 'horizontal', 'Box', 'off');
+    ylabel(panels(2), 'Correlation');
+    legend(panels(2), 'Location', 'north', 'Orientation', 'horizontal');
 
     gnssL1Support.figures.year.finishTimeAxes(panels, max(year_run.day_of_year));
-    gnssL1Support.figures.write(figure_handle, base_path);
+    gnssL1Support.figures.writePanels(panels, base_path);
 end

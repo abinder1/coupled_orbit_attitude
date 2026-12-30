@@ -4,7 +4,8 @@
 %   Simulates 2027-01-01 at 5 min steps (gnssL1Support.simulateWindow),
 %   builds the 3x3 fix covariance at each sample in the rotating axes
 %   (gnssL1Support.link.positionCovariance), and saves two figures to
-%   test_results/gnss_l1_check/, each as a 300 dpi PNG and a vector PDF:
+%   test_results/gnss_l1_check/, one file per panel (_a, _b, ...), each as
+%   a 300 dpi PNG and a vector PDF:
 %     covariance_day  (a) 1-sigma semi-axes (square roots of the
 %                     eigenvalues), (b) the angle between the major axis and
 %                     the line from L1 to Earth, (c) the trackable count,
@@ -42,70 +43,65 @@ principal = gnssL1Support.covariance.principalAxes(fix.covariance_m2);
 semi_axes_m = principal.semi_axes_m;
 major_angle_deg = principal.major_angle_deg;
 
-%% Figure style: a two-column journal page, Okabe-Ito colors
-DAY_HEIGHT_CM = 15;
-ELLIPSES_HEIGHT_CM = 6.5;
+%% Figure style: one file per panel at its print size, Okabe-Ito colors
 STYLE = gnssL1Support.figures.style();
-FIGURE_WIDTH_CM = STYLE.width_cm;
-FONT_SIZE = STYLE.font_size;
+FULL_PANEL_CM = [STYLE.width_cm, STYLE.panel_height_cm];
+HALF_PANEL_CM = [STYLE.half_width_cm, STYLE.panel_height_cm];
 COLORS = STYLE.colors;
 NO_FIX_GREY = STYLE.light_grey;
 
 %% Figure 1: semi-axes, major-axis angle and count over the day
-figure_day = gnssL1Support.figures.create(FIGURE_WIDTH_CM, DAY_HEIGHT_CM, ...
-                                          FONT_SIZE);
-layout = tiledlayout(figure_day, 3, 1, 'TileSpacing', 'tight', 'Padding', 'compact');
 no_fix_hours = hours(~has_fix);
 step_hours = STEP_S / SECONDS_PER_HOUR;
 
-axes_semi = nexttile(layout);
+% The semi-axes carry a legend and several decades, so their panel is taller.
+TALL_PANEL_CM = [STYLE.width_cm, 7.5];
+axes_semi = gnssL1Support.figures.createPanel(TALL_PANEL_CM);
 semi_lines = semilogy(axes_semi, hours, semi_axes_m, '.-', 'LineWidth', 1, ...
                       'MarkerSize', 5);
 colororder(axes_semi, COLORS(1:3, :));
-ylim(axes_semi, 10.^[floor(log10(min(semi_axes_m(:)))), ...
-                     ceil(log10(max(semi_axes_m(:))))]);
+semi_decades = floor(log10(min(semi_axes_m(:)))):ceil(log10(max(semi_axes_m(:))));
+ylim(axes_semi, 10.^semi_decades([1 end]));
+set(axes_semi, 'YTick', 10.^semi_decades);
 shadeNoFix(axes_semi, no_fix_hours, step_hours, NO_FIX_GREY);
-ylabel(axes_semi, '1\sigma semi-axis (m)');
-legend(semi_lines, ["major (along the Earth line)", "intermediate", "minor"], ...
-       'Location', 'northoutside', 'Orientation', 'horizontal', 'Box', 'off');
+ylabel(axes_semi, '1\sigma semi-axis, m');
+legend(semi_lines, ["Major", "Intermediate", "Minor"], 'Location', 'best', ...
+       'Orientation', 'horizontal');
 
-axes_angle = nexttile(layout);
+axes_angle = gnssL1Support.figures.createPanel(FULL_PANEL_CM);
 plot(axes_angle, hours, major_angle_deg, '.', 'Color', COLORS(1, :), 'MarkerSize', 6);
 shadeNoFix(axes_angle, no_fix_hours, step_hours, NO_FIX_GREY);
 ylim(axes_angle, [0, ceil(max(major_angle_deg))]);
-ylabel(axes_angle, {'major axis to', 'Earth line (deg)'});
+ylabel(axes_angle, {'Major axis to', 'Earth line, deg'});
 
-axes_count = nexttile(layout);
+axes_count = gnssL1Support.figures.createPanel(FULL_PANEL_CM);
 stairs(axes_count, hours, fix.satellite_count, 'k', 'LineWidth', 1);
 shadeNoFix(axes_count, no_fix_hours, step_hours, NO_FIX_GREY);
 yline(axes_count, gnssL1Support.studySettings().fix_satellites, ':', ...
       'Color', STYLE.dark_grey, 'LineWidth', 1);
 ylim(axes_count, [0, max(fix.satellite_count) + 1]);
-ylabel(axes_count, 'trackable satellites');
-xlabel(axes_count, 'time since 2027-01-01 00:00 UTC (h)');
+ylabel(axes_count, 'Trackable satellites');
 
 panels = [axes_semi, axes_angle, axes_count];
 linkaxes(panels, 'x');
 xlim(axes_count, [0 24]);
 set(panels, 'XTick', 0:3:24, 'Box', 'on', 'Layer', 'top', 'TickDir', 'out');
-set([axes_semi, axes_angle], 'XTickLabel', []);
-gnssL1Support.figures.labelPanels(panels);
-gnssL1Support.figures.write(figure_day, fullfile(out_folder, 'covariance_day'));
+% The stack shares one time axis, so only the bottom panel names it.
+xlabel(axes_count, 'Time since 2027-01-01 00:00 UTC, h');
+gnssL1Support.figures.writePanels(panels, fullfile(out_folder, 'covariance_day'));
 
 %% Figure 2: 1-sigma ellipses on the rotating planes at four times of day
 SHOWN_HOURS = 0:6:18;
 METERS_PER_KM = 1000;
 angles = linspace(0, 2 * pi, 361);
 circle = [cos(angles); sin(angles)];
-figure_ellipses = gnssL1Support.figures.create(FIGURE_WIDTH_CM, ...
-                                               ELLIPSES_HEIGHT_CM, FONT_SIZE);
-layout = tiledlayout(figure_ellipses, 1, 3, 'TileSpacing', 'compact', ...
-                     'Padding', 'compact');
 planes = {[1 2], [1 3], [2 3]};
 axis_names = ["x", "y", "z"];
 panels = gobjects(1, 3);
+% Panel c spans the page so its legend fits beside it; a and b sit side by side.
+panel_sizes_cm = {HALF_PANEL_CM, HALF_PANEL_CM, FULL_PANEL_CM};
 for p = 1:3
-    panels(p) = nexttile(layout);
+    panels(p) = gnssL1Support.figures.createPanel(panel_sizes_cm{p});
     hold(panels(p), 'on');
 end
 fix_indices = find(has_fix);
@@ -127,17 +123,18 @@ for k = 1:numel(SHOWN_HOURS)
     end
 end
 for p = 1:2
-    xlabel(panels(p), 'x (km): Earth \leftarrow  \rightarrow Moon');
-    ylabel(panels(p), axis_names(planes{p}(2)) + " (m)");
+    xlabel(panels(p), 'Position x, km');
+    ylabel(panels(p), "Position " + axis_names(planes{p}(2)) + ", m");
 end
-xlabel(panels(3), 'y (m)');
-ylabel(panels(3), 'z (m)');
-axis(panels(3), 'equal');
+xlabel(panels(3), 'Position y, m');
+ylabel(panels(3), 'Position z, m');
+% The same range on both axes of a square panel: true scale across the line.
+yz_limit_m = max(abs([xlim(panels(3)), ylim(panels(3))]));
+set(panels(3), 'XLim', yz_limit_m * [-1 1], 'YLim', yz_limit_m * [-1 1]);
+axis(panels(3), 'square');
 set(panels, 'Box', 'on', 'TickDir', 'out', 'XGrid', 'on', 'YGrid', 'on');
-time_legend = legend(panels(1), 'NumColumns', 4, 'Box', 'off');
-time_legend.Layout.Tile = 'south';
-gnssL1Support.figures.labelPanels(panels);
-gnssL1Support.figures.write(figure_ellipses, fullfile(out_folder, 'ellipsoids'));
+legend(panels(3), 'Location', 'eastoutside');
+gnssL1Support.figures.writePanels(panels, fullfile(out_folder, 'ellipsoids'));
 
 %% Printed checks
 % One covariance taken apart: its eigenvalues are the squared semi-axes.

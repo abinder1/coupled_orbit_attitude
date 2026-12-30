@@ -19,7 +19,7 @@ function containment(fixes, sigma_m, base_path)
     end
 
     STYLE = gnssL1Support.figures.style();
-    HEIGHT_CM = 8;
+    HEIGHT_CM = 9;
     EVERY = 400;   % one fix in 400: about 250 ellipses
     MARGIN = 1.6;   % axes reach 1.6 times R's semi-axes
     METERS_PER_KM = 1000;
@@ -50,12 +50,12 @@ function containment(fixes, sigma_m, base_path)
          sigma_m(2) * circle(2, :), 'k-', 'LineWidth', 1.5);
     plot(panel, nan, nan, '-', 'Color', STYLE.colors(3, :), 'LineWidth', 1.5);
     plot(panel, nan, nan, '-', 'Color', STYLE.colors(2, :), 'LineWidth', 1.5);
-    legend(panel, ["rounded R", "fix inside R", "fix not inside R"], ...
-           'Location', 'northeast', 'Box', 'off');
+    legend(panel, ["Rounded R", "Fix inside R", "Fix not inside R"], ...
+           'Location', 'northeast');
     xlim(panel, MARGIN * sigma_m(1) / METERS_PER_KM * [-1 1]);
     ylim(panel, MARGIN * sigma_m(2) * [-1 1]);
-    xlabel(panel, 'x (km): Earth \leftarrow  \rightarrow Moon');
-    ylabel(panel, 'y (m)');
+    xlabel(panel, 'Position x, km');
+    ylabel(panel, 'Position y, m');
     set(panel, 'Box', 'on', 'TickDir', 'out', 'XGrid', 'on', 'YGrid', 'on');
     gnssL1Support.figures.write(figure_handle, base_path);
 end

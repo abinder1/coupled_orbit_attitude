@@ -26,26 +26,26 @@ function coverage(fit, base_path)
     end
 
     STYLE = gnssL1Support.figures.style();
-    HEIGHT_CM = 6.5;
-    figure_handle = gnssL1Support.figures.create(STYLE.width_cm, HEIGHT_CM, ...
-                                                 STYLE.font_size);
-    layout = tiledlayout(figure_handle, 1, 3, 'TileSpacing', 'compact', ...
-                         'Padding', 'compact');
+    PANEL_SIZE_CM = [STYLE.half_width_cm, STYLE.panel_height_cm];
     panels = gobjects(1, 3);
 
     % (a) The ladder, with the chosen coverage marked.
-    panels(1) = nexttile(layout);
+    panels(1) = gnssL1Support.figures.createPanel(PANEL_SIZE_CM);
     semilogy(panels(1), 100 * fit.levels, fit.ladder_sigma_m, 'o-', ...
              'LineWidth', 1, 'MarkerSize', 4);
     colororder(panels(1), STYLE.colors(1:3, :));
     xline(panels(1), 100 * fit.coverage, ':', 'Color', STYLE.dark_grey, ...
           'LineWidth', 1);
-    xlabel(panels(1), 'fixes covered (%)');
-    ylabel(panels(1), '\sigma of the fitted R (m)');
-    legend(panels(1), ["x", "y", "z"], 'Location', 'west', 'Box', 'off');
+    % A tick on every decade the sigmas span: MATLAB's own left one tick.
+    sigma_range_m = [min(fit.ladder_sigma_m(:)), max(fit.ladder_sigma_m(:))];
+    sigma_decades = floor(log10(sigma_range_m(1))):ceil(log10(sigma_range_m(2)));
+    set(panels(1), 'YLim', 10.^sigma_decades([1 end]), 'YTick', 10.^sigma_decades);
+    xlabel(panels(1), 'Fixes covered, %');
+    ylabel(panels(1), 'Standard deviation of fitted R, m');
+    legend(panels(1), ["x", "y", "z"], 'Location', 'best');
 
     % (b) Each axis sigma sorted: the share of fixes at or below a value.
-    panels(2) = nexttile(layout);
+    panels(2) = gnssL1Support.figures.createPanel(PANEL_SIZE_CM);
     hold(panels(2), 'on');
     axis_names = ["x", "y", "z"];
     for k = 1:3
@@ -59,17 +59,16 @@ function coverage(fit, base_path)
     % Every second decade, from 10 m to 1e9 m, so the log axis is readable.
     SIGMA_TICKS_M = 10.^(1:2:9);
     set(panels(2), 'XScale', 'log', 'XTick', SIGMA_TICKS_M);
-    xlabel(panels(2), 'axis sigma of a fix (m)');
-    ylabel(panels(2), 'fixes at or below (%)');
-    legend(panels(2), 'Location', 'southeast', 'Box', 'off');
+    xlabel(panels(2), 'Standard deviation of a fix, m');
+    ylabel(panels(2), 'Fixes at or below, %');
+    legend(panels(2), 'Location', 'southeast');
 
     % (c) Month by month, against the chosen coverage.
-    panels(3) = nexttile(layout);
+    panels(3) = gnssL1Support.figures.createPanel(PANEL_SIZE_CM);
     drawMonths(panels(3), fit.monthly_percent, fit.coverage);
 
     set(panels, 'Box', 'on', 'TickDir', 'out', 'XGrid', 'on', 'YGrid', 'on');
-    gnssL1Support.figures.labelPanels(panels);
-    gnssL1Support.figures.write(figure_handle, base_path);
+    gnssL1Support.figures.writePanels(panels, base_path);
 end
 
 function drawMonths(panel, monthly_percent, coverage)
@@ -87,9 +86,10 @@ function drawMonths(panel, monthly_percent, coverage)
     USUAL_RANGE_PERCENT = [84, 96];
     ylim(panel, [min(USUAL_RANGE_PERCENT(1), floor(min(monthly_percent(:)))), ...
                  max(USUAL_RANGE_PERCENT(2), ceil(max(monthly_percent(:))))]);
-    set(panel, 'XTick', month_numbers, ...
-        'XTickLabel', extractBefore(month_info.names, 2), 'XTickLabelRotation', 0);
-    ylabel(panel, 'fixes covered (%)');
-    legend(coverage_bars, ["fitted R", "rounded R"], 'Location', 'northeast', ...
-           'Box', 'off');
+    % Every second month number: twelve names do not fit a third of the page.
+    set(panel, 'XTick', month_numbers(1:2:end), 'XTickLabelRotation', 0);
+    xlim(panel, [0.5, numel(month_numbers) + 0.5]);
+    xlabel(panel, 'Month of 2027');
+    ylabel(panel, 'Fixes covered, %');
+    legend(coverage_bars, ["Fitted R", "Rounded R"], 'Location', 'northeast');
 end

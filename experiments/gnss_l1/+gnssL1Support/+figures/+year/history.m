@@ -24,53 +24,52 @@ function history(year_run, principal, base_path)
     import gnssL1Support.figures.year.dailyQuantiles
     import gnssL1Support.figures.year.drawBand
     STYLE = gnssL1Support.figures.style();
-    HEIGHT_CM = 17;
+    % Panel a carries a legend and seven decades, so it is tallest; the
+    % rest are short so all four and the caption fit one page.
+    TALL_PANEL_CM = [STYLE.width_cm, 6.5];
+    PANEL_SIZE_CM = [STYLE.width_cm, 4.5];
     day_count = max(year_run.day_of_year);
-    figure_handle = gnssL1Support.figures.create(STYLE.width_cm, HEIGHT_CM, ...
-                                                 STYLE.font_size);
-    layout = tiledlayout(figure_handle, 4, 1, 'TileSpacing', 'tight', ...
-                         'Padding', 'compact');
     panels = gobjects(1, 4);
 
     % (a) The semi-axes span seven decades, so a log axis.
-    panels(1) = nexttile(layout);
-    semi_names = ["major (along the Earth line)", "intermediate", "minor"];
+    panels(1) = gnssL1Support.figures.createPanel(TALL_PANEL_CM);
+    semi_names = ["Major", "Intermediate", "Minor"];
     for k = 1:3
         band = dailyQuantiles(principal.semi_axes_m(k, :), year_run.day_of_year, ...
                               [0, 0.5, 1]);
         drawBand(panels(1), band, STYLE.colors(k, :), semi_names(k));
     end
-    set(panels(1), 'YScale', 'log', 'YTick', 10.^(1:2:9));
-    ylabel(panels(1), '1\sigma semi-axis (m)');
-    semi_legend = legend(panels(1), 'Orientation', 'horizontal', 'Box', 'off');
-    semi_legend.Layout.Tile = 'north';
+    % The top decades stay empty for the legend: the longest axis is ~1e8 m.
+    set(panels(1), 'YScale', 'log', 'YLim', [10, 1e10], 'YTick', 10.^(1:2:9));
+    ylabel(panels(1), '1\sigma semi-axis, m');
+    legend(panels(1), 'Location', 'north', 'Orientation', 'horizontal');
 
     % (b) The tilt: most days stay under a degree, a few samples go far.
-    panels(2) = nexttile(layout);
+    panels(2) = gnssL1Support.figures.createPanel(PANEL_SIZE_CM);
     tilt_band = dailyQuantiles(principal.major_angle_deg, year_run.day_of_year, ...
                                [0.5, 0.95, 1]);
     drawTilt(panels(2), tilt_band);
 
     % (c) The trackable count and the four a fix needs.
-    panels(3) = nexttile(layout);
+    panels(3) = gnssL1Support.figures.createPanel(PANEL_SIZE_CM);
     band = dailyQuantiles(year_run.satellite_count, year_run.day_of_year, [0, 0.5, 1]);
-    drawBand(panels(3), band, STYLE.colors(3, :), 'trackable satellites');
+    drawBand(panels(3), band, STYLE.colors(3, :), 'Trackable satellites');
     yline(panels(3), gnssL1Support.studySettings().fix_satellites, ':', ...
           'Color', STYLE.dark_grey, 'LineWidth', 1, 'HandleVisibility', 'off');
-    ylabel(panels(3), {'trackable', 'satellites'});
+    ylabel(panels(3), {'Trackable', 'satellites'});
 
     % (d) The daily share of samples with a fix, the floor rounded to 10%.
-    panels(4) = nexttile(layout);
+    panels(4) = gnssL1Support.figures.createPanel(PANEL_SIZE_CM);
     daily_fix = 100 * accumarray(year_run.day_of_year(:), year_run.has_fix(:), ...
                                  [day_count, 1], @mean).';
     plot(panels(4), 1:day_count, daily_fix, '-', 'Color', STYLE.colors(4, :), ...
          'LineWidth', 1);
     ylim(panels(4), [floor(min(daily_fix) / 10) * 10, 109]);
     set(panels(4), 'YTick', 0:10:100);
-    ylabel(panels(4), {'samples with', 'a fix (%)'});
+    ylabel(panels(4), {'Samples with', 'a fix, %'});
 
     gnssL1Support.figures.year.finishTimeAxes(panels, day_count);
-    gnssL1Support.figures.write(figure_handle, base_path);
+    gnssL1Support.figures.writePanels(panels, base_path);
 end
 
 function drawTilt(panel, band)
@@ -79,13 +78,17 @@ function drawTilt(panel, band)
     day_numbers = 1:size(band, 2);
     hold(panel, 'on');
     plot(panel, day_numbers, band(3, :), '.', 'Color', style.colors(2, :), ...
-         'MarkerSize', 5, 'DisplayName', 'daily max');
+         'MarkerSize', 5, 'DisplayName', 'Daily maximum');
     plot(panel, day_numbers, band(2, :), '-', 'Color', style.colors(5, :), ...
-         'LineWidth', 1, 'DisplayName', 'daily 95th percentile');
+         'LineWidth', 1, 'DisplayName', 'Daily 95th percentile');
     plot(panel, day_numbers, band(1, :), '-', 'Color', style.colors(1, :), ...
-         'LineWidth', 1, 'DisplayName', 'daily median');
+         'LineWidth', 1, 'DisplayName', 'Daily median');
     set(panel, 'YScale', 'log');
-    ylim(panel, [0.1, 300]);
-    ylabel(panel, {'major axis to', 'Earth line (deg)'});
-    legend(panel, 'Location', 'north', 'Orientation', 'horizontal', 'Box', 'off');
+    % An angle between two lines is at most 90 deg. The daily medians stay
+    % above 0.1 deg, so the bottom decade is left empty for the legend.
+    MAX_ANGLE_DEG = 90;
+    ylim(panel, [0.01, MAX_ANGLE_DEG]);
+    set(panel, 'YTick', [0.01, 0.1, 1, 10, MAX_ANGLE_DEG]);
+    ylabel(panel, {'Major axis to', 'Earth line, deg'});
+    legend(panel, 'Location', 'south', 'Orientation', 'horizontal');
 end

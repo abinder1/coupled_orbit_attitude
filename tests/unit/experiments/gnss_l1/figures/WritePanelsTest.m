@@ -1,0 +1,37 @@
+% Copyright (c) 2026 Andrew Binder
+
+classdef (SharedTestFixtures = {TestPathFixture}) ...
+        WritePanelsTest < matlab.unittest.TestCase
+    % Tests for gnssL1Support.figures.createPanel and writePanels
+    % (experiments/gnss_l1): one file per panel, lettered in order, and each
+    % panel's figure closed once saved.
+
+    methods (Test)
+
+        function eachPanelGetsItsLetteredFiles(tc)
+            % Two panels give base_a and base_b, each as PNG and PDF.
+            import matlab.unittest.fixtures.TemporaryFolderFixture
+            folder = tc.applyFixture(TemporaryFolderFixture).Folder;
+            panels = [gnssL1Support.figures.createPanel([8, 5]), ...
+                      gnssL1Support.figures.createPanel([8, 5])];
+            plot(panels(1), 1:3);
+            plot(panels(2), 3:-1:1);
+            gnssL1Support.figures.writePanels(panels, fullfile(folder, "base"));
+            for name = ["base_a.png", "base_a.pdf", "base_b.png", "base_b.pdf"]
+                tc.verifyTrue(isfile(fullfile(folder, name)), name);
+            end
+            tc.verifyFalse(any(isvalid(panels)));
+        end
+
+        function panelFigureHasThePrintSize(tc)
+            % The figure is the size asked for, in the AIAA typeface.
+            panel = gnssL1Support.figures.createPanel([8.1, 6]);
+            figure_handle = ancestor(panel, 'figure');
+            tc.addTeardown(@close, figure_handle);
+            figure_handle.Units = 'centimeters';
+            tc.verifyEqual(figure_handle.Position(3:4), [8.1, 6], 'AbsTol', 0.05);
+            tc.verifyEqual(panel.FontName, gnssL1Support.figures.style().font_name);
+        end
+
+    end
+end
