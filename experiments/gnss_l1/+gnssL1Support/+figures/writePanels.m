@@ -24,8 +24,14 @@ function writePanels(panels, base_path, options)
         alignPlotAreas(panels);
         padding = "figure";
     end
+    % Writing one figure can shrink the others (write), so each gets back
+    % the size it had here before it is written.
+    figures = arrayfun(@(panel) ancestor(panel, 'figure'), panels);
+    set(figures, 'Units', 'centimeters');
+    sizes_cm = reshape([figures.Position], 4, []).';
     for k = 1:numel(panels)
-        figure_handle = ancestor(panels(k), 'figure');
+        figure_handle = figures(k);
+        figure_handle.Position = sizes_cm(k, :);
         letter = char('a' + k - 1);
         gnssL1Support.figures.write(figure_handle, base_path + "_" + letter, ...
                                     'Padding', padding);
