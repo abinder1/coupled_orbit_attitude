@@ -8,6 +8,10 @@
   `gnssL1Support.propagateGnss` propagates them with Mice's SGP4 and rotates
   TEME to J2000 through the new `data/gnss_l1/teme.tf` frame kernel. The local
   config gains `EMFRAME_MICE_ROOT` and `EMFRAME_LSK` for it.
+- GNSS visibility at L1: `gnssL1Support.signalGeometry` gives each signal's
+  range, off-boresight angle and Earth blocking (1000 km ionosphere mask),
+  `carrierToNoise` the LuGRE link budget with the 14 dBi antenna, and
+  `trackable` the C/N0 and trackable mask against 23 dB-Hz.
 - The long experiments (filter demo, noise calibration, quasi-halo demo, halo
   homotopy) stop with `coa:compiled:requireCurrent:NotCurrent` when the compiled
   integrations are missing or out of date and MATLAB Coder is installed.
