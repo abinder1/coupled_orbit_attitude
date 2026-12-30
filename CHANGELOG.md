@@ -14,6 +14,8 @@
   code and folder names are gone, acronyms are defined at first use, and the
   one-day sections no longer repeat each other; the L1 distance reads 326,000 km
   on average, and the nomenclature gains EIRP(theta).
+- The GNSS supplement drops its one-month section: Table 2 already gives every
+  month's fix share.
 - Every GNSS figure is also saved as a `.fig` beside its `.png` and `.pdf`
   (`gnssL1Support.figures.write`), saved visible so it opens on a double click:
   a figure is tuned by hand in the `.fig` while drafted, and the script is
