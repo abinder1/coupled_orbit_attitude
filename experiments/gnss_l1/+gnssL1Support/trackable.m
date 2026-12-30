@@ -11,14 +11,15 @@ function visibility = trackable(geometry, transmitter_types, patterns)
     %   transmit pattern, a field of patterns. Each field of patterns holds
     %   off_boresight_deg (1-by-K, increasing) [deg] and eirp_dbw (1-by-K),
     %   the EIRP of the tracked signal component toward that angle [dBW];
-    %   each must reach 80 deg (error gnssL1:trackable:ShortPattern).
+    %   each must reach the body cut (error gnssL1:trackable:ShortPattern).
+    %   The body cut and threshold come from gnssL1Support.studySettings.
     %
     %   A signal is trackable when all hold:
     %     - the line is not Earth-blocked (geometry.earth_blocked);
-    %     - the receiver is less than 80 deg off boresight: Peters et al.
+    %     - the receiver is inside the body cut, off boresight: Peters et al.
     %       2026 (sec. 2.1) drop signals within 10 deg of the satellite's
     %       horizontal, which interact with its body;
-    %     - C/N0 (gnssL1Support.carrierToNoise) is at least 23 dB-Hz, the
+    %     - C/N0 (gnssL1Support.carrierToNoise) reaches the threshold, the
     %       unaided acquisition threshold of LuGRE, which flew to the Moon,
     %       and of NASA's NC3m (Parker et al. 2026, sec. 3; Peters et al.
     %       2026, Table 1). Both track down to 20 dB-Hz once acquired; the
@@ -31,8 +32,7 @@ function visibility = trackable(geometry, transmitter_types, patterns)
         patterns (1, 1) struct
     end
 
-    MAX_OFF_BORESIGHT_DEG = 80;    % Peters et al. 2026, sec. 2.1
-    THRESHOLD_DBHZ = 23;           % Parker et al. 2026, sec. 3
+    settings = gnssL1Support.studySettings();
 
     satellite_count = size(geometry.range_km, 2);
     if numel(transmitter_types) ~= satellite_count
@@ -49,16 +49,16 @@ function visibility = trackable(geometry, transmitter_types, patterns)
     % Each pattern must reach the body cut, or interp1 would quietly give
     % NaN, and so no C/N0, for satellites in view.
     for type = string(fieldnames(patterns)).'
-        if patterns.(type).off_boresight_deg(end) < MAX_OFF_BORESIGHT_DEG
+        if patterns.(type).off_boresight_deg(end) < settings.body_cut_deg
             error('gnssL1:trackable:ShortPattern', ...
-                  'The %s pattern ends before %g deg.', type, MAX_OFF_BORESIGHT_DEG);
+                  'The %s pattern ends before %g deg.', type, settings.body_cut_deg);
         end
     end
 
     % EIRP toward the receiver, from each satellite's own pattern.
     eirp_dbw = nan(size(geometry.range_km));
     in_view = ~geometry.earth_blocked & ...
-        geometry.off_boresight_deg < MAX_OFF_BORESIGHT_DEG;
+        geometry.off_boresight_deg < settings.body_cut_deg;
     for s = 1:satellite_count
         pattern = patterns.(transmitter_types(s));
         rows = in_view(:, s);
@@ -68,5 +68,5 @@ function visibility = trackable(geometry, transmitter_types, patterns)
     end
 
     visibility.cn0_dbhz = gnssL1Support.carrierToNoise(geometry.range_km, eirp_dbw);
-    visibility.is_trackable = visibility.cn0_dbhz >= THRESHOLD_DBHZ;
+    visibility.is_trackable = visibility.cn0_dbhz >= settings.threshold_dbhz;
 end

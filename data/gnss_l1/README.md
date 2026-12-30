@@ -48,6 +48,8 @@ Earth-centered J2000.
 [`gnssL1Support.transmitPatterns`](../../experiments/gnss_l1/+gnssL1Support/transmitPatterns.m)
 gives the EIRP of each transmitter type against the off-boresight angle, each
 the mean of linear power over azimuth, since the satellites' yaw is not modeled.
+[`checkTransmitPatterns`](../../experiments/gnss_l1/checkTransmitPatterns.m)
+draws them against every raw cut.
 
 - [`gps_iii_svn79_l1_directivity.csv`](gps_iii_svn79_l1_directivity.csv): L1
   RHCP directivity [dBi] of GPS III SVN 79 (Lockheed Martin), theta -90 to 90
