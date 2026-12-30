@@ -40,7 +40,7 @@ repos:
         pass_filenames: false
         stages: [pre-push]
   - repo: https://github.com/abinder1/coding-standards
-    rev: dc955983b1bb2fe7cd86f796d1e2e1ed6b8cd67e  # v1.101.0
+    rev: 47558b20d56da9bd902734e01a00129a794b8593  # v1.106.0
     hooks:
       - id: coding-standards
         args: [--whole-files]  # swept clean on Dec 17 2026: old problems in a checked file block too
