@@ -112,12 +112,15 @@ figure_eirp = newFigure();
 type_colors = lines(numel(type_names));
 for k = 1:numel(type_names)
     name = type_names(k);
-    style = '-';
-    if name == "gps_iif"   % same power as IIR, so dashed to show both
-        style = '--';
+    % Every GPS block has the GPS III EIRP: one line stands for all.
+    if ismember(name, ["gps_iir", "gps_iirm", "gps_iif"])
+        continue
     end
     label = strrep(name, '_', ' ') + ": " + patterns.(name).power_text;
-    plot(patterns.(name).off_boresight_deg, patterns.(name).eirp_dbw, style, ...
+    if name == "gps_iii"
+        label = "gps, every block: " + patterns.(name).power_text;
+    end
+    plot(patterns.(name).off_boresight_deg, patterns.(name).eirp_dbw, '-', ...
          'Color', type_colors(k, :), 'LineWidth', 1.8, 'DisplayName', label);
 end
 markGeometry(BODY_CUT_DEG, limb_deg, mask_edge_deg);

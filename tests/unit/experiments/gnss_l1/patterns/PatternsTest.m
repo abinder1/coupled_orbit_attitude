@@ -21,10 +21,11 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
 
         % Power gaps of patterns.forTypes (Peters et al. 2026, Table 3; GPS
         % SPS PS 5th ed. p. 19), and the Galileo pilot share.
-        iir_minus_iii_db = 12.6 - 11.9
         beidou_minus_iii_db = -163 + 158.5
+        glonass_minus_iii_db = 7.1 - 11.9
         pilot_share_db = -3
-        % One addition of dB values near 30: rounding near 1e-14 dB.
+        % A few additions or a linear interpolation of dB values near 30:
+        % rounding near 1e-14 dB.
         power_tolerance_db = 1e-12
     end
 
@@ -118,14 +119,16 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         end
 
         function patternsCarryEachTypesPower(tc)
-            % Same GPS III shape, shifted by each power gap; Galileo is the
-            % GRAP mean less the pilot share.
+            % Every GPS block is the GPS III EIRP; BeiDou is its shape
+            % shifted by the power gap; Galileo is the GRAP mean less the
+            % pilot share.
             grap_folder = tc.grapFolderOrSkip();
             patterns = gnssL1Support.patterns.forTypes(grap_folder, tc.gpsCsv());
             galileo = gnssL1Support.patterns.readGalileo(grap_folder);
-            tc.verifyEqual(patterns.gps_iir.eirp_dbw - patterns.gps_iii.eirp_dbw, ...
-                           tc.iir_minus_iii_db * ones(1, 46), ...
-                           'AbsTol', tc.power_tolerance_db);
+            for block = ["gps_iir", "gps_iirm", "gps_iif"]
+                tc.verifyEqual(patterns.(block).eirp_dbw, patterns.gps_iii.eirp_dbw, ...
+                               block);
+            end
             tc.verifyEqual(patterns.beidou.eirp_dbw - patterns.gps_iii.eirp_dbw, ...
                            tc.beidou_minus_iii_db * ones(1, 46), ...
                            'AbsTol', tc.power_tolerance_db);
@@ -137,12 +140,32 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
                                  "glonass"; "beidou"; "galileo"]));
         end
 
+        function glonassPatternIsGpsWidened(tc)
+            % Peters et al. 2026 eq. 4: GLONASS gain at theta is the GPS III
+            % gain at theta - 2.5 deg. On the 2 deg grid, 10 deg reads
+            % 7.5 deg, three quarters of the way from 6 to 8 deg, and 0 deg
+            % reads 2.5 deg (mirrored), a quarter of the way from 2 to 4 deg.
+            patterns = gnssL1Support.patterns.forTypes(tc.grapFolderOrSkip(), ...
+                                                       tc.gpsCsv());
+            gps = patterns.gps_iii;
+            at = @(angle_deg) gps.eirp_dbw(gps.off_boresight_deg == angle_deg);
+            expected_db = [0.75 * at(2) + 0.25 * at(4), ...
+                           0.25 * at(6) + 0.75 * at(8)] + tc.glonass_minus_iii_db;
+            glonass = patterns.glonass;
+            tc.verifyEqual(glonass.off_boresight_deg, gps.off_boresight_deg);
+            checked = ismember(glonass.off_boresight_deg, [0 10]);
+            tc.verifyEqual(glonass.eirp_dbw(checked), expected_db, ...
+                           'AbsTol', tc.power_tolerance_db);
+        end
+
         function powerLabelsNameEachTypesPower(tc)
             % The legend labels state the powers that the EIRP carries.
             patterns = gnssL1Support.patterns.forTypes(tc.grapFolderOrSkip(), ...
                                                        tc.gpsCsv());
-            tc.verifyEqual(patterns.gps_iir.power_text, "P_t 12.6 dBW");
+            tc.verifyEqual(patterns.gps_iir.power_text, "P_t 11.9 dBW");
             tc.verifyEqual(patterns.beidou.power_text, "P_t 7.4 dBW");
+            tc.verifyEqual(patterns.glonass.power_text, ...
+                           "P_t 7.1 dBW, widened 2.5 deg");
             tc.verifyEqual(patterns.galileo.power_text, "GRAP EIRP -3 dB");
         end
 

@@ -60,9 +60,12 @@ draws them against every raw cut.
   equals theta t at phi + 180 to the table's 0.01 dB, which `PatternsTest`
   checks.
 - **Assumption:** no pattern for GPS IIR, IIR-M or IIF, GLONASS or BeiDou was
-  available, so all of them use this GPS III pattern, each with its own transmit
-  power (`patterns.forTypes` names each source). Their side-lobe signals are
-  uncertain by several dB.
+  available, so all of them use this GPS III pattern, each constellation with
+  its own transmit power (`patterns.forTypes` names each source). Every GPS
+  block gets the GPS III power, since Peters et al. 2026 fitted each block's
+  power to that block's own pattern. GLONASS gets it widened by 2.5 deg, the gap
+  between the GLONASS and GPS main beamwidths, as Peters et al. 2026 do (eq. 4).
+  Their side-lobe signals are uncertain by several dB.
 - Galileo uses the Galileo Reference Antenna Pattern (GRAP, European Union,
   issue 1.0, May 2024): the mean E1-BC EIRP sheet of `GRAP_File_E1_.xlsx`, in
   the annex `GRAP_metadata.zip` on the European GNSS Service Centre site
