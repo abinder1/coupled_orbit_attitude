@@ -32,7 +32,10 @@
    handles and `*Fcn`/`*Callback`, which change run to run) and compare with
    `isequaln`; a short property list missed a LineWidth change. Compare PNGs by
    pixels, not bytes: two runs of the same commit give identical data and
-   pixels, but different file bytes.
+   pixels, but different file bytes. Except see-through fills (`FaceAlpha`): two
+   runs of one script differ in a few hundred pixels where bands overlap
+   (2026-12-30), so compare such figures with a rerun of the old code, not a
+   saved PNG, and expect that noise.
 
 5. **[2026-12-28] A test file with a syntax error is skipped, not failed**
 

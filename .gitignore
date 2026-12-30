@@ -28,6 +28,7 @@ slprj/
 *.synctex(busy)
 *.synctex.gz(busy)
 docs/derivations/*.pdf
+docs/notes/*/*.pdf
 
 # Local-only material: anything under external/ but the ephem_integrator
 # submodule, the legacy scripts README mentions, and each machine's own

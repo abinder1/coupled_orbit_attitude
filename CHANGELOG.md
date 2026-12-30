@@ -2,6 +2,49 @@
 
 ## [Unreleased]
 
+- The GNSS supplement walks through one day of visibility (1 January 2027)
+  before the covariances: Earth blocking, C/N0 against off-boresight angle and
+  trackable satellites, from `checkVisibilityDay`, whose three figures now
+  follow the AIAA rules and which also prints the sample, satellite and
+  per-constellation blocked counts, the signals past the body cut and the mean
+  range of the unblocked signals.
+- The GNSS supplement after a cold review: Table 3 stays in its section, the
+  uncovered-fix tail is 1% of all fixes, R90's standard deviations no longer
+  reuse sigma, the abstract calls R90 the smallest covariance found, internal
+  code and folder names are gone, acronyms are defined at first use, and the
+  one-day sections no longer repeat each other; the L1 distance reads 326,000 km
+  on average, and the nomenclature gains EIRP(theta).
+- The GNSS supplement drops its one-month section: Table 2 already gives every
+  month's fix share.
+- Every GNSS figure is also saved as a `.fig` beside its `.png` and `.pdf`
+  (`gnssL1Support.figures.write`), saved visible so it opens on a double click:
+  a figure is tuned by hand in the `.fig` while drafted, and the script is
+  changed to match once it is final.
+- The GNSS figures follow the AIAA figure rules: 12 pt Times New Roman at print
+  size (16.5 cm text width), axis labels as "Name, unit", no titles in the
+  image, capitalized names, and legends inside the axes on a plain patch. Each
+  part of a multi-part figure is its own file
+  (`gnssL1Support.figures.createPanel` and `writePanels`, replacing
+  `labelPanels`), so the supplement labels it a), b), ... with a short
+  description below it, as JGCD papers do. Median lines of `drawBand` stay above
+  every band.
+- New supplement `docs/notes/gnss_l1_noise/` (LaTeX, 25 pages, laid out with the
+  AIAA journal template `new-aiaa.cls`, which needs the newtx fonts): every
+  choice, assumption and source behind the GNSS measurement covariance R = (70
+  km, 800 m, 800 m)^2 at L1 and its noise density R dt with dt = 10 s, with the
+  numbers `checkCovarianceYear` and `checkCovarianceDay` print. Build it with
+  `latexmk -pdf` in that folder.
+- One constant R for the 2027 GNSS fixes at L1: `checkCovarianceYear` reads the
+  year run (`gnssL1Support.loadYear`), prints every year number and fits the
+  smallest diagonal R in rotating axes that covers 90% of the fixes
+  (`gnssL1Support.covariance.smallestDiagonal`): sigma 65,651 m along the Earth
+  line and 702 m and 754 m across it. The rounded R = (70 km, 800 m, 800 m)^2
+  covers 91.11% of the fixes. It draws four figures (`year_history`,
+  `year_entries`, `coverage`, `containment`) through the new
+  `gnssL1Support.figures.year` package.
+- `checkCovarianceYear` also prints the days when under 80% of samples have a
+  fix and the strongest periods of the daily x-z correlation: both repeat about
+  every 27 days.
 - GNSS position covariance at L1: `gnssL1Support.link.positionCovariance` gives
   the 3x3 fix covariance P = k sigma^2 (H'H)^-1 in the rotating axes (sigma 10
   m, one clock term, k = 1.0036 for a 2.0 ns time offset between

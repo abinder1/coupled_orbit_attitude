@@ -1,14 +1,17 @@
 % Copyright (c) 2026 Andrew Binder
 %
 % CHECKTRANSMITPATTERNS Draw the GNSS transmit patterns against their sources.
-%   Saves three figures to test_results/gnss_l1_check/ and prints the
+%   Saves three figures (.png, .pdf and .fig) to test_results/gnss_l1_check/
+%   and prints the
 %   values to compare with published plots:
-%     pattern_gps_iii.png       every azimuth cut of the GPS III SVN79 L1
+%     pattern_gps_iii           every azimuth cut of the GPS III SVN79 L1
 %                               table and the azimuth mean the code uses
-%     pattern_galileo.png       every azimuth cut of the GRAP E1 sheet, its
+%     pattern_galileo           every azimuth cut of the GRAP E1 sheet, its
 %                               0 and 45 deg cuts (the GRAP document's
 %                               figs. 5 and 6), the mean and the pilot share
-%     pattern_eirp_by_type.png  the EIRP of each transmitter type
+%     pattern_eirp_by_type      the EIRP of each transmitter type (the
+%                               supplement's figure: no title inside, as
+%                               AIAA asks)
 %   Each marks the boresight peak, first null and first side lobe of the
 %   mean, the 80 deg body cut, and the band from Earth's limb to the mask
 %   edge seen from each constellation's orbit: a signal to L1 that clears
@@ -70,10 +73,10 @@ plot(gps_mean.off_boresight_deg, gps_mean.gain_dbi, 'k-', 'LineWidth', 2.5, ...
 gps_features = markPatternFeatures(gps_mean.off_boresight_deg, gps_mean.gain_dbi, ...
                                    'dBi');
 markGeometry(BODY_CUT_DEG, limb_deg, mask_edge_deg);
-finishFigure(figure_gps, 'L1 RHCP directivity [dBi]', ...
-             ['GPS III SVN79 L1 directivity (Lockheed Martin table), ', ...
-              'used for every non-Galileo type'], ...
-             fullfile(out_folder, 'pattern_gps_iii.png'));
+finishFigure(figure_gps, fullfile(out_folder, 'pattern_gps_iii'), ...
+             'YLabel', 'L1 RHCP directivity, dBi', 'LegendLocation', 'southwest', ...
+             'Title', ['GPS III SVN79 L1 directivity (Lockheed Martin table), ', ...
+                       'used for every non-Galileo type']);
 
 %% Galileo: raw cuts, the GRAP document's two cuts, the mean and the pilot
 figure_galileo = newFigure();
@@ -102,31 +105,39 @@ plot(patterns.galileo.off_boresight_deg, patterns.galileo.eirp_dbw, '-', ...
 galileo_features = markPatternFeatures(galileo_mean.off_boresight_deg, ...
                                        galileo_mean.eirp_dbw, 'dBW');
 markGeometry(BODY_CUT_DEG, limb_deg, mask_edge_deg);
-finishFigure(figure_galileo, 'E1 EIRP [dBW]', ...
-             'Galileo GRAP E1 EIRP (EU 2024, issue 1.0)', ...
-             fullfile(out_folder, 'pattern_galileo.png'));
+finishFigure(figure_galileo, fullfile(out_folder, 'pattern_galileo'), ...
+             'YLabel', 'E1 EIRP, dBW', 'LegendLocation', 'southwest', ...
+             'Title', 'Galileo GRAP E1 EIRP (EU 2024, issue 1.0)');
 
 %% EIRP of each transmitter type, as the link budget uses it
 type_names = string(fieldnames(patterns)).';
+style = gnssL1Support.figures.style();
+names = style.constellation_names;
+DISPLAY_NAMES = struct('gps_iii', names.gps + ", every block", ...
+                       'glonass', names.glonass, 'beidou', names.beidou, ...
+                       'galileo', names.galileo);
+% Each drawn type's constellation, for its color.
+TYPE_CONSTELLATIONS = struct('gps_iii', "gps", 'glonass', "glonass", ...
+                             'beidou', "beidou", 'galileo', "galileo");
 figure_eirp = newFigure();
-type_colors = lines(numel(type_names));
 for k = 1:numel(type_names)
     name = type_names(k);
     % Every GPS block has the GPS III EIRP: one line stands for all.
     if ismember(name, ["gps_iir", "gps_iirm", "gps_iif"])
         continue
     end
-    label = strrep(name, '_', ' ') + ": " + patterns.(name).power_text;
-    if name == "gps_iii"
-        label = "gps, every block: " + patterns.(name).power_text;
-    end
+    label = DISPLAY_NAMES.(name) + ": " + patterns.(name).power_text;
     plot(patterns.(name).off_boresight_deg, patterns.(name).eirp_dbw, '-', ...
-         'Color', type_colors(k, :), 'LineWidth', 1.8, 'DisplayName', label);
+         'Color', style.constellation_colors.(TYPE_CONSTELLATIONS.(name)), ...
+         'LineWidth', 1.8, 'DisplayName', label);
 end
 markGeometry(BODY_CUT_DEG, limb_deg, mask_edge_deg);
-finishFigure(figure_eirp, 'EIRP of the tracked L1 signal [dBW]', ...
-             'EIRP per transmitter type as the link budget uses it', ...
-             fullfile(out_folder, 'pattern_eirp_by_type.png'));
+% Every curve stays above 0 dBW out to 55 deg, so the room below 0 dBW
+% holds the legend, clear of the curves and the body-cut line.
+EIRP_LIMITS_DBW = [-25 30];
+ylim(EIRP_LIMITS_DBW);
+finishFigure(figure_eirp, fullfile(out_folder, 'pattern_eirp_by_type'), ...
+             'YLabel', 'Transmit EIRP, dBW', 'LegendLocation', 'southwest');
 
 %% Values to compare with published plots
 feature_format = ['peak %.2f %s at %g deg, first null %.2f %s at %g deg, ', ...
@@ -144,21 +155,30 @@ for name = type_names
 end
 
 function handle = newFigure()
-    % An invisible light-theme figure, held, ready for lines.
-    handle = figure('Visible', 'off', 'Position', [100 100 1000 600]);
-    theme(handle, 'light');
+    % An invisible light-theme figure of the page width, held, ready for lines.
+    HEIGHT_CM = 11;
+    style = gnssL1Support.figures.style();
+    handle = gnssL1Support.figures.create(style.width_cm, HEIGHT_CM, style.font_size);
     hold on;
 end
 
-function finishFigure(handle, y_label, title_text, path)
-    % Axis labels, grid, legend and title, then save the figure to path.
-    xlabel('Off-boresight angle [deg]');
-    ylabel(y_label);
+function finishFigure(handle, base_path, options)
+    % Axis labels, grid, legend and title (none unless given), then save
+    % the figure to base_path (.png, .pdf and .fig).
+    arguments
+        handle (1, 1) matlab.ui.Figure
+        base_path (1, 1) string
+        options.YLabel (1, 1) string
+        options.LegendLocation (1, 1) string
+        options.Title (1, 1) string = ""
+    end
+    xlabel('Off-boresight angle, deg');
+    ylabel(options.YLabel);
     xlim([0 90]);
     grid on;
-    legend('Location', 'southwest');
-    title(title_text);
-    exportgraphics(handle, path);
+    legend('Location', options.LegendLocation);
+    title(options.Title);
+    gnssL1Support.figures.write(handle, base_path);
 end
 
 function features = patternFeatures(angles_deg, values)
@@ -187,25 +207,26 @@ function features = markPatternFeatures(angles_deg, values, unit)
         angle = features.(names(k)).angle_deg;
         plot(angle, value, 'kd', 'MarkerFaceColor', 'y', 'MarkerSize', 8, ...
              'HandleVisibility', 'off');
-        text(angle, value + 2, extractBefore(labels(k), " "), 'FontSize', 10, ...
+        text(angle, value + 2, extractBefore(labels(k), " "), ...
              'FontWeight', 'bold', 'HorizontalAlignment', 'center');
         lines_text(k) = sprintf('%s: %.1f %s at %g deg', labels(k), value, unit, angle);
     end
     text(0.98, 0.97, ["Mean pattern:", lines_text], 'Units', 'normalized', ...
-         'HorizontalAlignment', 'right', 'VerticalAlignment', 'top', 'FontSize', 9, ...
+         'HorizontalAlignment', 'right', 'VerticalAlignment', 'top', ...
          'BackgroundColor', 'w', 'EdgeColor', [0.6 0.6 0.6]);
 end
 
 function markGeometry(body_cut_deg, limb_deg, mask_edge_deg)
-    % Marks the body cut and the band from Earth's limb to the mask edge.
+    % Marks the body cut and the band from Earth's limb to the mask edge,
+    % whose angles the script prints. The line's label takes the figure's
+    % typeface, which xline does not inherit.
+    style = gnssL1Support.figures.style();
     xline(body_cut_deg, 'r-', ...
-          sprintf('%g deg body cut (Peters et al. 2026)', body_cut_deg), ...
-          'LabelVerticalAlignment', 'bottom', 'HandleVisibility', 'off');
-    band_text = sprintf('Earth limb %.1f-%.1f deg to mask edge %.1f-%.1f deg', ...
-                        min(limb_deg), max(limb_deg), min(mask_edge_deg), ...
-                        max(mask_edge_deg));
+          sprintf('%g deg body cut', body_cut_deg), ...
+          'LabelVerticalAlignment', 'bottom', 'HandleVisibility', 'off', ...
+          'FontName', style.font_name, 'FontSize', style.font_size);
     xregion(min(limb_deg), max(mask_edge_deg), 'FaceColor', [0.3 0.5 0.9], ...
-            'FaceAlpha', 0.15, 'DisplayName', band_text);
+            'FaceAlpha', 0.15, 'DisplayName', 'Earth limb to mask edge');
 end
 
 function printFeatures(label, features, unit, feature_format)
