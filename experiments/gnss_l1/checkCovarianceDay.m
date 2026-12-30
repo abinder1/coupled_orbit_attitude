@@ -37,22 +37,10 @@ fix = gnssL1Support.link.positionCovariance(window.receiver, window.satellites_k
 hours = (window.epochs_et - start_et) / SECONDS_PER_HOUR;
 has_fix = squeeze(~isnan(fix.covariance_m2(1, 1, :))).';
 
-% L1 lies on the rotating x axis between Earth (at -mu) and the Moon, so
-% the line from L1 to Earth is -x in rotating axes.
-TO_EARTH = [-1; 0; 0];
-
 % Semi-axes (largest first) and the major axis's angle to the Earth line.
-sample_count = numel(hours);
-semi_axes_m = nan(3, sample_count);
-major_angle_deg = nan(1, sample_count);
-major_axes = nan(3, sample_count);
-for t = find(has_fix)
-    [vectors, values] = eig(fix.covariance_m2(:, :, t), 'vector');
-    [values, order] = sort(values, 'descend');
-    semi_axes_m(:, t) = sqrt(values);
-    major_axes(:, t) = vectors(:, order(1));
-    major_angle_deg(t) = acosd(min(1, abs(major_axes(:, t).' * TO_EARTH)));
-end
+principal = gnssL1Support.covariance.principalAxes(fix.covariance_m2);
+semi_axes_m = principal.semi_axes_m;
+major_angle_deg = principal.major_angle_deg;
 
 %% Figure style: a two-column journal page, Okabe-Ito colors
 FIGURE_WIDTH_CM = 17;
