@@ -19,13 +19,13 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         range_rel_tolerance = 4 * eps  % one vecnorm of exact integers
 
         % Link budget for an EIRP of 20 dBW at 350,000 km, worked by hand in
-        % the textbook form, not the code's: path loss 92.4478 + 20 log10(d
-        % [km]) + 20 log10(f [GHz]) = 207.27707 dB, and k T_sys =
-        % -228.59916 + 10 log10(295) = -203.90095 dBW/Hz, so
-        % 20 - 207.27707 + 14 - 3 + 203.90095 - 0.9 (Python, double).
+        % Python (double) with the exact constants: 20 - 20 log10(4 pi d f /
+        % c) + 14 - 10 log10(k 182 K). The textbook form, path loss 92.4478 +
+        % 20 log10(d [km]) + 20 log10(f [GHz]) = 207.27709 dB and k T_sys =
+        % -228.59916 + 10 log10(182) = -205.99845 dBW/Hz, agrees to 3e-5 dB.
         hand_range_km = 350000
         hand_eirp_dbw = 20
-        hand_cn0_dbhz = 26.723875813574672
+        hand_cn0_dbhz = 32.721382093505554
         % Terms near 207 dB carry rounding of about eps * 207 = 5e-14 dB.
         cn0_tolerance_db = 1e-12
 

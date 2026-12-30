@@ -18,8 +18,11 @@ function visibility = trackable(geometry, transmitter_types, patterns)
     %     - the receiver is less than 80 deg off boresight: Peters et al.
     %       2026 (sec. 2.1) drop signals within 10 deg of the satellite's
     %       horizontal, which interact with its body;
-    %     - C/N0 (gnssL1Support.carrierToNoise) is at least 23 dB-Hz, LuGRE's
-    %       acquisition threshold with 3 dB margin (Parker et al. 2022).
+    %     - C/N0 (gnssL1Support.carrierToNoise) is at least 23 dB-Hz, the
+    %       unaided acquisition threshold of LuGRE, which flew to the Moon,
+    %       and of NASA's NC3m (Parker et al. 2026, sec. 3; Peters et al.
+    %       2026, Table 1). Both track down to 20 dB-Hz once acquired; the
+    %       acquisition value is the conservative one.
     %   visibility holds T-by-N arrays cn0_dbhz [dB-Hz], NaN where the
     %   first two conditions fail, and is_trackable (logical).
     arguments
@@ -29,7 +32,7 @@ function visibility = trackable(geometry, transmitter_types, patterns)
     end
 
     MAX_OFF_BORESIGHT_DEG = 80;    % Peters et al. 2026, sec. 2.1
-    THRESHOLD_DBHZ = 23;           % Parker et al. 2022
+    THRESHOLD_DBHZ = 23;           % Parker et al. 2026, sec. 3
 
     satellite_count = size(geometry.range_km, 2);
     if numel(transmitter_types) ~= satellite_count
