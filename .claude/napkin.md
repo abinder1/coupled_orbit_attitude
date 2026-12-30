@@ -31,8 +31,8 @@
    Do instead: snapshot figures with get() of every object (drop graphics
    handles and `*Fcn`/`*Callback`, which change run to run) and compare with
    `isequaln`; a short property list missed a LineWidth change. Compare PNGs by
-   pixels, not bytes, and expect the three tetherFilterDemo prediction-history
-   PNGs to differ by a few pixels between runs of the same commit.
+   pixels, not bytes: two runs of the same commit give identical data and
+   pixels, but different file bytes.
 
 5. **[2026-12-28] A test file with a syntax error is skipped, not failed**
 
