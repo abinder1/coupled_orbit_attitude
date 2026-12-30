@@ -6,7 +6,8 @@
   before the covariances: Earth blocking, C/N0 against off-boresight angle and
   trackable satellites, from `checkVisibilityDay`, whose three figures now
   follow the AIAA rules and which also prints the sample, satellite and
-  per-constellation blocked counts.
+  per-constellation blocked counts, the signals past the body cut and the mean
+  range of the unblocked signals.
 - Every GNSS figure is also saved as a `.fig` beside its `.png` and `.pdf`
   (`gnssL1Support.figures.write`), saved visible so it opens on a double click:
   a figure is tuned by hand in the `.fig` while drafted, and the script is

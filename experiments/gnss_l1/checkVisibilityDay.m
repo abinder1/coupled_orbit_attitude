@@ -84,6 +84,12 @@ for c = 1:numel(CONSTELLATIONS)
     members = window.elements.constellation == CONSTELLATIONS(c);
     fprintf('  %s: %d blocked\n', DISPLAY_NAMES(c), nnz(blocked(:, members)));
 end
+
+% A trackable signal must also leave its satellite within the body cut:
+% count the unblocked signals past it.
+cut = ~blocked & window.geometry.off_boresight_deg >= study.body_cut_deg;
+fprintf('Past the %g deg body cut: %d of the %d unblocked signals.\n', ...
+        study.body_cut_deg, nnz(cut), nnz(~blocked));
 cone_along_km = linspace(-50000, 0, 50);
 cone_km = MASK_RADIUS_KM * (mean(distance_km) - cone_along_km) / mean(distance_km);
 
@@ -150,6 +156,7 @@ figure_cn0 = gnssL1Support.figures.create(STYLE.width_cm, CN0_HEIGHT_CM, ...
                                           STYLE.font_size);
 hold on;
 mean_range_km = mean(window.geometry.range_km(~blocked));
+fprintf('Mean range of the unblocked signals: %.0f km.\n', mean_range_km);
 for f = 1:numel(families)
     members = startsWith(window.types, extractBefore(families(f) + "_", "_"));
     angles = window.geometry.off_boresight_deg(:, members);
