@@ -588,28 +588,31 @@ leave the narrow ring of usable side lobes, and reaches the four
 satellites a fix requires in 88\% of the samples. Those fixes are the
 subject of \cref{sec:day}.
 
-\begin{figure}[hbt!]
+\begin{figure}[hbtp!]
   \centering
   \includegraphics{blocking.png}
-  \caption{Satellites on 1 January 2027 relative to the Earth--$L_1$ axis,
-    each sample rotated about the axis into one half plane; dotted circles mark
-  each constellation's median orbit radius.}
+  \caption{Satellites on 1 January 2027 relative to the Earth--$L_1$ axis:
+    distance along the axis, positive toward $L_1$, against distance from
+    the axis, each sample rotated about the axis into one half plane. The
+    Galileo loops between 23,200 and 32,700~km are Galileo~5 and~6, whose
+  orbits have eccentricity 0.17 in the elements used.}
   \label{fig:blocking}
 \end{figure}
 
-\begin{figure}[hbt!]
+\begin{figure}[hbtp!]
   \centering
   \includegraphics{cn0.png}
   \caption{$C/N_0$ at $L_1$ of every unblocked signal on 1 January 2027 (dots)
-    and of each transmit pattern at the mean range (curves); every GPS block
-  uses the GPS~III pattern.}
+    and of each transmit pattern at the mean range (faint curves, hidden under
+      the dots wherever signals arrive, since the range barely changes over the
+  day); every GPS block uses the GPS~III pattern.}
   \label{fig:cn0}
 \end{figure}
 
 \begin{figure}[hbt!]
   \centering
   \includegraphics{trackable.pdf}
-  \caption{Trackable satellites on 1 January 2027; the dotted line marks the
+  \caption{Trackable satellites on 1 January 2027; the dashed line marks the
   four a fix requires.}
   \label{fig:trackable}
 \end{figure}
@@ -628,7 +631,7 @@ fix. In \cref{fig:day}, shaded intervals mark samples without a fix; in
 \cref{fig:ellipses}, note that $x$ is in kilometers and the cross-line axes
 in meters.
 
-\begin{figure}[hbt!]
+\begin{figure}[hbtp!]
   \centering
   \begin{subfigure}{\textwidth}
     \includegraphics{covariance_day_a.pdf}
@@ -693,12 +696,14 @@ angle; the daily range and median of the trackable count against the four
 satellites a fix requires; and the daily share of samples with a fix.
 \Cref{fig:entries} shows the six independent entries of $\Pm$: the standard
 deviations as daily medians with 5--95\% bands, and the correlations
-$\rho_{ij} = P_{ij}/(\sigma_i\sigma_j)$ as daily medians with 25--75\%
-bands. The off-diagonal entries are shown as correlations because signed
+$\rho_{ij} = P_{ij}/(\sigma_i\sigma_j)$ as daily medians. The $\sigma_y$
+and $\sigma_z$ curves nearly coincide (medians 183 and 176~m), so
+$\sigma_z$ is dashed. The off-diagonal entries are shown as
+correlations because signed
 entries spanning many decades cannot be displayed on a logarithmic axis;
 $P_{ij} = \rho_{ij}\sigma_i\sigma_j$ recovers them.
 
-\begin{figure}[hbt!]
+\begin{figure}[p]
   \centering
   \begin{subfigure}{\textwidth}
     \includegraphics{year_history_a.pdf}
@@ -714,7 +719,7 @@ $P_{ij} = \rho_{ij}\sigma_i\sigma_j$ recovers them.
   \end{subfigure}
   \begin{subfigure}{\textwidth}
     \includegraphics{year_history_d.pdf}
-    \caption{Samples with a fix}
+    \caption{Samples with a fix, lunar apogees dotted}
   \end{subfigure}
   \caption{Daily statistics of the 2027 fixes.}
   \label{fig:history}
@@ -728,7 +733,7 @@ $P_{ij} = \rho_{ij}\sigma_i\sigma_j$ recovers them.
   \end{subfigure}
   \begin{subfigure}{\textwidth}
     \includegraphics{year_entries_b.pdf}
-    \caption{Correlation coefficients, daily medians with 25--75\% bands}
+    \caption{Correlation coefficients, daily medians}
   \end{subfigure}
   \caption{Entries of $\Pm$ over 2027.}
   \label{fig:entries}
@@ -740,7 +745,11 @@ $P_{ij} = \rho_{ij}\sigma_i\sigma_j$ recovers them.
 Two patterns recur through the year. The share of samples with a fix falls
 below 80\% on 17 days, namely days 11, 38, 65, 93, 120, 147, 174, 201--202,
 228, 256, 260, 283, 310, 337--338, and 365, which are 27 to 28 days apart
-except for an additional dip on day 260 (\cref{fig:history}d). In addition,
+except for an additional dip on day 260 (\cref{fig:history}d). The dips do
+not follow the Earth--Moon distance: the lunar apogees (dotted, from DE440)
+recur every 27.55 days, the anomalistic month, so they fall 4 days before
+the dip in January (days 7 and 11) and on the day of the dip in December
+(day 338). In addition,
 the daily median correlation between $x$ and $z$ oscillates between $-0.60$
 and $+0.56$ (\cref{fig:entries}b), and its spectrum peaks at 9.1, 28.1, and
 26.1 days. The 28.1- and 26.1-day peaks are the two frequency bins of a
@@ -889,7 +898,7 @@ remains within five times the median fix.
 
   \begin{subfigure}{0.49\textwidth}
     \includegraphics{coverage_c.pdf}
-    \caption{Monthly coverage}
+    \caption{Monthly coverage, lunar apogees dotted}
   \end{subfigure}
   \caption{Coverage of the 2027 fixes.}
   \label{fig:coverage}
@@ -897,8 +906,9 @@ remains within five times the median fix.
 
 In \cref{fig:coverage}, panel b shows each axis's standard deviation
 $\sqrt{P_{ii}}$ over the year's fixes as a cumulative share, with the
-values of the rounded $\Rm$ dashed, and panel c shows the share of each
-month's fixes that the fitted and the rounded $\Rm$ cover.
+values of the rounded $\Rm$ as grey dashed lines, and panel c shows the
+share of each month's fixes that the fitted and the rounded $\Rm$ cover,
+against the 90\% target (dashed), with the lunar apogees (dotted).
 
 \subsection{Rounding}
 \label{sec:round}
@@ -954,7 +964,10 @@ two-dimensional projection alone cannot show the test.
 \begin{figure}[hbt!]
   \centering
   \includegraphics{containment.png}
-  \caption{Rounded $\Rm$ over every 400th fix of 2027, $x$--$y$ plane.}
+  \caption{Rounded $\Rm$ (black) over every 400th fix of 2027, $x$--$y$
+    plane: green where $\Rm$ covers the fix, vermilion where it does not.
+    The clear area at the center is empty because every fix's ellipse is
+  larger than it.}
   \label{fig:containment}
 \end{figure}
 
