@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- New supplement `docs/notes/gnss_l1_noise/` (LaTeX, 18 pages): every choice,
+  assumption and source behind the GNSS measurement covariance R = (70 km, 800
+  m, 800 m)^2 at L1 and its noise density R dt with dt = 10 s, with the numbers
+  `checkCovarianceYear` and `checkCovarianceDay` print. Build it with
+  `latexmk -pdf` in that folder.
 - One constant R for the 2027 GNSS fixes at L1: `checkCovarianceYear` reads the
   year run (`gnssL1Support.loadYear`), prints every year number and fits the
   smallest diagonal R in rotating axes that covers 90% of the fixes

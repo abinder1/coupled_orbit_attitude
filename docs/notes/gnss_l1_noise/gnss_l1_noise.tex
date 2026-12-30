@@ -1,0 +1,1002 @@
+% Copyright (c) 2026 Andrew Binder
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{booktabs,array,longtable}
+\usepackage{graphicx}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit}
+\usepackage[most]{tcolorbox}
+\usepackage{enumitem}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[style=numeric,sorting=none,backend=biber,maxbibnames=4]{biblatex}
+\addbibresource{gnss_l1_noise.bib}
+\usepackage[hidelinks]{hyperref}
+\usepackage[capitalize,noabbrev]{cleveref}
+\graphicspath{{figures/}}
+
+\usepackage{xspace}
+\newcommand{\Pm}{\mathbf{P}}
+\newcommand{\Rm}{\mathbf{R}}
+\newcommand{\Hm}{\mathbf{H}}
+\newcommand{\Sm}{\mathbf{S}}
+\newcommand{\Lm}{\mathbf{L}}
+\newcommand{\uv}{\bm{u}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\orig}{\textsc{[original]}}
+\newcommand{\dBHz}{\,\mbox{dB-Hz}\xspace}
+
+\definecolor{answerframe}{HTML}{0072B2}
+\newtcolorbox{answerbox}{colback=answerframe!4,colframe=answerframe,
+boxrule=0.8pt,arc=2pt,left=8pt,right=8pt,top=6pt,bottom=6pt}
+
+\setlist{itemsep=2pt,topsep=4pt}
+
+\title{GNSS Position Noise at Earth--Moon $L_1$:\\
+How the Constant Measurement Covariance Was Chosen}
+\author{Andrew Binder\\
+\small School of Aeronautics and Astronautics, Purdue University}
+\date{Supplement, December 30, 2026}
+
+\begin{document}
+\sloppy
+\maketitle
+
+\noindent\textbf{What this is.} A self-contained record of every choice,
+assumption and source behind the constant measurement covariance $\Rm$ and
+the noise density that the tethered-body filter of this repository uses for
+GNSS position fixes at the Earth--Moon $L_1$ point. It is written to be read
+front to back: the answer first, then how each step produced it, then what
+could make it wrong. Analyses and choices that are this study's own work,
+rather than taken from a source, are marked \orig. Every number comes from
+committed code; \cref{sec:reproduce} says which script prints it.
+
+\tableofcontents
+
+% ---------------------------------------------------------------------------
+\section{The answer on one page}
+\label{sec:answer}
+
+\begin{answerbox}
+  \textbf{Measurement covariance} of one GNSS position fix at $L_1$, constant,
+  diagonal in the Earth--Moon rotating axes ($x$ from Earth toward the Moon,
+  $z$ along the orbit normal):
+  \begin{equation}
+    \begin{aligned}
+      \Rm &= \operatorname{diag}\!\left(\sigma_\parallel^2,\;
+      \sigma_\perp^2,\; \sigma_\perp^2\right)
+      = \operatorname{diag}\!\left((70\,\text{km})^2,\;
+      (800\,\text{m})^2,\; (800\,\text{m})^2\right)\\
+      &= \operatorname{diag}\!\left(4.9\times10^{9},\; 6.4\times10^{5},\;
+      6.4\times10^{5}\right)\,\text{m}^2 .
+    \end{aligned}
+    \label{eq:answer-r}
+  \end{equation}
+  \textbf{Noise density} for the continuous (Kalman--Bucy) filter, with one fix
+  every $\Delta t = 10$\,s:
+  \begin{equation}
+    \Rm_c = \Rm\,\Delta t
+    = \operatorname{diag}\!\left(4.9\times10^{10},\; 6.4\times10^{6},\;
+    6.4\times10^{6}\right)\,\text{m}^2\,\text{s}.
+    \label{eq:answer-psd}
+  \end{equation}
+  \textbf{What it covers.} Over a simulated 2027 at 5-minute steps (105,120
+  samples), $\Rm$'s $1\sigma$ ellipsoid contains the $1\sigma$ ellipsoid of
+  \textbf{91.11\%} of the fixes, in every month between 89.62\% (December) and
+  91.78\% (March). Counting the 5.98\% of samples with no fix at all, that is
+  85.66\% of all samples.
+\end{answerbox}
+
+\noindent The answer rests on three choices, each explained where it is made:
+\begin{enumerate}
+  \item \textbf{One constant, diagonal $\Rm$} (\cref{sec:one-r}). The real
+    fix covariance changes every five minutes, but its long axis points a
+    median $0.47^\circ$ from the Earth (1.11$^\circ$ for 95\% of fixes),
+    which lies along $-x$; a
+    diagonal $\Rm$ costs 0.7\% in volume against the best tilted one.
+  \item \textbf{Cover 90\% of the fixes, then round up}
+    (\cref{sec:fit,sec:round}). The smallest diagonal $\Rm$ covering 90\%
+    has $\sigma$ of 65,651\,m along the Earth line, and 702\,m and 754\,m
+    across it; rounding up to 70\,km and one
+    800\,m across the line covers 91.11\%. Covering every fix would take
+    $\sigma_\parallel = 172{,}000$\,km, about half the Earth--Moon
+    distance, because a few fixes come from four or five satellites in
+    hopeless geometry.
+  \item \textbf{Assume a fix at every sample} (\cref{sec:fix-always}). In
+    5.98\% of samples fewer than four satellites can be tracked and there is
+    no fix. The filter treats every sample as a fix with covariance $\Rm$
+    and ignores those gaps; this is a stated simplification.
+\end{enumerate}
+
+\noindent Why the numbers are so lopsided, 70\,km along the Earth line and
+800\,m across it: seen from $L_1$, every GNSS satellite sits inside a cone of
+a few degrees around the Earth, so the ranges to them all point the same
+way. They pin the receiver down well sideways and barely at all along the
+line of sight, where the range change is hard to tell apart from a receiver
+clock error (\cref{sec:needle}). The median $1\sigma$ semi-axes make a needle,
+14.3\,km along and under 200\,m across (\cref{fig:history}).
+
+% ---------------------------------------------------------------------------
+\section{The question and the setting}
+\label{sec:question}
+
+The filter in this repository estimates the states of a tethered pair of
+spacecraft near the Earth--Moon $L_1$ point, about 326,000\,km from Earth,
+85\% of the way to the Moon. One of its sensors is a GNSS position fix: a
+receiver on board tracks signals from the navigation satellites of Earth
+(GPS, Galileo, GLONASS, BeiDou) and solves for its position. The filter
+needs to know how noisy that fix is, as a $3\times3$ covariance $\Rm$, and,
+because the filter is continuous, as a noise density.
+
+\paragraph{What a fix is.} A receiver measures one pseudorange to each
+satellite it tracks: the signal's travel time times the speed of light,
+which equals the true range plus the receiver's clock offset (times $c$)
+plus errors. With four unknowns (three position axes and the clock), four
+satellites are the least that give a fix; more satellites average the
+errors down. This study models a \emph{single-epoch} fix: each fix uses only
+the pseudoranges of its own instant, with no memory of earlier ones. A
+filter that takes pseudoranges directly does better (\cref{sec:assumptions},
+row 22), so this is the conservative model.
+
+\paragraph{Why GNSS is hard at $L_1$.} Navigation satellites orbit 25,000 to
+42,000\,km from Earth's center and aim their antennas at Earth. A
+receiver at $L_1$, ten times farther out, sits behind the Earth from most of
+them. It receives only the signal that spills past the Earth's edge: the
+rim of the main beam and the weaker side lobes. The extra distance alone costs
+about 25\,dB against a receiver near Earth (20,000 against 360,000\,km),
+and the side lobes of the GPS~III pattern lie about 17\,dB below its peak
+(\cref{fig:patterns}), so the signals arrive near the limit of what a
+receiver can track, and all from nearly the same direction \orig. Two
+flown receivers anchor this study:
+NASA's MMS spacecraft tracked GPS side lobes out to 25 Earth
+radii~\cite{winternitz2017}, and LuGRE, on the Blue Ghost lander, tracked
+GPS and Galileo on the way to the Moon and on its
+surface~\cite{parker2026}.
+
+\paragraph{What was simulated.} Every GNSS satellite in operation at the end
+of 2026 (128 satellites), seen from $L_1$ every 5 minutes through all of
+2027; for each sample, which satellites the receiver can track, and the
+covariance of the fix they give. The year matters: as the Moon goes around
+the Earth, the Earth--Moon line sweeps past the fixed orbit planes of the
+constellations, and visibility changes plane by plane over
+weeks~\cite{melman2025}.
+
+% ---------------------------------------------------------------------------
+\section{The pipeline in one picture}
+\label{sec:pipeline}
+
+\begin{figure}[ht]
+  \centering
+  \begin{tikzpicture}[
+      node distance=5mm and 7mm,
+      stage/.style={draw=answerframe, fill=answerframe!6, rounded corners=2pt,
+      align=center, font=\small, minimum height=11mm, text width=33mm},
+      data/.style={draw=gray!70, fill=gray!8, align=center, font=\small,
+      minimum height=9mm, text width=33mm},
+      result/.style={draw=Orange, fill=Orange!10, rounded corners=2pt,
+        align=center, font=\small, minimum height=11mm, text width=33mm,
+      thick},
+    arrow/.style={-{Stealth[length=2mm]}, thick, gray!70!black}]
+    \node[data] (tle) {CelesTrak elements\\128 satellites, Dec 29 2026};
+    \node[stage, below=of tle] (sgp4) {SGP4, TEME $\to$ J2000\\
+    (\cref{sec:satellites})};
+    \node[data, right=of tle] (de) {DE440 ephemeris\\Earth and Moon};
+    \node[stage, below=of de] (l1) {Receiver at $L_1$,\\rotating axes
+    (\cref{sec:l1})};
+    \node[data, right=of de] (pat) {Transmit patterns\\and powers};
+    \node[stage, below=of pat] (link) {Link budget,\\$C/N_0 \ge 23$\dBHz\\
+    (\cref{sec:link})};
+    \node[stage, below=of l1] (geo) {Geometry: range, angle,\\Earth blocking
+    (\cref{sec:link})};
+    \node[stage, below=of geo] (fix) {Fix covariance\\$\Pm =
+    k\sigma^2(\Hm^\top\Hm)^{-1}$,\\position block (\cref{sec:fix})};
+    \node[data, below=of fix] (year) {98,838 fixes $\Pm$\\of 105,120 samples\\
+    (\cref{sec:results})};
+    \node[stage, left=of year] (fit) {Smallest diagonal $\Rm$\\covering 90\%
+    (\cref{sec:one-r})};
+    \node[result, below=of fit] (r) {$\Rm =
+    \operatorname{diag}(70\,\text{km},$\\$800\,\text{m}, 800\,\text{m})^2$};
+    \node[result, right=of r] (psd) {$\Rm_c = \Rm\,\Delta t$,
+    $\Delta t = 10$\,s (\cref{sec:psd})};
+    \draw[arrow] (tle) -- (sgp4);
+    \draw[arrow] (de) -- (l1);
+    \draw[arrow] (pat) -- (link);
+    \draw[arrow] (sgp4) |- (geo);
+    \draw[arrow] (l1) -- (geo);
+    \draw[arrow] (geo.east) -- ([xshift=-4mm]link.south |- geo.east)
+    -- ([xshift=-4mm]link.south);
+    \draw[arrow] ([xshift=4mm]link.south) |- node[pos=0.75, above,
+    font=\scriptsize] {trackable set} (fix);
+    \draw[arrow] (fix) -- (year);
+    \draw[arrow] (year) -- (fit);
+    \draw[arrow] (fit) -- (r);
+    \draw[arrow] (r) -- (psd);
+  \end{tikzpicture}
+  \caption{The study from satellite elements to the filter's noise. Grey boxes
+    are inputs and saved data, blue boxes are computing steps, orange boxes the
+  answer. Each box names the section that explains it.}
+  \label{fig:pipeline}
+\end{figure}
+
+\Cref{fig:pipeline} is the whole study. The left column places the
+satellites, the middle column places the receiver and draws the lines
+between them, the right column decides which signals are strong enough to
+track, and the bottom turns a year of fix covariances into one $\Rm$.
+
+% ---------------------------------------------------------------------------
+\section{Stage by stage}
+\label{sec:stages}
+
+\subsection{Where the satellites are}
+\label{sec:satellites}
+
+\paragraph{Elements.} The orbits come from CelesTrak's two-line element
+sets~\cite{celestrak}, saved once on \mbox{2026-12-29} and never
+changed: 32 GPS,
+27 GLONASS, 32 Galileo and 37 BeiDou satellites (BeiDou's geostationary and
+inclined geosynchronous satellites included), with element epochs from
+2026-12-15 to 2026-12-29 (\code{data/gnss\_l1/celestrak\_20261229/}).
+
+\paragraph{Propagation.} The SPICE toolkit's SGP4 (\code{cspice\_evsgp4},
+the revised code of Vallado et al.~\cite{vallado2006}) carries each
+satellite to every sample. SGP4 returns positions in the true-equator,
+mean-equinox (TEME) frame of date; a frame kernel rotates them to J2000.
+The repository's test reproduces the J2000 example of Vallado et al.\
+(their Appendix~C) to about 1\,m.
+
+\paragraph{Why one snapshot serves all of 2027.} Two-line elements are
+good to about a kilometer at their epoch and drift by tens of kilometers or
+more over a year~\cite{vallado2006}. That would matter for a receiver near
+the satellites; it barely matters here. Seen from 330,000\,km, a 100\,km
+error moves a satellite's direction by $100/330{,}000$\,rad
+$\approx 0.02^\circ$, far below the angular scales that set visibility
+(\cref{sec:link}) and the fix shape (\cref{sec:needle}) \orig. Drift
+along the orbit also moves the satellite's own off-boresight angle and the
+height at which its signal grazes the Earth, which can tip single samples
+across the threshold; but it only shifts where each satellite is at a given
+time, and the year's statistics average over every position along every
+orbit \orig. Satellites
+launched or retired during 2027 are not in the snapshot.
+
+\subsection{Where the receiver is}
+\label{sec:l1}
+
+The receiver sits at the $L_1$ point of the real Earth--Moon system, not
+of an idealized circular one. At each sample the DE440
+ephemeris~\cite{park2021} gives the Earth and Moon; the receiver is placed
+on the line between them at the fraction of their instantaneous distance
+that $L_1$ occupies in the circular restricted three-body problem,
+$1-\gamma$ from Earth, where $\mu = 0.012150584$ is the Moon's mass fraction and
+$\gamma$ the root of the collinear-point quintic~\cite{szebehely1967}
+(the distance from $L_1$ to the Moon). That
+puts $L_1$ at 0.849066 of the Earth--Moon distance from Earth; because the
+Moon's orbit is eccentric, the receiver's distance from Earth changes, from
+332,409 to 336,297\,km on 2027-01-01 alone. The same placement (through
+\code{coa.frame.embInertialStates}) is what the filter uses, so the noise
+study and the filter share one frame and one Moon.
+
+The results are given in the \textbf{Earth--Moon rotating axes}: $x$ from
+the Earth toward the Moon, $z$ along the Moon's orbit normal, $y$
+completing the right-handed set. From $L_1$, the Earth lies along $-x$.
+
+\subsection{Which signals can be tracked}
+\label{sec:link}
+
+A signal from one satellite counts as \emph{trackable} at one sample when
+three conditions hold. The values come from the recent multi-GNSS
+visibility study of Peters et al.~\cite{peters2026} and the LuGRE flight
+results~\cite{parker2026}, the two closest matches in the literature.
+
+\paragraph{1. The line of sight clears the Earth by 1000\,km.} A signal
+whose path passes lower than 1000\,km above the Earth's surface crosses the
+ionosphere and is dropped, as Peters et al.\ do~\cite[eq.~1,
+sec.~2.1]{peters2026}. The test is on the straight segment from satellite
+to receiver. On 2027-01-01, 463 of 36,864 satellite--sample pairs were
+blocked this way.
+
+\paragraph{2. The receiver is inside the transmit body cut.} Signals leaving
+the satellite more than $80^\circ$ off its antenna boresight (within
+$10^\circ$ of its horizontal) graze the satellite's own body and are
+dropped~\cite[sec.~2.1]{peters2026}.
+
+\paragraph{3. The carrier-to-noise density reaches 23\dBHz.} The received
+$C/N_0$ follows the link budget used for LuGRE~\cite[sec.~5.1.2]{parker2026}:
+\begin{equation}
+  C/N_0 = \text{EIRP}(\theta) - 20\log_{10}\!\frac{4\pi d}{\lambda_{L1}}
+  + G_R - 10\log_{10}(k_B T_\text{sys}),
+  \label{eq:link}
+\end{equation}
+with $\theta$ the angle off the transmit boresight, $d$ the range,
+$\lambda_{L1} = c/1575.42$\,MHz, $G_R$ the receive antenna gain, $k_B$
+Boltzmann's constant and $T_\text{sys}$ the system noise temperature. The
+values:
+\begin{itemize}
+  \item $G_R = 14$\,dBi, constant: an Earth-pointed high-gain antenna, of the
+    size Ashman et al.\ studied for lunar GPS (10 and 14\,dB peak
+    gain)~\cite{ashman2018} and 1.35\,dB under the 15.35\,dBi peak that
+    LuGRE's antenna reached~\cite[Table~4]{parker2026}. Taken as realized
+    gain, with polarization and mismatch losses inside it, as LuGRE's
+    measured gain is. Held constant because every satellite lies within a
+    few degrees of the Earth line, as Peters et al.\ also
+    assume~\cite[sec.~2.3]{peters2026}.
+  \item $T_\text{sys} = 182$\,K, LuGRE's flight hardware at L1, with no
+    separate implementation loss~\cite[Table~4]{parker2026}. That makes
+    $10\log_{10}(k_B T_\text{sys}) = -206.00$\,dBW/Hz.
+  \item Threshold 23\dBHz: the acquisition threshold of LuGRE and of NASA's
+    NC3m receiver; both keep tracking down to 20\dBHz once
+    locked~\cite[sec.~3]{parker2026}, \cite[Table~1]{peters2026}. Using
+    the acquisition value for every sample is conservative.
+\end{itemize}
+
+\paragraph{Transmit patterns and powers.} The EIRP toward the receiver
+depends on how far off boresight it sits (\cref{fig:patterns}). Published
+side-lobe patterns exist for only some satellites, so:
+\begin{itemize}
+  \item \textbf{GPS, all blocks:} the measured L1 directivity of GPS~III
+    SVN79~\cite{svn79pattern}, averaged over azimuth, plus the GPS~III
+    transmit power of 11.9\,dBW~\cite[Table~3]{peters2026}. Peters et al.\
+    fit each block's power (12.6, 12.9, 12.6\,dBW for IIR, IIR-M, IIF) to
+    that block's own pattern; with one pattern for every block, one power
+    keeps the EIRP consistent with it.
+  \item \textbf{GLONASS:} the same pattern widened by $2.5^\circ$, the gap
+    between the GLONASS and GPS main beamwidths ($26^\circ$ and
+    $23.5^\circ$), with 7.1\,dBW, as Peters et al.\ do~\cite[eqs.~3--4,
+    Table~3]{peters2026}.
+  \item \textbf{BeiDou B1I:} the GPS~III pattern with the GPS~III power
+    lowered by the gap in guaranteed minimum received power, $-163$\,dBW for
+    B1I~\cite[sec.~2.2]{peters2026} against $-158.5$\,dBW for GPS
+    L1~C/A~\cite{gpssps2020}: 7.4\,dBW. The geosynchronous BeiDou
+    satellites get the same.
+  \item \textbf{Galileo:} the Galileo Reference Antenna Pattern's mean
+    E1 EIRP~\cite{grap2024}, minus 3\,dB because only the pilot channel
+    (E1-C, half the power) is tracked~\cite[sec.~2.2]{peters2026}.
+\end{itemize}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.8\linewidth]{pattern_eirp_by_type.png}
+  \caption{EIRP of each transmitter type against the angle off its boresight.
+    From the medium orbits the receiver at $L_1$ sits behind the Earth's limb
+    at $12.4^\circ$ to $14.5^\circ$ off boresight, and the 1000\,km mask edge
+    at $14.4^\circ$ to $16.8^\circ$ (for BeiDou's geosynchronous satellites,
+    $8.7^\circ$ and $10.1^\circ$); everything closer in is blocked. At these
+    ranges 23\dBHz needs about 10\,dBW, so the trackable signals are the rim
+    of each main lobe and the GPS and Galileo side lobes near $25^\circ$ to
+  $40^\circ$, which barely clear it.}
+  \label{fig:patterns}
+\end{figure}
+
+\paragraph{One signal, worked by hand.} On 2027-01-01 the strongest signal
+was GPS~BIII-3 (PRN~23), $16.08^\circ$ off its boresight at a range of
+360,698\,km:
+\[
+  C/N_0 = \underbrace{25.79}_{\text{EIRP, dBW}}
+  - \underbrace{207.54}_{\text{path loss, dB}}
+  + \underbrace{14}_{G_R} - (\underbrace{-206.00}_{k_B T_\text{sys}})
+  = 38.25\dBHz,
+\]
+equal to what the code computes. Side-lobe signals arrive far weaker,
+close to the 23\dBHz threshold.
+
+\subsection{The covariance of one fix}
+\label{sec:fix}
+
+For the satellites trackable at one sample, with $\uv_i$ the unit vector
+from the receiver to satellite $i$ in rotating axes, the linearized
+pseudorange equations give the standard least-squares fix
+covariance~\cite{crassidis2011}:
+\begin{equation}
+  \Pm = k\,\sigma^2\left[(\Hm^\top\Hm)^{-1}\right]_{3\times3},
+  \qquad
+  \Hm =
+  \begin{bmatrix} -\uv_1^\top & 1 \\ \vdots & \vdots \\
+    -\uv_n^\top & 1
+  \end{bmatrix},
+  \label{eq:fix}
+\end{equation}
+keeping the upper-left $3\times3$ block (position; the fourth row and
+column belong to the clock). With fewer than four trackable satellites
+there is no fix.
+\begin{itemize}
+  \item $\sigma = 10$\,m, the $1\sigma$ pseudorange error that NASA's
+    Gateway study gives weak signals, below 40\dBHz~\cite{winternitz2019},
+    in line with the MMS flight results~\cite{winternitz2017}.
+  \item One clock column shared by all four constellations. Each
+    constellation keeps its own time, tied to the others by a broadcast
+    offset whose correction error is about $\sigma_\text{GGTO} = 2.0$\,ns
+    \cite[sec.~5.3.1, eq.~5]{melman2025}. Added in quadrature to every
+    range as if it were independent noise, it multiplies $\Pm$ by
+    \[
+      k = 1 + \left(\frac{c\,\sigma_\text{GGTO}}{\sigma}\right)^2
+      = 1 + \left(\frac{0.60\,\text{m}}{10\,\text{m}}\right)^2 = 1.0036 .
+    \]
+    This understates the offset: it is shared by every range of one
+    constellation, so it does not average down, and it acts on the fix
+    like part of a clock error. Its size, 0.6\,m against the 10\,m noise,
+    still makes it small. A clock column per constellation would model the
+    offsets exactly \orig.
+\end{itemize}
+
+\subsection{Why the fix is a needle}
+\label{sec:needle}
+
+Seen from $L_1$, the Earth's disk is about $2^\circ$ across and the
+satellites' orbits reach only a few degrees beyond it. Every $\uv_i$ is
+therefore nearly $-\hat{\bm{x}}$: write it as
+$\uv_i = -\cos\theta_i\,\hat{\bm{x}} + \sin\theta_i\,\bm{t}_i$, with
+$\theta_i$ a few hundredths of a radian and $\bm{t}_i$ a unit vector across
+the line. Row $i$ of $\Hm$ is then
+\[
+  \big[\;\cos\theta_i \;\;\; -\sin\theta_i\,\bm{t}_i^\top \;\;\; 1\;\big]
+  \approx
+  \big[\;1 - \tfrac12\theta_i^2 \;\;\; -\theta_i\,\bm{t}_i^\top \;\;\;
+  1\;\big].
+\]
+The $x$ column is almost exactly the clock column: moving the receiver
+along the Earth line changes every range by the same amount, just as a
+clock error does. Only the small differences $\tfrac12\theta_i^2$ tell them
+apart, while the across-line columns vary with $\theta_i$ itself. So the
+across-line error scales like $\sigma/\theta$ and the along-line error like
+$\sigma/\theta^2$, and their ratio is of order $1/\theta$, which for angles of a
+few hundredths of a radian is tens to a hundred \orig. The year's median
+semi-axes are $14{,}283$, 186 and 125\,m, a ratio of 77.
+
+The literature finds the same: Capuano's thesis reports single-epoch errors
+near 14\,km at lunar distance, with geometric dilution of precision above
+1000~\cite[sec.~4.2.3]{capuano2016thesis}, and LuGRE's surface fixes have
+their largest errors along the direction to the Earth, up to
+14\,km~\cite[sec.~4.2.1]{kim2026}.
+
+% ---------------------------------------------------------------------------
+\section{Results: a day, a month, a year}
+\label{sec:results}
+
+\subsection{One day}
+
+\Cref{fig:day} shows 2027-01-01. A fix exists in 88\% of the samples. The
+median semi-axes of the $1\sigma$ ellipsoid are 21,007, 204 and 131\,m, and
+the long axis points a median $0.4^\circ$ off the Earth line. The trackable
+count moves between 1 and 11 (mean 5.54) as satellites slide in and out of
+the thin ring of usable side lobes. \Cref{fig:ellipses} draws the ellipses
+themselves: needles along $x$ on every plane that contains $x$, and
+small ellipses,
+round to 3:1, on the $y$--$z$ plane. The four times are the samples with a
+fix nearest 00:00, 06:00, 12:00 and 18:00; 06:00 itself has none.
+
+\begin{figure}[p]
+  \centering
+  \includegraphics[width=\linewidth]{covariance_day.pdf}
+  \caption{One day, 2027-01-01, at 5-minute steps: (a) the three $1\sigma$
+    semi-axes of each fix, (b) the angle between the long axis and the Earth
+  line, (c) the trackable count. Shaded: samples with no fix.}
+  \label{fig:day}
+  \vspace{1.5em}
+  \includegraphics[width=\linewidth]{ellipsoids.pdf}
+  \caption{$1\sigma$ ellipses of fixes at four times of 2027-01-01, on the
+    planes of the rotating axes, centered on $L_1$. Note the different scales:
+  kilometers along $x$, meters across.}
+  \label{fig:ellipses}
+\end{figure}
+
+\subsection{One month}
+
+January (31 days) has a fix in 94.30\% of samples and median semi-axes of
+14,945, 186 and 127\,m: the first day was a poorer than usual one. Across
+the year the monthly fix share stays between 92.18\% (December) and
+95.16\% (March).
+
+\subsection{The year}
+
+\Cref{fig:history,fig:entries} summarize all 105,120 samples, day by day (a
+year of 5-minute points drawn one by one is a solid block). The numbers:
+\begin{itemize}
+  \item \textbf{Fixes:} 98,838 samples, 94.02\%. The trackable count
+    averages 6.70 and reaches 17 (day 47); 0, 1, 2 and 3 satellites occur in
+    0.04, 0.29, 1.31 and 4.33\% of samples.
+  \item \textbf{Size:} median semi-axes 14,283, 186 and 125\,m. The long
+    semi-axis has percentiles 14,283\,m (50th), 38,521\,m (90th),
+    247,832\,m (99th) and 99,244\,km (largest). The 0.23\% of fixes longer
+    than 1000\,km all come from 4 or 5 satellites in poor geometry.
+  \item \textbf{Direction:} the long axis is a median $0.47^\circ$ from the
+    Earth line, $1.11^\circ$ at the 95th percentile, $41.45^\circ$ at worst.
+  \item \textbf{Per axis:} the median standard deviations along $x$, $y$ and
+    $z$ alone, $\sqrt{P_{ii}}$, are 14,283, 183 and 176\,m.
+\end{itemize}
+
+\begin{figure}[p]
+  \centering
+  \includegraphics[width=\linewidth]{year_history.pdf}
+  \caption{All of 2027, day by day: (a) the three $1\sigma$ semi-axes, daily
+    minimum to maximum and median; (b) the long axis's angle to the Earth line,
+    daily median, 95th percentile and maximum; (c) the trackable count, daily
+    range and median, with the four a fix needs; (d) the share of each day's
+  samples that have a fix.}
+  \label{fig:history}
+\end{figure}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{year_entries.pdf}
+  \caption{The six independent entries of $\Pm$ over 2027: (a) the standard
+    deviations $\sigma_x,\sigma_y,\sigma_z$ (daily median, 5--95\% band), (b)
+    the correlations $\rho_{ij} = P_{ij}/(\sigma_i\sigma_j)$ (daily median,
+    25--75\% band).
+    The off-diagonal entries are shown as correlations because signed entries
+    spanning many decades cannot be read on a log axis; $P_{ij} =
+  \rho_{ij}\sigma_i\sigma_j$ recovers them.}
+  \label{fig:entries}
+\end{figure}
+
+\paragraph{The rhythm of a month.} Two patterns repeat through the year.
+The share of samples with a fix drops below 80\% on 17 days: 11, 38, 65,
+93, 120, 147, 174, 201--202, 228, 256, 260, 283, 310, 337--338 and 365,
+27 to 28 days apart but for an extra dip on day 260
+(\cref{fig:history}d). And the daily median
+correlation between $x$ and $z$ swings between $-0.60$ and $+0.56$
+(\cref{fig:entries}b); its spectrum peaks at 9.1, 28.1 and 26.1 days. The
+28.1 and 26.1-day peaks are the two frequency bins of a 365-day record that
+straddle 27.3 days, and 9.1 days is a third of 27.3. That is the sidereal
+month, after which the Earth--Moon line is back in the same place among the
+orbit planes of the constellations, nearly fixed in inertial space. The
+likely cause is the one Melman et al.\ describe, visibility changing plane
+by plane as the Moon moves~\cite{melman2025}; this study observed the
+period but did not trace each dip to a plane \orig.
+
+% ---------------------------------------------------------------------------
+\section{From many covariances to one}
+\label{sec:one-r}
+
+The filter takes one $\Rm$. This section picks it from the 98,838 fix
+covariances $\Pm_t$ in five steps.
+
+\subsection{What ``covers'' means}
+
+Say $\Rm$ \emph{covers} a fix $\Pm$ when the $1\sigma$ ellipsoid of $\Pm$
+lies inside that of $\Rm$. That is the same as
+\begin{equation}
+  \Rm - \Pm \succeq 0 \quad\text{(positive semidefinite)},
+  \label{eq:cover}
+\end{equation}
+or $\bm{v}^\top\Rm\bm{v} \ge \bm{v}^\top\Pm\bm{v}$ for every direction
+$\bm{v}$ (\cref{app:proof} proves it): in no direction is the filter told
+the fix is better than it is. A filter using an $\Rm$ that covers the true
+$\Pm$ is conservative on that sample.
+
+Checking every direction is one eigenvalue. With $\Rm = \Lm\Lm^\top$ its
+Cholesky factor,
+\begin{equation}
+  \Rm \text{ covers } \Pm \iff
+  \lambda_{\max}\!\left(\Lm^{-1}\Pm\Lm^{-\top}\right) \le 1 ,
+  \label{eq:ratio}
+\end{equation}
+and for any shape $\Sm$, the least scale $c$ for which $c\,\Sm$ covers
+$\Pm$ is exactly $\lambda_{\max}(\Lm_S^{-1}\Pm\Lm_S^{-\top})$
+(\cref{app:proof}).
+
+\subsection{Why per-axis bounds are not enough}
+
+Comparing only the diagonal entries, $R_{ii} \ge P_{ii}$, misses tilt. A
+needle with semi-axes of 15\,km and 200\,m, tilted $1^\circ$ off $x$, swings its
+long axis $15{,}000\sin 1^\circ = 262$\,m sideways. A diagonal $\Rm$ that
+holds it needs 659\,m across if it is 16.5\,km long, or 1,861\,m across if
+only 15.15\,km long \orig. This is why $\Rm$'s across-line size ends up 4.4
+times the median across-line error: it pays for the needles' small tilts,
+not their width. It is also why each axis alone is inside $\Rm$ for about
+96\% of the fixes (95.73, 96.36 and 95.75\% for $x$, $y$, $z$; dashed lines
+of \cref{fig:coverage}b) while whole ellipsoids are inside for 91.11\%.
+
+\subsection{The smallest diagonal \texorpdfstring{$\Rm$}{R} covering a share
+of fixes}
+\label{sec:fit}
+
+\Cref{eq:ratio} turns the search into a small optimization \orig. For a
+diagonal shape $\Sm$, compute each fix's ratio $r_t =
+\lambda_{\max}(\Sm^{-1/2}\Pm_t\Sm^{-1/2})$; to cover at least a share $q$ of
+the $N$ fixes, scale $\Sm$ by the $\lceil qN\rceil$-th smallest $r_t$. The
+volume of the resulting ellipsoid is proportional to
+$\sqrt{\det(c\,\Sm)}$, so the shape is chosen to minimize
+\[
+  \log\det(c\,\Sm) = 3\log c + \textstyle\sum_i \log S_{ii}
+\]
+over the three $\log S_{ii}$, by the Nelder--Mead simplex method
+(MATLAB's \code{fminsearch}~\cite{lagarias1998}), starting from the median
+diagonal of the fixes. The objective does not change when $\Sm$ is scaled,
+since $c$ scales back, so only its shape matters. Nelder--Mead returns a
+local minimum from one start, so $\Rm_{90}$ is the smallest found, not
+proven smallest; the rounding up of \cref{sec:round} makes its last digits
+irrelevant. Counting the $\lceil qN\rceil$-th fix guarantees at
+least the share $q$; interpolated percentiles would not.
+
+At $q = 90\%$:
+\[
+  \Rm_{90} = \operatorname{diag}\!\left(4.310044\times10^{9},\;
+  4.925665\times10^{5},\; 5.688371\times10^{5}\right)\,\text{m}^2,
+  \quad \sigma = (65{,}651;\ 702;\ 754)\,\text{m},
+\]
+covering 90.001\% of the fixes.
+
+\subsection{Why diagonal, and why in the rotating axes}
+
+The same search with two tilt angles free finds a best tilted $\Rm$ whose
+long axis is $0.02^\circ$ off $x$ and whose volume is 0.9933 of the
+diagonal one \orig. A diagonal $\Rm$ in the rotating axes costs 0.7\%: the
+needles point at the Earth, and in these axes the Earth stays on $-x$. In
+an inertial frame the needles would turn once a month and no constant $\Rm$
+would fit them.
+
+\subsection{Why 90\%: the coverage ladder}
+
+\Cref{tab:ladder} and \cref{fig:coverage}a repeat the fit at other shares.
+Up to 90\% the sizes grow slowly; past it they explode, because the last
+fixes are the 4--5 satellite spikes, up to 99,244\,km long. Covering every
+fix would need $\sigma_\parallel = 172{,}000$\,km, about half the distance
+to the Moon. A 99.73\% share (the $3\sigma$ share of a
+Gaussian) was considered first; at 1,495\,km along it was dropped for
+90\%, which stays within
+five times the median fix.
+
+\begin{table}[ht]
+  \centering
+  \caption{The smallest diagonal $\Rm$ covering each share of the 2027 fixes:
+    its standard deviations along $x$ (the Earth line, $\sigma_x =
+  \sigma_\parallel$), $y$ and $z$.}
+  \label{tab:ladder}
+  \begin{tabular}{rrrr}
+    \toprule
+    Share of fixes covered & $\sigma_x$ [m] & $\sigma_y$ [m] & $\sigma_z$ [m] \\
+    \midrule
+    50\%     & 20,882      & 267       & 261 \\
+    68.27\%  & 29,582      & 352       & 343 \\
+    80\%     & 40,766      & 464       & 451 \\
+    \textbf{90\%} & \textbf{65,651} & \textbf{702} & \textbf{754} \\
+    95\%     & 112,076     & 1,083     & 1,341 \\
+    99\%     & 434,350     & 4,792     & 5,174 \\
+    99.73\%  & 1,494,709   & 16,520    & 18,087 \\
+    100\%    & 171,846,346 & 3,630,863 & 1,987,178 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{coverage.pdf}
+  \caption{(a) The coverage ladder of \cref{tab:ladder}. (b) Each axis's
+    standard deviation $\sqrt{P_{ii}}$ over the year's fixes, as a cumulative
+    share, with the rounded $\Rm$'s values dashed. (c) The share of each
+  month's fixes that the fitted and the rounded $\Rm$ cover.}
+  \label{fig:coverage}
+\end{figure}
+
+\subsection{Rounding up}
+\label{sec:round}
+
+The fitted sigmas are rounded up to simple values, with one value for both
+across-line axes (one sigma for $y$ and $z$ is allowed, rounded up to
+the larger): $\sigma_\parallel = 70$\,km, $\sigma_\perp = 800$\,m. A
+diagonal $\Rm$ at least as large on every axis covers
+every fix the fitted one covers, so rounding up can only add coverage: the
+rounded $\Rm$ covers 91.11\% of the fixes, month by month 89.62 to
+91.78\% (\cref{tab:months}). Its sigmas are 4.9, 4.4 and 4.5 times the
+median per-axis errors. \Cref{fig:containment} shows it over a sample of
+the year's fixes.
+
+\begin{table}[ht]
+  \centering
+  \setlength{\tabcolsep}{3.5pt}
+  \caption{Share of each month's fixes covered by the fitted 90\% $\Rm$ and
+    by the rounded $\Rm$ of \cref{eq:answer-r}, with each month's share of
+  samples that have a fix.}
+  \label{tab:months}
+  \small
+  \begin{tabular}{lrrrrrrrrrrrr}
+    \toprule
+    Month & Jan & Feb & Mar & Apr & May & Jun & Jul & Aug & Sep & Oct & Nov
+    & Dec \\
+    \midrule
+    Fix [\%] & 94.30 & 94.80 & 95.16 & 94.09 & 94.52 & 94.36 & 94.39 & 94.06
+    & 93.68 & 93.21 & 93.59 & 92.18 \\
+    Fitted [\%] & 90.28 & 90.57 & 90.82 & 89.65 & 90.62 & 89.64 & 90.28
+    & 90.03 & 89.56 & 90.23 & 90.02 & 88.27 \\
+    Rounded [\%] & 91.35 & 91.34 & 91.78 & 90.75 & 91.69 & 90.78 & 91.56
+    & 91.12 & 90.65 & 91.38 & 91.19 & 89.62 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.85\linewidth]{containment.png}
+  \caption{The rounded $\Rm$'s $1\sigma$ ellipse (black) on the $x$--$y$ plane
+    over the ellipses of every 400th fix of 2027: green where $\Rm$ covers the
+    fix ($\Rm - \Pm \succeq 0$, tested in 3-D), vermilion where it does not;
+    the 2-D picture alone cannot show the test. $x$ is in kilometers
+  and $y$ in meters, so the needles show.}
+  \label{fig:containment}
+\end{figure}
+
+\subsection{Assume a fix at every sample}
+\label{sec:fix-always}
+
+In 5.98\% of samples fewer than four satellites are trackable and there is
+no fix. The chosen model has the filter assume a fix at every sample, with
+covariance $\Rm$, and states the gaps as an assumption rather than
+modeling them; it keeps the first filter model simple. The study's samples
+are 5 minutes apart and the filter's fixes come every $\Delta t = 10$\,s
+(\cref{sec:psd}); the shares here are taken to hold for them, since the
+geometry changes over minutes to hours. A fix assumed during a gap still
+hands the filter information it does not have; a large $\Rm$ only limits
+how much \orig. The gaps are not spread
+evenly: they gather on the days of \cref{fig:history}d where under 80\%
+of samples have a fix, once a month (\cref{sec:results}). A filter
+that must be trusted through the 27-day dips should instead skip the
+update when there is no fix, treating those samples as ``no
+measurement'', not as a larger $\Rm$ \orig.
+
+The fixes $\Rm$ does not cover are taken at $\Rm$'s weight too: about 9\%
+of them, and 1\% have a long semi-axis above 248\,km. A filter that must
+be robust to them can reject fixes with an innovation gate; this study
+does not model one.
+
+% ---------------------------------------------------------------------------
+\section{From \texorpdfstring{$\Rm$}{R} to the noise density}
+\label{sec:psd}
+
+The Kalman--Bucy filter~\cite{kalman1961} takes measurements as a
+continuous signal with white noise of power spectral density $\Rm_c$, in
+m$^2$\,s, not a covariance in m$^2$. A sensor that delivers a fix every
+$\Delta t$ with covariance $\Rm$ carries the same information per unit time
+as continuous noise of density
+\begin{equation}
+  \Rm_c \approx \Rm\,\Delta t
+  \label{eq:density}
+\end{equation}
+(\code{eq:kb-noise-density} in \code{docs/derivations/ekf\_equations.tex};
+see also~\cite{crassidis2011}): averaging the continuous signal over
+$\Delta t$ gives a variance of $\Rm_c/\Delta t = \Rm$.
+
+\paragraph{Why $\Delta t = 10$\,s.} It is the fix interval of the companion
+Kalman--Bucy comparison note, whose section ``Realistic position fixes for
+an $L_1$ user'' builds the filter's GNSS noise density as $\Rm_c = \sigma^2\tau$
+(written $\Rm$ there) with $\tau = 10$\,s
+(\code{docs/notes/kalman\_bucy\_comparison/}). Keeping it makes the two
+notes agree; it is a choice, not a measured receiver rate \orig. A
+receiver fixing more often with the same $\sigma$ and independent errors
+would give a smaller $\Rm_c$, so 10\,s is the cautious side. The
+result is \cref{eq:answer-psd}.
+
+\paragraph{No extra inflation.} The $\sigma = 10$\,m code noise is close
+to white, but part of a real fix error is not: Melman et al.\ model the
+signal-in-space error as a first-order Gauss--Markov
+process~\cite{melman2025}, and $\Pm$ leaves it out. White noise of
+density $\Rm_c$
+lets the filter average fixes down faster than correlated errors allow.
+The study adds no inflation for this \orig: the rounded $\Rm$ is already
+4.4 to 4.9 times the median fix, which is the margin. It is listed as a
+risk in \cref{sec:assumptions}; if the filter proves overconfident, this
+is the first knob to turn.
+
+% ---------------------------------------------------------------------------
+\section{Every assumption, and which way it pushes}
+\label{sec:assumptions}
+
+\Cref{tab:assumptions} lists each assumption with what the literature says
+and which way it moves $\Rm$. Fewer trackable satellites mean worse
+geometry and a larger $\Rm$; an assumption that \emph{understates} the
+number of satellites therefore errs on the safe side (``larger $\Rm$'').
+Assumptions marked ``smaller $\Rm$'' could make the filter overconfident.
+Rows 1--18 were checked against the literature on 2026-12-29 and 30 and
+approved by the author on 2026-12-30; rows 19--23 were added while this
+note was written and have not had that check.
+
+{\small
+  \renewcommand{\arraystretch}{1.15}
+  \begin{longtable}{@{}>{\raggedright}p{0.4cm}>{\raggedright}p{4.1cm}
+    >{\raggedright}p{6.4cm}>{\raggedright\arraybackslash}p{3.2cm}@{}}
+    \caption{Assumptions of the study, the literature's verdict, and their
+    effect on $\Rm$.}
+    \label{tab:assumptions}\\
+    \toprule
+    \# & Assumption & Literature & Effect on $\Rm$ \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \# & Assumption & Literature & Effect on $\Rm$ \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+    1 & Paths below 1000\,km altitude blocked & Peters et al.~\cite{peters2026}
+    use the same mask; LuGRE tracked lower, grazing signals & larger
+    (conservative) \\
+    2 & $80^\circ$ transmit body cut & Same as Peters et al. & none \\
+    3 & Receiver always Earth-pointed & Same as Peters et al. & none \\
+    4 & 14\,dBi receive gain, constant & LuGRE: 15.35\,dBi peak with a
+    $12^\circ$ half-power beam~\cite{parker2026}; satellites several degrees
+    off the Earth line get less than 14 & smaller, slightly \\
+    5 & 182\,K, no implementation loss & LuGRE flight hardware; its
+    implementation loss ``not fully calibrated''~\cite[Table~4]{parker2026}
+    & none to smaller \\
+    6 & 23\dBHz threshold at every sample & Acquisition threshold; tracking
+    holds to 20\dBHz~\cite{parker2026,peters2026} & larger (conservative) \\
+    7 & GPS power 11.9\,dBW, Peters et al.'s GPS~III value & LuGRE uses
+    measured powers of 16.5\,dBW (IIR-M) and 15.6\,dBW (IIIA), confirmed
+    within 0.5\,dB~\cite[sec.~5.1.2]{parker2026}, with its own patterns, so
+    not directly comparable & larger (conservative), likely \\
+    8 & One GPS pattern and one power for all blocks & Peters et al.\ fit each
+    block's power to its own pattern; one pattern, one power is the
+    consistent equivalent & small, either way \\
+    9 & GLONASS: GPS~III pattern widened $2.5^\circ$ & As Peters et al.\
+    (eq.~4) & none \\
+    10 & BeiDou: GPS~III shape, power from the minimum-power gap & Peters et
+    al.\ use measured BeiDou EIRP patterns; the weakest input & either way,
+    several dB \\
+    11 & Galileo: GRAP mean, pilot only ($-3$\,dB) & As Peters et al. & none \\
+    12 & Patterns averaged over azimuth (no yaw) & Peters et al.\ keep azimuth
+    through the yaw-steering frame & small, either way \\
+    13 & Four constellations, no QZSS or NavIC & Peters et al.\ add QZSS and
+    NavIC; the receivers flown so far track GPS and Galileo only & smaller
+    for a two-constellation receiver \\
+    14 & All 128 satellites healthy; BeiDou GEO/IGSO with the MEO pattern and
+    power & Melman et al.\ use an almanac; geosynchronous beams are narrower
+    (Earth at $8.7^\circ$), so their side lobes are likely overstated, and the
+    receive gain is lower $7^\circ$ off the Earth line \orig & smaller,
+    possibly \\
+    15 & One element snapshot through 2027 & 100\,km error is $0.02^\circ$ at
+    $L_1$; launches and retirements not modeled & small \\
+    16 & L1 wavelength in the path loss of GLONASS and BeiDou & Path loss at
+    their frequencies differs by under 0.15\,dB \orig & negligible \\
+    17 & Free-space loss only, receiver fixed at $L_1$, no multipath
+    & The study's
+    choice (the $L_1$ point); Melman et al.\ leave multipath out too; a halo
+    orbit sits tens of thousands of km from $L_1$ & not studied \\
+    18 & Received $C/N_0$ equals the model & LuGRE flew 7--12\,dB below its own
+    prediction; its authors call it a peculiarity of that mission, and MMS
+    matched its model within 1--2\,dB~\cite[sec.~5.1.2]{parker2026} &
+    \textbf{main risk}: much larger if repeated \\
+    19 & $\sigma = 10$\,m pseudorange error & Gateway study's value below
+    40\dBHz~\cite{winternitz2019}; signals here sit near 23--30\dBHz, where
+    noise grows & smaller, possibly \\
+    20 & One receiver clock for all constellations, $k = 1.0036$ & 2\,ns offset
+    error~\cite{melman2025}; $k$ treats it as independent noise & small \\
+    21 & A fix at every sample (\cref{sec:fix-always}) & Not from the
+    literature: skipping the update when there is no fix is safer
+    \orig & filter overconfident in gaps \\
+    22 & Single-epoch position fixes, not pseudoranges & A range-based filter
+    reached 80.5\,m against 304\,m for a position-based one on the same
+    data~\cite[sec.~6.2.3]{capuano2016thesis} & larger (conservative) \\
+    23 & White noise, $\Rm_c = \Rm\,\Delta t$, $\Delta t = 10$\,s, no
+    inflation
+    (\cref{sec:psd}) & Errors are time-correlated~\cite{melman2025} &
+    smaller, partly offset by the margin \\
+  \end{longtable}
+}
+
+\paragraph{The biggest uncertainty is the signal level.} Side lobes arrive
+just above the 23\dBHz threshold, so the trackable count, and with it the
+fix, is steep in the signal level: a few dB either way changes how many
+satellites clear the threshold. The conservative choices (rows 1, 6, 7)
+and the optimistic ones (rows 4, 13, 14, 18) all act through this one
+margin. If a real receiver at $L_1$ repeated LuGRE's shortfall (row 18),
+most side lobes would fall below the threshold and fixes would become rare
+(expected from \cref{fig:patterns}, not run here); $\Rm$ would then need
+to be recomputed, not scaled.
+
+% ---------------------------------------------------------------------------
+\section{How to reproduce every number}
+\label{sec:reproduce}
+
+Run these from the repository root in MATLAB. The local configuration
+must name Mice, the leapseconds kernel, DE440 and the folder of the Galileo
+pattern (\code{GNSS\_PATTERNS\_ROOT}); the ephemeris setup guide in
+\code{docs/guides/} says how.
+\begin{enumerate}
+  \item Put \code{toolbox}, \code{experiments/gnss\_l1} and
+    \code{external/ephem\_integrator/toolbox} on the path
+    (\code{addpath}).
+  \item \code{gnssL1Year} simulates 2027 and saves one file per month in
+    \code{runs/gnss\_l1/year\_2027/} (about 3 minutes; the files are not in
+    git, each names the commit that made it). The year in this note was
+    made at commit \code{d9f3e6c}.
+  \item \code{checkCovarianceYear} prints every year number of
+    \cref{sec:answer,sec:results,sec:one-r,sec:psd} and draws
+    \cref{fig:history,fig:entries,fig:coverage,fig:containment} (about 2
+    minutes).
+  \item \code{checkCovarianceDay} prints the 2027-01-01 numbers, the
+    $L_1$ placement of \cref{sec:l1} and the sample of
+    \cref{app:sample}, and draws \cref{fig:day,fig:ellipses};
+    \code{checkVisibilityDay} prints the worked signal and the blocked
+    count of \cref{sec:link};
+    \code{checkTransmitPatterns} draws \cref{fig:patterns}.
+\end{enumerate}
+The code lives in \code{experiments/gnss\_l1/}; \code{data/gnss\_l1/README.md}
+describes the element snapshot, the patterns and the year files.
+
+\printbibliography[heading=bibintoc]
+
+% ---------------------------------------------------------------------------
+\appendix
+
+\section{One fix worked by hand}
+\label[appendix]{app:sample}
+
+The first sample of 2027 (00:00 UTC) has 7 trackable satellites. Its
+covariance, as the code prints it, in m$^2$:
+\[
+  \Pm = 10^{8}
+  \begin{bmatrix}
+    3.4638 & 0.0205 & -0.0179 \\
+    0.0205 & 0.0005 & 0.0000 \\
+    -0.0179 & 0.0000 & 0.0003
+  \end{bmatrix}.
+\]
+\textbf{The long axis.} $P_{xx}$ dwarfs every other entry, so the largest
+eigenvalue is close to $P_{xx}$, raised slightly by the coupling to $y$ and
+$z$:
+\[
+  \lambda_1 \approx P_{xx} + \frac{P_{xy}^2 + P_{xz}^2}{P_{xx}}
+  = 3.4638\times10^{8}\left(1 + 0.00592^2 + 0.00517^2\right)
+  = 3.4640\times10^{8}\,\text{m}^2,
+\]
+using $P_{xy}/P_{xx} = 0.0205/3.4638 = 0.00592$ and $P_{xz}/P_{xx} =
+-0.00517$. Its square root is 18,612\,m; the code's exact eigenvalue gives
+18,611.9\,m.
+
+\textbf{The tilt.} The long axis is nearly
+$(1,\ P_{xy}/P_{xx},\ P_{xz}/P_{xx}) = (1,\ 0.00592,\ -0.00517)$, at an
+angle $\arctan\sqrt{0.00592^2 + 0.00517^2} = \arctan 0.00786 = 0.45^\circ$
+from $x$. The code prints $0.5^\circ$ (one decimal).
+
+\textbf{The short axes.} Across the line, what is left after removing the
+part of $y$ and $z$ that moves with $x$ is the Schur complement
+$\Pm_{\perp} - \bm{p}\bm{p}^\top/P_{xx}$, with $\bm{p} = (P_{xy},
+P_{xz})^\top$ and $\Pm_{\perp}$ the lower-right $2\times2$ block. Its
+eigenvalues are the other two squared semi-axes. The printed entries carry
+too few digits to finish this by hand; the code's values are 211.3 and
+122.0\,m.
+
+\section{The coverage test, proved}
+\label[appendix]{app:proof}
+
+Let $\Rm$ and $\Pm$ be symmetric, $\Rm$ positive definite and $\Pm$
+positive definite (every fix with four or more satellites in general
+position has one). The $1\sigma$ ellipsoid of a covariance $\mathbf{C}$ is
+$E(\mathbf{C}) = \{\bm{x} : \bm{x}^\top\mathbf{C}^{-1}\bm{x} \le 1\}$.
+
+\paragraph{Claim 1: $E(\Pm) \subseteq E(\Rm)$ if and only if $\Rm - \Pm
+\succeq 0$.} A closed convex set that contains the origin is determined by
+its support function $h(\bm{v}) = \max_{\bm{x}\in E}\bm{v}^\top\bm{x}$, and
+one such set lies inside another exactly when its support function is
+no larger in every direction. For an ellipsoid, $\bm{x} = \mathbf{C}^{1/2}
+\bm{y}$ with $\|\bm{y}\| \le 1$ gives $h(\bm{v}) =
+\max_{\|\bm{y}\|\le1}(\mathbf{C}^{1/2}\bm{v})^\top\bm{y} =
+\sqrt{\bm{v}^\top\mathbf{C}\bm{v}}$. So $E(\Pm) \subseteq E(\Rm)$ exactly
+when $\bm{v}^\top\Pm\bm{v} \le \bm{v}^\top\Rm\bm{v}$ for every $\bm{v}$,
+which is $\Rm - \Pm \succeq 0$. The support function is also the
+standard deviation of $\bm{v}^\top\bm{x}$ for an error of covariance
+$\mathbf{C}$, which gives the reading used in the text: under $\Rm$ every
+direction's variance is at least that under $\Pm$.
+
+\paragraph{Claim 2: with $\Rm = \Lm\Lm^\top$, $\Rm - \Pm \succeq 0$ if and
+only if $\lambda_{\max}(\Lm^{-1}\Pm\Lm^{-\top}) \le 1$.} Write
+\[
+  \Rm - \Pm = \Lm\left(\mathbf{I} - \Lm^{-1}\Pm\Lm^{-\top}\right)\Lm^\top .
+\]
+A congruence by the invertible $\Lm$ keeps a matrix positive semidefinite
+or not (Sylvester's law of inertia~\cite{horn2012}), so $\Rm - \Pm \succeq
+0$ exactly when $\mathbf{I} - \Lm^{-1}\Pm\Lm^{-\top} \succeq 0$, that is
+when every eigenvalue of the symmetric $\Lm^{-1}\Pm\Lm^{-\top}$ is at most
+1.
+
+\paragraph{Claim 3: the least scale.} Replacing $\Rm$ by $c\,\Sm$ with
+$\Sm = \Lm_S\Lm_S^\top$ replaces $\Lm$ by $\sqrt{c}\,\Lm_S$, so by Claim 2
+$c\,\Sm$ covers $\Pm$ exactly when $\lambda_{\max}(\Lm_S^{-1}\Pm
+\Lm_S^{-\top}) \le c$. The least such $c$ is that eigenvalue, the ratio
+$r_t$ of \cref{sec:fit}. For a diagonal $\Sm$, $\Lm_S = \Sm^{1/2}$. Sorting
+the $r_t$ of all fixes and scaling by the $k$-th smallest covers exactly
+those with $r_t$ at or below it, at least $k$ fixes. \hfill$\square$
+
+\end{document}
