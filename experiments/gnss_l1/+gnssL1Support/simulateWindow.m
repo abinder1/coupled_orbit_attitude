@@ -3,7 +3,7 @@
 function window = simulateWindow(start_et, duration_s, step_s, config_path)
     % SIMULATEWINDOW GNSS satellites, the L1 receiver and visibility over a window.
     %   window = gnssL1Support.simulateWindow(start_et, duration_s, step_s,
-    %   config_path) samples start_et + (0:step_s:duration_s - step_s),
+    %   config_path) samples the window (gnssL1Support.sampleEpochs),
     %   propagates the saved CelesTrak snapshot to those epochs, places the
     %   receiver at L1 (gnssL1Support.l1Receiver, DE440 loaded for the
     %   window) and decides which satellites it can track
@@ -36,7 +36,7 @@ function window = simulateWindow(start_et, duration_s, step_s, config_path)
     data_folder = fullfile(root, 'data', 'gnss_l1');
 
     % Satellites at every sample.
-    window.epochs_et = start_et + (0:step_s:duration_s - step_s);
+    window.epochs_et = gnssL1Support.sampleEpochs(start_et, duration_s, step_s);
     window.element_snapshot = SNAPSHOT;
     window.elements = gnssL1Support.elements.read(fullfile(data_folder, SNAPSHOT));
     window.satellites_km = gnssL1Support.elements.propagate(window.elements, ...
