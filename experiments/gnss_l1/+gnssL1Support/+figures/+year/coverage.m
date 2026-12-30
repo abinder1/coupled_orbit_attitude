@@ -9,7 +9,7 @@ function coverage(fit, base_path)
     %     (b) each axis sigma of the fixes as a cumulative share, with the
     %         rounded R's sigmas as dashed lines
     %     (c) the share of each month's fixes the fitted and rounded R
-    %         cover, with the target coverage
+    %         cover, with the target coverage and the lunar apogees
     %
     %   Args:
     %     fit: struct with
@@ -20,6 +20,8 @@ function coverage(fit, base_path)
     %       chosen_sigma_m   1-by-3 sigmas of the rounded R [m]
     %       monthly_percent  2-by-12 fixes covered by the fitted (row 1) and
     %                        the rounded (row 2) R, month by month [%]
+    %       lunar_apogee_et  1-by-A lunar apogee epochs in the year
+    %                        (gnssL1Support.lunarApogees) [s, TDB past J2000]
     %     base_path: path and file name without extension.
     arguments
         fit (1, 1) struct
@@ -70,16 +72,19 @@ function coverage(fit, base_path)
 
     % (c) Month by month, against the chosen coverage.
     panels(3) = gnssL1Support.figures.createPanel(PANEL_SIZE_CM);
-    drawMonths(panels(3), fit.monthly_percent, fit.coverage);
+    drawMonths(panels(3), fit.monthly_percent, fit.coverage, fit.lunar_apogee_et);
 
     set(panels, 'Box', 'on', 'TickDir', 'out', 'XGrid', 'on', 'YGrid', 'on');
+    % Month grid lines in (c) would read as more apogees.
+    panels(3).XGrid = 'off';
     gnssL1Support.figures.writePanels(panels, base_path);
 end
 
-function drawMonths(panel, monthly_percent, coverage)
+function drawMonths(panel, monthly_percent, coverage, apogee_et)
     % Each month's coverage as dots joined by lines, the target as a dashed
-    % line. Dots, not bars: bars would have to start at 0% to be honest,
-    % which flattens the 88-92% differences this panel is for.
+    % line, each lunar apogee as a dotted line. Dots, not bars: bars would
+    % have to start at 0% to be honest, which flattens the 88-92%
+    % differences this panel is for.
     style = gnssL1Support.figures.style();
     month_info = gnssL1Support.figures.year.months();
     month_numbers = 1:numel(month_info.names);
@@ -93,6 +98,13 @@ function drawMonths(panel, monthly_percent, coverage)
     end
     yline(panel, 100 * coverage, '--', 'Color', style.dark_grey, 'LineWidth', 1.5, ...
           'DisplayName', sprintf('Target, %g%%', 100 * coverage));
+    % The apogees, to compare coverage with the Earth-Moon distance; one
+    % legend entry for all of them.
+    apogee_months = gnssL1Support.figures.year.axisPositions(apogee_et).month;
+    apogee_lines = xline(panel, apogee_months, ':', 'Color', style.dark_grey, ...
+                         'LineWidth', 1, 'HandleVisibility', 'off');
+    apogee_lines(1).HandleVisibility = 'on';
+    apogee_lines(1).DisplayName = 'Lunar apogee';
     % The usual range around 90%, widened if a month falls outside it, so
     % no dot is ever clipped; the top holds the legend.
     USUAL_RANGE_PERCENT = [86, 96];

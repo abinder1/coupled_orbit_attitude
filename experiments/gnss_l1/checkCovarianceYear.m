@@ -10,13 +10,16 @@
 %   _b, ...), each as a 300 dpi PNG, a vector PDF and a .fig:
 %     year_history   daily bands of (a) the 1-sigma semi-axes, (b) the
 %                    major axis's angle to the Earth line, (c) the
-%                    trackable count, (d) the share of samples with a fix
+%                    trackable count, (d) the share of samples with a
+%                    fix, with the 2027 lunar apogees from DE440
 %     year_entries   the six upper-triangle entries of P as (a) per-axis
 %                    sigmas and (b) correlation coefficients, daily bands
 %     coverage       (a) the coverage ladder, (b) per-axis sigmas against
-%                    the rounded R, (c) coverage month by month
+%                    the rounded R, (c) coverage month by month, with
+%                    the 2027 lunar apogees from DE440
 %     containment    the rounded R and a sample of fixes on the x-y plane
-%   About 2 minutes. Needs only the saved run, not the ephemeris config.
+%   About 2 minutes. Needs the saved run, and EMFRAME_DE440_* in the
+%   local config for the lunar apogees.
 
 root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
 out_folder = fullfile(root, 'test_results', 'gnss_l1_year');
@@ -144,13 +147,29 @@ fprintf(['Each axis sigma under the rounded R alone: ', ...
          'x %.2f%%, y %.2f%%, z %.2f%%.\n'], ...
         100 * mean(axis_inside, 2));
 
+%% The lunar apogees of the year, from DE440 (Moon 301 from Earth 399)
+MOON = 301;
+EARTH = 399;
+year_window_et = year_run.epochs_et([1 end]);
+ephemeris = emframe.de440.readConfigured(coa.sim.ephemerisConfigPath());
+moon_query = emframe.de440.prepareScalar(ephemeris, MOON, EARTH, year_window_et, 0);
+apogees = gnssL1Support.lunarApogees(moon_query, year_window_et);
+fprintf('\n%d lunar apogees:\n', numel(apogees.epochs_et));
+J2000 = datetime(2000, 1, 1, 12, 0, 0);
+for k = 1:numel(apogees.epochs_et)
+    fprintf('  %s TDB  %.0f km\n', ...
+            string(J2000 + seconds(apogees.epochs_et(k)), 'yyyy-MM-dd HH:mm'), ...
+            apogees.distance_km(k));
+end
+
 %% Figures
-gnssL1Support.figures.year.history(year_run, principal, ...
+gnssL1Support.figures.year.history(year_run, principal, apogees.epochs_et, ...
                                    fullfile(out_folder, 'year_history'));
 gnssL1Support.figures.year.entries(year_run, fullfile(out_folder, 'year_entries'));
 fit = struct('levels', LADDER, 'ladder_sigma_m', ladder_sigma_m, ...
              'coverage', COVERAGE, 'axis_sigma_m', axis_sigma_m, ...
-             'chosen_sigma_m', chosen_sigma_m, 'monthly_percent', monthly);
+             'chosen_sigma_m', chosen_sigma_m, 'monthly_percent', monthly, ...
+             'lunar_apogee_et', apogees.epochs_et);
 gnssL1Support.figures.year.coverage(fit, fullfile(out_folder, 'coverage'));
 gnssL1Support.figures.year.containment(fixes, chosen_sigma_m, ...
                                        fullfile(out_folder, 'containment'));
