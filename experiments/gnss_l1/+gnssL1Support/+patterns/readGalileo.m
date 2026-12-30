@@ -1,8 +1,8 @@
 % Copyright (c) 2026 Andrew Binder
 
-function [pattern, raw] = readGalileoPattern(grap_folder)
-    % READGALILEOPATTERN Galileo E1 transmit EIRP against off-boresight angle.
-    %   pattern = gnssL1Support.readGalileoPattern(grap_folder) reads the mean
+function [pattern, raw] = readGalileo(grap_folder)
+    % READGALILEO Galileo E1 transmit EIRP against off-boresight angle.
+    %   pattern = gnssL1Support.patterns.readGalileo(grap_folder) reads the mean
     %   E1-BC EIRP sheet of the Galileo Reference Antenna Pattern (GRAP,
     %   European Union, issue 1.0, May 2024; file GRAP_File_E1_.xlsx of the
     %   annex GRAP_metadata.zip, gsc-europa.eu) in grap_folder and averages it
@@ -33,7 +33,7 @@ function [pattern, raw] = readGalileoPattern(grap_folder)
 
     path = fullfile(grap_folder, GRAP_FILE);
     if ~isfile(path)
-        error('gnssL1:readGalileoPattern:NoFile', ...
+        error('gnssL1:patterns:readGalileo:NoFile', ...
               'No %s in %s: see data/gnss_l1/README.md.', GRAP_FILE, grap_folder);
     end
 

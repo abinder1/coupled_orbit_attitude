@@ -5,14 +5,14 @@
 - New `experiments/gnss_l1/`, the start of the GNSS noise study at Earth-Moon
   L1: `fetchGnssElements` saves CelesTrak's GPS, GLONASS, Galileo and BeiDou
   element sets to `data/gnss_l1/celestrak_<YYYYMMDD>/`, and
-  `gnssL1Support.propagateGnss` propagates them with Mice's SGP4 and rotates
-  TEME to J2000 through the new `data/gnss_l1/teme.tf` frame kernel. The local
-  config gains `EMFRAME_MICE_ROOT` and `EMFRAME_LSK` for it.
-- GNSS visibility at L1: `gnssL1Support.signalGeometry` gives each signal's
+  `gnssL1Support.elements.propagate` propagates them with Mice's SGP4 and
+  rotates TEME to J2000 through the new `data/gnss_l1/teme.tf` frame kernel. The
+  local config gains `EMFRAME_MICE_ROOT` and `EMFRAME_LSK` for it.
+- GNSS visibility at L1: `gnssL1Support.link.signalGeometry` gives each signal's
   range, off-boresight angle and Earth blocking (1000 km ionosphere mask),
   `carrierToNoise` the LuGRE link budget with the 14 dBi antenna, and
   `trackable` the C/N0 and trackable mask against 23 dB-Hz.
-- Published GNSS transmit patterns: `gnssL1Support.transmitPatterns` gives the
+- Published GNSS transmit patterns: `gnssL1Support.patterns.forTypes` gives the
   EIRP of each transmitter type, from the GPS III SVN79 L1 table (new
   `data/gnss_l1/gps_iii_svn79_l1_directivity.csv`, used for every type but
   Galileo) and the Galileo GRAP E1 sheet, read from the folder the new local

@@ -2,7 +2,7 @@
 
 function kernels = loadSpice(config_path)
     % LOADSPICE Put Mice on the path and load the kernels the GNSS run needs.
-    %   kernels = gnssL1Support.loadSpice(config_path) reads EMFRAME_MICE_ROOT
+    %   kernels = gnssL1Support.elements.loadSpice(config_path) reads EMFRAME_MICE_ROOT
     %   (the Mice installation folder) and EMFRAME_LSK (a leapseconds kernel,
     %   such as naif0012.tls) from the JSON file at config_path, or else from
     %   the environment variables of the same names
@@ -22,8 +22,9 @@ function kernels = loadSpice(config_path)
     addpath(fullfile(settings.EMFRAME_MICE_ROOT, 'src', 'mice'), ...
             fullfile(settings.EMFRAME_MICE_ROOT, 'lib'));
 
-    % data/gnss_l1/ is two folders above this package's experiment folder.
-    experiment_folder = fileparts(fileparts(mfilename('fullpath')));
+    % data/gnss_l1/ is two folders above this package's experiment folder,
+    % which holds +gnssL1Support/+elements/.
+    experiment_folder = fileparts(fileparts(fileparts(mfilename('fullpath'))));
     root = fileparts(fileparts(experiment_folder));
     teme_kernel = fullfile(root, 'data', 'gnss_l1', 'teme.tf');
 

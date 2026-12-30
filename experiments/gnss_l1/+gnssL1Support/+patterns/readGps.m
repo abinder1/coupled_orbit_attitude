@@ -1,8 +1,8 @@
 % Copyright (c) 2026 Andrew Binder
 
-function [pattern, raw] = readGpsPattern(csv_path)
-    % READGPSPATTERN GPS III L1 transmit directivity against off-boresight angle.
-    %   pattern = gnssL1Support.readGpsPattern(csv_path) reads the L1 RHCP
+function [pattern, raw] = readGps(csv_path)
+    % READGPS GPS III L1 transmit directivity against off-boresight angle.
+    %   pattern = gnssL1Support.patterns.readGps(csv_path) reads the L1 RHCP
     %   directivity of GPS III SVN 79 (data/gnss_l1/gps_iii_svn79_l1_directivity.csv,
     %   transcribed from the manufacturer's table; data/gnss_l1/README.md)
     %   and averages it over azimuth.

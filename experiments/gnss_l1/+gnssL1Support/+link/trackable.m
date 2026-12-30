@@ -2,16 +2,16 @@
 
 function visibility = trackable(geometry, transmitter_types, patterns)
     % TRACKABLE Which satellites the L1-point receiver can track at each sample.
-    %   visibility = gnssL1Support.trackable(geometry, transmitter_types,
+    %   visibility = gnssL1Support.link.trackable(geometry, transmitter_types,
     %   patterns) decides, for every sample and satellite of geometry
-    %   (gnssL1Support.signalGeometry, T-by-N arrays), whether the signal
+    %   (gnssL1Support.link.signalGeometry, T-by-N arrays), whether the signal
     %   can be tracked, and its C/N0.
     %
     %   transmitter_types is an N-by-1 string naming each satellite's
     %   transmit pattern, a field of patterns. Each field of patterns holds
     %   off_boresight_deg (1-by-K, increasing) [deg] and eirp_dbw (1-by-K),
     %   the EIRP of the tracked signal component toward that angle [dBW];
-    %   each must reach the body cut (error gnssL1:trackable:ShortPattern).
+    %   each must reach the body cut (error gnssL1:link:trackable:ShortPattern).
     %   The body cut and threshold come from gnssL1Support.studySettings.
     %
     %   A signal is trackable when all hold:
@@ -19,7 +19,7 @@ function visibility = trackable(geometry, transmitter_types, patterns)
     %     - the receiver is inside the body cut, off boresight: Peters et al.
     %       2026 (sec. 2.1) drop signals within 10 deg of the satellite's
     %       horizontal, which interact with its body;
-    %     - C/N0 (gnssL1Support.carrierToNoise) reaches the threshold, the
+    %     - C/N0 (gnssL1Support.link.carrierToNoise) reaches the threshold, the
     %       unaided acquisition threshold of LuGRE, which flew to the Moon,
     %       and of NASA's NC3m (Parker et al. 2026, sec. 3; Peters et al.
     %       2026, Table 1). Both track down to 20 dB-Hz once acquired; the
@@ -36,13 +36,13 @@ function visibility = trackable(geometry, transmitter_types, patterns)
 
     satellite_count = size(geometry.range_km, 2);
     if numel(transmitter_types) ~= satellite_count
-        error('gnssL1:trackable:SatelliteCount', ...
+        error('gnssL1:link:trackable:SatelliteCount', ...
               'geometry has %d satellites but transmitter_types has %d.', ...
               satellite_count, numel(transmitter_types));
     end
     unknown = setdiff(transmitter_types, string(fieldnames(patterns)));
     if ~isempty(unknown)
-        error('gnssL1:trackable:UnknownType', ...
+        error('gnssL1:link:trackable:UnknownType', ...
               'No transmit pattern for: %s.', strjoin(unknown, ', '));
     end
 
@@ -50,7 +50,7 @@ function visibility = trackable(geometry, transmitter_types, patterns)
     % NaN, and so no C/N0, for satellites in view.
     for type = string(fieldnames(patterns)).'
         if patterns.(type).off_boresight_deg(end) < settings.body_cut_deg
-            error('gnssL1:trackable:ShortPattern', ...
+            error('gnssL1:link:trackable:ShortPattern', ...
                   'The %s pattern ends before %g deg.', type, settings.body_cut_deg);
         end
     end
@@ -67,6 +67,7 @@ function visibility = trackable(geometry, transmitter_types, patterns)
                                     geometry.off_boresight_deg(rows, s));
     end
 
-    visibility.cn0_dbhz = gnssL1Support.carrierToNoise(geometry.range_km, eirp_dbw);
+    visibility.cn0_dbhz = gnssL1Support.link.carrierToNoise(geometry.range_km, ...
+                                                            eirp_dbw);
     visibility.is_trackable = visibility.cn0_dbhz >= settings.threshold_dbhz;
 end

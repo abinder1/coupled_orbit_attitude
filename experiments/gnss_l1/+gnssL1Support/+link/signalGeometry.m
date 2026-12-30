@@ -2,10 +2,10 @@
 
 function geometry = signalGeometry(receiver_km, satellites_km)
     % SIGNALGEOMETRY Range, transmit angle and Earth blocking of each signal path.
-    %   geometry = gnssL1Support.signalGeometry(receiver_km, satellites_km)
+    %   geometry = gnssL1Support.link.signalGeometry(receiver_km, satellites_km)
     %   describes the straight line from every GNSS satellite to the receiver
     %   at every sample. receiver_km is 3-by-T and satellites_km 3-by-T-by-N
-    %   (gnssL1Support.propagateGnss), both Earth-centered J2000 positions
+    %   (gnssL1Support.elements.propagate), both Earth-centered J2000 positions
     %   [km] at the same T samples. geometry holds T-by-N arrays:
     %     range_km           satellite-to-receiver distance [km]
     %     off_boresight_deg  angle at the satellite between its Earth-pointing
@@ -29,7 +29,7 @@ function geometry = signalGeometry(receiver_km, satellites_km)
 
     sample_count = size(receiver_km, 2);
     if size(satellites_km, 2) ~= sample_count
-        error('gnssL1:signalGeometry:SampleCount', ...
+        error('gnssL1:link:signalGeometry:SampleCount', ...
               'receiver_km has %d samples but satellites_km has %d.', ...
               sample_count, size(satellites_km, 2));
     end

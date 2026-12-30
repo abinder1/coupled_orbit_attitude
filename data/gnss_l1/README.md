@@ -28,9 +28,9 @@ and 37 BeiDou satellites, with element epochs from 2026-12-15 to 2026-12-29.
 
 ## Use and limits
 
-[`gnssL1Support.readElements`](../../experiments/gnss_l1/+gnssL1Support/readElements.m)
+[`gnssL1Support.elements.read`](../../experiments/gnss_l1/+gnssL1Support/+elements/read.m)
 reads a snapshot, and
-[`gnssL1Support.propagateGnss`](../../experiments/gnss_l1/+gnssL1Support/propagateGnss.m)
+[`gnssL1Support.elements.propagate`](../../experiments/gnss_l1/+gnssL1Support/+elements/propagate.m)
 propagates it with Mice's SGP4 (`cspice_evsgp4`) and rotates the result to
 Earth-centered J2000.
 
@@ -45,7 +45,7 @@ Earth-centered J2000.
 
 ## Transmit patterns
 
-[`gnssL1Support.transmitPatterns`](../../experiments/gnss_l1/+gnssL1Support/transmitPatterns.m)
+[`gnssL1Support.patterns.forTypes`](../../experiments/gnss_l1/+gnssL1Support/+patterns/forTypes.m)
 gives the EIRP of each transmitter type against the off-boresight angle, each
 the mean of linear power over azimuth, since the satellites' yaw is not modeled.
 [`checkTransmitPatterns`](../../experiments/gnss_l1/checkTransmitPatterns.m)
@@ -61,7 +61,7 @@ draws them against every raw cut.
   `TransmitPatternsTest` checks.
 - **Assumption:** no pattern for GPS IIR, IIR-M or IIF, GLONASS or BeiDou was
   available, so all of them use this GPS III pattern, each with its own transmit
-  power (`transmitPatterns` names each source). Their side-lobe signals are
+  power (`patterns.forTypes` names each source). Their side-lobe signals are
   uncertain by several dB.
 - Galileo uses the Galileo Reference Antenna Pattern (GRAP, European Union,
   issue 1.0, May 2024): the mean E1-BC EIRP sheet of `GRAP_File_E1_.xlsx`, in
@@ -83,6 +83,6 @@ The functions need Mice and a leapseconds kernel. Add their paths to the local
 ```
 
 `GNSS_PATTERNS_ROOT` is the folder that holds `galileo/` with the GRAP files.
-Without the Mice settings `PropagateGnssTest` is marked Incomplete instead of
-run; without `GNSS_PATTERNS_ROOT`, so are the Galileo tests of
+Without the Mice settings `PropagateTest` is marked Incomplete instead of run;
+without `GNSS_PATTERNS_ROOT`, so are the Galileo tests of
 `TransmitPatternsTest`.

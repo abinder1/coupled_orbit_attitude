@@ -1,15 +1,15 @@
 % Copyright (c) 2026 Andrew Binder
 
-function satellites = splitElementLines(text, source)
-    % SPLITELEMENTLINES Split three-line element text into checked lines.
-    %   satellites = gnssL1Support.splitElementLines(text, source) splits text
+function satellites = splitLines(text, source)
+    % SPLITLINES Split three-line element text into checked lines.
+    %   satellites = gnssL1Support.elements.splitLines(text, source) splits text
     %   (a CelesTrak reply or a saved .tle file), where each satellite takes
     %   three lines, into an n-by-3 string array: one row per satellite, with
     %   its name, element line 1 and element line 2. Trailing spaces are
     %   removed and blank lines dropped. source names the text in the error
     %   message.
     %
-    %   Errors gnssL1:splitElementLines:NotElements when the line count is not
+    %   Errors gnssL1:elements:splitLines:NotElements when the line count is not
     %   a multiple of three or a satellite's second and third lines do not
     %   start with "1 " and "2 ".
     arguments
@@ -33,7 +33,7 @@ function satellites = splitElementLines(text, source)
     end
     if ~count_ok
         preview = char(text);
-        error('gnssL1:splitElementLines:NotElements', ...
+        error('gnssL1:elements:splitLines:NotElements', ...
               '%s is not three-line element sets:\n%s', ...
               source, preview(1:min(ERROR_PREVIEW_CHARS, end)));
     end

@@ -17,7 +17,7 @@
 %   local config.
 
 config_path = coa.sim.ephemerisConfigPath();
-kernels = gnssL1Support.loadSpice(config_path);
+kernels = gnssL1Support.elements.loadSpice(config_path);
 settings = emframe.de440.readSettings(config_path, "GNSS_PATTERNS_ROOT");
 root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
 out_folder = fullfile(root, 'test_results', 'gnss_l1_check');
@@ -37,14 +37,14 @@ grey = [0.78 0.78 0.78];
 
 gps_csv = fullfile(root, 'data', 'gnss_l1', 'gps_iii_svn79_l1_directivity.csv');
 grap_folder = fullfile(settings.GNSS_PATTERNS_ROOT, 'galileo');
-[gps_mean, gps_raw] = gnssL1Support.readGpsPattern(gps_csv);
-[galileo_mean, galileo_raw] = gnssL1Support.readGalileoPattern(grap_folder);
-patterns = gnssL1Support.transmitPatterns(grap_folder, gps_csv);
+[gps_mean, gps_raw] = gnssL1Support.patterns.readGps(gps_csv);
+[galileo_mean, galileo_raw] = gnssL1Support.patterns.readGalileo(grap_folder);
+patterns = gnssL1Support.patterns.forTypes(grap_folder, gps_csv);
 
 % Semi-major axis from the mean motion, a = (GM / n^2)^(1/3), median per
 % constellation over its MEO satellites.
-elements = gnssL1Support.readElements(fullfile(root, 'data', 'gnss_l1', ...
-                                               'celestrak_20261229'));
+elements = gnssL1Support.elements.read(fullfile(root, 'data', 'gnss_l1', ...
+                                                'celestrak_20261229'));
 mean_motion_rad_min = elements.sgp4(MEAN_MOTION_ROW, :).';
 is_meo = 2 * pi ./ mean_motion_rad_min < MEO_MAX_PERIOD_MIN;
 radius_km = (EARTH_GM_KM3_S2 ./ (mean_motion_rad_min / 60).^2).^(1 / 3);

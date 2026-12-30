@@ -3,8 +3,8 @@
 classdef (SharedTestFixtures = {TestPathFixture}) ...
         TransmitPatternsTest < matlab.unittest.TestCase
     % Tests for the transmit pattern functions of gnssL1Support
-    % (experiments/gnss_l1): readGpsPattern, readGalileoPattern,
-    % transmitterTypes and transmitPatterns. The Galileo GRAP file stays
+    % (experiments/gnss_l1): patterns.readGps, patterns.readGalileo,
+    % patterns.transmitterTypes and patterns.forTypes. The Galileo GRAP file stays
     % outside the repository (data/gnss_l1/README.md); the tests that need it
     % are marked Incomplete, not failed, when GNSS_PATTERNS_ROOT is not set.
 
@@ -15,7 +15,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         % Sums of 36 powers near 1 and a log: rounding of a few eps.
         mean_tolerance_db = 1e-12
 
-        % Power gaps of transmitPatterns (Peters et al. 2026, Table 3; GPS
+        % Power gaps of patterns.forTypes (Peters et al. 2026, Table 3; GPS
         % SPS PS 5th ed. p. 19), and the Galileo pilot share.
         iir_minus_iii_db = 12.6 - 11.9
         beidou_minus_iii_db = -163 + 158.5
@@ -48,7 +48,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             writelines(header, path);
             writematrix([theta_deg, values], path, 'WriteMode', 'append');
 
-            [pattern, raw] = gnssL1Support.readGpsPattern(path);
+            [pattern, raw] = gnssL1Support.patterns.readGps(path);
             tc.verifyEqual(pattern.off_boresight_deg, 0:2:90);
             tc.verifyEqual(pattern.gain_dbi, 10 * log10(5.5) * ones(1, 46), ...
                            'AbsTol', tc.mean_tolerance_db);
@@ -59,13 +59,13 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         function galileoWithoutFileErrors(tc)
             % An empty folder names the missing GRAP file.
             folder = tc.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
-            tc.verifyError(@() gnssL1Support.readGalileoPattern(folder.Folder), ...
-                           'gnssL1:readGalileoPattern:NoFile');
+            tc.verifyError(@() gnssL1Support.patterns.readGalileo(folder.Folder), ...
+                           'gnssL1:patterns:readGalileo:NoFile');
         end
 
         function galileoMeanLiesWithinItsCuts(tc)
             % 91 angles; the mean of each angle lies between its cuts.
-            [pattern, raw] = gnssL1Support.readGalileoPattern(tc.grapFolderOrSkip());
+            [pattern, raw] = gnssL1Support.patterns.readGalileo(tc.grapFolderOrSkip());
             tc.verifyEqual(pattern.off_boresight_deg, 0:90);
             tc.verifySize(raw.eirp_dbw, [360 91]);
             tc.verifyLessThanOrEqual(pattern.eirp_dbw, max(raw.eirp_dbw) + 1e-12);
@@ -80,7 +80,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
                              "BEIDOU-3 M1 (C19)"];
             elements.constellation = ["gps"; "gps"; "gps"; "gps"; "glonass"; ...
                                       "galileo"; "beidou"];
-            tc.verifyEqual(gnssL1Support.transmitterTypes(elements), ...
+            tc.verifyEqual(gnssL1Support.patterns.transmitterTypes(elements), ...
                            ["gps_iir"; "gps_iirm"; "gps_iif"; "gps_iii"; ...
                             "glonass"; "galileo"; "beidou"]);
         end
@@ -89,16 +89,16 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             % A GPS name with no known block stops the run.
             elements.name = "GPS BIIA-10 (PRN 32)";
             elements.constellation = "gps";
-            tc.verifyError(@() gnssL1Support.transmitterTypes(elements), ...
-                           'gnssL1:transmitterTypes:UnknownBlock');
+            tc.verifyError(@() gnssL1Support.patterns.transmitterTypes(elements), ...
+                           'gnssL1:patterns:transmitterTypes:UnknownBlock');
         end
 
         function patternsCarryEachTypesPower(tc)
             % Same GPS III shape, shifted by each power gap; Galileo is the
             % GRAP mean less the pilot share.
             grap_folder = tc.grapFolderOrSkip();
-            patterns = gnssL1Support.transmitPatterns(grap_folder, tc.gpsCsv());
-            galileo = gnssL1Support.readGalileoPattern(grap_folder);
+            patterns = gnssL1Support.patterns.forTypes(grap_folder, tc.gpsCsv());
+            galileo = gnssL1Support.patterns.readGalileo(grap_folder);
             tc.verifyEqual(patterns.gps_iir.eirp_dbw - patterns.gps_iii.eirp_dbw, ...
                            tc.iir_minus_iii_db * ones(1, 46), ...
                            'AbsTol', tc.power_tolerance_db);
@@ -118,10 +118,12 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
     methods
 
         function path = gpsCsv(~)
-            % The GPS III table; this file is in tests/unit/experiments/gnss_l1/,
-            % five folders below the repository root.
+            % The GPS III table; this file is in
+            % tests/unit/experiments/gnss_l1/patterns/, six folders below the
+            % repository root.
             here = mfilename('fullpath');
-            root = fileparts(fileparts(fileparts(fileparts(fileparts(here)))));
+            tests_folder = fileparts(fileparts(fileparts(fileparts(fileparts(here)))));
+            root = fileparts(tests_folder);
             path = fullfile(root, 'data', 'gnss_l1', ...
                             'gps_iii_svn79_l1_directivity.csv');
         end

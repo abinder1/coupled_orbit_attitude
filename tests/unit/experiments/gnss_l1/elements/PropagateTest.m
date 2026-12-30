@@ -1,7 +1,7 @@
 % Copyright (c) 2026 Andrew Binder
 
 classdef (SharedTestFixtures = {TestPathFixture}) ...
-        PropagateGnssTest < matlab.unittest.TestCase
+        PropagateTest < matlab.unittest.TestCase
     % Tests for the GNSS element reader and SGP4 propagator of gnssL1Support
     % (experiments/gnss_l1). They need Mice and a leapseconds kernel named in
     % the local configuration (data/gnss_l1/README.md); without them the
@@ -49,7 +49,7 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             % Load Mice and the kernels; a machine without them skips.
             try
                 config_path = coa.sim.ephemerisConfigPath();
-                tc.kernels = gnssL1Support.loadSpice(config_path);
+                tc.kernels = gnssL1Support.elements.loadSpice(config_path);
             catch failure
                 no_settings = startsWith(failure.identifier, ...
                                          'emframe:de440:readSettings:');
@@ -68,11 +68,11 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             import matlab.unittest.fixtures.TemporaryFolderFixture
             folder = tc.applyFixture(TemporaryFolderFixture).Folder;
             writelines(tc.vallado_lines, fullfile(folder, 'vallado.tle'));
-            elements = gnssL1Support.readElements(folder);
+            elements = gnssL1Support.elements.read(folder);
 
             days = tc.vallado_days_after_epoch;
             et = elements.epoch_et + days * tc.seconds_per_day;
-            position = gnssL1Support.propagateGnss(elements, et);
+            position = gnssL1Support.elements.propagate(elements, et);
 
             tc.verifyEqual(position, tc.vallado_j2000_km, ...
                            'AbsTol', tc.vallado_tolerance_km);
@@ -80,19 +80,20 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
 
         function gpsRadiiMatchTheConstellation(tc)
             % Every saved GPS satellite circles at the GPS semi-major axis.
-            % This file is in tests/unit/experiments/gnss_l1/: five folders
-            % up is the repository root.
+            % This file is in tests/unit/experiments/gnss_l1/elements/: six
+            % folders up is the repository root.
             here = mfilename('fullpath');
-            root = fileparts(fileparts(fileparts(fileparts(fileparts(here)))));
+            tests_folder = fileparts(fileparts(fileparts(fileparts(fileparts(here)))));
+            root = fileparts(tests_folder);
             snapshot = fullfile(root, 'data', 'gnss_l1', tc.snapshot);
-            elements = gnssL1Support.readElements(snapshot);
+            elements = gnssL1Support.elements.read(snapshot);
             is_gps = elements.constellation == "gps";
             tc.assertGreaterThan(nnz(is_gps), 0);
 
             % One day after the newest element epoch, every 30 minutes.
             start = max(elements.epoch_et);
             epochs = start + (0:tc.radius_sample_s:tc.seconds_per_day);
-            positions = gnssL1Support.propagateGnss(elements, epochs);
+            positions = gnssL1Support.elements.propagate(elements, epochs);
             radii = squeeze(vecnorm(positions(:, :, is_gps), 2, 1));
             mean_radius = mean(radii, 1);
 
@@ -104,14 +105,14 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
         function serviceMessageIsNotElements(tc)
             % A CelesTrak reply that is a message, not elements, errors.
             reply = "No GP data found";
-            tc.verifyError(@() gnssL1Support.splitElementLines(reply, "test"), ...
-                           'gnssL1:splitElementLines:NotElements');
+            tc.verifyError(@() gnssL1Support.elements.splitLines(reply, "test"), ...
+                           'gnssL1:elements:splitLines:NotElements');
         end
 
         function splitterReturnsOneRowPerSatellite(tc)
             % Name, line 1 and line 2 of each satellite, trailing spaces gone.
             text = join(tc.vallado_lines + "  ", newline) + newline;
-            satellites = gnssL1Support.splitElementLines(text, "test");
+            satellites = gnssL1Support.elements.splitLines(text, "test");
             tc.verifyEqual(satellites, tc.vallado_lines');
         end
 
@@ -119,12 +120,12 @@ classdef (SharedTestFixtures = {TestPathFixture}) ...
             % No .tle file, or a file not three lines per satellite, errors.
             import matlab.unittest.fixtures.TemporaryFolderFixture
             folder = tc.applyFixture(TemporaryFolderFixture).Folder;
-            tc.verifyError(@() gnssL1Support.readElements(folder), ...
-                           'gnssL1:readElements:NoFiles');
+            tc.verifyError(@() gnssL1Support.elements.read(folder), ...
+                           'gnssL1:elements:read:NoFiles');
 
             writelines(tc.vallado_lines(1:2), fullfile(folder, 'broken.tle'));
-            tc.verifyError(@() gnssL1Support.readElements(folder), ...
-                           'gnssL1:splitElementLines:NotElements');
+            tc.verifyError(@() gnssL1Support.elements.read(folder), ...
+                           'gnssL1:elements:splitLines:NotElements');
         end
 
     end
