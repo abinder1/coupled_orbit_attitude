@@ -58,18 +58,12 @@
    missing, run `pre-commit install` with that venv on PATH, then
    `mgraph update .`, and query the graph before grepping.
 
-2. **[2026-12-16] Old installer copies make every hook run twice**
-
-   Do instead: pre-commit alone installs the hooks now. In an older clone,
-   `ls .git/hooks/*.legacy` shows copies the deleted `scripts/install_git_hooks`
-   scripts left, which pre-commit still runs: delete them.
-
-3. **[2026-12-15] A shallow cloud clone tracks only main**
+2. **[2026-12-15] A shallow cloud clone tracks only main**
 
    Do instead: `git remote set-branches --add origin <branch>`, then
    `git fetch --depth=200 origin <branch>`.
 
-4. **[2026-12-16] Windows MATLAB on a WSL checkout**
+3. **[2026-12-16] Windows MATLAB on a WSL checkout**
 
    Do instead: give a worktree MATLAB reads a real submodule checkout, not a
    symlink (MATLAB cannot follow WSL symlinks). Git called from MATLAB needs
@@ -77,11 +71,11 @@
    `system()` output starts with cmd.exe's UNC-folder warning: strip it, as
    `ephemerisHaloSupport.repositoryState` does.
 
-5. **[2026-12-21] mdformat reformats the CHANGELOG list around a new line**
+4. **[2026-12-21] mdformat reformats the CHANGELOG list around a new line**
 
    Do instead: add the line after the blank line under `## [Unreleased]`.
 
-6. **[2026-12-28] MATLABs started together from WSL can fail to start**
+5. **[2026-12-28] MATLABs started together from WSL can fail to start**
 
    The error is `UtilAcceptVsock ... accept4 failed`. Do instead: start parallel
    runs 2 s apart, four at most, and count the results that came back.
